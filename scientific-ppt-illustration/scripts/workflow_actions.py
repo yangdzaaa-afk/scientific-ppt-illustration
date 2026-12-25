@@ -34,7 +34,7 @@ _READ_ONLY = {"document_comparison", "publication_pdf_review", "style_audit", "f
 
 _PANEL_ROUTES = {"field_panels", "microscopy", "rendered_3d_scene"}
 _EXTRA_SOURCES = {
-    "origin_spectra": ("spec",),
+    "origin_spectra": (),
     "manuscript_format": ("spec",),
     "paper_linked_revision": ("changes",), "word_document_revision": ("changes",),
     "document_comparison": ("revised",), "review_response_mapping": ("revised", "request"),
@@ -49,6 +49,25 @@ _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
 }
 
 
+def source_fields_ok(path):
+    return path is not None and str(path).lower().endswith(".json")
+
+
+def _spec_is_pipeline(args):
+    """A spectra spec JSON that encodes the raw-scan screening pipeline."""
+    if not isinstance(args, Mapping):
+        return False
+    spec = args.get("spec") or (args.get("source") if source_fields_ok(args.get("source")) else None)
+    if not spec or not str(spec).lower().endswith(".json"):
+        return False
+    try:
+        with open(spec, encoding="utf-8-sig") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return False
+    return isinstance(data, dict) and bool(data.get("screening") or data.get("pipeline") or data.get("phases_from_scan")) and bool(data.get("scan"))
+
+
 def _is_patch(route, source):
     return route in _PATCH or (route == "scientific_text_formatting"
                                and Path(str(source)).suffix.lower() == ".pptx")
@@ -57,6 +76,9 @@ def _is_patch(route, source):
 def source_fields(route, source):
     if route == "scientific_text_formatting" and not _is_patch(route, source):
         return ("changes",)
+    if route == "origin_spectra":
+        # Source is either an OPJU + spec JSON, or a single spec JSON.
+        return ("spec",) if str(source or "").lower().endswith(".json") or not source else ("spec",)
     return _EXTRA_SOURCES.get(route, ())
 
 
@@ -66,6 +88,9 @@ def _missing_parameters(action, execution):
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
         return ["explicit action or direct script required"]
     fields = ["source", *source_fields(route, args.get("source"))]
+    if route == "origin_spectra" and _spec_is_pipeline(args):
+        # A pipeline spec is the frozen source itself; only destination and host are needed.
+        fields = []
     if route == "manuscript_format" and args.get("profile"):
         fields.remove("spec")
     if route == "experimental_device_scene" and args.get("device") in ("h_cell", "flow_cell", "three_electrode"):
@@ -441,7 +466,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             raise ValueError(f"{key} must be a frozen source")
         return path
 
-    source = source_path("source") if args.get("source") else None
+    source = source_path("source") if args.get("source") else (source_path("spec") if args.get("spec") and route == "origin_spectra" and _spec_is_pipeline(args) else None)
     target = None
     assembled = args.get("assemble") is True
     if assembled and route not in _PANEL_ROUTES:
@@ -492,7 +517,34 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from origin_spectra import edit
 
         target = destination
-        report = edit(source, json.loads(source_path("spec").read_text("utf-8-sig")), target)
+        spec_file = source_path("spec") if args.get("spec") else source
+        spec = json.loads(spec_file.read_text("utf-8-sig"))
+        if isinstance(spec, dict) and (spec.get("screening") or spec.get("pipeline") or spec.get("phases_from_scan")):
+            # Raw scan -> peak finding -> phase screening -> native Origin labels/sticks.
+            from xrd_pipeline import run as xrd_pipeline_run
+
+            scan = Path(spec.get("scan") or args.get("scan") or spec.get("source"))
+            if not scan.is_absolute():
+                scan = (spec_file.parent / scan).resolve()
+            # The scan may be a sibling of the frozen pipeline spec; accept that
+            # explicit relative reference, but never an arbitrary path.
+            if scan not in frozen and scan != spec_file.resolve():
+                if scan.parent != spec_file.parent:
+                    raise ValueError("scan must be a frozen source")
+            pipeline = xrd_pipeline_run(
+                scan, target, phases=spec.get("phases"), composition=spec.get("composition"),
+                substrate=spec.get("substrate"), radiation=spec.get("radiation"),
+                tolerance=spec.get("tolerance"), shift=spec.get("shift"),
+                zero_shift=spec.get("zero_shift"), top=spec.get("top"),
+                annotate=spec.get("annotate", True), sticks=spec.get("sticks", True),
+                max_peaks=spec.get("max_peaks", 8), label_pt=spec.get("label_pt"),
+                print_width_mm=spec.get("print_width_mm"), rotation=spec.get("rotation", 0),
+                colors=spec.get("colors"), origin_plot=spec.get("origin_plot"),
+                plot_list=spec.get("plot_list"), keep_intermediate=spec.get("keep_intermediate"),
+            )
+            report = pipeline
+        else:
+            report = edit(source, spec, target)
     elif route == "manuscript_semantics":
         from manuscript_semantics import build_index
 
@@ -585,15 +637,26 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         report.update(review_required=True, scope="inventory_only",
                       required_inputs=context.node.metadata["support"]["required_inputs"])
     elif route == "origin_lens":
-        from origin_lens import build, upgrade
+        from origin_lens import build, magnify_from_data, upgrade
 
         target = destination
         if source.suffix.lower() == ".opju":
             report = upgrade(source, target)
         else:
             spec = json.loads(source.read_text("utf-8-sig"))
-            report = build(source.parent / spec["source"], target, spec["region"], spec["window"],
-                           axes=spec.get("axes"))
+            if spec.get("xanes") or (spec.get("technique") or "").upper() == "XANES" and spec.get("region") is None:
+                # XANES region recommendation -> Origin magnifier in one chain.
+                report = magnify_from_data(
+                    source.parent / spec["source"], target,
+                    technique="XANES", question=spec.get("question"), spec=spec.get("xanes_spec"),
+                    reference=source.parent / spec["reference"] if spec.get("reference") else None,
+                    columns=tuple(spec.get("columns", (0, 1))), diameter=spec.get("diameter", 28.0),
+                    margin=spec.get("margin", 2.0), page_ratio=spec.get("page_ratio", 0.75),
+                    prefer=spec.get("prefer"), region=spec.get("region"), window=spec.get("window"),
+                    axes=spec.get("axes"))
+            else:
+                report = build(source.parent / spec["source"], target, spec["region"], spec["window"],
+                               axes=spec.get("axes"))
     elif route == "origin_pie":
         from origin_pie import build
 

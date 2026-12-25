@@ -1,5 +1,5 @@
 {
- "version": "2026-12-25.2",
+ "version": "2026-12-25.3",
  "checked": "2026-12-25",
  "publishers": {
   "ACS": {
@@ -175,6 +175,9 @@
    "aliases": [
     "Adv Mater"
    ],
+   "issn": [
+    "1521-4095"
+   ],
    "publisher": "Wiley",
    "default_type": "Research Article",
    "source": {
@@ -185,16 +188,17 @@
      {
       "label": "Author guidelines",
       "url": "https://advanced.onlinelibrary.wiley.com/hub/journal/15214095/author-guidelines",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/15214095.pdf"
      },
      {
       "label": "Author guidelines (HTML)",
       "url": "https://advanced.onlinelibrary.wiley.com/hub/journal/15214095/author-guidelines",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/15214095.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -291,6 +295,15 @@
        "quote": "it will need to be an extremely high-resolution Tiff file: at least 1200 dpi"
       },
       {
+       "role": "art_line",
+       "property": "dpi",
+       "kind": "minimum",
+       "value": 1200,
+       "strength": "recommended",
+       "unit": "dpi",
+       "quote": "it will need to be an extremely high-resolution Tiff file: at least 1200 dpi"
+      },
+      {
        "role": "art_lettering",
        "property": "size_pt",
        "kind": "range",
@@ -326,6 +339,26 @@
       {
        "text": "化学结构式用 ChemDraw 绘制时：键角 120°、键间距 18%、固定键长 17 pt、粗线宽 2.6 pt、线宽 0.75 pt、边距 2 pt、哈希间距 2.6 pt、字体 Arial 12 pt。",
        "strength": "recommended",
+       "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
+      },
+      {
+       "role": "art_line",
+       "property": "line_width_pt",
+       "kind": "fixed",
+       "value": 0.75,
+       "strength": "recommended",
+       "unit": "pt",
+       "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
+      },
+      {
+       "role": "art_lettering",
+       "property": "font_candidates",
+       "kind": "fixed",
+       "value": [
+        "Arial"
+       ],
+       "strength": "recommended",
+       "unit": "font",
        "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
       },
       {
@@ -410,6 +443,22 @@
       },
       {
        "text": "目录（ToC）须提供一段文字和一张图；文字面向一般读者、用第三人称；图片尺寸只能为 55 mm × 50 mm 或 110 mm × 20 mm（宽×高）。",
+       "strength": "required",
+       "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
+      },
+      {
+       "role": "conspectus",
+       "property": "width_mm",
+       "kind": "maximum",
+       "value": 110,
+       "strength": "required",
+       "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
+      },
+      {
+       "role": "conspectus",
+       "property": "height_mm",
+       "kind": "maximum",
+       "value": 50,
        "strength": "required",
        "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
       },
@@ -613,6 +662,27 @@
        "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
       },
       {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        3,
+        7
+       ],
+       "strength": "recommended",
+       "unit": "count",
+       "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
        "text": "Review 须声明利益冲突，并提供数据可用性声明。",
        "strength": "required",
        "quote": "Authors must disclose any conflicts of interest (COI) in their manuscripts. A Data Availability Statement (DAS) is required."
@@ -637,6 +707,27 @@
       {
        "text": "Perspective 须含简短摘要（不超过 200 词）和 3–7 个关键词。",
        "strength": "recommended",
+       "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        3,
+        7
+       ],
+       "strength": "recommended",
+       "unit": "count",
        "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
       },
       {
@@ -666,6 +757,9 @@
   "16136829": {
    "name": "Small",
    "aliases": [],
+   "issn": [
+    "1613-6829"
+   ],
    "publisher": "Wiley",
    "default_type": "Research Article",
    "source": {
@@ -676,16 +770,17 @@
      {
       "label": "Author guidelines",
       "url": "https://onlinelibrary.wiley.com/page/journal/16136829/homepage/author-guidelines?tabActivePane=EditorialPolicies",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/16136829.pdf"
      },
      {
       "label": "Author guidelines (HTML)",
       "url": "https://onlinelibrary.wiley.com/page/journal/16136829/homepage/author-guidelines?tabActivePane=EditorialPolicies",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/16136829.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -782,6 +877,15 @@
        "quote": "it will need to be an extremely high-resolution Tiff file: at least 1200 dpi"
       },
       {
+       "role": "art_line",
+       "property": "dpi",
+       "kind": "minimum",
+       "value": 1200,
+       "strength": "recommended",
+       "unit": "dpi",
+       "quote": "it will need to be an extremely high-resolution Tiff file: at least 1200 dpi"
+      },
+      {
        "role": "art_lettering",
        "property": "size_pt",
        "kind": "range",
@@ -817,6 +921,26 @@
       {
        "text": "化学结构式用 ChemDraw 绘制时：键角 120°、键间距 18%、固定键长 17 pt、粗线宽 2.6 pt、线宽 0.75 pt、边距 2 pt、哈希间距 2.6 pt、字体 Arial 12 pt。",
        "strength": "recommended",
+       "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
+      },
+      {
+       "role": "art_line",
+       "property": "line_width_pt",
+       "kind": "fixed",
+       "value": 0.75,
+       "strength": "recommended",
+       "unit": "pt",
+       "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
+      },
+      {
+       "role": "art_lettering",
+       "property": "font_candidates",
+       "kind": "fixed",
+       "value": [
+        "Arial"
+       ],
+       "strength": "recommended",
+       "unit": "font",
        "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
       },
       {
@@ -901,6 +1025,22 @@
       },
       {
        "text": "目录（ToC）须提供一段文字和一张图；文字面向一般读者、用第三人称；图片尺寸只能为 55 mm × 50 mm 或 110 mm × 20 mm（宽×高）。",
+       "strength": "required",
+       "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
+      },
+      {
+       "role": "conspectus",
+       "property": "width_mm",
+       "kind": "maximum",
+       "value": 110,
+       "strength": "required",
+       "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
+      },
+      {
+       "role": "conspectus",
+       "property": "height_mm",
+       "kind": "maximum",
+       "value": 50,
        "strength": "required",
        "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
       },
@@ -1104,6 +1244,27 @@
        "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
       },
       {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        3,
+        7
+       ],
+       "strength": "recommended",
+       "unit": "count",
+       "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
        "text": "Review 须声明利益冲突，并提供数据可用性声明。",
        "strength": "required",
        "quote": "Authors must disclose any conflicts of interest (COI) in their manuscripts. A Data Availability Statement (DAS) is required."
@@ -1128,6 +1289,27 @@
       {
        "text": "Perspective 须含简短摘要（不超过 200 词）和 3–7 个关键词。",
        "strength": "recommended",
+       "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        3,
+        7
+       ],
+       "strength": "recommended",
+       "unit": "count",
        "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
       },
       {
@@ -1160,6 +1342,9 @@
    "aliases": [
     "Adv Energy Mater"
    ],
+   "issn": [
+    "1614-6840"
+   ],
    "publisher": "Wiley",
    "default_type": "Research Article",
    "source": {
@@ -1170,16 +1355,17 @@
      {
       "label": "Author guidelines",
       "url": "https://advanced.onlinelibrary.wiley.com/hub/journal/16146840/author-guidelines",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/16146840.pdf"
      },
      {
       "label": "Author guidelines (HTML)",
       "url": "https://advanced.onlinelibrary.wiley.com/hub/journal/16146840/author-guidelines",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/16146840.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -1276,6 +1462,15 @@
        "quote": "it will need to be an extremely high-resolution Tiff file: at least 1200 dpi"
       },
       {
+       "role": "art_line",
+       "property": "dpi",
+       "kind": "minimum",
+       "value": 1200,
+       "strength": "recommended",
+       "unit": "dpi",
+       "quote": "it will need to be an extremely high-resolution Tiff file: at least 1200 dpi"
+      },
+      {
        "role": "art_lettering",
        "property": "size_pt",
        "kind": "range",
@@ -1311,6 +1506,26 @@
       {
        "text": "化学结构式用 ChemDraw 绘制时：键角 120°、键间距 18%、固定键长 17 pt、粗线宽 2.6 pt、线宽 0.75 pt、边距 2 pt、哈希间距 2.6 pt、字体 Arial 12 pt。",
        "strength": "recommended",
+       "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
+      },
+      {
+       "role": "art_line",
+       "property": "line_width_pt",
+       "kind": "fixed",
+       "value": 0.75,
+       "strength": "recommended",
+       "unit": "pt",
+       "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
+      },
+      {
+       "role": "art_lettering",
+       "property": "font_candidates",
+       "kind": "fixed",
+       "value": [
+        "Arial"
+       ],
+       "strength": "recommended",
+       "unit": "font",
        "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
       },
       {
@@ -1395,6 +1610,22 @@
       },
       {
        "text": "目录（ToC）须提供一段文字和一张图；文字面向一般读者、用第三人称；图片尺寸只能为 55 mm × 50 mm 或 110 mm × 20 mm（宽×高）。",
+       "strength": "required",
+       "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
+      },
+      {
+       "role": "conspectus",
+       "property": "width_mm",
+       "kind": "maximum",
+       "value": 110,
+       "strength": "required",
+       "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
+      },
+      {
+       "role": "conspectus",
+       "property": "height_mm",
+       "kind": "maximum",
+       "value": 50,
        "strength": "required",
        "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
       },
@@ -1598,6 +1829,27 @@
        "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
       },
       {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        3,
+        7
+       ],
+       "strength": "recommended",
+       "unit": "count",
+       "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
        "text": "Review 须声明利益冲突，并提供数据可用性声明。",
        "strength": "required",
        "quote": "Authors must disclose any conflicts of interest (COI) in their manuscripts. A Data Availability Statement (DAS) is required."
@@ -1622,6 +1874,27 @@
       {
        "text": "Perspective 须含简短摘要（不超过 200 词）和 3–7 个关键词。",
        "strength": "recommended",
+       "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        3,
+        7
+       ],
+       "strength": "recommended",
+       "unit": "count",
        "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
       },
       {
@@ -1653,6 +1926,9 @@
    "aliases": [
     "Adv Funct Mater"
    ],
+   "issn": [
+    "1616-3028"
+   ],
    "publisher": "Wiley",
    "default_type": "Research Article",
    "source": {
@@ -1663,16 +1939,17 @@
      {
       "label": "Author guidelines",
       "url": "https://advanced.onlinelibrary.wiley.com/hub/journal/16163028/author-guidelines",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/16163028.pdf"
      },
      {
       "label": "Author guidelines (HTML)",
       "url": "https://advanced.onlinelibrary.wiley.com/hub/journal/16163028/author-guidelines",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/16163028.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -1769,6 +2046,15 @@
        "quote": "it will need to be an extremely high-resolution Tiff file: at least 1200 dpi"
       },
       {
+       "role": "art_line",
+       "property": "dpi",
+       "kind": "minimum",
+       "value": 1200,
+       "strength": "recommended",
+       "unit": "dpi",
+       "quote": "it will need to be an extremely high-resolution Tiff file: at least 1200 dpi"
+      },
+      {
        "role": "art_lettering",
        "property": "size_pt",
        "kind": "range",
@@ -1804,6 +2090,26 @@
       {
        "text": "化学结构式用 ChemDraw 绘制时：键角 120°、键间距 18%、固定键长 17 pt、粗线宽 2.6 pt、线宽 0.75 pt、边距 2 pt、哈希间距 2.6 pt、字体 Arial 12 pt。",
        "strength": "recommended",
+       "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
+      },
+      {
+       "role": "art_line",
+       "property": "line_width_pt",
+       "kind": "fixed",
+       "value": 0.75,
+       "strength": "recommended",
+       "unit": "pt",
+       "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
+      },
+      {
+       "role": "art_lettering",
+       "property": "font_candidates",
+       "kind": "fixed",
+       "value": [
+        "Arial"
+       ],
+       "strength": "recommended",
+       "unit": "font",
        "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
       },
       {
@@ -1888,6 +2194,22 @@
       },
       {
        "text": "目录（ToC）须提供一段文字和一张图；文字面向一般读者、用第三人称；图片尺寸只能为 55 mm × 50 mm 或 110 mm × 20 mm（宽×高）。",
+       "strength": "required",
+       "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
+      },
+      {
+       "role": "conspectus",
+       "property": "width_mm",
+       "kind": "maximum",
+       "value": 110,
+       "strength": "required",
+       "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
+      },
+      {
+       "role": "conspectus",
+       "property": "height_mm",
+       "kind": "maximum",
+       "value": 50,
        "strength": "required",
        "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
       },
@@ -2091,6 +2413,27 @@
        "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
       },
       {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        3,
+        7
+       ],
+       "strength": "recommended",
+       "unit": "count",
+       "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
        "text": "Review 须声明利益冲突，并提供数据可用性声明。",
        "strength": "required",
        "quote": "Authors must disclose any conflicts of interest (COI) in their manuscripts. A Data Availability Statement (DAS) is required."
@@ -2115,6 +2458,27 @@
       {
        "text": "Perspective 须含简短摘要（不超过 200 词）和 3–7 个关键词。",
        "strength": "recommended",
+       "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        3,
+        7
+       ],
+       "strength": "recommended",
+       "unit": "count",
        "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
       },
       {
@@ -2146,6 +2510,9 @@
    "aliases": [
     "Adv Sci"
    ],
+   "issn": [
+    "2198-3844"
+   ],
    "publisher": "Wiley",
    "default_type": "Research Article",
    "source": {
@@ -2156,16 +2523,17 @@
      {
       "label": "Author guidelines",
       "url": "https://advanced.onlinelibrary.wiley.com/hub/journal/21983844/author-guidelines",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/21983844.pdf"
      },
      {
       "label": "Author guidelines (HTML)",
       "url": "https://advanced.onlinelibrary.wiley.com/hub/journal/21983844/author-guidelines",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/21983844.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -2262,6 +2630,15 @@
        "quote": "it will need to be an extremely high-resolution Tiff file: at least 1200 dpi"
       },
       {
+       "role": "art_line",
+       "property": "dpi",
+       "kind": "minimum",
+       "value": 1200,
+       "strength": "recommended",
+       "unit": "dpi",
+       "quote": "it will need to be an extremely high-resolution Tiff file: at least 1200 dpi"
+      },
+      {
        "role": "art_lettering",
        "property": "size_pt",
        "kind": "range",
@@ -2297,6 +2674,26 @@
       {
        "text": "化学结构式用 ChemDraw 绘制时：键角 120°、键间距 18%、固定键长 17 pt、粗线宽 2.6 pt、线宽 0.75 pt、边距 2 pt、哈希间距 2.6 pt、字体 Arial 12 pt。",
        "strength": "recommended",
+       "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
+      },
+      {
+       "role": "art_line",
+       "property": "line_width_pt",
+       "kind": "fixed",
+       "value": 0.75,
+       "strength": "recommended",
+       "unit": "pt",
+       "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
+      },
+      {
+       "role": "art_lettering",
+       "property": "font_candidates",
+       "kind": "fixed",
+       "value": [
+        "Arial"
+       ],
+       "strength": "recommended",
+       "unit": "font",
        "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
       },
       {
@@ -2381,6 +2778,22 @@
       },
       {
        "text": "目录（ToC）须提供一段文字和一张图；文字面向一般读者、用第三人称；图片尺寸只能为 55 mm × 50 mm 或 110 mm × 20 mm（宽×高）。",
+       "strength": "required",
+       "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
+      },
+      {
+       "role": "conspectus",
+       "property": "width_mm",
+       "kind": "maximum",
+       "value": 110,
+       "strength": "required",
+       "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
+      },
+      {
+       "role": "conspectus",
+       "property": "height_mm",
+       "kind": "maximum",
+       "value": 50,
        "strength": "required",
        "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
       },
@@ -2584,6 +2997,27 @@
        "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
       },
       {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        3,
+        7
+       ],
+       "strength": "recommended",
+       "unit": "count",
+       "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
        "text": "Review 须声明利益冲突，并提供数据可用性声明。",
        "strength": "required",
        "quote": "Authors must disclose any conflicts of interest (COI) in their manuscripts. A Data Availability Statement (DAS) is required."
@@ -2608,6 +3042,27 @@
       {
        "text": "Perspective 须含简短摘要（不超过 200 词）和 3–7 个关键词。",
        "strength": "recommended",
+       "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        3,
+        7
+       ],
+       "strength": "recommended",
+       "unit": "count",
        "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
       },
       {
@@ -2637,6 +3092,9 @@
   "23669608": {
    "name": "Small Methods",
    "aliases": [],
+   "issn": [
+    "2366-9608"
+   ],
    "publisher": "Wiley",
    "default_type": "Research Article",
    "source": {
@@ -2647,16 +3105,17 @@
      {
       "label": "Author guidelines",
       "url": "https://onlinelibrary.wiley.com/page/journal/23669608/homepage/author-guidelines",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/23669608.pdf"
      },
      {
       "label": "Author guidelines (HTML)",
       "url": "https://onlinelibrary.wiley.com/page/journal/23669608/homepage/author-guidelines",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/23669608.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -2753,6 +3212,15 @@
        "quote": "it will need to be an extremely high-resolution Tiff file: at least 1200 dpi"
       },
       {
+       "role": "art_line",
+       "property": "dpi",
+       "kind": "minimum",
+       "value": 1200,
+       "strength": "recommended",
+       "unit": "dpi",
+       "quote": "it will need to be an extremely high-resolution Tiff file: at least 1200 dpi"
+      },
+      {
        "role": "art_lettering",
        "property": "size_pt",
        "kind": "range",
@@ -2788,6 +3256,26 @@
       {
        "text": "化学结构式用 ChemDraw 绘制时：键角 120°、键间距 18%、固定键长 17 pt、粗线宽 2.6 pt、线宽 0.75 pt、边距 2 pt、哈希间距 2.6 pt、字体 Arial 12 pt。",
        "strength": "recommended",
+       "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
+      },
+      {
+       "role": "art_line",
+       "property": "line_width_pt",
+       "kind": "fixed",
+       "value": 0.75,
+       "strength": "recommended",
+       "unit": "pt",
+       "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
+      },
+      {
+       "role": "art_lettering",
+       "property": "font_candidates",
+       "kind": "fixed",
+       "value": [
+        "Arial"
+       ],
+       "strength": "recommended",
+       "unit": "font",
        "quote": "The following drawing and text settings should be used: chain angle 120 degrees, bond spacing 18% of width, fixed length 17 pt, bold width 2.6 pt, line width 0.75 pt, margin width 2 pt, hash spacing 2.6 pt, font Arial, size 12 pt."
       },
       {
@@ -2872,6 +3360,22 @@
       },
       {
        "text": "目录（ToC）须提供一段文字和一张图；文字面向一般读者、用第三人称；图片尺寸只能为 55 mm × 50 mm 或 110 mm × 20 mm（宽×高）。",
+       "strength": "required",
+       "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
+      },
+      {
+       "role": "conspectus",
+       "property": "width_mm",
+       "kind": "maximum",
+       "value": 110,
+       "strength": "required",
+       "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
+      },
+      {
+       "role": "conspectus",
+       "property": "height_mm",
+       "kind": "maximum",
+       "value": 50,
        "strength": "required",
        "quote": "The size of the image should be either 55 mm × 50 mm (w × h) or 110 mm × 20 mm (w × h)."
       },
@@ -3075,6 +3579,27 @@
        "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
       },
       {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        3,
+        7
+       ],
+       "strength": "recommended",
+       "unit": "count",
+       "quote": "Reviews should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
        "text": "Review 须声明利益冲突，并提供数据可用性声明。",
        "strength": "required",
        "quote": "Authors must disclose any conflicts of interest (COI) in their manuscripts. A Data Availability Statement (DAS) is required."
@@ -3099,6 +3624,27 @@
       {
        "text": "Perspective 须含简短摘要（不超过 200 词）和 3–7 个关键词。",
        "strength": "recommended",
+       "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        3,
+        7
+       ],
+       "strength": "recommended",
+       "unit": "count",
        "quote": "Perspectives should include a short abstract (200 words maximum) and 3–7 keywords."
       },
       {
@@ -3133,11 +3679,17 @@
     "J Am Chem Soc",
     "美国化学会志"
    ],
+   "issn": [],
+   "issn_bibliographic": [
+    "0002-7863",
+    "1520-5126"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat",
     "method": "full",
-    "sha256": "e52d9289268146e568e2bc5b7f4a63701bdf8344d3bc884a366ea36422dcb624"
+    "sha256": "e52d9289268146e568e2bc5b7f4a63701bdf8344d3bc884a366ea36422dcb624",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3217,18 +3769,28 @@
      ]
     }
    ],
-   "default_type": "Article"
+   "default_type": "Article",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 8 条（4 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "accacs": {
    "name": "ACS Catalysis",
    "aliases": [
     "ACS Catal"
    ],
+   "issn": [],
+   "issn_bibliographic": [
+    "2155-5435"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=accacs",
     "method": "full",
-    "sha256": "55489e3c3e153cdfaa22d0b39bc748d2671392c77043433761e51a0d429c266f"
+    "sha256": "55489e3c3e153cdfaa22d0b39bc748d2671392c77043433761e51a0d429c266f",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3264,18 +3826,28 @@
      ]
     }
    ],
-   "default_type": "Article"
+   "default_type": "Article",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 3 条（2 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "aelccp": {
    "name": "ACS Energy Letters",
    "aliases": [
     "ACS Energy Lett"
    ],
+   "issn": [],
+   "issn_bibliographic": [
+    "2380-8195"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=aelccp",
     "method": "full",
-    "sha256": "0931899260b713cb14a846b0405f8db331038b658c8f56f6090ba1bc3d4b5415"
+    "sha256": "0931899260b713cb14a846b0405f8db331038b658c8f56f6090ba1bc3d4b5415",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3317,18 +3889,29 @@
    "conflicts": [
     "Letter 摘要同时出现不超过 150 词和少于 150 词两种表述。恰好 150 词时需复核。"
    ],
-   "default_type": "Letter"
+   "default_type": "Letter",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 3 条（2 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "nalefd": {
    "name": "Nano Letters",
    "aliases": [
     "Nano Lett"
    ],
+   "issn": [],
+   "issn_bibliographic": [
+    "1530-6984",
+    "1530-6992"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=nalefd",
     "method": "full",
-    "sha256": "8e8fc284ba61f25ea25a1a55fbd39eb623b8ee0a00a9a9d730bed136a187bb64"
+    "sha256": "8e8fc284ba61f25ea25a1a55fbd39eb623b8ee0a00a9a9d730bed136a187bb64",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3383,16 +3966,27 @@
      ]
     }
    ],
-   "default_type": "Letter"
+   "default_type": "Letter",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 4 条（2 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "ancac3": {
    "name": "ACS Nano",
    "aliases": [],
+   "issn": [],
+   "issn_bibliographic": [
+    "1936-0851",
+    "1936-086X"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=ancac3",
     "method": "full",
-    "sha256": "f33ba67cd08047e82f18a92fe091c27ca37a06c7894b7acddf5c5e623553f8bc"
+    "sha256": "f33ba67cd08047e82f18a92fe091c27ca37a06c7894b7acddf5c5e623553f8bc",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3446,18 +4040,29 @@
      ]
     }
    ],
-   "default_type": "Article"
+   "default_type": "Article",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 5 条（3 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "chreay": {
    "name": "Chemical Reviews",
    "aliases": [
     "Chem Rev"
    ],
+   "issn": [],
+   "issn_bibliographic": [
+    "0009-2665",
+    "1520-6890"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=chreay",
     "method": "full",
-    "sha256": "73de62a0f5f3f0bcef4c14ce33fea306d390302d6556a5af33a3b9851650de7c"
+    "sha256": "73de62a0f5f3f0bcef4c14ce33fea306d390302d6556a5af33a3b9851650de7c",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3489,18 +4094,29 @@
      ]
     }
    ],
-   "default_type": "Review"
+   "default_type": "Review",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 3 条（1 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "achre4": {
    "name": "Accounts of Chemical Research",
    "aliases": [
     "Acc Chem Res"
    ],
+   "issn": [],
+   "issn_bibliographic": [
+    "0001-4842",
+    "1520-4898"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=achre4",
     "method": "full",
-    "sha256": "24e4bc7942217bc6176b9790e031a3244d09410e62f48efb4d7c99067ed854b2"
+    "sha256": "24e4bc7942217bc6176b9790e031a3244d09410e62f48efb4d7c99067ed854b2",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3536,16 +4152,26 @@
      ]
     }
    ],
-   "default_type": "Account"
+   "default_type": "Account",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 4 条（1 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "langd5": {
    "name": "Langmuir",
    "aliases": [],
+   "issn": [],
+   "issn_bibliographic": [
+    "0743-7463"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=langd5",
     "method": "full",
-    "sha256": "ddbb54366a4a77843695c5683933720de798f276b74a56119dab0625116fd054"
+    "sha256": "ddbb54366a4a77843695c5683933720de798f276b74a56119dab0625116fd054",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3571,7 +4197,12 @@
      ]
     }
    ],
-   "default_type": "Article"
+   "default_type": "Article",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 2 条（2 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "jpclcd": {
    "name": "The Journal of Physical Chemistry Letters",
@@ -3580,11 +4211,16 @@
     "J Phys Chem Lett",
     "JPCL"
    ],
+   "issn": [],
+   "issn_bibliographic": [
+    "1948-7185"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=jpclcd",
     "method": "full",
-    "sha256": "58fda1df3b660f7e389e21bf0351cf98c26f41973e12f0df3b815b5e3cf65a74"
+    "sha256": "58fda1df3b660f7e389e21bf0351cf98c26f41973e12f0df3b815b5e3cf65a74",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3640,18 +4276,29 @@
      ]
     }
    ],
-   "default_type": "Letter"
+   "default_type": "Letter",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 5 条（2 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "cmatex": {
    "name": "Chemistry of Materials",
    "aliases": [
     "Chem Mater"
    ],
+   "issn": [],
+   "issn_bibliographic": [
+    "0897-4756",
+    "1520-5002"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=cmatex",
     "method": "full",
-    "sha256": "f27ff0f2d33a160ca89b6b24acf1ac774c20f7b7d4a0295ffd90cac6dfef20b3"
+    "sha256": "f27ff0f2d33a160ca89b6b24acf1ac774c20f7b7d4a0295ffd90cac6dfef20b3",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3666,7 +4313,12 @@
      ]
     }
    ],
-   "default_type": "Article"
+   "default_type": "Article",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 1 条（1 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "aamick": {
    "name": "ACS Applied Materials & Interfaces",
@@ -3674,11 +4326,17 @@
     "ACS Appl Mater Interfaces",
     "ACS AMI"
    ],
+   "issn": [],
+   "issn_bibliographic": [
+    "1944-8244",
+    "1944-8252"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=aamick",
     "method": "full",
-    "sha256": "37d73764bdc658fa1393f251bf4338074ca5f2332963c351eb98690f710b9ff7"
+    "sha256": "37d73764bdc658fa1393f251bf4338074ca5f2332963c351eb98690f710b9ff7",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3696,18 +4354,29 @@
      ]
     }
    ],
-   "default_type": "Article"
+   "default_type": "Article",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 1 条（1 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "orlef7": {
    "name": "Organic Letters",
    "aliases": [
     "Org Lett"
    ],
+   "issn": [],
+   "issn_bibliographic": [
+    "1523-7060",
+    "1523-7052"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=orlef7",
     "method": "full",
-    "sha256": "1df836febd89f07db57bf25b3303d0bb9827ba0b47e7b8600aac2a3839fbd322"
+    "sha256": "1df836febd89f07db57bf25b3303d0bb9827ba0b47e7b8600aac2a3839fbd322",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3747,7 +4416,12 @@
      ]
     }
    ],
-   "default_type": "Letter"
+   "default_type": "Letter",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 5 条（1 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "joceah": {
    "name": "The Journal of Organic Chemistry",
@@ -3756,11 +4430,17 @@
     "Journal of Organic Chemistry",
     "JOC"
    ],
+   "issn": [],
+   "issn_bibliographic": [
+    "0022-3263",
+    "1520-6904"
+   ],
    "publisher": "ACS",
    "source": {
     "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=joceah",
     "method": "full",
-    "sha256": "60af95ed12a196b4eb804fbff81dcd2da0dfbf5456867a1867f9881331c58e96"
+    "sha256": "60af95ed12a196b4eb804fbff81dcd2da0dfbf5456867a1867f9881331c58e96",
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -3782,13 +4462,22 @@
      ]
     }
    ],
-   "default_type": "Article"
+   "default_type": "Article",
+   "pending": [
+    "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
+    "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
+    "期刊专属规则共 2 条（1 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+   ]
   },
   "nature": {
    "name": "Nature",
    "aliases": [
     "自然杂志",
     "Nature"
+   ],
+   "issn": [
+    "0028-0836",
+    "1476-4687"
    ],
    "publisher": "Nature Portfolio",
    "default_type": "Article",
@@ -3803,7 +4492,8 @@
       "snapshot": "2026-12-14",
       "file": "Nature_Portfolio/nature.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -4004,6 +4694,14 @@
        "quote": "The Methods section should be subdivided by short bold headings referring to methods used"
       },
       {
+       "role": "heading2",
+       "property": "bold",
+       "kind": "fixed",
+       "value": true,
+       "strength": "required",
+       "quote": "The Methods section should be subdivided by short bold headings referring to methods used"
+      },
+      {
        "text": "Methods 中不能出现图或表（必要图表放 Extended Data，例外情况放 Supplementary Information）。",
        "strength": "required",
        "quote": "The Methods section cannot contain figures or tables (essential display items should be included in the Extended Data or exceptionally in the Supplementary Information)."
@@ -4084,8 +4782,26 @@
        "quote": "Symbols and abbreviations are defined immediately below the table, followed by essential descriptive material as briefly as possible, all in double-spaced text."
       },
       {
+       "role": "table_footnote",
+       "property": "line_spacing",
+       "kind": "fixed",
+       "value": 2,
+       "strength": "required",
+       "unit": "multiple",
+       "quote": "Symbols and abbreviations are defined immediately below the table, followed by essential descriptive material as briefly as possible, all in double-spaced text."
+      },
+      {
        "text": "Extended Data 图表通常最多 10 项（仅在线发表、经同行评审）；正文须在适当位置以离散条目引用（如 Extended Data Fig. 1、Extended Data Table 1）。",
        "strength": "required",
+       "quote": "A maximum of ten Extended Data display items (figures and tables) is typically permitted."
+      },
+      {
+       "role": "supplementary",
+       "property": "count",
+       "kind": "maximum",
+       "value": 10,
+       "strength": "required",
+       "unit": "count",
        "quote": "A maximum of ten Extended Data display items (figures and tables) is typically permitted."
       },
       {
@@ -4212,6 +4928,9 @@
     "自然通讯",
     "Nature Communications"
    ],
+   "issn": [
+    "2041-1723"
+   ],
    "publisher": "Nature Portfolio",
    "default_type": "Article",
    "source": {
@@ -4243,7 +4962,8 @@
       "snapshot": "2025-09-27",
       "file": "Nature_Portfolio/ncomms__article.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -4447,6 +5167,17 @@
        "quote": "Figure lettering should be in a clear, sans-serif typeface (for example, Helvetica); if possible, the same typeface in approximately the same font size should be used for all figures in a paper."
       },
       {
+       "role": "figure_lettering",
+       "property": "font_candidates",
+       "kind": "recommended",
+       "value": [
+        "Helvetica"
+       ],
+       "strength": "recommended",
+       "unit": "font",
+       "quote": "Figure lettering should be in a clear, sans-serif typeface (for example, Helvetica); if possible, the same typeface in approximately the same font size should be used for all figures in a paper."
+      },
+      {
        "role": "art_line",
        "property": "line_width_pt",
        "kind": "minimum",
@@ -4614,6 +5345,22 @@
        "quote": "For optimal results, prepare figures to fit the pdf page size (210 x 276 mm), and supply the figure in the format in which they were compiled."
       },
       {
+       "role": "page",
+       "property": "width_mm",
+       "kind": "fixed",
+       "value": 210,
+       "strength": "recommended",
+       "quote": "For optimal results, prepare figures to fit the pdf page size (210 x 276 mm), and supply the figure in the format in which they were compiled."
+      },
+      {
+       "role": "page",
+       "property": "height_mm",
+       "kind": "fixed",
+       "value": 276,
+       "strength": "recommended",
+       "quote": "For optimal results, prepare figures to fit the pdf page size (210 x 276 mm), and supply the figure in the format in which they were compiled."
+      },
+      {
        "text": "线图、坐标图、图表与示意图须为矢量格式（.EPS、.AI 或 .PDF），由生成软件直接保存/导出；偏好 Adobe Illustrator，也可接受 Word 与 PowerPoint。",
        "strength": "required",
        "quote": "All line art, graphs, charts and schematics should be supplied in vector format, such as Encapsulated PostScript (.EPS), Adobe Illustrator (.AI), or Portable Document Format (.PDF), and should be saved or exported as such directly from the application in which they were made."
@@ -4767,13 +5514,18 @@
     "官方文档未给出 Word 正文字号、字体族的具体数值（仅 'Standard fonts are recommended'）、页边距、行距以外的段间距/首行缩进，也未规定关键词数量与摘要段是否需结构化小标题。",
     "how-to-submit 未规定正文页数上限与图稿最大高度（仅给出 PDF 页面 210 × 276 mm、单栏 88 mm / 双栏 180 mm 宽度），单/双栏图为 'required' 但未给最小高度或最大高度。",
     "Article 子页说 'The maximum title length should be 15 words'，而如何计算标题词数（副标题是否计入）文档未说明；如投稿含副标题需自行核对。",
-    "colour 印刷费、APC（自 2014-10-20 起强制开放获取，收取 APC）等费用条款不在本文件规则内，见 how-to-submit 的 Costs 段。"
+    "colour 印刷费、APC（自 2014-10-20 起强制开放获取，收取 APC）等费用条款不在本文件规则内，见 how-to-submit 的 Costs 段。",
+    "部分来源为存档快照或较早版本（最早 2025-09-27，最新 2026-11-03），可能早于期刊现行规定；投稿前须按 source.url 复核。"
    ]
   },
   "nchem": {
    "name": "Nature Chemistry",
    "aliases": [
     "Nat Chem"
+   ],
+   "issn": [
+    "1755-4330",
+    "1755-4349"
    ],
    "publisher": "Nature Portfolio",
    "default_type": "Article",
@@ -4800,7 +5552,8 @@
       "snapshot": "2025-05-25",
       "file": "Nature_Portfolio/nchem__content-types.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -5042,6 +5795,18 @@
        "quote": "Length – typically between 300–800 words."
       },
       {
+       "role": "body",
+       "property": "words",
+       "kind": "range",
+       "value": [
+        300,
+        800
+       ],
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Length – typically between 300–800 words."
+      },
+      {
        "text": "Matters Arising 是对已发表论文的及时评论与澄清，须按其专门流程提交。",
        "strength": "optional",
        "quote": "Matters Arising are exceptionally interesting and timely scientific comments and clarifications on original research papers published in Nature Chemistry."
@@ -5221,6 +5986,14 @@
        "quote": "Methods should be subdivided by short, bold headings referring to methods used."
       },
       {
+       "role": "heading2",
+       "property": "bold",
+       "kind": "fixed",
+       "value": true,
+       "strength": "required",
+       "quote": "Methods should be subdivided by short, bold headings referring to methods used."
+      },
+      {
        "text": "致谢应简短，不感谢匿名审稿人与编辑；可致谢资助或贡献编号。",
        "strength": "recommended",
        "quote": "Acknowledgements should be brief and avoid thanking anonymous referees and editors."
@@ -5228,6 +6001,15 @@
       {
        "text": "Extended Data 图最多 10 个；不被 copy-edit 或造型，须尽量遵循期刊风格；可多面板但须能排进单个 PDF 页面；图注按主图规则准备并写入 'Inventory of Supporting Information' 文档；正文须在适当位置逐一引用。",
        "strength": "required",
+       "quote": "A maximum of 10 Extended Data display figures is permitted."
+      },
+      {
+       "role": "supplementary",
+       "property": "count",
+       "kind": "maximum",
+       "value": 10,
+       "strength": "required",
+       "unit": "count",
        "quote": "A maximum of 10 Extended Data display figures is permitted."
       },
       {
@@ -5243,6 +6025,22 @@
       },
       {
        "text": "图形摘要随 Articles、Reviews 与 Perspectives 发表：可为化学结构或图像，文字尽量少，鼓励彩色（不额外收费），须为白底；图像须适配 90 mm 宽 × 50 mm 高的矩形；含 ChemDraw 结构的另附 .cdx。",
+       "strength": "required",
+       "quote": "The image must be sized to fit in a rectangle of dimensions 90 mm wide × 50 mm high."
+      },
+      {
+       "role": "conspectus",
+       "property": "width_mm",
+       "kind": "fixed",
+       "value": 90,
+       "strength": "required",
+       "quote": "The image must be sized to fit in a rectangle of dimensions 90 mm wide × 50 mm high."
+      },
+      {
+       "role": "conspectus",
+       "property": "height_mm",
+       "kind": "fixed",
+       "value": 50,
        "strength": "required",
        "quote": "The image must be sized to fit in a rectangle of dimensions 90 mm wide × 50 mm high."
       },
@@ -5313,13 +6111,17 @@
     "AIP 页要求图注 'does not exceed the word limit of the article type'，但 Content types 与 AIP 页均未给出 Article 图注的具体字数上限（未找到数值，不要套用其他子刊的 350 词）。",
     "图稿的线宽（最小 pt）、单栏/双栏宽度、最大高度未规定（仅有最低 300 dpi 与最大宽 180 mm）；未规定关键词数量与 SI 文件大小上限。",
     "Characterization of chemical and biomolecular materials（新化合物身份/纯度数据标准）写在 AIP 文档中，措辞为对所有投稿稿件的一般标准，故归入 submission；Publication 前处理（PubChem .cdx 于最终修回版提交）归入 final。",
-    "Article 的 3–8 个印刷页为一般描述；未给出单页词数换算。"
+    "Article 的 3–8 个印刷页为一般描述；未给出单页词数换算。",
+    "部分来源为存档快照或较早版本（最早 2024-04-23，最新 2025-05-25），可能早于期刊现行规定；投稿前须按 source.url 复核。"
    ]
   },
   "natcatal": {
    "name": "Nature Catalysis",
    "aliases": [
     "Nat Catal"
+   ],
+   "issn": [
+    "2520-1158"
    ],
    "publisher": "Nature Portfolio",
    "default_type": "Article",
@@ -5358,7 +6160,8 @@
       "snapshot": "2026-09-29",
       "file": "Nature_Portfolio/natcatal__content-types.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -5409,6 +6212,15 @@
       {
        "text": "Extended Data（可选）：仅在线发表的图表，为正文提供必要背景但受篇幅限制或仅少数专家关注；最多 10 项。",
        "strength": "required",
+       "quote": "A maximum of ten Extended Data display items is permitted."
+      },
+      {
+       "role": "supplementary",
+       "property": "count",
+       "kind": "maximum",
+       "value": 10,
+       "strength": "required",
+       "unit": "count",
        "quote": "A maximum of ten Extended Data display items is permitted."
       },
       {
@@ -5649,6 +6461,18 @@
        "quote": "Correspondence – between 300-800 words."
       },
       {
+       "role": "body",
+       "property": "words",
+       "kind": "range",
+       "value": [
+        300,
+        800
+       ],
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Correspondence – between 300-800 words."
+      },
+      {
        "text": "Comment（观点类，聚焦研究的科学/商业/伦理/法律/社会/政策议题）：通常不超过 2,000 词（部分可更长），无固定结构要求，参考文献至多 15 条且省略文章标题，通常不含一手研究数据，评审由编辑酌情决定。",
        "strength": "recommended",
        "quote": "Length – typically no longer than 2,000 words, although some may be longer."
@@ -5656,6 +6480,15 @@
       {
        "text": "Feature（技术或商业话题）：不超过 3,000 词，强烈鼓励使用图表，以面向非专业读者的新闻式笔调撰写。",
        "strength": "required",
+       "quote": "Length – up to 3,000 words."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 3000,
+       "strength": "conditional",
+       "unit": "words",
        "quote": "Length – up to 3,000 words."
       },
       {
@@ -5833,6 +6666,14 @@
        "quote": "Methods should be subdivided by short, bold headings referring to methods used."
       },
       {
+       "role": "heading2",
+       "property": "bold",
+       "kind": "fixed",
+       "value": true,
+       "strength": "required",
+       "quote": "Methods should be subdivided by short, bold headings referring to methods used."
+      },
+      {
        "text": "致谢应简短，不感谢匿名审稿人与编辑；可致谢资助或贡献编号。",
        "strength": "recommended",
        "quote": "Acknowledgements should be brief and avoid thanking anonymous referees and editors."
@@ -5840,6 +6681,15 @@
       {
        "text": "Extended Data 图最多 10 个；不被 copy-edit 或造型，须尽量遵循期刊风格；可多面板但须能排进单个 PDF 页面；图注按主图规则准备并写入 'Inventory of Supporting Information' 文档；正文须在适当位置逐一引用。",
        "strength": "required",
+       "quote": "A maximum of 10 Extended Data display figures is permitted."
+      },
+      {
+       "role": "supplementary",
+       "property": "count",
+       "kind": "maximum",
+       "value": 10,
+       "strength": "required",
+       "unit": "count",
        "quote": "A maximum of 10 Extended Data display figures is permitted."
       },
       {
@@ -5855,6 +6705,22 @@
       },
       {
        "text": "图形摘要随 Articles、Reviews 与 Perspectives 发表：可为化学结构或图像，文字尽量少，鼓励彩色（不额外收费），须为白底；图像须适配 90 mm 宽 × 50 mm 高的矩形；含 ChemDraw 结构的另附 .cdx。",
+       "strength": "required",
+       "quote": "The image must be sized to fit in a rectangle of dimensions 90 mm wide × 50 mm high."
+      },
+      {
+       "role": "conspectus",
+       "property": "width_mm",
+       "kind": "fixed",
+       "value": 90,
+       "strength": "required",
+       "quote": "The image must be sized to fit in a rectangle of dimensions 90 mm wide × 50 mm high."
+      },
+      {
+       "role": "conspectus",
+       "property": "height_mm",
+       "kind": "fixed",
+       "value": 50,
        "strength": "required",
        "quote": "The image must be sized to fit in a rectangle of dimensions 90 mm wide × 50 mm high."
       },
@@ -5924,7 +6790,8 @@
     "Article 摘要为 'up to 150 words, unreferenced'；Analysis 为 100–150 词且无引用；Correspondence 300–800 词（Correspondence 不在 TYPES 集合内，故其字数/图表/文献限制以文本规则记录在 type='*' 组，并通过文字注明仅适用于 Correspondence）。",
     "图稿的线宽（最小 pt）、单栏/双栏宽度、最大高度未规定（仅有最低 300 dpi 与最大宽 180 mm）；未规定关键词数量与 SI 文件大小上限。",
     "Characterization of chemical and biomolecular materials（新化合物身份/纯度数据标准）写在 AIP 文档中，措辞为对所有投稿稿件的一般标准，故归入 submission；PubChem .cdx 于最终修回版提交、Extended Data/SI 细则归入 final。",
-    "Preparing your submission 要求稿件文件含 'Methods, Figures and Extended Data'，但未说明初投时图是否可嵌入正文；按 initial-formatting 的自由格式原则，初投不强制图文分离。"
+    "Preparing your submission 要求稿件文件含 'Methods, Figures and Extended Data'，但未说明初投时图是否可嵌入正文；按 initial-formatting 的自由格式原则，初投不强制图文分离。",
+    "部分来源为存档快照或较早版本（最早 2022-09-29，最新 2026-09-29），可能早于期刊现行规定；投稿前须按 source.url 复核。"
    ]
   },
   "nmat": {
@@ -5933,6 +6800,10 @@
     "Nat Materials",
     "Nat. Mater.",
     "Nat Mater"
+   ],
+   "issn": [
+    "1476-1122",
+    "1476-4660"
    ],
    "publisher": "Nature Portfolio",
    "default_type": "Article",
@@ -5971,7 +6842,8 @@
       "snapshot": "2025-10-28",
       "file": "Nature_Portfolio/nmat__content-types.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -6383,6 +7255,14 @@
        "quote": "Methods should be subdivided by short, bold headings referring to methods used. We encourage the inclusion of specific subsections; for example Statistics, Reagents or Animal models. If additional references are included, numbering should continue from the end of the last reference in the main paper (see section 5 References)."
       },
       {
+       "role": "heading2",
+       "property": "bold",
+       "kind": "fixed",
+       "value": true,
+       "strength": "required",
+       "quote": "Methods should be subdivided by short, bold headings referring to methods used. We encourage the inclusion of specific subsections; for example Statistics, Reagents or Animal models. If additional references are included, numbering should continue from the end of the last reference in the main paper (see section 5 References)."
+      },
+      {
        "text": "Acknowledgements 应简短，不感谢匿名审稿人与编辑；可致谢基金或贡献编号；除对直接参与研究但未列为作者者外不允许写献词。",
        "strength": "required",
        "quote": "Acknowledgements should be brief and avoid thanking anonymous referees and editors. Grant or contribution numbers may be acknowledged. Dedications are not permitted unless for someone directly involved with the research who for some reason is not an author."
@@ -6465,7 +7345,8 @@
     "Content types 中 Correspondence、Comment、Matters Arising、News & Views、Q&A 等类型不在本目录允许的类型集合内，未单列规则组。原文要点：Correspondence 300–800 词/1 图表/≤10 条参考（省略题名）；Comment 篇幅约 1–3 页/≤15 条参考（省略题名）；Matters Arising、News & Views、Q&A 多为约稿或需专门流程。",
     "未规定关键词数量，也未规定标题/短标题（running title）字数上限。",
     "图稿只给出最小 300 dpi 与最大宽度 180 mm，未分别规定线图/灰度图/彩图的 dpi、单栏/双栏宽度、最大高度与线宽。",
-    "AIP 页的 Word 字体规则只说“接受所有标准字体、希腊字母用 Symbol”，未列出推荐字体清单或字号；行距、页边距未提及。"
+    "AIP 页的 Word 字体规则只说“接受所有标准字体、希腊字母用 Symbol”，未列出推荐字体清单或字号；行距、页边距未提及。",
+    "部分来源为存档快照或较早版本（最早 2022-06-23，最新 2025-10-28），可能早于期刊现行规定；投稿前须按 source.url 复核。"
    ]
   },
   "nenergy": {
@@ -6473,6 +7354,9 @@
    "aliases": [
     "Nat Energy",
     "Nat. Energy"
+   ],
+   "issn": [
+    "2058-7546"
    ],
    "publisher": "Nature Portfolio",
    "default_type": "Article",
@@ -6511,7 +7395,8 @@
       "snapshot": "2026-10-12",
       "file": "Nature_Portfolio/nenergy__content-types.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -6932,6 +7817,14 @@
        "quote": "Methods should be subdivided by short, bold headings referring to methods used. We encourage the inclusion of specific subsections; for example Statistics, Reagents or Animal models. If additional references are included, numbering should continue from the end of the last reference in the main paper (see section 5 References)."
       },
       {
+       "role": "heading2",
+       "property": "bold",
+       "kind": "fixed",
+       "value": true,
+       "strength": "required",
+       "quote": "Methods should be subdivided by short, bold headings referring to methods used. We encourage the inclusion of specific subsections; for example Statistics, Reagents or Animal models. If additional references are included, numbering should continue from the end of the last reference in the main paper (see section 5 References)."
+      },
+      {
        "text": "Acknowledgements 应简短，不感谢匿名审稿人与编辑；可致谢基金或贡献编号；除对直接参与研究但未列为作者者外不允许写献词。",
        "strength": "required",
        "quote": "Acknowledgements should be brief and avoid thanking anonymous referees and editors. Grant or contribution numbers may be acknowledged. Dedications are not permitted unless for someone directly involved with the research who for some reason is not an author."
@@ -7014,7 +7907,8 @@
     "Content types 中 Correspondence、Comment、Resource、Consensus Statement、Feature、World View、Matters Arising 等类型不在本目录允许的类型集合内，其限制未单列规则组。原文要点：Correspondence 约 800 词/1 图表/≤10 条参考（省略题名）；Comment ≤2,000 词/≤15 条参考；Resource 与 Analysis 同为 ≤3,000 词、100–150 词摘要、8 图表、建议 ≤50 条参考；Consensus Statement ≤6,000 词、100–150 词摘要、8 图表、建议 ≤100 条参考；Feature ≤3,000 词；World View 标题 ≤60 字符（含空格）、导语 ≤330 字符、通常不要参考文献表。",
     "未规定关键词数量，也未规定标题/短标题（running title）字数上限；未见 required 的 cover-letter 字数限制。",
     "图稿只给出最小 300 dpi 与最大宽度 180 mm，未分别规定线图/灰度图/彩图的 dpi、单栏/双栏宽度、最大高度与线宽。",
-    "AIP 页的 Word 字体规则只说“接受所有标准字体、希腊字母用 Symbol”，未列出推荐字体清单或字号；行距、页边距未提及。"
+    "AIP 页的 Word 字体规则只说“接受所有标准字体、希腊字母用 Symbol”，未列出推荐字体清单或字号；行距、页边距未提及。",
+    "部分来源为存档快照或较早版本（最早 2022-09-29，最新 2026-10-12），可能早于期刊现行规定；投稿前须按 source.url 复核。"
    ]
   },
   "sciadv": {
@@ -7022,6 +7916,10 @@
    "aliases": [
     "Sci Adv",
     "Science Advances"
+   ],
+   "issn": [],
+   "issn_bibliographic": [
+    "2375-2548"
    ],
    "publisher": "AAAS",
    "default_type": "Research Article",
@@ -7036,7 +7934,8 @@
       "snapshot": "2026-07-09",
       "file": "AAAS/sciadv.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -7099,6 +7998,15 @@
        "text": "标题最多 135 个字符，短标题最多 50 个字符。",
        "strength": "required",
        "quote": "Manuscript title (135 character maximum)"
+      },
+      {
+       "role": "title",
+       "property": "characters",
+       "kind": "maximum",
+       "value": 135,
+       "strength": "required",
+       "unit": "characters",
+       "quote": "Manuscript title (135 character maximum)"
       }
      ]
     },
@@ -7113,12 +8021,65 @@
        "quote": "Science Advances allows for a flexible format for research articles: articles can be short or long format, up to 15,000 words, with up to 10 figures and/or tables (combined), and 80 references."
       },
       {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 15000,
+       "strength": "required",
+       "unit": "words",
+       "quote": "Science Advances allows for a flexible format for research articles: articles can be short or long format, up to 15,000 words, with up to 10 figures and/or tables (combined), and 80 references."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 10,
+       "strength": "required",
+       "unit": "count",
+       "quote": "Science Advances allows for a flexible format for research articles: articles can be short or long format, up to 15,000 words, with up to 10 figures and/or tables (combined), and 80 references."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 80,
+       "strength": "required",
+       "unit": "references",
+       "quote": "Science Advances allows for a flexible format for research articles: articles can be short or long format, up to 15,000 words, with up to 10 figures and/or tables (combined), and 80 references."
+      },
+      {
        "text": "主要章节顺序：Title、Short title、Authors and Affiliations、Abstract、Teaser、Introduction、Results、Discussion、Materials and Methods、References、Acknowledgments；表格与图应在正文首次提及处嵌入并带图注。",
        "strength": "required",
        "quote": "The main text should include the following sections: Title (up to 135 characters maximum) Short title (up to 50 characters) Authors and Affiliations Abstract Teaser Introduction Results Discussion Materials and Methods References Acknowledgments"
       },
       {
+       "role": "running_title",
+       "property": "characters",
+       "kind": "maximum",
+       "value": 50,
+       "strength": "required",
+       "unit": "characters",
+       "quote": "The main text should include the following sections: Title (up to 135 characters maximum) Short title (up to 50 characters) Authors and Affiliations Abstract Teaser Introduction Results Discussion Materials and Methods References Acknowledgments"
+      },
+      {
        "text": "摘要为单段、面向广泛读者、不超过 150 词且不得引用文献。",
+       "strength": "required",
+       "quote": "The abstract provides a snapshot of the research in the paper and should be no more than 150 words in a single paragraph written for a general readership. Do not include citations."
+      },
+      {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 150,
+       "strength": "required",
+       "unit": "words",
+       "quote": "The abstract provides a snapshot of the research in the paper and should be no more than 150 words in a single paragraph written for a general readership. Do not include citations."
+      },
+      {
+       "role": "abstract",
+       "property": "paragraphs",
+       "kind": "fixed",
+       "value": 1,
        "strength": "required",
        "quote": "The abstract provides a snapshot of the research in the paper and should be no more than 150 words in a single paragraph written for a general readership. Do not include citations."
       },
@@ -7173,8 +8134,28 @@
        "quote": "Legends and units should be clearly legible and may not exceed 250 words."
       },
       {
+       "role": "Figure",
+       "property": "words",
+       "kind": "maximum",
+       "value": 250,
+       "strength": "required",
+       "unit": "words",
+       "quote": "Legends and units should be clearly legible and may not exceed 250 words."
+      },
+      {
        "text": "图/表文件只使用通用字体（如 Times New Roman），避免特殊字体影响渲染。",
        "strength": "required",
+       "quote": "For best results, use universal fonts (such as Times New Roman) only, as special fonts may affect the rendering of your figure or table files."
+      },
+      {
+       "role": "figure_lettering",
+       "property": "font_candidates",
+       "kind": "allowed",
+       "value": [
+        "Times New Roman"
+       ],
+       "strength": "required",
+       "unit": "font",
        "quote": "For best results, use universal fonts (such as Times New Roman) only, as special fonts may affect the rendering of your figure or table files."
       },
       {
@@ -7232,6 +8213,33 @@
       {
        "text": "Reviews 不超过 10,000 词、10 个图/表、150 篇参考文献（可申请更多）。",
        "strength": "required",
+       "quote": "Reviews are limited to 10,000 words, up to 10 figures and/or tables, and no more than 150 references"
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 10000,
+       "strength": "required",
+       "unit": "words",
+       "quote": "Reviews are limited to 10,000 words, up to 10 figures and/or tables, and no more than 150 references"
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 10,
+       "strength": "required",
+       "unit": "count",
+       "quote": "Reviews are limited to 10,000 words, up to 10 figures and/or tables, and no more than 150 references"
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 150,
+       "strength": "required",
+       "unit": "references",
        "quote": "Reviews are limited to 10,000 words, up to 10 figures and/or tables, and no more than 150 references"
       },
       {
@@ -7328,7 +8336,8 @@
     "官方页面未给出正文/表/参考文献的字号、行距与页边距；模板（Science Advances main paper template）含具体版式，本库未抓取模板文件。",
     "图表分辨率、物理宽度与线宽等细目在独立的 Guide to Preparing Figures 页，本次下载未包含该页。",
     "Research Resources 与 Research Article 同格式（可在合适时省略 Results 标题），未单列稿件类型组，其规则按 Research Article 处理。",
-    "APC 金额与折扣随年度调整，不在本库固化；出版时的 CC 许可具体以投稿系统为准。"
+    "APC 金额与折扣随年度调整，不在本库固化；出版时的 CC 许可具体以投稿系统为准。",
+    "ISSN 未出现在已下载的官方指南页面中，issn 留空；issn_bibliographic 仅记录公开书目信息供检索，投稿前请核对。"
    ]
   },
   "science": {
@@ -7336,6 +8345,11 @@
    "aliases": [
     "科学杂志",
     "Science magazine"
+   ],
+   "issn": [],
+   "issn_bibliographic": [
+    "0036-8075",
+    "1095-9203"
    ],
    "publisher": "AAAS",
    "default_type": "Research Article",
@@ -7350,7 +8364,8 @@
       "snapshot": "2025-08-10",
       "file": "AAAS/science.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -7410,6 +8425,22 @@
       },
       {
        "text": "电子文件按 US letter（8.5 × 11 英寸）纸张页面设置。",
+       "strength": "recommended",
+       "quote": "Electronic files should be formatted for US letter paper (8.5 by 11 inches)."
+      },
+      {
+       "role": "page",
+       "property": "width_mm",
+       "kind": "fixed",
+       "value": 215.9,
+       "strength": "recommended",
+       "quote": "Electronic files should be formatted for US letter paper (8.5 by 11 inches)."
+      },
+      {
+       "role": "page",
+       "property": "height_mm",
+       "kind": "fixed",
+       "value": 279.4,
        "strength": "recommended",
        "quote": "Electronic files should be formatted for US letter paper (8.5 by 11 inches)."
       },
@@ -7595,6 +8626,15 @@
        "quote": "Figure captions should be single-spaced in numerical order. A short figure title should be included in bold-face type as the first line of the caption."
       },
       {
+       "role": "Figure",
+       "property": "line_spacing",
+       "kind": "fixed",
+       "value": 1,
+       "strength": "required",
+       "unit": "multiple",
+       "quote": "Figure captions should be single-spaced in numerical order. A short figure title should be included in bold-face type as the first line of the caption."
+      },
+      {
        "role": "figure_title",
        "property": "bold",
        "kind": "fixed",
@@ -7744,6 +8784,14 @@
        "quote": "Use capital letters for part labels in multipart figures – A, B, C, etc. These should be 10 pt and bold in the final figure."
       },
       {
+       "role": "figure_lettering",
+       "property": "bold",
+       "kind": "fixed",
+       "value": true,
+       "strength": "recommended",
+       "quote": "Use capital letters for part labels in multipart figures – A, B, C, etc. These should be 10 pt and bold in the final figure."
+      },
+      {
        "text": "避免红绿同用（色觉障碍读者）；不要用相近色相区分不同部分；避免灰度；深色区域上用白色文字与比例尺；彩色区域上的文字用粗体，避免彩色字。",
        "strength": "recommended",
        "quote": "Avoid using red and green together, as this creates problems for individuals with color-deficient vision."
@@ -7851,7 +8899,9 @@
     "正文字体只是 “For best results, use Times New Roman”（建议）并要求尽量避免 Symbol 字体，并非强制；图中字体建议无衬线、首选 Helvetica。",
     "图宽给出的是“印刷时通常”的 5.7 / 12.1 / 18.4 cm，未区分单栏/双栏的最大高度，也未分别给线图/灰度/彩图的 dpi（初投图仅要求 300 dpi）。",
     "文档为 2025-08-10 的 Wayback 快照（约 1 年多前），投稿前建议复核 Science 是否有新版指南或新的稿件类型限制。",
-    "表注与图注的字数：图注 ≤200 词已明确；表题（caption）字数未单独规定。"
+    "表注与图注的字数：图注 ≤200 词已明确；表题（caption）字数未单独规定。",
+    "ISSN 未出现在已下载的官方指南页面中，issn 留空；issn_bibliographic 仅记录公开书目信息供检索，投稿前请核对。",
+    "部分来源为存档快照或较早版本（最早 2025-08-10，最新 2025-08-10），可能早于期刊现行规定；投稿前须按 source.url 复核。"
    ]
   },
   "pnas": {
@@ -7860,6 +8910,9 @@
     "PNAS",
     "美国科学院院刊",
     "Proc. Natl. Acad. Sci. U.S.A."
+   ],
+   "issn": [
+    "1091-6490"
    ],
    "publisher": "National Academy of Sciences",
    "default_type": "Research Article",
@@ -7871,46 +8924,47 @@
      {
       "label": "Submission & manuscript formatting guidelines (Author Center)",
       "url": "https://www.pnas.org/author-center/submitting-your-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "PNAS/pnas.pdf"
      },
      {
       "label": "LaTeX main template (PNAS-template-main.tex)",
       "url": "https://www.pnas.org/author-center/submitting-your-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "PNAS/templates/PNAS-template-main.tex"
      },
      {
       "label": "Word template – Research article",
       "url": "https://www.pnas.org/author-center/submitting-your-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "PNAS/templates/PNAS-template-research-article.docx"
      },
      {
       "label": "Word template – Brief Report",
       "url": "https://www.pnas.org/author-center/submitting-your-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "PNAS/templates/PNAS-template-brief-report.docx"
      },
      {
       "label": "Word template – Supporting Information",
       "url": "https://www.pnas.org/author-center/submitting-your-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "PNAS/templates/PNAS-template-SI.docx"
      },
      {
       "label": "Additional LaTeX instructions",
       "url": "https://www.pnas.org/author-center/submitting-your-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "PNAS/templates/PNAS-additional-latex-instructions.pdf"
      },
      {
       "label": "widetext.sty",
       "url": "https://www.pnas.org/author-center/submitting-your-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "PNAS/templates/widetext.sty"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -8537,6 +9591,22 @@
        "quote": "Small: approximately 9 cm x 6 cm ... Medium: approximately 11 cm x 11 cm ... Large: approximately 18 cm x 22 cm"
       },
       {
+       "role": "image",
+       "property": "width_mm",
+       "kind": "maximum",
+       "value": 180,
+       "strength": "recommended",
+       "quote": "Small: approximately 9 cm x 6 cm ... Medium: approximately 11 cm x 11 cm ... Large: approximately 18 cm x 22 cm"
+      },
+      {
+       "role": "image",
+       "property": "height_mm",
+       "kind": "maximum",
+       "value": 220,
+       "strength": "recommended",
+       "quote": "Small: approximately 9 cm x 6 cm ... Medium: approximately 11 cm x 11 cm ... Large: approximately 18 cm x 22 cm"
+      },
+      {
        "role": "art_lettering",
        "property": "size_pt",
        "kind": "range",
@@ -8842,6 +9912,10 @@
     "国家科学评论",
     "Natl. Sci. Rev."
    ],
+   "issn": [
+    "2095-5138",
+    "2053-714X"
+   ],
    "publisher": "Oxford University Press",
    "default_type": "Research Article",
    "source": {
@@ -8852,10 +9926,11 @@
      {
       "label": "Manuscript Instructions (Manuscript Preparation Instructions)",
       "url": "https://academic.oup.com/nsr/pages/Manuscript_Instructions",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "OUP/nsr.pdf"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -9154,6 +10229,33 @@
       {
        "text": "Research Highlights（研究亮点；规范类型枚举中无对应项）：正文不超过 500 词（不含参考文献、图注与表格），仅 1 个图/表，参考文献少于 5 条。",
        "strength": "required",
+       "quote": "Research Highlights. The main text should not exceed 500 words (excluding references, figure legends and tables), with only 1 figure/table and less than 5 references."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 500,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Research Highlights. The main text should not exceed 500 words (excluding references, figure legends and tables), with only 1 figure/table and less than 5 references."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 1,
+       "strength": "conditional",
+       "unit": "count",
+       "quote": "Research Highlights. The main text should not exceed 500 words (excluding references, figure legends and tables), with only 1 figure/table and less than 5 references."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 4,
+       "strength": "conditional",
+       "unit": "references",
        "quote": "Research Highlights. The main text should not exceed 500 words (excluding references, figure legends and tables), with only 1 figure/table and less than 5 references."
       },
       {
@@ -9555,6 +10657,14 @@
        "quote": "The height of a figure should be less than 200 mm."
       },
       {
+       "role": "image",
+       "property": "height_mm",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "required",
+       "quote": "The height of a figure should be less than 200 mm."
+      },
+      {
        "role": "art_lettering",
        "property": "font_candidates",
        "kind": "allowed",
@@ -9717,6 +10827,9 @@
     "Angew",
     "德国应用化学"
    ],
+   "issn": [
+    "1521-3773"
+   ],
    "publisher": "Wiley",
    "default_type": "Communication",
    "source": {
@@ -9727,16 +10840,17 @@
      {
       "label": "Notice to authors",
       "url": "https://onlinelibrary.wiley.com/page/journal/15213773/homepage/notice-to-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/angew.pdf"
      },
      {
       "label": "Notice to authors (HTML)",
       "url": "https://onlinelibrary.wiley.com/page/journal/15213773/homepage/notice-to-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Wiley/angew.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -9879,6 +10993,31 @@
       {
        "text": "目录（ToC）图版须为 5.5×5.0 cm 或 11.5×2.5 cm（最大宽×高），图中最小字号 6–7 pt；可用 16.5×16.5 cm 建议封面图（不带白色背景，可选）。",
        "strength": "required",
+       "quote": "5.5×5.0 cm (max. width × height) or 11.5×2.5 cm (max. width × height), min. font size: 6–7 points"
+      },
+      {
+       "role": "conspectus",
+       "property": "width_mm",
+       "kind": "maximum",
+       "value": 115,
+       "strength": "required",
+       "quote": "5.5×5.0 cm (max. width × height) or 11.5×2.5 cm (max. width × height), min. font size: 6–7 points"
+      },
+      {
+       "role": "conspectus",
+       "property": "height_mm",
+       "kind": "maximum",
+       "value": 50,
+       "strength": "required",
+       "quote": "5.5×5.0 cm (max. width × height) or 11.5×2.5 cm (max. width × height), min. font size: 6–7 points"
+      },
+      {
+       "role": "art_lettering",
+       "property": "size_pt",
+       "kind": "minimum",
+       "value": 6,
+       "strength": "required",
+       "unit": "pt",
        "quote": "5.5×5.0 cm (max. width × height) or 11.5×2.5 cm (max. width × height), min. font size: 6–7 points"
       },
       {
@@ -10203,6 +11342,10 @@
     "Joule",
     "Joule (Cell Press)"
    ],
+   "issn": [
+    "2542-4351",
+    "2542-4785"
+   ],
    "publisher": "Cell Press",
    "default_type": "Article",
    "source": {
@@ -10213,34 +11356,35 @@
      {
       "label": "Information for authors",
       "url": "https://www.cell.com/joule/information-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/joule.pdf"
      },
      {
       "label": "Article types",
       "url": "https://www.cell.com/joule/information-for-authors/article-types",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/joule__article-types.pdf"
      },
      {
       "label": "Submit your manuscript",
       "url": "https://www.cell.com/joule/information-for-authors/submit-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/joule__submit-manuscript.pdf"
      },
      {
       "label": "Revise your manuscript",
       "url": "https://www.cell.com/joule/information-for-authors/revise-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/joule__revise-manuscript.pdf"
      },
      {
       "label": "Final submission",
       "url": "https://www.cell.com/joule/information-for-authors/final-submission",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/joule__final-submission.pdf"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -10537,6 +11681,24 @@
        "quote": "A typical report will be limited to 2,500 words of text, and no more than four display items (figures and tables)."
       },
       {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 2500,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "A typical report will be limited to 2,500 words of text, and no more than four display items (figures and tables)."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 4,
+       "strength": "conditional",
+       "unit": "count",
+       "quote": "A typical report will be limited to 2,500 words of text, and no more than four display items (figures and tables)."
+      },
+      {
        "text": "Resource 稿型：格式与篇幅规则与研究论文（research article）相同。",
        "strength": "required",
        "quote": "Resources follow the same format and length guidelines as research articles."
@@ -10547,8 +11709,53 @@
        "quote": "A preview article is limited to 1,500 words, 2 figures, and 10 references."
       },
       {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 1500,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "A preview article is limited to 1,500 words, 2 figures, and 10 references."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 10,
+       "strength": "conditional",
+       "unit": "references",
+       "quote": "A preview article is limited to 1,500 words, 2 figures, and 10 references."
+      },
+      {
        "text": "Future Energy 稿型：限制 2,000 词、2 幅图、12 篇参考文献。",
        "strength": "required",
+       "quote": "A Future Energy article is limited to 2,000 words, 2 figures, and 12 references."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 2000,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "A Future Energy article is limited to 2,000 words, 2 figures, and 12 references."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 2,
+       "strength": "conditional",
+       "unit": "count",
+       "quote": "A Future Energy article is limited to 2,000 words, 2 figures, and 12 references."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 12,
+       "strength": "conditional",
+       "unit": "references",
        "quote": "A Future Energy article is limited to 2,000 words, 2 figures, and 12 references."
       },
       {
@@ -10559,6 +11766,24 @@
       {
        "text": "Commentary 稿型：正文中图不超过 3 幅、参考文献不超过 15 篇（正文约 2,000 词）。",
        "strength": "required",
+       "quote": "A commentary article is limited to a maximum of 3 figures and 15 references in the main body article"
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 3,
+       "strength": "conditional",
+       "unit": "count",
+       "quote": "A commentary article is limited to a maximum of 3 figures and 15 references in the main body article"
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 15,
+       "strength": "conditional",
+       "unit": "references",
        "quote": "A commentary article is limited to a maximum of 3 figures and 15 references in the main body article"
       },
       {
@@ -10923,6 +12148,9 @@
     "Chem",
     "Chem (Cell Press)"
    ],
+   "issn": [
+    "2451-9294"
+   ],
    "publisher": "Cell Press",
    "default_type": "Article",
    "source": {
@@ -10933,34 +12161,35 @@
      {
       "label": "Information for authors",
       "url": "https://www.cell.com/chem/information-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/chem.pdf"
      },
      {
       "label": "Article types",
       "url": "https://www.cell.com/chem/information-for-authors/article-types",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/chem__article-types.pdf"
      },
      {
       "label": "Submit your manuscript",
       "url": "https://www.cell.com/chem/information-for-authors/submit-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/chem__submit-manuscript.pdf"
      },
      {
       "label": "Revise your manuscript",
       "url": "https://www.cell.com/chem/information-for-authors/revise-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/chem__revise-manuscript.pdf"
      },
      {
       "label": "Final submission",
       "url": "https://www.cell.com/chem/information-for-authors/final-submission",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/chem__final-submission.pdf"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -11293,6 +12522,24 @@
        "quote": "“Catalysts” are limited to 2,000 words and 10 references, and “reactions” are limited to 1,000 words and 5 references."
       },
       {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 2000,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "“Catalysts” are limited to 2,000 words and 10 references, and “reactions” are limited to 1,000 words and 5 references."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 10,
+       "strength": "conditional",
+       "unit": "references",
+       "quote": "“Catalysts” are limited to 2,000 words and 10 references, and “reactions” are limited to 1,000 words and 5 references."
+      },
+      {
        "text": "Catalysis 稿型须附 100 词作者简介（作者不少于 3 位时可至 150 词）。",
        "strength": "required",
        "quote": "Catalysis articles should include a short 100-word author biography."
@@ -11303,8 +12550,44 @@
        "quote": "Synergy articles are limited to 1,500 words, 1 figure, and 15 references."
       },
       {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 1500,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Synergy articles are limited to 1,500 words, 1 figure, and 15 references."
+      },
+      {
        "text": "Potential Energy 稿型：限制 1,000 词、1 幅图、5 篇参考文献。",
        "strength": "required",
+       "quote": "Potential Energy articles are limited to 1,000 words, 1 figure, and 5 references."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 1000,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Potential Energy articles are limited to 1,000 words, 1 figure, and 5 references."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 1,
+       "strength": "conditional",
+       "unit": "count",
+       "quote": "Potential Energy articles are limited to 1,000 words, 1 figure, and 5 references."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 5,
+       "strength": "conditional",
+       "unit": "references",
        "quote": "Potential Energy articles are limited to 1,000 words, 1 figure, and 5 references."
       },
       {
@@ -11318,6 +12601,15 @@
        "quote": "Legacy articles are limited to 2,500 words, 2 scientific images (there is no limit to the number of non-scientific images, within reason), and 15 references."
       },
       {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 2500,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Legacy articles are limited to 2,500 words, 2 scientific images (there is no limit to the number of non-scientific images, within reason), and 15 references."
+      },
+      {
        "text": "Backstory 稿型：限制 2,500 词、2 幅科学图像、15 篇参考文献。",
        "strength": "required",
        "quote": "Backstory articles are limited to 2,500 words, 2 scientific images (there is no limit to the number of non-scientific images, within reason), and 15 references."
@@ -11328,8 +12620,50 @@
        "quote": "Responses are limited to 200–250 words and should highlight the challenges and potential solutions associated with the headline topic. References are not permitted."
       },
       {
+       "role": "body",
+       "property": "words",
+       "kind": "range",
+       "value": [
+        200,
+        250
+       ],
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Responses are limited to 200–250 words and should highlight the challenges and potential solutions associated with the headline topic. References are not permitted."
+      },
+      {
        "text": "Meeting report 稿型：通常 2,000–4,000 词，图不超过 2 幅、参考文献不超过 15 篇。",
        "strength": "required",
+       "quote": "Meeting reports are typically 2,000–4,000 words and are limited to 2 figures and 15 references."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "range",
+       "value": [
+        2000,
+        4000
+       ],
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Meeting reports are typically 2,000–4,000 words and are limited to 2 figures and 15 references."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 2,
+       "strength": "conditional",
+       "unit": "count",
+       "quote": "Meeting reports are typically 2,000–4,000 words and are limited to 2 figures and 15 references."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 15,
+       "strength": "conditional",
+       "unit": "references",
        "quote": "Meeting reports are typically 2,000–4,000 words and are limited to 2 figures and 15 references."
       }
      ]
@@ -11689,6 +13023,10 @@
     "Chem Catalysis",
     "Chem Catal"
    ],
+   "issn": [
+    "2667-1093",
+    "2667-1107"
+   ],
    "publisher": "Cell Press",
    "default_type": "Article",
    "source": {
@@ -11699,34 +13037,35 @@
      {
       "label": "Information for authors",
       "url": "https://www.cell.com/chem-catalysis/information-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/chem-catalysis.pdf"
      },
      {
       "label": "Article types",
       "url": "https://www.cell.com/chem-catalysis/information-for-authors/article-types",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/chem-catalysis__article-types.pdf"
      },
      {
       "label": "Submit your manuscript",
       "url": "https://www.cell.com/chem-catalysis/information-for-authors/submit-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/chem-catalysis__submit-manuscript.pdf"
      },
      {
       "label": "Revise your manuscript",
       "url": "https://www.cell.com/chem-catalysis/information-for-authors/revise-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/chem-catalysis__revise-manuscript.pdf"
      },
      {
       "label": "Final submission",
       "url": "https://www.cell.com/chem-catalysis/information-for-authors/final-submission",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/chem-catalysis__final-submission.pdf"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -12027,13 +13366,85 @@
        "quote": "A typical report will be about 2,500 words of text and contain no more than 4 display items (figures and tables)."
       },
       {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 2500,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "A typical report will be about 2,500 words of text and contain no more than 4 display items (figures and tables)."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 4,
+       "strength": "conditional",
+       "unit": "count",
+       "quote": "A typical report will be about 2,500 words of text and contain no more than 4 display items (figures and tables)."
+      },
+      {
        "text": "Preview 稿型：限制 1,500 词、1 幅图、10 篇参考文献（通常单作者、由编辑部约稿）。",
        "strength": "required",
        "quote": "Previews are limited to 1,500 words, 1 figure, and 10 references."
       },
       {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 1500,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Previews are limited to 1,500 words, 1 figure, and 10 references."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 1,
+       "strength": "conditional",
+       "unit": "count",
+       "quote": "Previews are limited to 1,500 words, 1 figure, and 10 references."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 10,
+       "strength": "conditional",
+       "unit": "references",
+       "quote": "Previews are limited to 1,500 words, 1 figure, and 10 references."
+      },
+      {
        "text": "Commentary 稿型：限制 2,000 词、3 幅图、15 篇参考文献。",
        "strength": "required",
+       "quote": "Commentary articles are limited to 2,000 words, 3 figures, and 15 references."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 2000,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Commentary articles are limited to 2,000 words, 3 figures, and 15 references."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 3,
+       "strength": "conditional",
+       "unit": "count",
+       "quote": "Commentary articles are limited to 2,000 words, 3 figures, and 15 references."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 15,
+       "strength": "conditional",
+       "unit": "references",
        "quote": "Commentary articles are limited to 2,000 words, 3 figures, and 15 references."
       },
       {
@@ -12408,6 +13819,10 @@
     "Matter",
     "Matter (Cell Press)"
    ],
+   "issn": [
+    "2590-2385",
+    "2590-2393"
+   ],
    "publisher": "Cell Press",
    "default_type": "Article",
    "source": {
@@ -12418,34 +13833,35 @@
      {
       "label": "Information for authors（初投总览）",
       "url": "https://www.cell.com/matter/information-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/matter.pdf"
      },
      {
       "label": "Submit your manuscript",
       "url": "https://www.cell.com/matter/information-for-authors/submit-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/matter__submit-manuscript.pdf"
      },
      {
       "label": "Article types",
       "url": "https://www.cell.com/matter/information-for-authors/article-types",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/matter__article-types.pdf"
      },
      {
       "label": "Revise your manuscript",
       "url": "https://www.cell.com/matter/information-for-authors/revise-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/matter__revise-manuscript.pdf"
      },
      {
       "label": "Final submission",
       "url": "https://www.cell.com/matter/information-for-authors/final-submission",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/matter__final-submission.pdf"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -12542,6 +13958,93 @@
        "text": "Matter 所有原创研究统一采用同一种 research article 格式（见 information to authors）。",
        "strength": "required",
        "quote": "Matter publishes all original research in the same research article format, as described by the information to authors."
+      },
+      {
+       "text": "Preview（预览类前沿文章）：不超过 1,500 词、1 幅图、10 篇参考文献（含被评述的原文）。",
+       "strength": "conditional",
+       "quote": "Previews are limited to 1,500 words, 1 figure, and 10 references (including the previewed article)."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 1500,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Previews are limited to 1,500 words, 1 figure, and 10 references (including the previewed article)."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 1,
+       "strength": "conditional",
+       "unit": "count",
+       "quote": "Previews are limited to 1,500 words, 1 figure, and 10 references (including the previewed article)."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 10,
+       "strength": "conditional",
+       "unit": "references",
+       "quote": "Previews are limited to 1,500 words, 1 figure, and 10 references (including the previewed article)."
+      },
+      {
+       "text": "Backstory：不超过 1,000 词、1 幅图、5 篇参考文献。",
+       "strength": "conditional",
+       "quote": "A backstory article is limited to 1,000 words, 1 figure, and 5 references."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 1000,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "A backstory article is limited to 1,000 words, 1 figure, and 5 references."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 5,
+       "strength": "conditional",
+       "unit": "references",
+       "quote": "A backstory article is limited to 1,000 words, 1 figure, and 5 references."
+      },
+      {
+       "text": "Matter of Opinion（观点文章）：不超过 2,000 词、2 幅图、8 篇参考文献。",
+       "strength": "conditional",
+       "quote": "A Matter of Opinion article is limited to 2,000 words, 2 figures, and 8 references."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 2000,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "A Matter of Opinion article is limited to 2,000 words, 2 figures, and 8 references."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 2,
+       "strength": "conditional",
+       "unit": "count",
+       "quote": "A Matter of Opinion article is limited to 2,000 words, 2 figures, and 8 references."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 8,
+       "strength": "conditional",
+       "unit": "references",
+       "quote": "A Matter of Opinion article is limited to 2,000 words, 2 figures, and 8 references."
       }
      ]
     },
@@ -12580,6 +14083,35 @@
       {
        "text": "“progress and potential” 限 1–2 段，最多 300 词且不超过 1,000 字符（含空格），面向非专家、尽量少用术语。",
        "strength": "required",
+       "quote": "The total length of the “progress and potential” text should be 1 or 2 paragraphs with a maximum of 300 words and 1,000 characters, including spaces."
+      },
+      {
+       "role": "conspectus",
+       "property": "words",
+       "kind": "maximum",
+       "value": 300,
+       "strength": "required",
+       "unit": "words",
+       "quote": "The total length of the “progress and potential” text should be 1 or 2 paragraphs with a maximum of 300 words and 1,000 characters, including spaces."
+      },
+      {
+       "role": "conspectus",
+       "property": "paragraphs",
+       "kind": "range",
+       "value": [
+        1,
+        2
+       ],
+       "strength": "required",
+       "quote": "The total length of the “progress and potential” text should be 1 or 2 paragraphs with a maximum of 300 words and 1,000 characters, including spaces."
+      },
+      {
+       "role": "conspectus",
+       "property": "characters_with_spaces",
+       "kind": "maximum",
+       "value": 1000,
+       "strength": "required",
+       "unit": "characters_with_spaces",
        "quote": "The total length of the “progress and potential” text should be 1 or 2 paragraphs with a maximum of 300 words and 1,000 characters, including spaces."
       },
       {
@@ -13041,6 +14573,26 @@
        "quote": "A progress and potential statement should be 1 or 2 paragraphs with a maximum of 300 words."
       },
       {
+       "role": "conspectus",
+       "property": "words",
+       "kind": "maximum",
+       "value": 300,
+       "strength": "required",
+       "unit": "words",
+       "quote": "A progress and potential statement should be 1 or 2 paragraphs with a maximum of 300 words."
+      },
+      {
+       "role": "conspectus",
+       "property": "paragraphs",
+       "kind": "range",
+       "value": [
+        1,
+        2
+       ],
+       "strength": "required",
+       "quote": "A progress and potential statement should be 1 or 2 paragraphs with a maximum of 300 words."
+      },
+      {
        "text": "接收后可自愿提交与论文相关的封面图像（cover submission）。",
        "strength": "optional",
        "quote": "After acceptance, you are welcome to submit potential cover images related to your manuscript."
@@ -13075,6 +14627,9 @@
     "Cell Rep Phys Sci",
     "CRPS"
    ],
+   "issn": [
+    "2666-3864"
+   ],
    "publisher": "Cell Press",
    "default_type": "Article",
    "source": {
@@ -13085,34 +14640,35 @@
      {
       "label": "Information for authors（初投总览）",
       "url": "https://www.cell.com/cell-reports-physical-science/information-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/cell-reports-physical-science.pdf"
      },
      {
       "label": "Submit your manuscript",
       "url": "https://www.cell.com/cell-reports-physical-science/information-for-authors/submit-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/cell-reports-physical-science__submit-manuscript.pdf"
      },
      {
       "label": "Article types",
       "url": "https://www.cell.com/cell-reports-physical-science/information-for-authors/article-types",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/cell-reports-physical-science__article-types.pdf"
      },
      {
       "label": "Revise your manuscript",
       "url": "https://www.cell.com/cell-reports-physical-science/information-for-authors/revise-manuscript",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/cell-reports-physical-science__revise-manuscript.pdf"
      },
      {
       "label": "Final submission",
       "url": "https://www.cell.com/cell-reports-physical-science/information-for-authors/final-submission",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Cell_Press/cell-reports-physical-science__final-submission.pdf"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -13199,6 +14755,46 @@
        "text": "期刊提供多种稿件类型：Report、Research article、Perspective、Review、Voices；其中 Research article 与 Report 为主要原创研究类型，Perspective/Review 多为编辑约稿（欢迎先提交 synopsis）。",
        "strength": "unspecified",
        "quote": "In general, the editorial team commissions perspectives but we welcome the submission of short synopses for consideration."
+      },
+      {
+       "text": "Report 稿型：正文通常不超过 4,000 词（不含参考文献表），图与表合计不超过 4 个。",
+       "strength": "conditional",
+       "quote": "Reports should typically be under 4,000 words, not including the reference list, and there should be no more than four figures and/or tables."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 4000,
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Reports should typically be under 4,000 words, not including the reference list, and there should be no more than four figures and/or tables."
+      },
+      {
+       "role": "figures_including_schemes",
+       "property": "count",
+       "kind": "maximum",
+       "value": 4,
+       "strength": "conditional",
+       "unit": "count",
+       "quote": "Reports should typically be under 4,000 words, not including the reference list, and there should be no more than four figures and/or tables."
+      },
+      {
+       "text": "Responses 稿型：通常限 200–250 词，针对头条话题指出挑战与可能的解决方案。",
+       "strength": "conditional",
+       "quote": "Responses should typically be limited to 200–250 words and should highlight the challenges and potential solutions associated with the headline topic."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "range",
+       "value": [
+        200,
+        250
+       ],
+       "strength": "conditional",
+       "unit": "words",
+       "quote": "Responses should typically be limited to 200–250 words and should highlight the challenges and potential solutions associated with the headline topic."
       }
      ]
     },
@@ -13700,6 +15296,11 @@
     "Energy Environ Sci",
     "E&ES"
    ],
+   "issn": [],
+   "issn_bibliographic": [
+    "1754-5692",
+    "1754-5706"
+   ],
    "publisher": "Royal Society of Chemistry",
    "default_type": "Article",
    "source": {
@@ -13713,7 +15314,8 @@
       "snapshot": "2026-05-12",
       "file": "RSC/energy-and-environmental-science.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -13724,6 +15326,15 @@
       {
        "text": "所有文章必须包含一段单独的“Broader Context”（不超过 200 词），说明工作对全球性问题的广泛意义；须在投稿阶段提供，并与摘要、引言不同。",
        "strength": "required",
+       "quote": "All articles must include a separate paragraph (no more than 200 words) that puts the work into a universally broader context."
+      },
+      {
+       "role": "conspectus",
+       "property": "words",
+       "kind": "maximum",
+       "value": 200,
+       "strength": "required",
+       "unit": "words",
        "quote": "All articles must include a separate paragraph (no more than 200 words) that puts the work into a universally broader context."
       },
       {
@@ -14290,13 +15901,19 @@
     "未规定章节标题层级与编号、表格样式与表注字号。",
     "Opinion 类型不在统一稿件类型列表中，本文件归入 Perspective 组并以【Opinion】标注；“最多 3000 词、4 幅图”原文为 should，按推荐强度标注。",
     "Opinion 的“4 figures”未说明是否含表格；Review 的“10,000 词以上”为 normally。",
-    "光伏/电池数据报告要求以 should/must 混合表述，本文件按原文强度分别标注；未给出 Broader Context 的具体模板。"
+    "光伏/电池数据报告要求以 should/must 混合表述，本文件按原文强度分别标注；未给出 Broader Context 的具体模板。",
+    "ISSN 未出现在已下载的官方指南页面中，issn 留空；issn_bibliographic 仅记录公开书目信息供检索，投稿前请核对。"
    ]
   },
   "chemical-science": {
    "name": "Chemical Science",
    "aliases": [
     "Chem Sci"
+   ],
+   "issn": [],
+   "issn_bibliographic": [
+    "2041-6520",
+    "2041-6539"
    ],
    "publisher": "Royal Society of Chemistry",
    "default_type": "Article",
@@ -14311,7 +15928,8 @@
       "snapshot": "2026-12-15",
       "file": "RSC/chemical-science.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -14831,13 +16449,19 @@
     "未规定章节标题层级与编号，也未规定表格样式（三线表等）与表注字号。",
     "Edge article“预计多数 4–10 印刷页”为预期而非上限（官方明确无页数限制）。",
     "双盲评审的模板与匿名清单只在返修阶段说明，初投时如何提交未详述；含 CCDC 等公开库数据的稿件无法完全匿名。",
-    "APC 金额来自 2026-12-15 快照（自 2026-07-01 起生效），投稿前建议复核。"
+    "APC 金额来自 2026-12-15 快照（自 2026-07-01 起生效），投稿前建议复核。",
+    "ISSN 未出现在已下载的官方指南页面中，issn 留空；issn_bibliographic 仅记录公开书目信息供检索，投稿前请核对。"
    ]
   },
   "chem-soc-rev": {
    "name": "Chemical Society Reviews",
    "aliases": [
     "Chem Soc Rev"
+   ],
+   "issn": [],
+   "issn_bibliographic": [
+    "0306-0012",
+    "1460-4744"
    ],
    "publisher": "Royal Society of Chemistry",
    "default_type": "Review",
@@ -14852,7 +16476,8 @@
       "snapshot": "2026-12-15",
       "file": "RSC/chem-soc-rev.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -15345,13 +16970,19 @@
     "Tutorial Review 与 Viewpoint 不在统一稿件类型列表中：本文件分别归入 Review 组（【Tutorial Review】标注）与 Perspective 组（【Viewpoint】标注）。",
     "“Review 最多 45 页”“Tutorial Review 通常 15 页”“Viewpoint 最多 4 页”均为建议/典型值，非硬性上限；未给出字数限制。",
     "未规定 Tutorial Review 的“key learning points”框的格式（模板/位置仅要求置于开头或单独文件）。",
-    "本刊不提供 transparent peer review（与其他 RSC 刊不同），评审方式以编辑部说明为准。快照为 2026-12-15，建议复核。"
+    "本刊不提供 transparent peer review（与其他 RSC 刊不同），评审方式以编辑部说明为准。快照为 2026-12-15，建议复核。",
+    "ISSN 未出现在已下载的官方指南页面中，issn 留空；issn_bibliographic 仅记录公开书目信息供检索，投稿前请核对。"
    ]
   },
   "journal-of-materials-chemistry-a": {
    "name": "Journal of Materials Chemistry A",
    "aliases": [
     "J Mater Chem A"
+   ],
+   "issn": [],
+   "issn_bibliographic": [
+    "2050-7488",
+    "2050-7496"
    ],
    "publisher": "Royal Society of Chemistry",
    "default_type": "Article",
@@ -15366,7 +16997,8 @@
       "snapshot": "2026-10-06",
       "file": "RSC/journal-of-materials-chemistry-a.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -15870,13 +17502,19 @@
     "Highlights 不在统一稿件类型列表中，本文件归入 Review 组并以【Highlight】标注；未规定 Highlight 的篇幅上限。",
     "Communication 的“3 个印刷页”为推荐值（recommended），非硬性上限；Full paper 无长度限制。",
     "光伏/电池数据报告要求以 should/must 混合表述，按原文强度分别标注。",
-    "本刊快照为 2026-10-06 的 Wayback 存档，建议投稿前复核。"
+    "本刊快照为 2026-10-06 的 Wayback 存档，建议投稿前复核。",
+    "ISSN 未出现在已下载的官方指南页面中，issn 留空；issn_bibliographic 仅记录公开书目信息供检索，投稿前请核对。"
    ]
   },
   "green-chemistry": {
    "name": "Green Chemistry",
    "aliases": [
     "Green Chem"
+   ],
+   "issn": [],
+   "issn_bibliographic": [
+    "1463-9262",
+    "1463-9270"
    ],
    "publisher": "Royal Society of Chemistry",
    "default_type": "Article",
@@ -15891,7 +17529,8 @@
       "snapshot": "2026-08-12",
       "file": "RSC/green-chemistry.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -16390,13 +18029,19 @@
     "未规定章节标题层级与编号、表格样式与表注字号。",
     "Critical review / Tutorial review 均无页数或字数上限；Perspective 无篇幅规定。",
     "Green Foundation box 的 3 个编号要点与 140 词上限原文为 should，按推荐强度标注；但缺少该框为硬性要求。",
-    "本刊快照为 2026-08-12 的 Wayback 存档，建议投稿前复核。"
+    "本刊快照为 2026-08-12 的 Wayback 存档，建议投稿前复核。",
+    "ISSN 未出现在已下载的官方指南页面中，issn 留空；issn_bibliographic 仅记录公开书目信息供检索，投稿前请核对。"
    ]
   },
   "catalysis-science-and-technology": {
    "name": "Catalysis Science & Technology",
    "aliases": [
     "Catal Sci Technol"
+   ],
+   "issn": [],
+   "issn_bibliographic": [
+    "2044-4753",
+    "2044-4761"
    ],
    "publisher": "Royal Society of Chemistry",
    "default_type": "Article",
@@ -16411,7 +18056,8 @@
       "snapshot": "2026-12-15",
       "file": "RSC/catalysis-science-and-technology.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -16906,7 +18552,8 @@
     "未规定图内文字的最小字号（仅给出化学结构图原子标签 7 pt）及单篇图表数量上限。",
     "图稿尺寸（8.3/17.1 cm 宽、23.3 cm 高、600 dpi）是否在初投即强制未明确说明，指南用语为最终图稿规格。",
     "Comments/Replies 类稿件未规定篇幅；Perspective 的“约 10 印刷页”为典型值而非硬性上限。",
-    "本刊快照为 2026-12-15 的 Wayback 存档，投稿前建议复核最新版本。"
+    "本刊快照为 2026-12-15 的 Wayback 存档，投稿前建议复核最新版本。",
+    "ISSN 未出现在已下载的官方指南页面中，issn 留空；issn_bibliographic 仅记录公开书目信息供检索，投稿前请核对。"
    ]
   },
   "applied-catalysis-b-environment-and-energy": {
@@ -16915,6 +18562,9 @@
     "Appl Catal B",
     "Applied Catalysis B",
     "Appl. Catal. B"
+   ],
+   "issn": [
+    "0926-3373"
    ],
    "publisher": "Elsevier",
    "default_type": "Article",
@@ -16926,16 +18576,17 @@
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/applied-catalysis-b-environment-and-energy/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/applied-catalysis-b-environment-and-energy.pdf"
      },
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/applied-catalysis-b-environment-and-energy/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/applied-catalysis-b-environment-and-energy.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -17233,6 +18884,24 @@
        "quote": "Perspective manuscripts should adhere to a strict word limit of 3,000 words, may include up to three figures, and should reference no more than 50 sources."
       },
       {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 3,
+       "strength": "required",
+       "unit": "count",
+       "quote": "Perspective manuscripts should adhere to a strict word limit of 3,000 words, may include up to three figures, and should reference no more than 50 sources."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 50,
+       "strength": "required",
+       "unit": "references",
+       "quote": "Perspective manuscripts should adhere to a strict word limit of 3,000 words, may include up to three figures, and should reference no more than 50 sources."
+      },
+      {
        "text": "Perspective 仅限约稿（须经 Co-Editors in Chief 事先同意），不接受主动投稿。",
        "strength": "required",
        "quote": "Please note that Perspective contributions are by invitation only. Submissions without prior approval from the Co-Editors in Chief will not be considered."
@@ -17270,6 +18939,9 @@
     "CEJ",
     "Chem. Eng. J."
    ],
+   "issn": [
+    "1385-8947"
+   ],
    "publisher": "Elsevier",
    "default_type": "Article",
    "source": {
@@ -17280,16 +18952,17 @@
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/chemical-engineering-journal/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/chemical-engineering-journal.pdf"
      },
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/chemical-engineering-journal/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/chemical-engineering-journal.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -17585,6 +19258,18 @@
        "text": "原创论文（Original papers）一般限制为 10,000 词、10–12 幅图，表述清晰简洁；缺乏新意或仅属常规应用的研究会被以 \"lacking in novel content\" 拒稿。",
        "strength": "recommended",
        "quote": "As a general rule, original papers should be limited to 10,000 words and 10-12 figures."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        10,
+        12
+       ],
+       "strength": "recommended",
+       "unit": "count",
+       "quote": "As a general rule, original papers should be limited to 10,000 words and 10-12 figures."
       }
      ]
     },
@@ -17596,6 +19281,33 @@
       {
        "text": "综述（Review articles）一般限制为 10,000 词、10 幅图、不超过 150 篇参考文献。",
        "strength": "recommended",
+       "quote": "as a general rule they should be limited to 10,000 words, 10 figures and up to 150 references."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 10000,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "as a general rule they should be limited to 10,000 words, 10 figures and up to 150 references."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 10,
+       "strength": "recommended",
+       "unit": "count",
+       "quote": "as a general rule they should be limited to 10,000 words, 10 figures and up to 150 references."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 150,
+       "strength": "recommended",
+       "unit": "references",
        "quote": "as a general rule they should be limited to 10,000 words, 10 figures and up to 150 references."
       },
       {
@@ -17614,6 +19326,33 @@
        "text": "Perspective：不超过 3000 词、最多 3 幅图、不超过 60 篇参考文献；均为编辑约稿（commissioned）。",
        "strength": "required",
        "quote": "Perspective manuscripts should contain no more than 3000 words, up to three figures and 60 references. They are always commissioned by the Editor in charge."
+      },
+      {
+       "role": "body",
+       "property": "words",
+       "kind": "maximum",
+       "value": 3000,
+       "strength": "required",
+       "unit": "words",
+       "quote": "Perspective manuscripts should contain no more than 3000 words, up to three figures and 60 references. They are always commissioned by the Editor in charge."
+      },
+      {
+       "role": "display_items",
+       "property": "count",
+       "kind": "maximum",
+       "value": 3,
+       "strength": "required",
+       "unit": "count",
+       "quote": "Perspective manuscripts should contain no more than 3000 words, up to three figures and 60 references. They are always commissioned by the Editor in charge."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 60,
+       "strength": "required",
+       "unit": "references",
+       "quote": "Perspective manuscripts should contain no more than 3000 words, up to three figures and 60 references. They are always commissioned by the Editor in charge."
       }
      ]
     },
@@ -17625,6 +19364,15 @@
       {
        "text": "Short communications（短通讯，对应本规范 Communication 类型）：不超过相当于 3000 词（含图与表），用于快速发表重要原创进展。",
        "strength": "required",
+       "quote": "Such accounts may be of a preliminary nature but should always be complete and should not exceed the equivalent of 3000 words, including figures and tables."
+      },
+      {
+       "role": "manuscript",
+       "property": "words",
+       "kind": "maximum",
+       "value": 3000,
+       "strength": "required",
+       "unit": "words",
        "quote": "Such accounts may be of a preliminary nature but should always be complete and should not exceed the equivalent of 3000 words, including figures and tables."
       }
      ]
@@ -17648,6 +19396,9 @@
     "J. Energy Chem.",
     "能源化学"
    ],
+   "issn": [
+    "2095-4956"
+   ],
    "publisher": "Elsevier",
    "default_type": "Article",
    "source": {
@@ -17658,16 +19409,17 @@
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/journal-of-energy-chemistry/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/journal-of-energy-chemistry.pdf"
      },
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/journal-of-energy-chemistry/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/journal-of-energy-chemistry.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -17866,6 +19618,15 @@
       {
        "text": "数字图件须可在正文中编辑；SEM、TEM、HR-REM 等照片分辨率须大于 300 dpi，且比例尺（scale bar）须重新清晰绘制。",
        "strength": "required",
+       "quote": "For SEM, TEM, HR-REM images or other photos, their resolution is more than 300dpi, and the scale bar must be re-plotted clearly."
+      },
+      {
+       "role": "image",
+       "property": "dpi",
+       "kind": "minimum",
+       "value": 300,
+       "strength": "required",
+       "unit": "dpi",
        "quote": "For SEM, TEM, HR-REM images or other photos, their resolution is more than 300dpi, and the scale bar must be re-plotted clearly."
       },
       {
@@ -18080,6 +19841,9 @@
     "NanoEnergy",
     "纳米能源"
    ],
+   "issn": [
+    "2211-2855"
+   ],
    "publisher": "Elsevier",
    "default_type": "Article",
    "source": {
@@ -18090,16 +19854,17 @@
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/nano-energy/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/nano-energy.pdf"
      },
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/nano-energy/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/nano-energy.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -18415,6 +20180,9 @@
     "ESM",
     "Energy Storage Mater."
    ],
+   "issn": [
+    "2405-8297"
+   ],
    "publisher": "Elsevier",
    "default_type": "Article",
    "source": {
@@ -18425,16 +20193,17 @@
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/energy-storage-materials/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/energy-storage-materials.pdf"
      },
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/energy-storage-materials/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/energy-storage-materials.html"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -18760,6 +20529,9 @@
    "aliases": [
     "Mater Today"
    ],
+   "issn": [
+    "1369-7021"
+   ],
    "publisher": "Elsevier",
    "default_type": "Article",
    "source": {
@@ -18770,10 +20542,11 @@
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/materials-today/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/materials-today.pdf"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -19128,6 +20901,9 @@
    "aliases": [
     "Electrochim Acta"
    ],
+   "issn": [
+    "0013-4686"
+   ],
    "publisher": "Elsevier",
    "default_type": "Article",
    "source": {
@@ -19138,10 +20914,11 @@
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/electrochimica-acta/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/electrochimica-acta.pdf"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -19501,6 +21278,9 @@
    "aliases": [
     "J Catal"
    ],
+   "issn": [
+    "0021-9517"
+   ],
    "publisher": "Elsevier",
    "default_type": "Article",
    "source": {
@@ -19511,10 +21291,11 @@
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/journal-of-catalysis/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/journal-of-catalysis.pdf"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -19844,6 +21625,9 @@
     "Sci Bull",
     "科学通报英文版"
    ],
+   "issn": [
+    "2095-9273"
+   ],
    "publisher": "Elsevier",
    "default_type": "Article",
    "source": {
@@ -19854,10 +21638,11 @@
      {
       "label": "Guide for authors",
       "url": "https://www.sciencedirect.com/journal/science-bulletin/publish/guide-for-authors",
-      "snapshot": null,
+      "snapshot": "2026-12-25",
       "file": "Elsevier/science-bulletin.pdf"
      }
-    ]
+    ],
+    "checked": "2026-12-25"
    },
    "groups": [
     {
@@ -20085,6 +21870,15 @@
        "quote": "Articles normally include a 250-word abstract, 4-6 keywords, up to 6 figures or tables and 60 references."
       },
       {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 250,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Articles normally include a 250-word abstract, 4-6 keywords, up to 6 figures or tables and 60 references."
+      },
+      {
        "role": "keywords",
        "property": "count",
        "kind": "range",
@@ -20129,6 +21923,27 @@
        "quote": "Reviews are suggested to be limited to 15 pages including up to 100 references, a 250-word abstract, 4-6 keywords and a maximum of 10 displayed items."
       },
       {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 250,
+       "strength": "recommended",
+       "unit": "words",
+       "quote": "Reviews are suggested to be limited to 15 pages including up to 100 references, a 250-word abstract, 4-6 keywords and a maximum of 10 displayed items."
+      },
+      {
+       "role": "keywords",
+       "property": "count",
+       "kind": "range",
+       "value": [
+        4,
+        6
+       ],
+       "strength": "recommended",
+       "unit": "count",
+       "quote": "Reviews are suggested to be limited to 15 pages including up to 100 references, a 250-word abstract, 4-6 keywords and a maximum of 10 displayed items."
+      },
+      {
        "role": "display_items",
        "property": "count",
        "kind": "maximum",
@@ -20154,6 +21969,15 @@
       {
        "text": "Short Communication 一般少于 3 个印刷页，含 1–2 个图表、少于 15 条参考文献；不需要摘要和关键词。",
        "strength": "recommended",
+       "quote": "Short Communications are expected to be less than 3 printed pages with 1–2 displayed items and less than 15 references. Abstract and keywords are not needed."
+      },
+      {
+       "role": "reference_item",
+       "property": "references",
+       "kind": "maximum",
+       "value": 14,
+       "strength": "recommended",
+       "unit": "references",
        "quote": "Short Communications are expected to be less than 3 printed pages with 1–2 displayed items and less than 15 references. Abstract and keywords are not needed."
       },
       {

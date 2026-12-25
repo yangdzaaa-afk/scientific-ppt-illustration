@@ -35,7 +35,7 @@ python scripts/xrd_library.py identify peaks.json --composition AgTiCu --toleran
 }
 ~~~
 
-多物相时标签带物相前缀（如 `Ag (111)`、`Ti (10-11)`），单物相只写晶面指数。也可用 `"cifs": ["D:/data/sample.cif"]` 替代 `phases`；两者不能与手写 `references` 同时给出。只有单调扫描中唯一落在容差内的实验峰才添加标签，缺失峰、多候选或超出坐标范围列入 `pending`，结果保留 `review_required` 与自动生成的 `reference_source`。多物相峰位接近时把 `tolerance` 设得小于最近跨物相间距，否则同一实验峰会因对应多条参考线而被拒绝。标签按峰顶高度、标签宽度和相邻水平距离抬高避让；坐标上沿余量不足时整次修改停止。
+多物相时标签带物相前缀（如 `Ag (111)`、`Ti (10-11)`），单物相只写晶面指数。也可用 `"cifs": ["D:/data/sample.cif"]` 替代 `phases`；两者不能与手写 `references` 同时给出。只有单调扫描中唯一落在容差内的实验峰才添加标签，缺失峰、多候选或超出坐标范围列入 `pending`，结果保留 `review_required` 与自动生成的 `reference_source`。多物相峰位接近时：参考线按 `resolve`（默认 0.05°，可在编辑 spec、`match_peaks` 与 `identify --resolve` 中指定）聚簇，簇内多条线视为不可分辨重叠：不再整次报错，也不按几何最近静默选边，而是按“独立支持相之间的参考强度份额”加权，两相都有独立匹配峰时写一个复合原生标签（如 `Ag (311) + Ti (20-21)`，中性灰，`report["shared"]` 记录权重），只有一方有独立证据时记为该相单标签。峰位只作为参考差不参与权重，所以 77.45° 与 77.46° 结果一致。可分辨（> `resolve`）的两条线抢同一峰时永不共标：`unique` 模式记入 `pending`，仅当峰明显靠近其中一条时才归给它；`nearest` 模式取最近线并把其余列入 `pending`。`co_label: false` 时不写复合标签，只留 `pending`。标签按峰顶高度、标签宽度和相邻水平距离抬高避让；坐标上沿余量不足时整次修改停止。
 
 先用 `phases` 或 `identify` 确认候选，再执行标注；不要仅凭单个峰位确认物相，也不要把未检出峰直接解释为某物种不存在。非晶载体不会给出本库的晶态衍射线。
 
@@ -48,10 +48,24 @@ python scripts/origin_spectra.py identify scan.txt --phases Ag Ti --substrate Ti
 python scripts/origin_spectra.py identify scan.txt --composition "Cu&Ag-TiO2/Ti" --tolerance 0.25 --shift 0.15
 ```
 
-YAML/JSON 规格可用 `--spec` 传入（`phases`、`cifs`、`composition`、`substrate`、`radiation`、`tolerance`、`shift`、`zero_shift`、`top`、`range`、`smoothing`、`include_shoulders`）。`match_peaks(..., zero_shift=, apex_refine=)` 供既有 Origin 标注路径复用零点偏移与峰顶精修。
+YAML/JSON 规格可用 `--spec` 传入（`phases`、`cifs`、`composition`、`substrate`、`radiation`、`tolerance`、`shift`、`zero_shift`、`top`、`range`、`smoothing`、`include_shoulders`）。`match_peaks(..., zero_shift=, apex_refine=, resolve=0.05, co_label=True)` 供既有 Origin 标注路径复用零点偏移与峰顶精修；`identify`/`screen_peaks` 结果含 `shared_reflections`（每处多相重叠的观测峰、两线间距、归属类型、权重），候选的 `matched` 条目带 `shared_with`。
 
 ## 扩展与核验
 
 - 新增 COD 结构：把 CIF 放入本地目录，更新 `tools/build_xrd_phases.py` 中的显示名与别名后重建 `assets/xrd/phases.json`。`from_cif` 会校验空间群与展开后的位点、化学计量比和晶胞大小，失败时跳过。
 - 本机授权数据：`import_library(inputs, output, previous)` 生成新快照，按 SHA-256 去重并拒绝重复 ID；快照可放在 `libraries` 列表或 `cifs` 路径引用。
 - 核验：`tests/test_xrd_library.py` 覆盖资源来源、选相、布拉格位置、辐射换算、单/多物相标注参数与物相筛选排序；`tests/test_spectra_analysis.py` 用已知真值的合成扫描覆盖重叠峰/肩峰/宽峰/噪声、零点与晶格偏移、基底峰单列、多相共存、择优取向、晶面标签避让与参考棒图数组。真实 Origin 验证使用合成 XRD 曲线，在原生 OPJU 上写入 Ag 与 Ag+Ti 晶面标签并重开回读。
+
+## 原始扫描到 Origin 工程（串联执行）
+
+`scripts/xrd_pipeline.py` 把“原始 XY → 自动寻峰 → 候选物相证据 → Origin 原生工程（晶面标签 + 参考棒图）”一次完成。命令行：
+
+```powershell
+python scripts/xrd_pipeline.py scan.xy out.opju --composition "Cu&Ag-TiO2/Ti" --substrate Ti --max-peaks 8
+```
+
+- 组成/物相可用 `--composition`、`--phases`；自动筛选只取证据为 `supported` 的物相绘图标注，未得到支持物相时仅以最高分候选绘图并在报告里标 `plotted_phase_fallback: true`；`substrate` 物相单独灰色标注并在底部独立一行棒图。
+- 未给 `tolerance` 时标签匹配用 `nearest`（平顶峰有两个局部极大），备选写入 `pending`；给 `tolerance` 时用 `unique`。`--resolve` 与 `--no-co-label` 控制重叠峰的归属与复合标签。`--resolve` 与 `--no-co-label` 控制重叠峰的归属与复合标签。
+- 已接受 `.xy/.csv/.tsv/.txt/.dat/.xlsx/.opju` 作为原始扫描；报告含 `peaks`、`candidates`、`selected_phases`、`plotted_phases`、`labels_added` 与中间文件路径。
+- 统一入口：请求写成“读取原始 XRD 数据，自动识别物相并生成带晶面标注和参考棒图的 Origin 工程”会路由到 `origin_spectra` 并带 `parameters.xrd.steps`；执行时传入 `--source` 一个 JSON 规格（`{"screening": true, "scan": "scan.xy", "composition": "...", "substrate": ["Ti"], "max_peaks": 8}`）与 `--output x.opju --allow-host`，会通过 `xrd_pipeline.run` 串联完成。扫描文件与规格同目录时允许相对路径，其他路径须作为冻结源传入。
+- 重叠峰（如 Ag (311) 与 Ti (20-21) 相差 0.028°）的联合归属见 `match_peaks` 的 `assign` 与 `shared` 结果；测试见 `tests/test_xrd_overlap.py`。

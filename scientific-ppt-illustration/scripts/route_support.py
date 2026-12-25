@@ -557,6 +557,86 @@ _XANES_EDGE = re.compile(r"(?<![a-z])([A-Z][a-z]?)\s*(K|L[123]?)\s*[- ]?\s*edge"
 _XANES_REGION = re.compile(r"近边|吸收边|边前|白线|near[- ]edge|pre[- ]edge|absorption edge", re.I)
 
 
+def _xrd_pipeline_parameters(text: str) -> dict[str, Any]:
+    """How far the XRD request already covers: raw scan -> phases -> Origin plot.
+
+    A request is a full pipeline only when it combines raw-data screening with
+    the native plot step; single-word requests stay single-step.
+    """
+    compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", str(text)))
+    screening = bool(re.search(r"自动寻峰|寻峰|识别.{0,6}(?:物相|相|峰)|候选物相|物相筛选|物相检索|标准卡片|参照物相|判断.{0,4}物相", compact))
+    native_plot = bool(re.search(r"origin|opju|晶面|标注|棒图|参考衍射", compact, re.I))
+    if not (screening and native_plot):
+        return {}
+    steps = ["peak_finding", "phase_screening"]
+    if re.search(r"晶面|hkl", compact, re.I):
+        steps.append("annotate_hkl")
+    if re.search(r"棒图|参考衍射|标准谱", compact):
+        steps.append("reference_sticks")
+    if re.search(r"origin|opju", compact, re.I):
+        steps.append("native_origin")
+    return {"steps": steps, "pipeline": True,
+            "origin_steps": ["annotate_hkl", "reference_sticks", "native_origin"]}
+
+
+_PARAMETERS_TEXT = re.compile(r"\d+(?:\.\d+)?")
+_PEAK_LIST = re.compile(r"(?:(?<!\d)\d{1,3}(?:\.\d+)?\s*(?:°|度|deg(?:ree)?s?)?\s*[、,，和/]\s*){1,}(?<!\d)\d{1,3}(?:\.\d+)?\s*(?:°|度|deg(?:rees)?)")
+_ENERGY_SPAN = re.compile(r"(\d+(?:\.\d+)?)\s*(?:至|到|~|-|–)\s*(\d+(?:\.\d+)?)\s*(?:eV|keV)", re.I)
+
+
+def _peak_angles(text: str) -> list[float]:
+    """Angle values written as a list such as 44.34°, 64.50°; a lone angle is not enough."""
+    out: list[float] = []
+    for m in _PEAK_LIST.finditer(str(text)):
+        out.extend(float(x) for x in re.findall(r"\d{1,3}(?:\.\d+)?", m.group(0)))
+    return out
+
+
+def _energy_span(text: str) -> list[float]:
+    m = _ENERGY_SPAN.search(str(text))
+    if not m:
+        return []
+    lo, hi = float(m.group(1)), float(m.group(2))
+    unit = m.group(0).lower().endswith("kev")
+    return [lo * 1000, hi * 1000] if unit else [lo, hi]
+
+
+def _xrd_tolerance(text: str) -> float | None:
+    m = re.search(r"容差\s*[:：]?\s*(\d+(?:\.\d+)?)\s*(?:°|度|deg)?|tolerance\s*[:=]?\s*(\d+(?:\.\d+)?)", str(text), re.I)
+    return float(m.group(1) or m.group(2)) if m else None
+
+
+def _magnification_question(text: str, focus: str) -> str:
+    compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", str(text)))
+    if re.search(r"位移|移动|shift", compact, re.I):
+        return "edge_shift"
+    if re.search(r"白线|white[- ]?line", compact, re.I):
+        return "white_line"
+    if re.search(r"差异|差别|对比|reference|foil|参考谱|标准样|difference", compact, re.I):
+        return "difference"
+    if re.search(r"特征峰|次峰|feature", compact, re.I):
+        return "feature"
+    if focus == "near_edge":
+        return "overall"
+    return "edge_shift"
+
+
+def _magnification_pipeline(text: str) -> dict[str, Any]:
+    """Describe the chained XANES-analysis -> region -> Origin-magnifier handoff."""
+    compact = re.sub(r"\s+", "", unicodedata.normalize("NFKC", str(text)))
+    explicit = bool(re.search(r"XANES|吸收(?:谱|边)", text, re.I))
+    if not explicit or not _XANES_REGION.search(text):
+        return {}
+    focus = "near_edge"
+    return {
+        "auto_region": True,
+        "handoff": ["origin_spectra.xanes_zoom", "origin_lens.window_for_region", "origin_lens.build"],
+        "builder": "origin_lens.magnify_from_data",
+        "question": _magnification_question(text, focus),
+        "technique": "XANES",
+    }
+
+
 def _magnification_parameters(text: str) -> dict[str, Any]:
     technique = _XANES_TECHNIQUE.search(text)
     edge = _XANES_EDGE.search(text)
@@ -676,8 +756,12 @@ def task_parameters(route: str, request: str) -> dict[str, Any]:
             parameters["preserve_unspecified"] = True
     if route == "origin_spectra" and _XRD_TERMS.search(text):
         parameters["xrd"] = _xrd_parameters(text)
+        parameters["xrd"].update(_xrd_pipeline_parameters(text))
     if route == "origin_lens":
         parameters["magnification"] = _magnification_parameters(text)
+        pipeline = _magnification_pipeline(text)
+        if pipeline:
+            parameters["magnification"]["pipeline"] = pipeline
     if route in {"paper_visual_consistency"}:
         entities = sample_entities(text)
         if entities:

@@ -786,6 +786,140 @@ def _candidate_evidence(
     }
 
 
+def _scan_shared_reflections(obs, candidates, *, resolve, co_label=True):
+    """Observed peaks claimed by reference lines of more than one candidate phase.
+
+    Uses the same weighting as :func:`match_peaks` (:func:`_shared_weights`):
+    unresolved lines (all within ``resolve`` degrees 2θ) get weights from
+    independent phase evidence elsewhere in the pattern and from relative
+    reference intensity - never from the peak position.  Resolvable lines that
+    share one observed peak are reported as ambiguous, or as position-
+    distinguished when the peak is closer to one line than to the others by
+    more than ``resolve``.  ``obs`` are the sorted observed peaks with
+    ``relative`` intensities and ``_idx``; ``candidates`` are the enriched
+    phase candidates with ``name``, ``shift`` and ``matched`` entries.
+    """
+    claims = {}
+    for c in candidates:
+        for entry in c.get("matched", []):
+            k = entry.get("observed_index")
+            if k is not None:
+                claims.setdefault(k, []).append((c, entry))
+    # Independent evidence: peaks only this phase explains (and that do not
+    # coincide with a declared substrate line).
+    evidence = {}
+    for items in claims.values():
+        if len(items) == 1 and not items[0][1].get("substrate_overlap"):
+            c, entry = items[0]
+            rec = evidence.setdefault(c["name"], {"independent_peaks": 0, "evidence": 0.0})
+            rec["independent_peaks"] += 1
+            rec["evidence"] += float(entry.get("ref_intensity") or 0.0)
+
+    shared = []
+    for k in sorted(claims):
+        items = claims[k]
+        if len(items) < 2:
+            continue
+        peak_x = float(obs[k]["angle"])
+        cands = []
+        for c, entry in items:
+            ref_angle = float(entry["reference"])
+            cands.append({
+                "phase": c["name"], "hkl": entry["hkl"],
+                "label": f"{c['name']} {entry['hkl']}",
+                "angle": ref_angle, "intensity": entry.get("ref_intensity"),
+                "substrate": False, "label_color": None,
+                "position_offset": peak_x - (ref_angle + float(c.get("shift") or 0.0)),
+            })
+        weighted = _shared_weights(cands, evidence)
+        for r, (c, entry) in zip(weighted, items):
+            r["residual_deg"] = round(
+                peak_x - (float(entry["reference"]) + float(c.get("shift") or 0.0)), 4
+            )
+            r["substrate_overlap"] = bool(entry.get("substrate_overlap"))
+            r["candidate_status"] = c.get("status")
+        ordered = sorted(weighted, key=lambda r: (-r["weight"], r["angle"], r["label"]))
+        positive = [r for r in ordered if r["weight"] > 0]
+        names = [r["label"] for r in ordered]
+        sep = round(max(r["angle"] for r in weighted) - min(r["angle"] for r in weighted), 4)
+        by_offset = sorted(ordered, key=lambda r: abs(r["position_offset_deg"] or 0.0))
+        nearest = by_offset[0]
+        margin = round(abs(by_offset[1]["position_offset_deg"] or 0.0)
+                       - abs(nearest["position_offset_deg"] or 0.0), 4)
+        sep_text = f"{sep:.3f}° ≤ resolve {resolve:g}°"
+        record = {
+            "observed": round(peak_x, 4),
+            "observed_index": k,
+            "observed_relative_intensity": round(float(obs[k]["relative"]), 2),
+            "separation_deg": sep,
+            "resolve_deg": resolve,
+            "unresolved": bool(sep <= resolve + 1e-12),
+            "candidates": ordered,
+            "weights": {r["label"]: r["weight"] for r in ordered},
+            "nearest": nearest["label"],
+            "position_margin_deg": margin,
+        }
+        if record["unresolved"]:
+            record["classification"] = "unresolved_overlap"
+            text, fmt = (None, None)
+            if len(positive) >= 2 and co_label:
+                text, fmt = _composite_label([r["label"] for r in positive])
+            if len(positive) == 1:
+                record["attribution"] = "weighted"
+                record["label"] = positive[0]["label"]
+                record["label_format"] = None
+                record["note"] = (
+                    f"{', '.join(names)} lie within {sep_text}; the peak cannot separate them. "
+                    f"Only {positive[0]['label']} has independent matched peaks elsewhere in the "
+                    f"pattern, so it carries the weight; alternatives without independent support "
+                    "get weight 0. Candidate attribution for review, not a phase confirmation."
+                )
+            elif text is not None:
+                record["attribution"] = "composite"
+                record["label"] = text
+                record["label_format"] = fmt
+                record["note"] = (
+                    f"{', '.join(names)} lie within {sep_text}; the peak cannot separate them and "
+                    "both phases have independent support. Weights are the relative reference-"
+                    "intensity share among supported phases; the composite label is a screening "
+                    "suggestion, not a phase confirmation."
+                )
+            else:
+                why = ("composite label would exceed 64 characters"
+                       if co_label and len(positive) >= 2 else "co_label is disabled")
+                record["attribution"] = "ambiguous"
+                record["label"] = None
+                record["label_format"] = None
+                record["note"] = (
+                    f"{', '.join(names)} lie within {sep_text}; the peak cannot separate them "
+                    f"({why}); no label assigned. Weights: {_weight_text(ordered)}."
+                )
+        else:
+            record["classification"] = "resolvable_overlap"
+            if margin > resolve:
+                record["attribution"] = "position_distinguished"
+                record["label"] = nearest["label"]
+                record["label_format"] = None
+                record["note"] = (
+                    f"{', '.join(names)} are separated by {sep:.3f}° (> resolve {resolve:g}°), but "
+                    f"one observed peak matches them. The peak is closer to {nearest['label']} than "
+                    f"to the other line(s) by {margin:.3f}° (> resolve {resolve:g}°), so that line is "
+                    "favoured; the other line(s) may be missing or below detection."
+                )
+            else:
+                record["attribution"] = "ambiguous"
+                record["label"] = None
+                record["label_format"] = None
+                record["note"] = (
+                    f"{', '.join(names)} are separated by {sep:.3f}° (> resolve {resolve:g}°), but "
+                    f"one observed peak matches them and lies within resolve of the tie "
+                    f"(margin {margin:.3f}°). Check for a missing or unresolvable peak; weights "
+                    f"({_weight_text(ordered)}) are relative-intensity shares only."
+                )
+        shared.append(record)
+    return shared
+
+
 def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
     """Score observed peaks against candidate phases and return evidence per candidate.
 
@@ -793,7 +927,10 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
     matched/missing lines and scores come from :func:`xrd_library.identify`;
     this function adds coverage, missing-strong-line, overlap, substrate,
     preferred-orientation and residual (second-phase) evidence.  No candidate
-    is ever confirmed automatically.
+    is ever confirmed automatically.  Observed peaks claimed by reference
+    lines of several candidate phases are reported in ``shared_reflections``
+    with the same weighting as :func:`match_peaks` (``resolve`` degrees 2θ,
+    default 0.05); an unresolved overlap is never attributed by peak position.
     """
     from xrd_library import identify, reference_peaks, select
 
@@ -819,6 +956,10 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
     radiation = spec.get("radiation", "CuKa")
     tolerance = _number(spec.get("tolerance", 0.25), 1e-9, 5.0, "tolerance")
     shift_limit = _number(spec.get("shift", 0.15), 0.0, 1.0, "shift")
+    resolve = _number(spec.get("resolve", DEFAULT_RESOLVE), 1e-9, 1.0, "resolve")
+    co_label = spec.get("co_label", True)
+    if type(co_label) is not bool:
+        raise ValueError("co_label must be true or false")
     if "top" in spec and (type(spec["top"]) is not int or not 1 <= spec["top"] <= 20):
         raise ValueError("top must be an integer from 1 to 20")
     top = int(spec.get("top", 5))
@@ -887,6 +1028,26 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
     rank = {"supported": 2, "tentative": 1, "insufficient_evidence": 0}
     enriched.sort(key=lambda c: (-rank[c["status"]], -c["score"], c["id"]))
     candidates = enriched[:top]
+
+    # Shared reflections: one observed peak claimed by reference lines of
+    # several candidate phases, weighted like match_peaks (evidence, intensity).
+    shared_reflections = _scan_shared_reflections(obs, enriched, resolve=resolve, co_label=co_label)
+    shared_by_peak = {
+        r["observed_index"]: [c["label"] for c in r["candidates"]] for r in shared_reflections
+    }
+    for c in enriched:
+        c["shared_count"] = 0
+        for m in c["matched"]:
+            mine = f"{c['name']} {m['hkl']}"
+            others = [label for label in shared_by_peak.get(m.get("observed_index"), []) if label != mine]
+            m["shared_with"] = others
+            if others:
+                c["shared_count"] += 1
+        if c["shared_count"]:
+            c["findings"].append(
+                f"{c['shared_count']} matched peak(s) coincide with lines of other candidate phases "
+                "(see shared_reflections); shared peaks are not exclusive evidence for this phase."
+            )
 
     # Residual / coexisting-phase screen using the leading non-trivial candidate.
     residual = {"peaks": [], "candidates": [], "note": None}
@@ -983,6 +1144,13 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
     if substrate_names:
         caveats.append("Lines of the declared substrate were excluded from sample-phase evidence; overlaps are "
                        "flagged per match as substrate_overlap.")
+    if shared_reflections:
+        caveats.append(
+            f"Observed peaks matched by reference lines of several candidate phases are listed in "
+            f"shared_reflections (resolve {resolve:g} deg). An unresolved overlap is weighted by independent "
+            "phase evidence and relative reference intensity, never by peak position; it is not a phase "
+            "confirmation and its composite suggestion still needs review."
+        )
     return {
         "observed": [{k: v for k, v in p.items() if not k.startswith("_")} for p in obs],
         "candidates": candidates,
@@ -990,6 +1158,8 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
         "coexisting": residual["candidates"],
         "residual": residual,
         "substrate": substrate,
+        "shared_reflections": shared_reflections,
+        "shared_resolution_deg": resolve,
         "excluded_from_candidates": [c for c in enriched[top:] if c["status"] != "insufficient_evidence"][:5],
         "assessment": {
             "supported": [{"id": c["id"], "name": c["name"], "score": c["score"],
@@ -1001,6 +1171,11 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
             "coexisting_candidates": [c["name"] for c in residual["candidates"]],
             "explained_observed_fraction": round(explained_fraction, 4),
             "unresolved_observed": unresolved,
+            "shared_observed": [
+                {"observed": r["observed"], "candidates": [c["label"] for c in r["candidates"]],
+                 "attribution": r["attribution"], "label": r["label"]}
+                for r in shared_reflections
+            ],
             "confirmation": "none",
             "note": "No phase is confirmed automatically; supported/tentative statuses summarise current evidence only.",
         },
@@ -1796,17 +1971,166 @@ def exafs_wt_notes(job):
 # ---------------------------------------------------------------------------
 
 
+# Reference lines closer than this (degrees 2θ) cannot be separated by one
+# observed reflection (typical XRD FWHM is 0.1-0.3°); they form an unresolved
+# doublet/multiplet that is attributed jointly instead of by nearest position.
+DEFAULT_RESOLVE = 0.05
+# Neutral colour for a composite label that carries several phases at once.
+COMPOSITE_COLOR = "#4D4D4D"
+_COMPOSITE_MAX = 64
+
+
+def _reference_phase(ref):
+    """Phase identity of a reference line; None for unphased manual lines."""
+    name = ref.get("phase_name") or ref.get("phase")
+    return str(name) if name not in (None, "") else None
+
+
+def _line_clusters(targets, resolve):
+    """Complete-linkage groups of reference positions closer than ``resolve``.
+
+    ``targets`` are zero-shift-corrected line positions.  All lines in one
+    group are within ``resolve`` of each other (an observed peak cannot
+    separate them); lines in different groups are separated by more than
+    ``resolve`` (they are resolvable in principle).
+    """
+    order = sorted(range(len(targets)), key=lambda k: targets[k])
+    clusters = []
+    for k in order:
+        if clusters and targets[k] - targets[clusters[-1][0]] <= resolve + 1e-12:
+            clusters[-1].append(k)
+        else:
+            clusters.append([k])
+    return clusters
+
+
+def _composite_label(labels, *, max_len=_COMPOSITE_MAX):
+    """One native label for a composite peak, e.g. ``Ag (311) + Ti (20-21)``.
+
+    The plus form is preferred; when it would exceed the 64-character native
+    label limit the comma form (``Ag (311), Ti (20-21)``) is used.  Returns
+    ``(text, format)`` or ``(None, None)`` when neither fits.
+    """
+    labels = [str(v).strip() for v in labels]
+    for joiner, fmt in ((" + ", "plus"), (", ", "comma")):
+        text = joiner.join(labels)
+        if len(text) <= max_len:
+            return text, fmt
+    return None, None
+
+
+def _shared_weights(candidates, evidence):
+    """Weights for reference lines that one observed peak cannot separate.
+
+    ``candidates`` are alternative lines (``phase``, ``hkl``, ``label``,
+    ``angle``, ``intensity`` = relative reference intensity 0-100,
+    ``substrate``, ``label_color``, ``position_offset``).  ``evidence`` maps a
+    phase name to its independent support elsewhere in the pattern
+    (``independent_peaks`` count, ``evidence`` = summed reference intensity).
+
+    Weight rules
+    ------------
+    * a candidate phase with independent matched peaks elsewhere keeps its
+      share; a candidate phase without any independent support gets weight 0
+      when another candidate phase is supported (the rest of the pattern
+      decides, e.g. Ag(111)/(200) confirm Ag while no other Ti line exists);
+    * among the active candidates the weight is the relative reference
+      intensity share - the expected contribution of each line to one
+      composite peak at equal phase abundance;
+    * when no candidate phase has independent support every candidate stays
+      positive (intensity share), so the peak is co-labelled as ambiguous;
+    * the observed peak position is deliberately NOT a weight term: inside
+      ``resolve`` the line separation is far below the peak width, so a small
+      position change must never flip the attribution or the label text.
+
+    Returns the candidate records with ``weight``, ``supported``,
+    ``independent_peaks``, ``independent_evidence`` and ``position_offset_deg``.
+    """
+    named = any(c.get("phase") is not None for c in candidates)
+    rows = []
+    for c in candidates:
+        phase = c.get("phase")
+        if named and phase is not None:
+            ev = (evidence or {}).get(phase) or {}
+            peaks = int(ev.get("independent_peaks", 0))
+            strength = float(ev.get("evidence", 0.0))
+            supported = peaks > 0
+        else:
+            peaks, strength, supported = None, None, None
+        intensity = c.get("intensity")
+        rows.append({
+            "phase": phase,
+            "hkl": c.get("hkl"),
+            "label": str(c["label"]),
+            "angle": float(c["angle"]),
+            "reference_intensity": round(float(intensity), 4) if intensity is not None else None,
+            "substrate": bool(c.get("substrate", False)),
+            "label_color": c.get("label_color"),
+            "independent_peaks": peaks,
+            "independent_evidence": round(strength, 4) if strength is not None else None,
+            "supported": supported,
+            "position_offset_deg": (
+                round(float(c["position_offset"]), 4) if c.get("position_offset") is not None else None
+            ),
+        })
+    if named:
+        active = [bool(r["supported"]) for r in rows]
+        if not any(active):
+            active = [True] * len(rows)
+    else:
+        active = [True] * len(rows)
+    known = [max(float(r["reference_intensity"] or 0.0), 0.0) for r in rows]
+    if any(k > 0 for k, on in zip(known, active) if on):
+        raw = [(k if k > 0 else 1e-6) if on else 0.0 for k, on in zip(known, active)]
+    else:
+        raw = [1.0 if on else 0.0 for on in active]
+    total = sum(raw)
+    for r, share in zip(rows, raw):
+        r["weight"] = round(share / total, 4) if total > 0 else 0.0
+    return rows
+
+
+def _weight_text(rows):
+    return ", ".join(f"{r['label']} {r['weight']:g}" for r in rows)
+
+
 def match_peaks(x, y, references, tolerance, prominence, *, assign="unique", zero_shift=0.0,
-                apex_refine=True):
+                apex_refine=True, resolve=DEFAULT_RESOLVE, co_label=True):
     """Match XRD reference lines to peaks of a monotone scan.
 
-    Returns ``(matches, pending)``.  ``assign="unique"`` keeps the original
-    rule (exactly one observed peak inside tolerance per reference); with
-    ``assign="nearest"`` a crowded reference is assigned to its nearest peak
-    and the alternatives are listed in ``pending``.  ``zero_shift`` is the
-    measured-minus-true zero offset (measured position = reference + zero_shift).
-    Apex positions are refined by a local parabola; ``row`` stays the 1-based
-    sample row of the observed maximum.
+    Returns ``(matches, pending)``.  ``zero_shift`` is the measured-minus-true
+    zero offset (measured position = reference + zero_shift).  Apex positions
+    are refined by a local parabola; ``row`` stays the 1-based sample row of
+    the observed maximum.
+
+    Reference lines of different phases lying within ``resolve`` degrees 2θ
+    (default 0.05, far below a typical XRD peak width) cannot be separated by
+    an observed peak.  When such unresolved lines claim the same peak, the peak
+    is attributed jointly instead of raising or silently picking the nearest
+    line:
+
+    * ``shared`` lists every alternative (``phase``, ``hkl``, ``label``,
+      ``angle``, ``reference_intensity``, ``weight``, ``independent_peaks``,
+      ``supported``, ``position_offset_deg`` ...);
+    * ``attribution`` is ``"weighted"`` when exactly one candidate phase has
+      independent matched peaks elsewhere in the pattern (the label is that
+      phase's line, e.g. ``Ag (311)``) or ``"composite"`` when several phases
+      are independently supported: with ``co_label=True`` (default) one native
+      composite label such as ``Ag (311) + Ti (20-21)`` is written, with
+      ``label_format`` ``"plus"`` or ``"comma"`` and a neutral label colour;
+    * weights are the relative reference-intensity share among independently
+      supported candidates; the peak position is not a weight term inside
+      ``resolve``, so a 0.01 degree change cannot flip attribution or text;
+    * every overlap stays in ``pending`` with ``kind="unresolved_overlap"`` and
+      the alternatives for review; with ``co_label=False`` nothing is labelled.
+
+    Lines farther apart than ``resolve`` are resolvable and never co-labelled:
+    with ``assign="unique"`` one peak claimed by them stays unlabelled in
+    ``pending`` unless it is closer to one line than to the others by more than
+    ``resolve``; with ``assign="nearest"`` the nearest line is used and the
+    others are listed in ``pending``.  Identical duplicate references on one
+    peak still raise ``ValueError``.  ``assign="nearest"`` also resolves the
+    legacy case of one reference seeing several observed peaks.
     """
     from scipy.signal import find_peaks
 
@@ -1824,6 +2148,9 @@ def match_peaks(x, y, references, tolerance, prominence, *, assign="unique", zer
     if assign not in ("unique", "nearest"):
         raise ValueError("assign must be unique or nearest")
     zero_shift = _finite(zero_shift, "zero_shift")
+    resolve = _number(resolve, 1e-9, 1.0, "resolve")
+    if type(co_label) is not bool:
+        raise ValueError("co_label must be true or false")
     peaks = find_peaks(y, prominence=prominence)[0]
     apex = {
         int(i): (_parabolic_vertex(x, y, int(i))[0] if apex_refine else float(x[int(i)]))
@@ -1852,19 +2179,21 @@ def match_peaks(x, y, references, tolerance, prominence, *, assign="unique", zer
     by_row = {}
     for i, dist, ref, target in proposals:
         by_row.setdefault(i, []).append((dist, ref, target))
-    matches = []
-    for i, opts in sorted(by_row.items()):
-        opts.sort(key=lambda t: t[0])
-        dist, ref, target = opts[0]
-        if len(opts) > 1:
-            if assign == "unique":
-                raise ValueError("Multiple references identify the same peak")
-            for _, other, _ in opts[1:]:
-                pending.append({
-                    "reference": other, "candidates": [float(x[i])],
-                    "reason": "same observed peak claimed by a closer reference",
-                })
-        matches.append({
+
+    # Independent phase evidence seen so far: phases confirmed by unambiguous
+    # peaks elsewhere in the pattern (settled before the shared peaks).
+    evidence = {}
+
+    def note_evidence(ref):
+        phase = _reference_phase(ref)
+        if phase is None:
+            return
+        rec = evidence.setdefault(phase, {"independent_peaks": 0, "evidence": 0.0})
+        rec["independent_peaks"] += 1
+        rec["evidence"] += float(ref.get("intensity") or 0.0)
+
+    def plain_match(i, ref, target):
+        return {
             "row": i + 1,
             "x": float(apex[i]),
             "sample_x": float(x[i]),
@@ -1876,6 +2205,190 @@ def match_peaks(x, y, references, tolerance, prominence, *, assign="unique", zer
             "hkl": ref.get("hkl"),
             "substrate": bool(ref.get("substrate", False)),
             "label_color": ref.get("label_color"),
+            "attribution": "unique",
+            "composite": False,
+            "shared": [],
+        }
+
+    def pend_claimed(i, ref, reason):
+        pending.append({"reference": ref, "candidates": [float(x[i])], "reason": reason})
+
+    matches, shared_groups = [], []
+    for i, opts in sorted(by_row.items()):
+        if len(opts) > 1 and len({o[1]["label"] for o in opts}) < len(opts):
+            # A reference line listed twice is a data error, not a physical overlap.
+            raise ValueError("Multiple references identify the same peak")
+        opts = sorted(opts, key=lambda t: (t[0], float(t[2]), t[1]["label"]))
+        targets = [float(t[2]) for t in opts]
+        clusters = _line_clusters(targets, resolve)
+        nearest = min(
+            clusters,
+            key=lambda c: (min(opts[k][0] for k in c), min(float(opts[k][2]) for k in c)),
+        )
+        members = sorted(
+            (opts[k] for k in nearest), key=lambda t: (float(t[2]), t[1]["label"], t[0])
+        )
+        losers = sorted(
+            (opts[k] for c in clusters if c is not nearest for k in c),
+            key=lambda t: (t[0], float(t[2]), t[1]["label"]),
+        )
+        if len(members) == 1 and not losers:
+            matches.append(plain_match(i, opts[0][1], opts[0][2]))
+            note_evidence(opts[0][1])
+            continue
+        if len(members) == 1:
+            # Resolvable lines claim one observed peak: only position can
+            # separate them, and only when it clearly favours one line.
+            dist, ref, target = members[0]
+            if assign == "unique" and not (losers[0][0] - dist > resolve):
+                span = max(targets) - min(targets)
+                alternatives = [o[1]["label"] for o in sorted(opts, key=lambda t: float(t[2]))]
+                for _, other, _ in members + losers:
+                    pending.append({
+                        "reference": other, "candidates": [float(x[i])],
+                        "reason": (
+                            "observed peak lies between resolvable reference lines "
+                            f"(separation {span:.3f} deg > resolve {resolve:g} deg); "
+                            "no unique attribution, not labelled"
+                        ),
+                        "kind": "resolvable_overlap",
+                        "alternatives": alternatives,
+                    })
+                continue
+            matches.append(plain_match(i, ref, target))
+            note_evidence(ref)
+            reason = (
+                "same observed peak claimed by a closer reference" if assign == "nearest"
+                else "closer resolvable reference used; this line is not observed at this peak"
+            )
+            for _, other, _ in losers:
+                pend_claimed(i, other, reason)
+            continue
+        phases = {_reference_phase(t[1]) for t in members}
+        if len(phases) == 1 and None not in phases:
+            # Unresolved lines of one phase: keep the strongest line.
+            best = max(
+                range(len(members)),
+                key=lambda k: (float(members[k][1].get("intensity") or 0.0), -members[k][0]),
+            )
+            matches.append(plain_match(i, members[best][1], members[best][2]))
+            note_evidence(members[best][1])
+            for k, (_, other, _) in enumerate(members):
+                if k != best:
+                    pending.append({
+                        "reference": other, "candidates": [float(x[i])],
+                        "reason": (
+                            f"unresolved same-phase lines within {resolve:g} deg of "
+                            f"{members[best][1]['label']}; highest-intensity line kept"
+                        ),
+                        "kind": "same_phase_unresolved",
+                    })
+            for _, other, _ in losers:
+                pend_claimed(i, other, "same observed peak claimed by a closer reference")
+            continue
+        shared_groups.append((i, members, losers))
+
+    # Joint attribution of unresolved multi-phase overlaps.
+    for i, members, losers in shared_groups:
+        peak_x = float(x[i])
+        ref_by_label = {ref["label"]: ref for _, ref, _ in members}
+        for _, other, _ in losers:
+            pend_claimed(i, other, "same observed peak claimed by a closer reference")
+        cands = [{
+            "phase": _reference_phase(ref),
+            "hkl": ref.get("hkl"),
+            "label": ref["label"],
+            "angle": float(ref["angle"]),
+            "intensity": ref.get("intensity"),
+            "substrate": bool(ref.get("substrate", False)),
+            "label_color": ref.get("label_color"),
+            "position_offset": peak_x - float(target),
+        } for _, ref, target in members]
+        weighted = _shared_weights(cands, evidence)
+        ordered = sorted(weighted, key=lambda r: (-r["weight"], r["angle"], r["label"]))
+        positive = [r for r in ordered if r["weight"] > 0]
+        weights = {r["label"]: r["weight"] for r in ordered}
+        names = [r["label"] for r in ordered]
+        sep = round(max(r["angle"] for r in weighted) - min(r["angle"] for r in weighted), 4)
+        text, fmt = (None, None)
+        if len(positive) >= 2 and co_label:
+            text, fmt = _composite_label([r["label"] for r in positive])
+        if len(positive) == 1:
+            primary, composite = positive[0], False
+            label, label_color = primary["label"], primary["label_color"]
+            angle = primary["angle"]
+        elif text is not None:
+            primary, composite, label, label_color, fmt = positive[0], True, text, COMPOSITE_COLOR, fmt
+            angle = sum(r["weight"] * r["angle"] for r in positive) / sum(r["weight"] for r in positive)
+        else:
+            why = (
+                "composite label would exceed 64 characters"
+                if co_label and len(positive) >= 2 else "co_label is disabled"
+            )
+            for r in ordered:
+                pending.append({
+                    "reference": ref_by_label[r["label"]], "candidates": [peak_x],
+                    "reason": (
+                        f"unresolved multi-phase overlap between {', '.join(names)} "
+                        f"(Δ2θ {sep:.3f}° ≤ resolve {resolve:g}°); {why}; not labelled "
+                        f"(weights {_weight_text(ordered)})"
+                    ),
+                    "kind": "unresolved_overlap",
+                    "shared": names,
+                    "weights": weights,
+                })
+            continue
+        if composite:
+            pending.append({
+                "reference": ref_by_label[primary["label"]], "candidates": [peak_x],
+                "reason": (
+                    f"unresolved multi-phase overlap between {', '.join(names)} "
+                    f"(Δ2θ {sep:.3f}° ≤ resolve {resolve:g}°); co-labelled as '{label}' with "
+                    f"weights {_weight_text(positive)} (reference-intensity share among phases "
+                    "with independent matched peaks); verify phase presence and relative intensities"
+                ),
+                "kind": "unresolved_overlap",
+                "shared": names,
+                "weights": weights,
+                "composite": True,
+            })
+        for r in ordered:
+            if r["weight"] > 0:
+                continue
+            pending.append({
+                "reference": ref_by_label[r["label"]], "candidates": [peak_x],
+                "reason": (
+                    f"unresolved overlap of {r['label']} with {label} "
+                    f"(Δ2θ {sep:.3f}° ≤ resolve {resolve:g}°); "
+                    + (
+                        f"not included in '{label}': no independent matched peak supports {r['label']}"
+                        if composite else
+                        f"not labelled: {label} has independent matched peaks, {r['label']} has none"
+                    )
+                ),
+                "kind": "unresolved_overlap",
+                "shared": names,
+                "weights": weights,
+            })
+        matches.append({
+            "row": i + 1,
+            "x": float(apex[i]),
+            "sample_x": peak_x,
+            "height": float(y[i]),
+            "label": label,
+            "angle": float(angle),
+            "offset": float(peak_x - (angle + zero_shift)),
+            "phase": primary["phase"],
+            "hkl": primary["hkl"],
+            "substrate": all(r["substrate"] for r in positive) if composite else primary["substrate"],
+            "label_color": label_color,
+            "attribution": "composite" if composite else "weighted",
+            "composite": composite,
+            "label_format": fmt,
+            "separation_deg": sep,
+            "resolve_deg": resolve,
+            "weights": weights,
+            "shared": ordered,
         })
     matches.sort(key=lambda m: (m["x"], m["label"]))
     return matches, pending
@@ -2181,6 +2694,7 @@ def edit(source, spec, output):
         "phases", "cifs", "radiation", "range", "min_intensity", "max_peaks",
         "assign", "annotate", "rotation", "label_pt", "print_width_mm", "colors", "substrate",
         "sticks", "max_label_rows", "reverse", "reverse_x", "doublets", "exafs", "zero_shift",
+        "resolve", "co_label",
     }:
         raise ValueError("Unsupported spectrum edit")
     if output.suffix.lower() != ".opju" or output.is_symlink():
@@ -2334,6 +2848,10 @@ def edit(source, spec, output):
         annotate = spec.get("annotate", True)
         if type(annotate) is not bool:
             raise ValueError("annotate must be true or false")
+        resolve = _number(spec.get("resolve", DEFAULT_RESOLVE), 1e-9, 1.0, "resolve")
+        co_label = spec.get("co_label", True)
+        if type(co_label) is not bool:
+            raise ValueError("co_label must be true or false")
         if references:
             if spec["technique"] != "XRD" or not str(source_note or "").strip():
                 raise ValueError("Supply XRD two-theta reference provenance")
@@ -2341,6 +2859,7 @@ def edit(source, spec, output):
                 matches, pending = match_peaks(
                     xs, ys, references, spec.get("tolerance", 0.25), spec.get("prominence", 0),
                     assign=spec.get("assign", "unique"), zero_shift=spec.get("zero_shift", 0.0),
+                    resolve=resolve, co_label=co_label,
                 )
 
         # ---- Planned axes, physical size, font size for label layout.
@@ -2690,6 +3209,32 @@ def edit(source, spec, output):
         op.new()
         publish(result, output)
 
+    # Unresolved multi-phase overlaps: one native label may carry several
+    # candidate lines; report each composite/weighted peak and its weights.
+    shared_report = [
+        {
+            "label": m["label"],
+            "x": m["x"],
+            "sample_x": m["sample_x"],
+            "attribution": m["attribution"],
+            "composite": bool(m.get("composite")),
+            "label_format": m.get("label_format"),
+            "separation_deg": m.get("separation_deg"),
+            "resolve_deg": m.get("resolve_deg"),
+            "weights": m.get("weights", {}),
+            "candidates": [
+                {
+                    k: c.get(k) for k in (
+                        "phase", "hkl", "label", "angle", "reference_intensity", "weight",
+                        "independent_peaks", "independent_evidence", "supported",
+                        "position_offset_deg", "substrate",
+                    )
+                }
+                for c in m.get("shared", [])
+            ],
+        }
+        for m in matches if m.get("shared")
+    ]
     report = {
         "graph": name,
         "layer": j,
@@ -2701,6 +3246,8 @@ def edit(source, spec, output):
         "review_required": True,
         "data_verified": True,
     }
+    if shared_report:
+        report["shared"] = shared_report
     if substrate_summary is not None:
         report["substrate"] = substrate_summary
     if sticks_plan is not None:
@@ -2757,6 +3304,8 @@ def main(argv=None):
     idp.add_argument("--radiation", default=None)
     idp.add_argument("--tolerance", type=float, default=None)
     idp.add_argument("--shift", type=float, default=None)
+    idp.add_argument("--resolve", type=float, default=None,
+                     help="reference lines closer than this (deg 2theta) are treated as one unresolved overlap")
     idp.add_argument("--zero-shift", type=float, default=None)
     idp.add_argument("--top", type=int, default=None)
     idp.add_argument("--output", type=Path)
@@ -2770,7 +3319,7 @@ def main(argv=None):
     spec = json.loads(args.spec.read_text(encoding="utf-8-sig")) if args.spec else {}
     x, y = read_xy(args.scan)
     if args.command == "identify":
-        for key in ("phases", "composition", "radiation", "tolerance", "shift", "top"):
+        for key in ("phases", "composition", "radiation", "tolerance", "shift", "top", "resolve"):
             value = getattr(args, key)
             if value is not None:
                 spec[key] = value

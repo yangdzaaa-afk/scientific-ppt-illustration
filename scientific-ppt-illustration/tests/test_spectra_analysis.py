@@ -480,11 +480,34 @@ def test_match_peaks_zero_shift_nearest_and_uniqueness():
     assert len(near) == 1 and near[0]["sample_x"] == pytest.approx(38.10, abs=0.02)
     assert pend and pend[0]["reference"]["label"] == "Ag (111)" and len(pend[0]["candidates"]) == 2
     assert "nearest assigned" in pend[0]["reason"]
-    # Two references claiming one observed peak: unique refuses
+    # Two unresolved references (0.01 deg apart) claiming one observed peak are
+    # not a duplicate and not resolvable: they form one composite label instead
+    # of aborting or silently picking the nearer line.  Neither unphased line
+    # has independent support, so both keep the (missing -> uniform) intensity
+    # share and the peak is co-labelled for review.
     ref2 = [{"label": "A (100)", "angle": 38.16}, {"label": "B (200)", "angle": 38.17}]
     y1 = 10 + gauss(x, 38.15, 0.12, 100)
+    merged, merged_pending = sp.match_peaks(x, y1, ref2, 0.05, 5.0)
+    assert len(merged) == 1 and merged[0]["label"] == "A (100) + B (200)"
+    assert merged[0]["attribution"] == "composite" and merged[0]["composite"] is True
+    assert merged[0]["label_format"] == "plus" and merged[0]["separation_deg"] == pytest.approx(0.01)
+    assert [c["label"] for c in merged[0]["shared"]] == ["A (100)", "B (200)"]
+    assert [c["weight"] for c in merged[0]["shared"]] == [0.5, 0.5]
+    assert merged[0]["weights"] == {"A (100)": 0.5, "B (200)": 0.5}
+    assert [p["kind"] for p in merged_pending] == ["unresolved_overlap"] and merged_pending[0]["composite"] is True
+    # co_label off: no geometry-only guess, the overlap stays pending
+    off, off_pending = sp.match_peaks(x, y1, ref2, 0.05, 5.0, co_label=False)
+    assert off == [] and [p["kind"] for p in off_pending] == ["unresolved_overlap"] * 2
+    # Resolvable lines claiming one peak: unique neither co-labels nor raises;
+    # the peak stays pending for review.
+    ref3 = [{"label": "A (100)", "angle": 38.05}, {"label": "B (200)", "angle": 38.25}]
+    between, between_pending = sp.match_peaks(x, y1, ref3, 0.15, 5.0)
+    assert between == [] and len(between_pending) == 2
+    assert all(p["kind"] == "resolvable_overlap" for p in between_pending)
+    assert between_pending[0]["alternatives"] == ["A (100)", "B (200)"]
+    # The same reference listed twice is a data error, not a physical overlap.
     with pytest.raises(ValueError, match="Multiple references"):
-        sp.match_peaks(x, y1, ref2, 0.05, 5.0)
+        sp.match_peaks(x, y1, [ref2[0], dict(ref2[0])], 0.05, 5.0)
     with pytest.raises(ValueError, match="plain phase"):
         sp.match_peaks(x, y1, [{"label": "bad/label", "angle": 38.16}], 0.05, 5.0)
     with pytest.raises(ValueError, match="monotone"):
