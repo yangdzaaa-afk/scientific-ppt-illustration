@@ -190,6 +190,19 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
     return packet
 
 
+def bound_reference_plan(config, source, source_sha256):
+    """Check attachment identity before parsing any plan geometry."""
+    if config.suffix.lower() != ".json":
+        raise ValueError("reference_plan must be a reviewed JSON file")
+    spec = json.loads(config.read_text("utf-8-sig"))
+    if (not isinstance(spec, dict) or not isinstance(spec.get("source"), str)
+            or (config.parent / spec["source"]).resolve() != source.resolve()):
+        raise ValueError("reviewed plan must identify the exact supplied reference image")
+    if spec.get("sha256") != source_sha256:
+        raise ValueError("Reference hash changed")
+    return spec
+
+
 def _load_request(path: Path) -> dict:
     return _normalise_request(json.loads(path.read_text(encoding="utf-8-sig")))
 

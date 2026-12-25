@@ -69,6 +69,16 @@ def _digest(p):
     return h.hexdigest()
 
 
+def require_one_slide(p):
+    from pptx import Presentation
+    from pptx.exc import PackageNotFoundError
+    try:
+        prs=Presentation(p)
+    except PackageNotFoundError as error:
+        raise ValueError(f"{p.name} is not a valid one-slide PPTX panel") from error
+    if len(prs.slides)!=1:raise ValueError(f'{p.name} has {len(prs.slides)} slides. Supply a reviewed per-slide plan: no slide will be silently chosen')
+
+
 def build_grid(paths,target,grid,frozen):
     from pptx import Presentation
     from figure_panels import assemble,slide_size,PT
@@ -84,8 +94,7 @@ def build_grid(paths,target,grid,frozen):
     sizes=[]
     for p in paths:
         if p.suffix.lower()!='.pptx' or frozen.get(p)!=_digest(p):raise ValueError('Panel source changed or was not frozen')
-        prs=Presentation(p)
-        if len(prs.slides)!=1:raise ValueError(f'{p.name} has {len(prs.slides)} slides. Supply a reviewed per-slide plan: no slide will be silently chosen')
+        require_one_slide(p)
         sizes.append(slide_size(p,1))
     # Fixed publication width, allow the art aspect (not a stretch) to set
     # the figure height. Reserve a label strip outside panel contents.

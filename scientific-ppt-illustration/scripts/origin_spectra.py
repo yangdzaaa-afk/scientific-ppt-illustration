@@ -4133,30 +4133,12 @@ def edit(source, spec, output):
 def raw_xanes_report(source, *, expected_sha256, energy_unit=None, declared_absorption=False, question="edge_shift"):
     """Use the existing numerical solver on a frozen *absorption* trace, not detector counts."""
     from hashlib import sha256
-    from route_support import _read_raw_table
-    from spectral_inputs import energy_scale
-
+    from route_support import xanes_source_table
     source = Path(source)
-    if source.suffix.lower() not in {".csv", ".tsv", ".txt", ".dat", ".xy"}:
-        raise ValueError("Supply a two-column delimited energy/absorption table (not a bitmap or project)")
     if sha256(source.read_bytes()).hexdigest() != expected_sha256:
         raise ValueError("Source changed since the workflow was frozen")
-    table = _read_raw_table(source)
-    if len(table["header"]) != 2:
-        raise ValueError("Select a single known energy/absorption column pair; do not infer detector or sample roles")
+    table, factor = xanes_source_table(source, energy_unit=energy_unit, declared_absorption=declared_absorption)
     x_name, y_name = table["header"]
-    # A bare X/E (including a headerless scan) is not evidence of physical units.
-    header_scale = energy_scale(x_name)
-    explicit = bool(re.search(r"eV", x_name, re.I))
-    if not explicit and not energy_unit:
-        raise ValueError("Declare the energy unit, e.g. 横轴单位为 eV or keV")
-    factor = energy_scale(energy_unit) if energy_unit else header_scale
-    if explicit and factor != header_scale:
-        raise ValueError("Declared energy unit contradicts the source column")
-    if re.match(r"(?:i[0-9]+|i[_ -]?(?:trans|fluo)|counts?|cps|detector)(?:$|[^a-z0-9])", y_name.strip(), re.I):
-        raise ValueError("Detector intensity is not an absorption spectrum; supply the measured absorption column")
-    if not declared_absorption and not re.search(r"absorp|absorb|(?<![a-z])mu(?:t|\*t)?(?![a-z])|μ|吸收|吸光", y_name, re.I):
-        raise ValueError("Confirm the second column is absorption, e.g. 第二列为吸收信号")
     xs, ys = table["columns"]
     result = xanes_zoom(np.asarray(xs) * factor, ys, {"question": question})
     if sha256(source.read_bytes()).hexdigest() != expected_sha256:

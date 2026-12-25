@@ -201,8 +201,7 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
     from origin_spectra import identify_scan
     from xrd_library import select, radiation
     from origin_algorithms import compute_nice_linear_step
-    from route_support import _read_raw_table
-    from spectral_inputs import check_twotheta
+    from route_support import xrd_chart_source_table
     from pptx_primitives import Canvas, U
     from panel_delivery import _chart
     from reference_chart_figure import verify_chart_tables
@@ -212,23 +211,14 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
     scan, out = Path(scan), Path(output)
     if out.exists() or out.is_symlink() or out.suffix:
         raise ValueError("Supply a new output directory, not a PPTX to overwrite")
-    if scan.suffix.lower() not in {".csv", ".tsv", ".txt", ".xy", ".dat"}:
-        raise ValueError("Supply a two-column delimited scan with a 2theta/degree header and named intensity")
     if sha256(scan.read_bytes()).hexdigest() != expected_sha256:
         raise ValueError("Frozen scan changed")
-    table = _read_raw_table(scan)
+    table = xrd_chart_source_table(scan)
     names, cols = table["header"], table["columns"]
-    if len(cols) != 2 or table["rows"] > 20000 or names[0].casefold() == "x":
-        raise ValueError("Specify one 2theta/degree and one intensity column (up to 20,000 measured rows)")
-    check_twotheta(names[0])
-    if not (re.search(r"intens|counts?|cps|强度|计数", names[1], re.I) or names[1].strip() == "I"):
-        raise ValueError("Second column must explicitly identify measured intensity/counts, not another coordinate")
     candidates, unknown = select({"phases": spec["phases"]})
     if unknown or not candidates or len(candidates) > 12:
         raise ValueError("Select 1–12 identified library phases, not an unbounded material search")
     x, y = cols
-    if not 0 < min(x) < max(x) < 180:
-        raise ValueError("2theta must be within (0, 180) degrees")
     found = identify_scan(x, y, spec)
     offered = {}
     for candidate in found["candidates"]:

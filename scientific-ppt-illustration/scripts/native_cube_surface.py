@@ -79,17 +79,8 @@ def _number(value, name):
         raise ValueError(name + ' must be a finite number')
     return float(value)
 
-def build(source, destination, request, *, expected_sha256, options=None):
-    from cube_data import read_cube
-    from volume_geometry import extract_isosurface, extract_signed_isosurfaces
-    from spatial_geometry import Camera
-    from scene_delivery import compile_scene_ir
-
-    source, destination = Path(source), Path(destination)
-    if source.suffix.lower() not in {'.cube','.cub'}:
-        raise ValueError('Native volume reconstruction requires the actual .cube/.cub file, not a picture or rendered-scene JSON')
-    if destination.suffix and destination.suffix.lower() != '.pptx':
-        raise ValueError('Supply a new .pptx file or an output directory')
+def source_options(request, options, expected_sha256):
+    """Merge source-bound options without reading or extracting the scalar field."""
     opts = {} if options is None else options
     allowed = {'source_sha256','level','magnitude','length_unit','scalar_unit','max_faces','azimuth','elevation','colors','inside'}
     if not isinstance(opts,dict) or set(opts)-allowed:
@@ -117,6 +108,24 @@ def build(source, destination, request, *, expected_sha256, options=None):
     if not isinstance(colors,list) or len(colors)!=(2 if signed else 1) or not all(
             isinstance(c,str) and re.fullmatch('[0-9a-fA-F]{6}',c) for c in colors):
         raise ValueError('Specify one opaque RGB per requested surface (positive then negative if signed)')
+    return {**cfg, key:level, "inside":inside, "max_faces":ceiling, "colors":colors}
+
+
+def build(source, destination, request, *, expected_sha256, options=None):
+    from cube_data import read_cube
+    from volume_geometry import extract_isosurface, extract_signed_isosurfaces
+    from spatial_geometry import Camera
+    from scene_delivery import compile_scene_ir
+
+    source, destination = Path(source), Path(destination)
+    if source.suffix.lower() not in {'.cube','.cub'}:
+        raise ValueError('Native volume reconstruction requires the actual .cube/.cub file, not a picture or rendered-scene JSON')
+    if destination.suffix and destination.suffix.lower() != '.pptx':
+        raise ValueError('Supply a new .pptx file or an output directory')
+    cfg = source_options(request, options, expected_sha256)
+    signed = 'magnitude' in cfg
+    key = 'magnitude' if signed else 'level'
+    level, inside, ceiling, colors = cfg[key], cfg['inside'], cfg['max_faces'], cfg['colors']
     cam = Camera(azimuth=_number(cfg.get('azimuth',35),'azimuth'),elevation=_number(cfg.get('elevation',25),'elevation'))
     cube = read_cube(source,scalar_unit=cfg.get('scalar_unit'),length_unit=cfg.get('length_unit'))
     if cube.source_sha256 != expected_sha256:

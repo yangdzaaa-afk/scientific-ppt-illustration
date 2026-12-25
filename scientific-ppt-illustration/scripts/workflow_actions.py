@@ -1245,12 +1245,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         config = source
         if args.get("reference_plan"):
             config = source_path("reference_plan")
-            if config.suffix.lower() != ".json":
-                raise ValueError("reference_plan must be a reviewed JSON file")
-            spec = json.loads(config.read_text("utf-8-sig"))
-            if (not isinstance(spec, dict) or not isinstance(spec.get("source"), str)
-                    or (config.parent / spec["source"]).resolve() != source.resolve()):
-                raise ValueError("reviewed plan must identify the exact supplied reference image")
+            from reference_reconstruction import bound_reference_plan
+            spec = bound_reference_plan(config,source,frozen[source])
         elif source.suffix.lower() == ".png":
             from figure_reconstruction import flat_objects
             spec = args.get("reference_spec") or flat_objects(source)
