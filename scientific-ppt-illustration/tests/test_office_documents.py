@@ -213,3 +213,101 @@ def test_whole_word_is_generic_and_can_mix_with_substring_rules(tmp_path):
     assert edit_text(source, [{"find": "xy", "replace": "111"}])["replacements"] == {
         "xy": 7
     }
+
+
+def test_tracked_format_revision_keeps_text_editable(tmp_path):
+    """A journal typography pass writes w:rPrChange; wording must stay editable."""
+    from docx import Document
+    from docx.shared import Pt
+
+    from manuscript_format import apply_styles
+    from panel_mentions import update
+
+    source, styled = tmp_path / "source.docx", tmp_path / "styled.docx"
+    doc = Document()
+    p = doc.add_paragraph("See ")
+    run = p.add_run("more")
+    run.font.name = "Calibri"
+    run.font.size = Pt(10)
+    doc.save(source)
+    report = apply_styles(source, None, styled, profile="jacs_article")
+    assert report["revisions"] > 0
+    with ZipFile(styled) as archive:
+        root = xml(archive.read("word/document.xml"))
+        assert list(root.iter(W + "rPrChange")), "expected a tracked format change"
+
+    # Text replacement still finds the run after the style pass.
+    result = edit_text(styled, [{"find": "more", "replace": "MORE"}])
+    assert result["replacements"] == {"more": 1}
+    edited = tmp_path / "edited.docx"
+    edit_text(styled, [{"find": "more", "replace": "MORE"}], edited)
+    assert Document(edited).paragraphs[0].text == "See MORE"
+    with ZipFile(edited) as archive:
+        root = xml(archive.read("word/document.xml"))
+        changed = [n for n in root.iter(W + "r") if n.findtext(W + "t") == "MORE"][0]
+        # The tracked format history survives text editing.
+        assert changed.find(W + "rPr/" + W + "rPrChange") is not None
+
+    # Panel-mention updates also see the styled text.
+    mention = tmp_path / "mention.docx"
+    doc = Document()
+    paragraph = doc.add_paragraph("Figure 1. (a) Warm O")
+    sub = paragraph.add_run("2")
+    sub.font.subscript = True
+    paragraph.add_run(". (b) Cold O2.")
+    doc.save(mention)
+    styled_mention = tmp_path / "styled-mention.docx"
+    apply_styles(mention, None, styled_mention, profile="jacs_article")
+    rule = {"mentions": {"Cold": "({mark}) Cold O2.", "Warm": "({mark}) Warm O2."}}
+    outcome = update(styled_mention, tmp_path / "out.docx", rule,
+                     {"Cold": "b", "Warm": "a"}, {"Cold": "b", "Warm": "a"}, ["Cold", "Warm"])
+    assert not outcome["review"], outcome["review"]
+
+
+def test_tracked_format_revision_keeps_text_editable(tmp_path):
+    """A journal typography pass writes w:rPrChange; wording must stay editable."""
+    from docx import Document
+    from docx.shared import Pt
+
+    from manuscript_format import apply_styles
+    from panel_mentions import update
+
+    source, styled = tmp_path / "source.docx", tmp_path / "styled.docx"
+    doc = Document()
+    p = doc.add_paragraph("See ")
+    run = p.add_run("more")
+    run.font.name = "Calibri"
+    run.font.size = Pt(10)
+    doc.save(source)
+    report = apply_styles(source, None, styled, profile="jacs_article")
+    assert report["revisions"] > 0
+    with ZipFile(styled) as archive:
+        root = xml(archive.read("word/document.xml"))
+        assert list(root.iter(W + "rPrChange")), "expected a tracked format change"
+
+    # Text replacement still finds the run after the style pass.
+    result = edit_text(styled, [{"find": "more", "replace": "MORE"}])
+    assert result["replacements"] == {"more": 1}
+    edited = tmp_path / "edited.docx"
+    edit_text(styled, [{"find": "more", "replace": "MORE"}], edited)
+    assert Document(edited).paragraphs[0].text == "See MORE"
+    with ZipFile(edited) as archive:
+        root = xml(archive.read("word/document.xml"))
+        changed = [n for n in root.iter(W + "r") if n.findtext(W + "t") == "MORE"][0]
+        # The tracked format history survives text editing.
+        assert changed.find(W + "rPr/" + W + "rPrChange") is not None
+
+    # Panel-mention updates also see the styled text.
+    mention = tmp_path / "mention.docx"
+    doc = Document()
+    paragraph = doc.add_paragraph("Figure 1. (a) Warm O")
+    sub = paragraph.add_run("2")
+    sub.font.subscript = True
+    paragraph.add_run(". (b) Cold O2.")
+    doc.save(mention)
+    styled_mention = tmp_path / "styled-mention.docx"
+    apply_styles(mention, None, styled_mention, profile="jacs_article")
+    rule = {"mentions": {"Cold": "({mark}) Cold O2.", "Warm": "({mark}) Warm O2."}}
+    outcome = update(styled_mention, tmp_path / "out.docx", rule,
+                     {"Cold": "b", "Warm": "a"}, {"Cold": "b", "Warm": "a"}, ["Cold", "Warm"])
+    assert not outcome["review"], outcome["review"]

@@ -114,15 +114,23 @@ def _editable(run, ns, protected):
         return False
     text = run.find(ns + "t")
     props = run.find(ns + "rPr")
+    # A tracked *format* change (``w:rPrChange``) records the previous run
+    # properties under the current ones.  It does not lock the wording: a
+    # journal typography pass leaves it on every run it restyled, and the run
+    # must stay editable afterwards so later panel mentions, tracked edits
+    # and text replacements can still find the sentence.  The nested history
+    # is preserved verbatim by ``_fragment``; hyperlinks stay untouched.
     if props is not None and any(
-        node.tag in (W + "rPrChange", A + "hlinkClick", A + "hlinkMouseOver")
-        for node in props
+        node.tag in (A + "hlinkClick", A + "hlinkMouseOver") for node in props
     ):
         return False
+    # Only the text and its complete property block are allowed; any other
+    # direct child of the run (drawing, field, break...) keeps it non-editable.
+    allowed = {text} | (set(props.iter()) if props is not None else set())
     return (
         text is not None
         and bool(text.text)
-        and all(node is text or node is props for node in run)
+        and all(node in allowed for node in run)
     )
 
 

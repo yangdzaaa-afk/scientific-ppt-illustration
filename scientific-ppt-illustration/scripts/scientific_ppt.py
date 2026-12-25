@@ -260,6 +260,28 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         stated = figure_print_parameters(request)
         if stated:
             args["figure_print"] = stated
+    if route_id == "template_style" and paths:
+        # Inputs are bound by suffix: [template.pptx, roles.json], [profile.json, target.pptx(,
+        # overrides.json)], [template.pptx, roles.json, target.pptx] or [lab.potx, source.pptx].
+        from route_support import template_style_inputs
+
+        for key in ("source", "rules", "target", "profile", "overrides", "template"):
+            args.pop(key, None)
+        profile_plan = template_style_inputs(request, paths)
+        args.update(profile_plan)
+        args["template_style"] = profile_plan
+    if route_id == "origin_decks":
+        from route_support import origin_decks_parameters
+
+        args["origin_decks"] = origin_decks_parameters(request)
+    if route_id == "origin_batch":
+        from route_support import origin_batch_parameters
+
+        args["origin_batch"] = origin_batch_parameters(request)
+    if route_id == "paper_visual":
+        from route_support import paper_visual_parameters
+
+        args["paper_visual"] = paper_visual_parameters(request)
     if route_id == "origin_spectra" and args.get("spec") and not args.get("source"):
         # A spectra spec JSON carries its own path; expose it as the frozen source.
         args["source"] = args.pop("spec")

@@ -34,6 +34,7 @@ from route_support import (  # noqa: E402
     assess_route,
     figure_targets,
     journal_scope,
+    origin_decks_parameters,
     request_documents,
     sample_entities,
 )
@@ -75,7 +76,7 @@ ROUTES = (
         "documents": ("references/research-talk.md",),
         "secondary": ("scripts/academic_talk.py",),
         "verification": "review", "required_mode": "native_or_hybrid",
-        "forbid_full_slide_picture": False, "capability_ids": (), "priority": 1,
+        "forbid_full_slide_picture": False, "capability_ids": ("C120",), "priority": 1,
     },
     {
         "route": "manuscript_semantics",
@@ -132,7 +133,7 @@ ROUTES = (
         "verification": "review",
         "required_mode": "native",
         "forbid_full_slide_picture": True,
-        "capability_ids": (),
+        "capability_ids": ("C113",),
         "priority": 2,
     },
     {
@@ -145,12 +146,12 @@ ROUTES = (
         "documents": ("references/reference-reproduction.md",),
         "secondary": (
             "scripts/figure_styles.py", "scripts/figure_panels.py",
-            "scripts/paper_series.py",
+            "scripts/paper_series.py", "scripts/reference_reconstruction.py",
         ),
         "verification": "review",
         "required_mode": "native_or_hybrid",
         "forbid_full_slide_picture": True,
-        "capability_ids": ("C041",),
+        "capability_ids": ("C041", "C128"),
         "priority": 3,
     },
     {
@@ -229,7 +230,7 @@ ROUTES = (
         "verification": "review",
         "required_mode": "native_or_hybrid",
         "forbid_full_slide_picture": False,
-        "capability_ids": ("C016",),
+        "capability_ids": ("C016", "C126"),
         "priority": 3,
     },
     {
@@ -274,7 +275,7 @@ ROUTES = (
         "verification": "review",
         "required_mode": "metadata_or_manual",
         "forbid_full_slide_picture": False,
-        "capability_ids": (),
+        "capability_ids": ("C118",),
         "priority": 2,
     },
     {
@@ -289,7 +290,7 @@ ROUTES = (
         "verification": "review",
         "required_mode": "metadata_or_manual",
         "forbid_full_slide_picture": False,
-        "capability_ids": (),
+        "capability_ids": ("C126",),
         "priority": 2,
     },
     {
@@ -335,7 +336,7 @@ ROUTES = (
         "verification": "review",
         "required_mode": "metadata_or_manual",
         "forbid_full_slide_picture": False,
-        "capability_ids": (),
+        "capability_ids": ("C125",),
         "priority": 4,
     },
     {
@@ -392,9 +393,9 @@ ROUTES = (
             "吸附构型排入si", "多个构型排入si", "批量构型", "vesta批量",
             "按位点分组", "Supporting Information", "supporting information",
         ),
-        "primary": "scripts/vesta_plan.py",
+        "primary": "scripts/vesta_si.py",
         "documents": ("references/vesta-si.md",),
-        "secondary": ("scripts/vesta_si.py", "scripts/vesta_revise.py"),
+        "secondary": ("scripts/vesta_plan.py", "scripts/vesta_revise.py"),
         "verification": "scientific",
         "required_mode": "hybrid",
         "forbid_full_slide_picture": False,
@@ -512,6 +513,140 @@ ROUTES = (
         "capability_ids": ("C092",),
         "priority": 2,
     },
+    {
+        "route": "template_style",
+        "patterns": (
+            "模板样式", "母版样式", "参考母版", "复用母版", "套用母版", "模板学习", "学习模板",
+            "样式模板", "套用模板", "母版风格", "template profile", "reuse-master", "模板的标题字体",
+        ),
+        "primary": "scripts/template_profile.py",
+        "documents": ("references/template-learning.md",),
+        "secondary": ("scripts/figure_styles.py", "scripts/edit_native.py"),
+        "verification": "review",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C102",),
+        "priority": 4,
+    },
+    {
+        "route": "paper_visual",
+        "patterns": (
+            "跨文档视觉", "视觉一致性对比", "视觉差异报告", "跨文档对比", "面板是否一致",
+            "视觉对比", "paper visual", "两个ppt的配色",
+        ),
+        "primary": "scripts/paper_visual.py",
+        "documents": ("references/paper-scope.md",),
+        "secondary": ("scripts/paper_scope.py", "scripts/figure_styles.py"),
+        "verification": "review",
+        "required_mode": "metadata_or_manual",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C123",),
+        "priority": 4,
+    },
+    {
+        "route": "origin_decks",
+        "patterns": (
+            "origin图页", "origin 图页", "多页origin", "多页 origin", "origin图稿", "origin 图稿",
+            "嵌入的origin", "origin_decks", "origin面板重排",
+        ),
+        "primary": "scripts/origin_decks.py",
+        "documents": ("references/origin-research.md", "references/origin-figures.md"),
+        "secondary": ("scripts/origin_figures.py", "scripts/origin_revision.py", "scripts/origin_typography.py"),
+        "verification": "scientific",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": True,
+        "capability_ids": ("C017",),
+        "priority": 3,
+    },
+    {
+        "route": "origin_batch",
+        "patterns": (
+            "origin批量", "批量origin", "origin 批量", "origin多图", "批量导出图页", "每个图页",
+            "origin projects", "originprojects", "origin批量导出", "批量生成origin",
+        ),
+        "primary": "scripts/origin_batch.py",
+        "documents": ("references/origin-research.md", "references/origin-figures.md"),
+        "secondary": ("scripts/origin_figures.py", "scripts/origin_projects.py", "scripts/origin_publication.py"),
+        "verification": "scientific",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C017",),
+        "priority": 3,
+    },
+    {
+        "route": "document_audit",
+        "patterns": (
+            "论文级审计", "综合审计", "文档审计", "document audit", "系列绑定审计", "合并审计",
+            "版本审计", "系列绑定、word",
+        ),
+        "primary": "scripts/document_audit.py",
+        "documents": ("references/document-audit.md",),
+        "secondary": ("scripts/paper_series.py", "scripts/manuscript_objects.py", "scripts/presentation_compare.py"),
+        "verification": "review",
+        "required_mode": "metadata_or_manual",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C118",),
+        "priority": 3,
+    },
+    {
+        "route": "manuscript_review",
+        "patterns": (
+            "联合审查", "跨文件审查", "原稿审查", "稿件审查", "论文级审查", "全文审查",
+            "manuscript review", "跨文件核对",
+        ),
+        "primary": "scripts/manuscript_review.py",
+        "documents": ("references/manuscript-objects.md", "references/scientific-review.md"),
+        "secondary": ("scripts/paper_series.py", "scripts/manuscript_lint.py", "scripts/manuscript_objects.py"),
+        "verification": "review",
+        "required_mode": "metadata_or_manual",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C126",),
+        "priority": 3,
+    },
+    {
+        "route": "origin_delivery",
+        "patterns": (
+            "交付文件夹", "交付目录校验", "交付包校验", "校验交付", "验证交付", "origin delivery",
+            "delivery folder", "delivery check",
+        ),
+        "primary": "scripts/origin_delivery.py",
+        "documents": ("references/origin-figures.md", "references/windows-ole-checks.md"),
+        "secondary": ("scripts/delivery_check.py", "scripts/origin_package.py"),
+        "verification": "review",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C017",),
+        "priority": 2,
+    },
+    {
+        "route": "figure_contract",
+        "patterns": (
+            "任务契约", "图稿契约", "契约请求", "figure contract", "task contract", "冻结范围",
+        ),
+        "primary": "scripts/figure_task_contract.py",
+        "documents": ("references/workflow-execution.md", "references/performance-benchmark.md"),
+        "secondary": ("scripts/semantic_registry.py", "scripts/edit_native.py"),
+        "verification": "review",
+        "required_mode": "metadata_or_manual",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C130",),
+        "priority": 3,
+    },
+    {
+        "route": "iteration_preview",
+        "patterns": (
+            "迭代预览", "预览缓存", "缓存的预览", "缓存预览", "批量预览", "批量渲染预览",
+            "iteration preview", "cached preview",
+        ),
+        "primary": "scripts/iteration_preview.py",
+        "documents": ("references/performance-benchmark.md",),
+        "secondary": ("scripts/figure_panels.py",),
+        "verification": "review",
+        "required_mode": "native_or_hybrid",
+        "forbid_full_slide_picture": False,
+        "capability_ids": ("C129",),
+        "priority": 3,
+    },
 )
 
 _CONTRACT_ROUTES = frozenset({
@@ -548,9 +683,11 @@ def _route_summary(item, hits, score):
         "forbid_full_slide_picture": item["forbid_full_slide_picture"],
         "capability_ids": list(item.get("capability_ids", ())),
         "iteration_entry": "scripts/iteration_preview.py",
+        "iteration_route": "iteration_preview",
         "performance_mode": "cached_batch_preview",
         "performance_policy": "批量修改后用一次缓存预览，最终交付前再做一次完整 PowerPoint 验收",
         "contract_entry": "scripts/figure_task_contract.py",
+        "contract_route": "figure_contract",
         "contract_policy": "先冻结来源、范围、不可变视觉约束、面板语义和验收门禁，再开始编辑",
         "contract_required": item["route"] in _CONTRACT_ROUTES,
     }
@@ -609,6 +746,14 @@ def _catalog_fallback(query_text, constraints, matches):
         blocked_routes.add("organic_mechanism")
     if not any(word in query_text.casefold() for word in ("同步", "联动", "替换", "换图", "refresh")):
         blocked_routes.update(("paper_linked_revision", "figure_local_revision"))
+    # A document-structure request (Word table of contents, captions, cross
+    # references) is not a C128 reference-image reconstruction, even when the
+    # catalog matches "重建附件".
+    if (re.search(r"目录|题注|交叉引用|word|docx", query_text.casefold())
+            and not re.search(r"图|figure|ppt|pptx|参考|重绘|构图|示意|尾迹|箭头|分子|装置", query_text.casefold())):
+        blocked_routes.add("reference_figure_reconstruction")
+    if _TEMPLATE_REFUSED.search(re.sub(r"\s+", "", query_text.casefold())):
+        blocked_routes.add("template_style")
     suggestions = []
     selected = set()
     for rank, row in enumerate(matches[:8]):
@@ -714,6 +859,11 @@ def _journal_blocked(compact):
         compact, re.I) is not None
 
 
+# A refused template/master instruction is not permission to learn or apply one.
+_TEMPLATE_REFUSED = re.compile(
+    r"(?:不要|别|不用|不按|禁止|无需|不)(?:再)?(?:学习|套用|应用|复用|参考)?[^，,。；;]{0,6}(?:模板|母版)")
+
+
 def _local_route(query_text, matches, aliases, blocked, constraints):
     source, compact = _normalise(query_text)
     candidates = []
@@ -753,6 +903,93 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 "forbid_full_slide_picture": True, "capability_ids": ("C017",)}
         return _advice(query_text, [_route_summary(item, ["inspect"], 9000)], constraints,
                        matches, "只核对原始图和数据，不写入谱图。")
+    # Template style profiles (template_profile): learn uniform role fields from
+    # a reference deck/master and apply them to a target deck.
+    if (not comparing and not pdf and not _journal_blocked(compact)
+            and re.search(r"母版|master|template|potx|参考\s*(?:ppt|pptx|powerpoint|演示文稿|演示|模板|幻灯片|deck)"
+                          r"|模板\s*(?:样式|风格|字体|学习|套用|复用|提取)", compact)
+            and re.search(r"风格|样式|字体|字号|颜色|配色|线宽|排版|模板|母版|style|font|theme|主题", compact)
+            and re.search(r"学习|提取|套用|应用|复用|沿用|借鉴|统一|复制|检查|核对|比较|兼容|校验|learn|apply|check|reuse|extract", compact)
+            and not _TEMPLATE_REFUSED.search(compact)):
+        item = next(row for row in ROUTES if row["route"] == "template_style")
+        hits = ["template_profile"]
+        if re.search(r"母版|master|potx|template|模板", compact):
+            hits.append("template")
+        if re.search(r"学习|提取|learn|extract", compact):
+            hits.append("learn")
+        if re.search(r"套用|应用|apply|复用|沿用", compact):
+            hits.append("apply")
+        if re.search(r"检查|核对|比较|兼容|check", compact):
+            hits.append("check")
+        return _advice(query_text, [_route_summary(item, hits, 8600)], constraints, matches,
+                       "template_profile：roles JSON（[{role, select, fields}]）从参考 PPT/POTX 学到的统一字段写入 profile JSON；"
+                       "apply 只套用统一字段或已批准的 overrides；目标对象有混合、继承或受保护字段时进入 review 且不写文件。")
+    # Cross-deck visual consistency (paper_visual): compare two decks (main vs SI).
+    if ("paper_linked_revision" not in blocked
+            and re.search(r"ppt|pptx|powerpoint|deck|幻灯片|演示", compact)
+            and re.search(r"两个\s*(?:ppt|pptx|powerpoint|deck|演示)|两份\s*(?:ppt|pptx|powerpoint|deck)"
+                          r"|两版\s*(?:ppt|pptx|deck)|正文.{0,8}(?:si|补充材料|supporting)|(?:si|补充材料).{0,8}正文"
+                          r"|main.{0,6}si|跨文档|多份|几个\s*(?:ppt|pptx)|多个\s*(?:ppt|pptx|powerpoint|deck)"
+                          r"|正文.{0,6}ppt.{0,6}si", compact)
+            and re.search(r"视觉|配色|颜色|字体|面板|图稿|风格|版式|布局|坐标轴|图例|视觉编码|一致性", compact)
+            and re.search(r"对比|比较|是否一致|差异|检查|核对|评审|盘点|compare|consistency|diff", compact)
+            and not re.search(r"版本|对象变化|内容变化|修订|改动|审稿|重排", compact)
+            and not re.search(r"(?:不要|别|禁止|无需|不)(?:再)?(?:比较|对比|检查)", compact)):
+        item = next(row for row in ROUTES if row["route"] == "paper_visual")
+        hits = ["cross_deck_visual"]
+        if "正文" in compact and _present("si", source, compact):
+            hits.append("main_vs_si")
+        return _advice(query_text, [_route_summary(item, hits, 8600)], constraints, matches,
+                       "paper_visual.review 对比多份 PPTX（如正文与 SI）的嵌入 Origin 面板：主导字体/字重、估算字号、"
+                       "坐标框重叠、同行竖直对齐与图例墨量；只读报告，原生文本框几何探针需 --allow-host。")
+    # Deterministic post-build delivery gate for Origin bundles (origin_delivery).
+    if (not comparing and re.search(r"交付(?:文件夹|目录|包|结果)|delivery\s*folder|origin\s*delivery", compact)
+            and re.search(r"校验|验证|检查|核对|validate|check|audit|确认", compact)
+            and not re.search(r"(?:不要|别|禁止|无需)[^，,。；;]{0,6}(?:校验|验证|检查|核对)", compact)):
+        item = next(row for row in ROUTES if row["route"] == "origin_delivery")
+        return _advice(query_text, [_route_summary(item, ["delivery_validate"], 8600)], constraints, matches,
+                       "origin_delivery.validate 读取已构建的交付文件夹（figures.pptx + index.json）：逐面板核对嵌入对象映射、"
+                       "来源指纹、源文件溯源和临时文件，输出确定性校验报告，不启动 Origin/PowerPoint。")
+    # Combined series-binding + Word/PPT version audit (document_audit).
+    if (re.search(r"审计|audit", compact)
+            and re.search(r"系列|绑定|word|ppt|论文级|综合|合并|版本|document|文档|联动", compact)
+            and not re.search(r"交付(?:文件夹|目录|包)|(?:不要|别|无需|禁止)[^，,。；;]{0,6}审计", compact)):
+        item = next(row for row in ROUTES if row["route"] == "document_audit")
+        return _advice(query_text, [_route_summary(item, ["document_audit"], 8600)], constraints, matches,
+                       "document_audit.audit 读取审计请求 JSON：series + bindings（+ previous）走 paper_series.audit 系列绑定核对，"
+                       "word / ppt 的 before-after 对走原生版本比较；只读合并报告，不改文档。")
+    # Multi-page PowerPoint decks with embedded Origin panels (origin_decks):
+    # read-back review or verified restyle, both driven by one config JSON.
+    if ("origin_curve_style" not in blocked and "paper_linked_revision" not in blocked
+            and re.search(r"origin|originpro", compact)
+            and re.search(r"ppt|pptx|powerpoint|幻灯片|多页|多个\s*(?:ppt|pptx|文件)|两份|deck", compact)
+            and re.search(r"图页|图稿|面板|图形|嵌入|ole|图", compact)
+            and re.search(r"样式|字体|字号|线宽|图例|统一|一致|风格|排版|坐标轴|轴|标签|标注|restyle|style|出版|publication|角色", compact)
+            and re.search(r"改|统一|调整|套用|应用|重排|restyle|review|审查|审阅|检查|评估|评审|核对|规范", compact)
+            and not re.search(r"导出|export|dpi|tiff?|整页|印刷", compact)
+            and not re.search(r"(?:不要|别|禁止|无需|不改|不动)[^，,。；;]{0,6}(?:改|统一|调整|套用|重排)", compact)):
+        item = next(row for row in ROUTES if row["route"] == "origin_decks")
+        mode = origin_decks_parameters(query_text)["mode"]
+        hits = ["origin_decks", mode]
+        return _advice(query_text, [_route_summary(item, hits, 8600)], constraints, matches,
+                       "origin_decks：config JSON 声明 decks/style/roles/targets；review 在 Origin 里读回每个嵌入图页的"
+                       "字体、线宽、图例差异并写评审 JSON；restyle 依据评审 JSON 在 PowerPoint + Origin 中重建选中面板、"
+                       "替换嵌入对象并回读校验；需 --allow-host。")
+    # Batch Origin projects / per-panel exports (origin_batch).
+    if ("origin_curve_style" not in blocked
+            and re.search(r"origin|originpro|opju|origin\s*工程", compact)
+            and re.search(r"批量|所有|每个|每一个|多个|逐页|逐一|分别|全部|多张|多组|各个", compact)
+            and re.search(r"图页|图|面板|数据表|工作表|工程|项目|opju|projects", compact)
+            and re.search(r"导出|生成|建立|建|输出|批量|export|projects|batch|拆分|单独|另存", compact)
+            and not re.search(r"改|统一|调整|套用|样式|字体|线宽|图例|配色|颜色", compact)
+            and not re.search(r"(?:不要|别|禁止|无需|不用)[^，,。；;]{0,6}(?:导出|生成|建立|批量)", compact)):
+        item = next(row for row in ROUTES if row["route"] == "origin_batch")
+        hits = ["origin_batch"]
+        if re.search(r"导出|export", compact):
+            hits.append("exports")
+        return _advice(query_text, [_route_summary(item, hits, 8600)], constraints, matches,
+                       "origin_batch.projects 按 figures 请求 JSON（每个面板一个原始数据表）在单个私有 Origin 会话里逐个建立 OPJU，"
+                       "可选 formats + width_mm + dpi 逐面板导出，输出 index.json 汇总；源数据不修改。")
     # Native Origin project edits driven by a patch JSON (colour, line width,
     # legend position, axis ranges).  "换数据" stays with the data-curve route;
     # PPT-only colour edits stay with localized_style_edit.
@@ -792,8 +1029,13 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         journal = journal_scope(query_text)
         if journal:
             actions = actionable_text(query_text)
-            wants_format = bool(re.search(r"整理|排版|修改|统一|格式|应用|套用|format|apply", actions))
             wants_check = bool(re.search(r"检查|核对|核查|校对|check|lint", actions))
+            # A bare “格式” is the object of the request (“检查…格式”), not an
+            # instruction to restyle the manuscript.  Only an explicit formatting
+            # verb (or a format request that asks for nothing else) applies styles.
+            wants_format = bool(re.search(
+                r"整理|排版|统一|修改|应用|套用|format|apply",
+                actions)) or (not wants_check and "格式" in actions)
             steps = []
             if wants_format or not wants_check:
                 steps.append(("manuscript_format", "journal_manuscript_format"))
@@ -811,6 +1053,31 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         choice = next(item for item in ROUTES if item["route"] == "journal_guidelines")
         return _advice(query_text, [_route_summary(choice, ["journal_guidelines"], 9000)],
                        constraints, matches, "提取可追溯的期刊规则并复核冲突。")
+    # Cross-file manuscript review manifest (manuscript_review): one report for
+    # object identities, cells, colors, quantities, samples, citations, lint.
+    if (not comparing and not pdf
+            and not re.search(r"审稿意见|reviewer|审稿人", compact)
+            and (re.search(r"联合审查|跨文件审查|原稿审查|稿件审查|论文级审查|全文审查|综合审查|跨文件核对|manuscript\s*review|cross[- ]file", compact)
+                 or (re.search(r"审查", compact) and re.search(r"正文|si|word|ppt|文稿|稿件", compact)
+                     and re.search(r"联合|一起|跨|论文级|综合|全稿|整体", compact)))
+            and not re.search(r"(?:不要|别|禁止|无需|不)(?:再)?(?:审查|核对)", compact)):
+        item = next(row for row in ROUTES if row["route"] == "manuscript_review")
+        hits = ["manuscript_review"]
+        if re.search(r"跨文件|联合|一起", compact):
+            hits.append("cross_file")
+        return _advice(query_text, [_route_summary(item, hits, 8600)], constraints, matches,
+                       "manuscript_review.evaluate 按稿件审查清单 JSON（sources / objects / documents，可选 cells、colors、"
+                       "quantities、samples、citations、semantics、lint）核对正文、SI 与 PPT 中的对象身份、数值、配色与图注；"
+                       "只读报告，语义和格式发现需人工复核。")
+    # Cached iteration previews for a batch of decks (iteration_preview).
+    if (re.search(r"迭代预览|预览缓存|缓存的预览|缓存预览|批量预览|批量渲染预览|重新渲染预览|iteration\s*preview|cached\s*preview", compact)
+            and not re.search(r"(?:不要|别|禁止|无需|不用)[^，,。；;]{0,6}(?:预览|渲染)", compact)):
+        item = next(row for row in ROUTES if row["route"] == "iteration_preview")
+        hits = [hit for hit in ("迭代预览", "缓存预览", "批量预览", "缓存的预览", "预览缓存") if hit in compact] or ["iteration_preview"]
+        return _advice(query_text, [_route_summary(item, hits, 8600)], constraints, matches,
+                       "iteration_preview.preview 读取 decks 配置（每份 PPTX 的 source/slides/width_px/roundtrip），"
+                       "缺失的预览由一次私有 PowerPoint 会话渲染，未变化的图稿复用内容寻址缓存；输出 preview.json 与 page-N.png，"
+                       "最终交付前仍需完整验收；需 --allow-host。")
     if (not comparing and not checking and "scientific_data_plot" not in blocked
             and not re.search("不改|不要|无需|禁止", compact)
             and not _manuscript_figure_target(compact)
@@ -867,6 +1134,21 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
             if choices:
                 return _advice(query_text, choices, constraints, matches,
                                "按首项执行，其他项需独立绑定和验收。期刊规则以已确认的规范为准。")
+    # Whole-manuscript visual style unification (fonts, sizes, line weights and
+    # colours together): the semantic palette workflow owns full-text bindings.
+    # A cross-deck comparison stays paper_visual; a template profile stays template_style.
+    if (not comparing and not checking and not word and not pdf
+            and "paper_visual_consistency" not in blocked
+            and re.search(r"整篇|全文|全部|所有|跨图|跨figure|多张|几张图|整份|整体", compact)
+            and re.search(r"论文图稿|图稿|全文图|所有图|图表|figure|视觉", compact)
+            and re.search(r"视觉风格|风格|样式|视觉|字体|字号|线宽", compact)
+            and re.search(r"统一|一致|规范化|标准化|拉齐|整体处理|视觉处理", compact)
+            and not re.search(r"(?:不要|别|无需|禁止|不)(?:再)?(?:改|修改|统一|调整|换)", compact)):
+        item = next(row for row in ROUTES if row["route"] == "paper_visual_consistency")
+        return _advice(query_text, [_route_summary(item, ["full_text_style_unification"], 8600)],
+                       constraints, matches,
+                       "整篇图稿的视觉风格统一由全文绑定工作流负责：先登记全文样品与图稿实体，生成统一方案"
+                       "（配色、字体、字号、线宽），经确认后只写入已绑定的原生对象；单份 PPTX 抄录模板样式可改用 template_style。")
     # Full-manuscript colour unification of named catalyst samples belongs to
     # the semantic palette workflow (identity -> palette -> host bindings),
     # not to a single-object local recolour.
@@ -1023,6 +1305,8 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 and any(word in source for word in ("word", "目录", "题注", "交叉引用"))):
             continue
         if item["route"] in blocked:
+            continue
+        if item["route"] == "template_style" and _TEMPLATE_REFUSED.search(compact):
             continue
         if item["route"] == "origin_curve_analysis" and _ANALYSIS_NEGATION.search(compact):
             continue

@@ -154,3 +154,7 @@ python scripts/paper_series.py audit round-02/series.json bindings.json --previo
 - 写入前核对最新文件指纹；陈旧 pin 或已被人工修改的文件不覆盖，保留原绑定并列入复核。
 - 暂不支持：裁剪后再改宽高比的多副本、同一 base deck 多页共用一图、按文档分别指定分辨率。
 
+
+## 多轮连续修改的实测边界
+
+`tests/test_multi_step_revision_e2e.py` 在单个已登记系列上连续跑四轮：改名 + 换序 + 配色绑定；应用期刊 Word 样式；一条原生文字修订；空轮复查。每轮都核对上一轮的决定仍然生效、源文件字节不变、未改动的文档/图稿部件不变；空轮复用渲染而不重新开启 Office。另有 `tests/test_journal_formatting_e2e.py`（JACS/Science/Angew 规范直接落到真实 DOCX；仅推荐规则的 Nature 不授权改写；只检查请求走只读 lint）。期刊样式在 run 上留下 `w:rPrChange` 追踪格式修订后，正文、提述与图注更新仍须能找到这些文字：`office_text._editable` 只保护修订历史本身，不把它当作不可编辑。

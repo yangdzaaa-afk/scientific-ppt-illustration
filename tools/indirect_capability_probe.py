@@ -1,0 +1,1383 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Verify the 63 tier-B ("indirect") capabilities with concrete unified-entry tasks.
+
+`docs/entry-coverage.json` classifies a capability as ``B_indirect`` when its
+implementation script is inside the import closure of some route handler. That
+only proves the module can be imported, not that any of its functions run for a
+real task. This probe builds one concrete task per tier-B capability, runs it in
+a fresh subprocess through ``scientific_ppt.run_request``, and records which
+functions defined in the capability's own implementation modules are actually
+entered while the task executes (``sys.monitoring`` PY_START events, with a
+``sys.setprofile`` fallback for Python < 3.12).
+
+Verdicts (per capability, literal definition):
+
+* ``executed``      - at least one function defined in one of the capability's
+                      implementation modules was entered during the run;
+* ``imported_only`` - no such function was entered, but at least one
+                      implementation module was imported (already loaded or
+                      imported lazily by the run);
+* ``not_reached``   - no function entered and no implementation module imported.
+
+``core_executed`` additionally answers the harder question "did the capability's
+characteristic module(s) run?", where the characteristic modules are curated per
+capability below and exclude shared helpers that other capabilities own.
+
+Usage:
+    python tools/indirect_capability_probe.py                 # run all probes + write reports
+    python tools/indirect_capability_probe.py --only C001,C004
+    python tools/indirect_capability_probe.py --check         # verify reports without running
+
+The worker mode is internal: ``--worker <capability-id> --work <fresh dir>``.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+SKILL = REPO / "scientific-ppt-illustration"
+SCRIPTS = SKILL / "scripts"
+AUDIT = REPO / "docs" / "entry-coverage.json"
+OUT_JSON = REPO / "docs" / "indirect-capability-verification.json"
+OUT_MD = REPO / "docs" / "indirect-capability-verification.md"
+SCHEMA = "indirect-capability-verification-v1"
+VERDICTS = ("executed", "imported_only", "not_reached")
+FEATURE_LEVELS = ("yes", "partial", "no")
+WORKER_TIMEOUT = 150
+
+
+# --------------------------------------------------------------------------
+# Fixtures (run-time generated; nothing binary is committed)
+# --------------------------------------------------------------------------
+def _write_json(path: Path, value) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=1), encoding="utf-8")
+    return path
+
+
+def _deck_two_rects(path: Path) -> Path:
+    """Two plain rectangles + one connector-like flow, used for merge/reconnect."""
+    from PIL import Image
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_CONNECTOR, MSO_SHAPE
+    from pptx.util import Mm, Pt
+
+    prs = Presentation()
+    img = path.parent / "old.png"
+    Image.new("RGB", (160, 80), "green").save(img)
+    for index in range(2):
+        slide = prs.slides.add_slide(prs.slide_layouts[6])
+        for name, x, y, w, h in [
+            ("wall", 5, 10, 60, 60), ("fixed", 90, 10, 10, 10),
+            ("hole", 20, 20, 20, 15), ("anode", 120, 25, 20, 10),
+        ]:
+            shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Mm(x), Mm(y), Mm(w), Mm(h))
+            shape.name = name
+            shape.line.width = Pt(1)
+            shape.line.color.rgb = RGBColor.from_string("304050")
+        cx = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Mm(15), Mm(25), Mm(80), Mm(25))
+        cx.name = "flow"
+        label = slide.shapes.add_textbox(Mm(10), Mm(75), Mm(60), Mm(8))
+        label.name = "gas_label"
+        for t in ["O", "2"]:
+            run = label.text_frame.paragraphs[0].add_run()
+            run.text = t
+            run.font.name = "Arial"
+            run.font.size = Pt(12 + index)
+            run.font.color.rgb = RGBColor.from_string("123456")
+            if t == "2":
+                run._r.get_or_add_rPr().set("baseline", "-25000")
+        if not index:
+            slide.shapes.add_picture(str(img), Mm(10), Mm(95), Mm(80), Mm(40)).name = "overview"
+    prs.save(path)
+    return path
+
+
+def _deck_labelled_panels(path: Path) -> Path:
+    """Three mixed-aspect panels + companion labels, used for a reflow task."""
+    from pptx import Presentation
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.util import Mm, Pt
+
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    specs = [
+        ("wide", 5, 20, 80, 30, 11, "Calibri"),
+        ("tall", 90, 20, 30, 80, 9, "Times New Roman"),
+        ("square", 125, 20, 40, 40, 10, "Arial"),
+    ]
+    for name, x, y, w, h, size, face in specs:
+        shape = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Mm(x), Mm(y), Mm(w), Mm(h))
+        shape.name = name
+        paragraph = shape.text_frame.paragraphs[0]
+        first = paragraph.add_run()
+        first.text = name + " "
+        first.font.size, first.font.name = Pt(size), face
+        sub = paragraph.add_run()
+        sub.text = "2"
+        sub.font.size, sub.font.name = Pt(size), face
+        sub._r.get_or_add_rPr().set("baseline", "-25000")
+    for name, text, runs in [
+        ("wide_label", "a) Wide", [("Wide", 10, "Times New Roman")]),
+        ("tall_label", "b) Tall", [("Tall", 9, "Calibri"), ("second line", 9, "Calibri")]),
+        ("square_label", "c) Square", [("Square", 8, "Arial")]),
+    ]:
+        box = slide.shapes.add_textbox(Mm(5), Mm(12), Mm(30), Mm(5))
+        box.name = name
+        frame = box.text_frame
+        frame.paragraphs[0].text = ""
+        for index, (_, size, face) in enumerate(runs):
+            paragraph = frame.paragraphs[0] if index == 0 else frame.add_paragraph()
+            run = paragraph.add_run()
+            run.text = text if index == 0 else runs[index][0]
+            run.font.size, run.font.name = Pt(size), face
+    legend = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Mm(5), Mm(150), Mm(35), Mm(12))
+    legend.name = "legend"
+    run = legend.text_frame.paragraphs[0].add_run()
+    run.text = "Legend"
+    run.font.size, run.font.name = Pt(7), "Calibri"
+    prs.save(path)
+    return path
+
+
+def _deck_atoms(path: Path, count: int = 24) -> Path:
+    """One slide with `count` plain ovals named "O / N" for the named-atom edit."""
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.util import Mm
+
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    for i in range(1, count + 1):
+        shape = slide.shapes.add_shape(
+            MSO_SHAPE.OVAL, Mm(8 + (i % 8) * 20), Mm(8 + (i // 8) * 20), Mm(12), Mm(12)
+        )
+        shape.name = f"O / {i}"
+        shape.fill.solid()
+        shape.fill.fore_color.rgb = RGBColor.from_string("8899AA")
+        shape.line.fill.background()
+    prs.save(path)
+    return path
+
+
+def _deck_colour(path: Path, color: str) -> Path:
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.enum.shapes import MSO_SHAPE
+    from pptx.util import Mm
+
+    prs = Presentation()
+    for _ in range(2):
+        slide = prs.slides.add_slide(prs.slide_layouts[6])
+        for n, name in enumerate(["Cu/1", "Cu/2", "Ag/1"]):
+            obj = slide.shapes.add_shape(MSO_SHAPE.OVAL, Mm(10 + n * 20), Mm(10), Mm(10), Mm(10))
+            obj.name = name
+            obj.fill.solid()
+            obj.fill.fore_color.rgb = RGBColor.from_string(color)
+    prs.save(path)
+    return path
+
+
+# --------------------------------------------------------------------------
+# Scenario builders: each returns one concrete run_request call
+# --------------------------------------------------------------------------
+def sc_h_cell(work: Path) -> dict:
+    return {"request": "画个H 型池示意图", "destination": work / "out"}
+
+
+def sc_scene_components(work: Path) -> dict:
+    """native_scene with multi-phase / particle / solvation components."""
+    kinds = ["core_shell", "honeycomb", "solvation", "cof", "heterojunction",
+             "double_layer", "mesoporous", "polyhedron"]
+    config = _write_json(work / "scene.json", {"slides": [{"components": [{"kind": k}]} for k in kinds]})
+    return {"request": "生成原生场景幻灯片", "sources": [config], "destination": work / "out"}
+
+
+def sc_site_views(work: Path) -> dict:
+    src = work / "scene.json"
+    shutil.copyfile(SKILL / "assets" / "site-mechanism-example.json", src)
+    return {"request": "site_views 单原子位点机理对比", "sources": [src], "destination": work / "out"}
+
+
+def sc_recon_surface(work: Path) -> dict:
+    """reference_figure_reconstruction with spheres, gradient paths and labels."""
+    import hashlib
+    from PIL import Image
+
+    image = work / "bounds.png"
+    Image.new("RGB", (500, 300), "white").save(image)
+    spec = {
+        "source": image.name,
+        "sha256": hashlib.sha256(image.read_bytes()).hexdigest(),
+        "width_mm": 100,
+        "objects": [
+            {"kind": "surface", "id": "patch",
+             "corners_px": [[155, 90], [445, 124], [328, 258], [36, 196]],
+             "diameters_px": [32, 39], "colors": [["397B96"] * 10 for _ in range(7)]},
+            {"kind": "path", "id": "fade",
+             "path_px": [["M", 40, 60], ["L", 105, 63], ["L", 105, 37], ["Z"]],
+             "fill": {"stops": [[0, "E38747", 0], [100, "E38747", 95]]}},
+            {"kind": "sphere", "id": "marker", "box_px": [87, 31, 38, 38], "fill": "E38747"},
+            {"kind": "path", "id": "arrow", "path_px": [["M", 130, 50], ["Q", 186, 10, 242, 58]],
+             "arrow": True, "stroke": "293B4D", "dash": "dash"},
+            {"kind": "label", "role": "equation", "id": "variable", "box_px": [249, 32, 64, 38],
+             "text": "E_c", "size_pt": 14, "italic": True},
+            {"kind": "label", "id": "index", "box_px": [20, 104, 42, 26], "text": "A",
+             "size_pt": 10, "rotation": -90},
+        ],
+    }
+    config = _write_json(work / "spec.json", spec)
+    return {"request": "把参考图拆成可编辑 PPT", "sources": [config], "destination": work / "out"}
+
+
+def _cube_text() -> str:
+    values = []
+    for i in range(3):
+        for j in range(3):
+            for k in range(3):
+                values.append(str((i - 1) ** 2 + (j - 1) ** 2 + (k - 1) ** 2))
+    return "\n".join([
+        "cube field", "generated regression", "0 0 0 0", "3 1 0 0",
+        "3 0 1 0", "3 0 0 1", *values,
+    ])
+
+
+def sc_render3d_field(work: Path) -> dict:
+    """rendered_3d_scene: explicit atoms + connections + Cube isosurface."""
+    layers = [
+        {"kind": "atoms", "atoms": [
+            {"key": "A", "xyz": [0, 0, 0], "radius": .25, "color": "7A8790"},
+            {"key": "B", "xyz": [1.4, 0, 0], "radius": .20, "color": "D17A3A"},
+        ]},
+        {"kind": "connections", "connections": [{"a": "A", "b": "B", "order": 1, "radius": .05}]},
+        {"kind": "orbital", "cube_text": _cube_text(), "levels": [1.5],
+         "colors": ["#6A9BCB"], "field_role": "caller-declared orbital-like field"},
+    ]
+    config = _write_json(work / "scene.json", {"width": 480, "height": 360, "layers": layers})
+    return {"request": "三维构型等值面", "sources": [config], "destination": work / "surface.png"}
+
+
+def sc_micro_profile(work: Path) -> dict:
+    """microscopy config: line profiles over a 16-bit TIFF (micro_profiles.study)."""
+    import numpy as np
+    from PIL import Image
+
+    folder = work / "micro"
+    folder.mkdir(parents=True, exist_ok=True)
+    values = np.arange(48 * 50, dtype=np.uint16).reshape(48, 50)
+    Image.fromarray(values).save(folder / "source.tif")
+    job = {
+        "mode": "profile", "source": "source.tif", "roi": [6, 5, 32, 32],
+        "paths": [
+            {"name": "A", "start": [8, 21], "end": [34, 21], "color": "#0E7655"},
+            {"name": "B", "start": [23, 32], "end": [23, 9]},
+        ],
+        "step": 0.2, "unit": "nm", "centered": True,
+    }
+    config = _write_json(folder / "job.json", job)
+    return {"request": "根据显微图配置生成线扫描轮廓", "sources": [config], "destination": work / "out"}
+
+
+def sc_field_neb(work: Path) -> dict:
+    """field_panels: descriptor + NEB path + derived free-energy jobs, assembled."""
+    folder = work / "fields"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "d.csv").write_text("x,y,z\n1,0,1\n0,0,2\n1,1,3\n0,1,4\n", encoding="utf-8")
+    (folder / "e.csv").write_text("d,E,B\n0,2,2\n1,4,5\n2,1,1\n", encoding="utf-8")
+    jobs = [
+        {"id": "d", "mode": "descriptor", "source": "d.csv", "x": "x", "y": "y", "z": "z",
+         "axes": ["A", "B"]},
+        {"id": "e", "mode": "neb", "source": "e.csv", "coordinate": "d", "energy_eV": "E"},
+        {"id": "f", "mode": "free_energy", "source": "e.csv", "step": "d", "paths": ["E", "B"],
+         "half_width": 0.2, "axes": ["Path", "G (eV)"]},
+    ]
+    config = _write_json(folder / "job.json", {"jobs": jobs})
+    return {"request": "准备 NEB 能量路径", "sources": [config], "destination": work / "out",
+            "assemble": True}
+
+
+def sc_palette(work: Path) -> dict:
+    """paper_visual_consistency with a bound multi-deck palette job."""
+    folder = work / "palette"
+    folder.mkdir(parents=True, exist_ok=True)
+    _deck_colour(folder / "a.pptx", "AABBCC")
+    _deck_colour(folder / "b.pptx", "00585B")
+    spec = {
+        "entities": [{"id": "Cu", "role": "catalyst"}, {"id": "Ag", "role": "catalyst"}],
+        "existing": {"Cu": "#00585B", "Ag": "#FF9900"},
+        "documents": {
+            name: {"source": name, "palette_bindings": [{
+                "entity": "Cu", "select": {"prefix": "Cu/"}, "except": {"names": ["Cu/2"]},
+                "expected": 2,
+            }]} for name in ("a.pptx", "b.pptx")
+        },
+    }
+    config = _write_json(folder / "job.json", spec)
+    return {"request": "跨图统一配色", "sources": [config], "destination": work / "out"}
+
+
+def sc_style_audit(work: Path) -> dict:
+    src = _deck_colour(work / "deck.pptx", "AABBCC")
+    return {"request": "只检查配色，不要修改", "sources": [src]}
+
+
+def sc_pdf_review(work: Path) -> dict:
+    import pymupdf
+
+    pdf = work / "manuscript.pdf"
+    doc = pymupdf.open()
+    page = doc.new_page(width=595, height=842)
+    page.insert_text((72, 100), "Figure 1. Adsorption energy of Cu single atoms.", fontsize=10)
+    page.insert_text((72, 130), "Table 1. Binding energies (eV).", fontsize=8)
+    doc.save(pdf)
+    doc.close()
+    return {"request": "检查投稿 PDF 的印刷质量", "sources": [pdf]}
+
+
+def sc_reflow(work: Path) -> dict:
+    src = _deck_labelled_panels(work / "panels.pptx")
+    operations = [{
+        "slide": 1,
+        "reflow": {
+            "region_mm": [0, 5, 160, 100], "gap_mm": 3, "columns": 2, "relabel": True,
+            "label_pt": 9, "text_font": "Arial", "print_width_mm": 170,
+            "panels": [
+                {"name": "wide", "label": "wide_label"},
+                {"name": "tall", "label": "tall_label"},
+                {"name": "square", "label": "square_label"},
+            ],
+        },
+    }]
+    return {"request": "不改颜色，只重新排一下面板", "sources": [src],
+            "destination": work / "reflowed.pptx", "operations": operations}
+
+
+def sc_geom_merge(work: Path) -> dict:
+    src = _deck_two_rects(work / "geometry.pptx")
+    operations = [
+        {"slide": 1, "name": "wall", "merge": {"with": {"name": "hole"}, "operation": "difference"}},
+        {"slide": 1, "name": "flow",
+         "reconnect": {"start": {"name": "anode", "site": 1}, "end": {"name": "fixed", "site": 3}}},
+    ]
+    return {"request": "只修改图稿第1页：把 wall 和 hole 合并成一个形状，并重连 flow", "sources": [src],
+            "destination": work / "geometry-out.pptx", "operations": operations}
+
+
+def sc_atom_edit(work: Path) -> dict:
+    src = _deck_atoms(work / "atoms.pptx", 24)
+    return {"request": "把24个氧原子改为#CC3344，保留O/2不变", "sources": [src],
+            "destination": work / "atoms-out.pptx"}
+
+
+def sc_research_talk(work: Path) -> dict:
+    """research_talk: source-linked talk built from a docx/csv/png fixture."""
+    from docx import Document
+    from PIL import Image
+    from pptx import Presentation
+
+    sys.path.insert(0, str(SCRIPTS))
+    from manuscript_objects import apply
+
+    root = work / "talk"
+    data = root / "data"
+    data.mkdir(parents=True)
+    doc = Document()
+    doc.add_paragraph("@fig")
+    doc.save(data / "blank.docx")
+    apply(
+        data / "blank.docx",
+        {"objects": [{"anchor": "@fig", "kind": "Figure", "id": "cell", "caption": "O_{2} scan."}]},
+        data / "paper.docx",
+    )
+    (data / "data.csv").write_text("T\n298\n", encoding="utf8")
+    _write_json(data / "bindings.json", {
+        "sources": {"run": "data.csv"},
+        "documents": {"main": {"source": "paper.docx"}},
+        "objects": {"figure": {
+            "inputs": ["run"],
+            "word": {"document": "main", "bookmark": "cell"},
+            "origin": {"panel": "1/plot", "deck": "donor.pptx"},
+        }},
+    })
+    Image.new("RGB", (160, 90), "white").save(root / "image.png")
+    template = Presentation()
+    template.slides.add_slide(template.slide_layouts[6])
+    template.save(root / "template.pptx")
+    config = {
+        "mode": "literature", "template": "template.pptx", "bindings": "data/bindings.json",
+        "citations": {"figure": "Author (2025)"},
+        "artwork": {"figure": {"source": "image.png", "label": "O_{2}"}},
+        "slides": [{
+            "section": "results",
+            "bullets": [{"object": "figure", "scope": "paragraph"}],
+            "artwork": ["figure"],
+            "notes": "Read conditions.",
+        }],
+    }
+    request = _write_json(root / "request.json", config)
+    return {"request": "按配置编排学术汇报", "sources": [request], "destination": work / "talk-out",
+            "allow_host": True}
+
+
+def _deck_style(path: Path, *, fonts=("Arial", "Arial"), sizes=(10, 10),
+                rgb=(0, 127, 135)) -> Path:
+    from pptx import Presentation
+    from pptx.dml.color import RGBColor
+    from pptx.util import Mm, Pt
+
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[6])
+    for i in range(2):
+        box = slide.shapes.add_textbox(Mm(10 + i * 70), Mm(10), Mm(50), Mm(10))
+        box.name = f"panel_{i}_label"
+        run = box.text_frame.paragraphs[0].add_run()
+        run.text = f"Panel {i}"
+        run.font.name = fonts[i]
+        run.font.size = Pt(sizes[i])
+        run.font.color.rgb = RGBColor(*rgb)
+    deck.save(path)
+    return path
+
+
+def sc_template_style(work: Path) -> dict:
+    """template_style route: learn a template profile from one deck, apply it to another."""
+    folder = work / "style"
+    folder.mkdir(parents=True, exist_ok=True)
+    template = _deck_style(folder / "template.pptx", rgb=(0, 127, 135))
+    target = _deck_style(folder / "target.pptx", fonts=("Calibri", "Calibri"), sizes=(12, 12))
+    roles = _write_json(folder / "roles.json", [{
+        "role": "labels", "slides": [1], "select": {"suffix": "_label"},
+        "fields": ["font", "font_pt", "text_rgb"],
+    }])
+    return {"request": "从模板学习并套用模板样式到目标 PPT",
+            "sources": [template, roles, target], "destination": work / "styled.pptx"}
+
+
+def sc_figure_contract(work: Path) -> dict:
+    """figure_contract route: freeze a figure task contract from a request JSON."""
+    folder = work / "contract"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "reference.pptx").write_bytes(b"reference-v1")
+    request = _write_json(folder / "contract-request.json", {
+        "task": "重建催化剂机理 Scheme", "delivery_mode": "Hybrid", "verification": "scientific",
+        "scope": {"include": ["scheme", "catalyst_surface"], "exclude": ["data_audit"]},
+        "constraints": ["保留三维材质和深度关系", "避免整页图片"],
+        "sources": ["reference.pptx"], "outputs": ["out/figure.pptx"],
+        "panels": [{"id": "surface", "role": "catalyst_surface", "source": "reference.pptx",
+                    "box_mm": [10, 20, 80, 50]}],
+    })
+    return {"request": "为这次图稿修改生成任务契约，锁定范围和视觉约束",
+            "sources": [request], "destination": work / "frozen.json"}
+
+
+SCENARIOS = {
+    "h_cell": sc_h_cell,
+    "template_style": sc_template_style,
+    "figure_contract": sc_figure_contract,
+    "scene_components": sc_scene_components,
+    "site_views": sc_site_views,
+    "recon_surface": sc_recon_surface,
+    "render3d_field": sc_render3d_field,
+    "micro_profile": sc_micro_profile,
+    "field_neb": sc_field_neb,
+    "palette": sc_palette,
+    "style_audit": sc_style_audit,
+    "pdf_review": sc_pdf_review,
+    "reflow": sc_reflow,
+    "geom_merge": sc_geom_merge,
+    "atom_edit": sc_atom_edit,
+    "research_talk": sc_research_talk,
+}
+
+
+# --------------------------------------------------------------------------
+# Capability table: id -> (scenario, characteristic modules, static note)
+# "characteristic modules" are curated subsets of the capability's own
+# implementation scripts (scripts/*.py in docs/entry-coverage.json) that carry
+# the capability's headline feature; shared helpers owned by other capabilities
+# are left out.
+# --------------------------------------------------------------------------
+PROBES = {
+    "C001": ("h_cell", ["pptx_primitives"]),
+    "C002": ("h_cell", ["svg_paths", "scene_svg_paths", "path_geometry", "contour_geometry"]),
+    "C003": ("geom_merge", ["planar_geometry", "scene_regions"]),
+    "C004": ("h_cell", ["native3d"]),
+    "C005": ("h_cell", ["native3d"]),
+    "C006": ("render3d_field", ["spatial_geometry", "scene_mesh", "mesh_visibility", "scene_diff_mesh"]),
+    "C007": ("h_cell", ["pptx_primitives"]),
+    "C008": ("h_cell", ["native3d"]),
+    "C009": ("h_cell", ["native3d", "material_compiler"]),
+    "C010": ("palette", ["advanced_drawingml", "planar_shadows", "scene_planar_shadows",
+                         "shadow_feather", "scene_shadow_feather"]),
+    "C011": ("palette", ["advanced_drawingml"]),
+    "C012": ("palette", ["advanced_drawingml"]),
+    "C013": ("h_cell", ["scientific_components", "projected_illustration", "route_paths",
+                        "curve_arrows", "scene_label", "scene_curve_arrows",
+                        "curve_route_planner", "variable_arrows", "scene_variable_arrows"]),
+    "C014": ("h_cell", ["pptx_primitives"]),
+    "C015": ("h_cell", ["scientific_components"]),
+    "C018": ("render3d_field", ["svg_paths", "scene_svg_paths", "svg_import", "svg_transforms",
+                                "svg_paint", "svg_clip", "compile_svg", "structure_data",
+                                "periodic_structure", "scene_periodic_structure",
+                                "structure_chemistry", "vesta_palette"]),
+    "C019": ("render3d_field", ["rendered_structures", "rendered_fields", "rendered_structure",
+                                "ball_stick_scene", "cylinder_bonds", "structure_styles",
+                                "structure_chemistry", "structure_data", "vesta_palette"]),
+    "C020": ("h_cell", ["font_metrics", "label_layout", "route_paths", "scene_label",
+                        "scene_curve_arrows", "curve_route_planner", "crystal_annotations"]),
+    "C021": ("palette", ["advanced_drawingml"]),
+    "C022": ("render3d_field", ["sweep_geometry", "spatial_geometry", "curved_sweep",
+                                "scene_curved_sweep", "hollow_revolution", "scene_hollow_revolution",
+                                "hollow_surface", "scene_hollow_surface", "curved_color_field"]),
+    "C024": ("recon_surface", ["procedural_texture", "grain_texture", "surface_texture",
+                               "projected_illustration"]),
+    "C026": ("geom_merge", ["path_algorithms", "path_geometry", "path_regions",
+                            "planar_geometry", "scene_regions"]),
+    "C027": ("atom_edit", ["optical_layers", "material_compiler", "scene_material",
+                           "sphere_material", "scene_sphere_material", "visual_region",
+                           "scene_visual", "procedural_texture", "surface_texture"]),
+    "C028": ("recon_surface", ["projected_illustration"]),
+    "C031": ("render3d_field", ["cube_data", "volume_geometry", "mesh_processing"]),
+    "C032": ("h_cell", ["scientific_components"]),
+    "C033": ("palette", ["scene_layout", "scene_compiler"]),
+    "C036": ("geom_merge", ["native_connections"]),
+    "C037": ("h_cell", ["native3d"]),
+    "C038": ("h_cell", ["pptx_primitives"]),
+    "C039": ("h_cell", ["edit_native"]),
+    "C043": ("recon_surface", ["scientific_process_graph"]),
+    "C047": ("palette", ["edit_native", "scene_diff", "scene_diff_mesh", "scene_update",
+                         "scene_baseline", "scene_versions", "scene_resolution"]),
+    "C048": ("recon_surface", ["projected_illustration", "mesh_processing"]),
+    "C051": ("render3d_field", ["native_color_field", "oblique_tube_surface",
+                                "curved_color_field", "hollow_surface"]),
+    "C055": ("micro_profile", ["micro_profiles", "visual_micro", "origin_figures"]),
+    "C056": ("geom_merge", ["planar_geometry"]),
+    "C061": ("h_cell", ["native3d"]),
+    "C062": ("palette", ["spatial_geometry"]),
+    "C063": ("h_cell", ["font_metrics"]),
+    "C064": ("render3d_field", ["mesh_visibility", "scene_mesh", "scene_diff_mesh"]),
+    "C065": ("render3d_field", ["mesh_visibility", "scene_mesh", "scene_diff_mesh"]),
+    "C070": ("render3d_field", ["crystal_geometry", "crystal_annotations", "periodic_structure",
+                                "scene_periodic_structure", "vesta_palette", "structure_chemistry"]),
+    "C071": ("h_cell", ["label_layout", "route_paths"]),
+    "C072": ("field_neb", ["scalar_fields", "cube_data"]),
+    "C077": ("palette", ["scene_compiler", "scene_layout", "scene_regions", "scene_svg_paths",
+                         "scene_mesh", "mesh_processing", "scene_diff", "scene_diff_mesh",
+                         "scene_update", "scene_baseline", "scene_versions", "mesh_visibility",
+                         "scene_visual", "visual_region", "scene_curve_arrows",
+                         "curve_route_planner", "scene_curved_sweep", "scene_hollow_revolution",
+                         "scene_planar_shadows", "scene_ball_stick"]),
+    "C079": ("atom_edit", ["edit_native", "scene_diff", "scene_diff_mesh", "scene_update",
+                           "scene_baseline", "scene_versions"]),
+    "C082": ("recon_surface", ["projected_illustration"]),
+    "C083": ("recon_surface", ["projected_illustration"]),
+    "C085": ("h_cell", ["pptx_primitives"]),
+    "C086": ("render3d_field", ["spatial_geometry"]),
+    "C087": ("geom_merge", ["planar_geometry"]),
+    "C088": ("render3d_field", ["spatial_geometry", "oblique_tube_surface", "curved_sweep",
+                                "scene_curved_sweep"]),
+    "C090": ("scene_components", ["material_architectures"]),
+    "C101": ("h_cell", ["drawingml", "query_capabilities"]),
+    "C102": ("template_style", ["template_profile", "paper_pdf_style", "publication_styles",
+                                "figure_styles"]),
+    "C105": ("atom_edit", ["edit_native"]),
+    "C109": ("h_cell", ["pptx_primitives", "spatial_geometry", "scene_compiler",
+                        "scene_mesh", "path_geometry", "mesh_visibility"]),
+    "C111": ("render3d_field", ["rendered_structures", "scene_rendered_structures"]),
+    "C112": ("site_views", ["rendered_structures", "adsorption_scene"]),
+    "C120": ("research_talk", ["research_talk", "academic_talk"]),
+    "C129": ("reflow", ["iteration_preview", "office_session", "figure_panels"]),
+    "C130": ("figure_contract", ["figure_task_contract", "semantic_registry",
+                                 "powerpoint_visual_review", "reference_reconstruction"]),
+}
+
+# Curated judgement after measurement: did the capability's headline feature
+# really run in its probe task? "yes" / "partial" / "no" with the evidence.
+FEATURES = {
+    "C001": ("yes", "Canvas 形状/文字/分组/圆柱原生绘制执行"),
+    "C002": ("partial", "Canvas.path 原生自定义路径执行；SVG d 解析与贝塞尔展平模块未触达"),
+    "C003": ("partial", "PolygonRegion + region_boolean 布尔差集真实执行；Scene IR 区域表达式未触达"),
+    "C004": ("no", "native3d 仅被导入，未执行任何函数"),
+    "C005": ("no", "native3d 仅被导入，未执行任何函数"),
+    "C006": ("no", "spatial_geometry 仅导入；scene_mesh/mesh_visibility/scene_diff_mesh 未导入"),
+    "C007": ("yes", "fill_node/gradient/paint 渐变填充执行"),
+    "C008": ("no", "native3d 仅被导入，未执行任何函数"),
+    "C009": ("no", "native3d 仅导入，material_compiler 未导入"),
+    "C010": ("no", "advanced_drawingml 仅导入；planar_shadows/shadow_feather 未导入"),
+    "C011": ("no", "advanced_drawingml 仅导入"),
+    "C012": ("no", "advanced_drawingml 仅导入"),
+    "C013": ("no", "仅 scientific_components 透明容器共用函数；箭头规划模块全部未触达"),
+    "C014": ("yes", "Canvas.group 分组对象树执行"),
+    "C015": ("yes", "scientific_components.transparent_vessel 分层遮挡执行"),
+    "C018": ("no", "仅 rendered_structures 通用渲染函数；SVG/结构导入与解析未执行"),
+    "C019": ("partial", "rendered_structures/rendered_fields 渲染原子/键/等值面；球棍与柱键场景未执行"),
+    "C020": ("no", "仅 font_metrics 文本度量；label_layout/route_paths/scene_label 未导入"),
+    "C021": ("no", "advanced_drawingml 仅导入"),
+    "C022": ("no", "spatial_geometry 仅导入；sweep/curved/hollow 模块未导入"),
+    "C024": ("no", "仅 projected_illustration.sphere；三个纹理模块未导入"),
+    "C026": ("partial", "path_regions.region_boolean/prepare_native + PolygonRegion 执行；重采样/简化/变宽与曲线展平未执行"),
+    "C027": ("no", "not_reached，材质/光学层模块均未导入"),
+    "C028": ("partial", "projected_illustration.sphere 高光/外阴影近似执行；contact_shadow 未调用"),
+    "C031": ("yes", "cube_data.parse_cube/CubeData + rendered_fields.cube_surfaces 等值面执行"),
+    "C032": ("yes", "scientific_components 装置组件执行"),
+    "C033": ("no", "scene_compiler/scene_layout 仅导入未执行"),
+    "C036": ("yes", "native_connections 连接位点计算执行（reconnect 操作）"),
+    "C037": ("no", "native3d 仅被导入，未执行任何函数"),
+    "C038": ("partial", "pptx_primitives 填充/文字/主题效果抑制执行；无独立主题 API"),
+    "C039": ("partial", "set_semantic_metadata 语义元数据写入执行；批量编辑保护计数由 atom_edit 类任务执行（见 C079/C105/C130）"),
+    "C043": ("no", "not_reached，scientific_process_graph 未导入"),
+    "C047": ("partial", "edit_native.patch_pptx/read_inventory 往返补丁执行；scene_diff/scene_baseline 仅辅助函数；scene_update/versions/resolution 未执行"),
+    "C048": ("no", "仅 projected_illustration.sphere；mesh_processing 未导入"),
+    "C051": ("no", "not_reached，渐变色场/斜管/中空曲面模块未导入"),
+    "C055": ("yes", "visual_micro.run + micro_profiles.study/lines/draw 等执行"),
+    "C056": ("yes", "PolygonRegion 多孔/多岛布尔与 to_geometry 执行"),
+    "C061": ("no", "native3d 仅被导入，未执行任何函数"),
+    "C062": ("no", "spatial_geometry 仅导入期默认预算构造，任务期无函数执行"),
+    "C063": ("yes", "font_metrics 字体解析与文本度量执行"),
+    "C064": ("no", "not_reached，mesh_visibility/scene_mesh/scene_diff_mesh 未导入"),
+    "C065": ("no", "not_reached，mesh_visibility/scene_mesh/scene_diff_mesh 未导入"),
+    "C070": ("no", "crystal_geometry 仅导入期预算/样式辅助；晶体编译与晶面标注未执行"),
+    "C071": ("no", "not_reached，label_layout/route_paths 未导入"),
+    "C072": ("yes", "scalar_fields 20 个函数执行（NEB/free_energy 面板）；cube_data 见 C031"),
+    "C077": ("no", "仅 scene_diff/scene_baseline 两个辅助函数；Scene IR 编译未执行"),
+    "C079": ("yes", "edit_native._batch_edit/_apply_batch_values/patch_pptx 等批量局部改色执行"),
+    "C082": ("partial", "projected_illustration.sphere 径向渐变高光执行"),
+    "C083": ("partial", "projected_illustration.sphere 外阴影近似执行；contact_shadow 未调用"),
+    "C085": ("partial", "gradient/fill_node 线性渐变角度执行；径向焦点由 sphere 在 C028 任务执行"),
+    "C086": ("no", "spatial_geometry 仅导入未执行"),
+    "C087": ("no", "仅 PolygonRegion 布尔执行；offset/stroke_to_region/draw_region 未调用"),
+    "C088": ("no", "spatial_geometry 仅导入；oblique_tube_surface/curved_sweep 未导入"),
+    "C090": ("yes", "material_architectures.core_shell_section_paths/honeycomb_centers 执行"),
+    "C101": ("no", "仅 drawingml.finite_numbers 与 query_capabilities 路由目录检索；属性枚举校验未调用"),
+    "C102": ("yes", "template_style 路由执行 template_profile.learn/apply_profile + figure_styles 11 个函数（学习并套用模板样式）"),
+    "C105": ("yes", "edit_native.read_inventory/patch_pptx 局部修改执行"),
+    "C109": ("partial", "pptx_primitives 低层 Canvas API 执行；Scene IR 协议/scene_compiler 未执行"),
+    "C111": ("no", "仅 rendered_structures 通用原子/键/相机函数；周期晶体渲染与 VESTA 标注未执行"),
+    "C112": ("partial", "adsorption_scene.draw_adsorption 吸附成键示意执行；render_adsorption_png 与分型键未执行"),
+    "C120": ("yes", "research_talk.build/compile_plan + academic_talk.build 执行并产出 talk.pptx"),
+    "C129": ("no", "仅 figure_panels 版面缩放共用函数；iteration_preview/office_session 未执行"),
+    "C130": ("yes", "figure_contract 路由执行 figure_task_contract.prepare 等契约冻结函数并产出 frozen.json"),
+}
+
+# Reason + recommendation per capability (used in the per-row note and in the
+# imported_only / not_reached sections).
+NOTES = {
+    "C001": "h_cell 装置场景（experimental_device_scene→visual_scenes）真实执行 pptx_primitives 15 个函数（Canvas.rect/ellipse/path/cylinder/text/group、color、el、fill_node、gradient、paint）。",
+    "C002": "仅 pptx_primitives.Canvas.path 执行；svg_paths、scene_svg_paths、path_geometry 未导入（SVG path d 全命令解析、曲线展平误差界无统一入口任务）。建议：把 SVG 导入（C018）接成路由或提供路径几何子命令。",
+    "C003": "第 1 页 wall−hole 布尔差集：figure_local_revision→edit_native.patch_pptx→figure_geometry._merge→path_regions.region_boolean→planar_geometry.PolygonRegion 真实执行；scene_regions（Scene IR 区域表达式）未导入。",
+    "C004": "native3d 仅被 pptx_primitives 顶层导入/转出；统一入口没有任何 handler 调用 native3d.native3d/native_scene（唯一调用方 scene_compiler 没有路由驱动）。建议：新增原生 3D 场景/形状任务，或把 native3d 预设接到设备/分子组件。",
+    "C005": "同 C004：native3d 仅导入未执行（拉伸/倒角 helper 无 handler 调用）。",
+    "C006": "spatial_geometry 仅导入未执行；scene_mesh、mesh_visibility、scene_diff_mesh 未导入。统一入口没有编译 Scene IR mesh_scene 的任务。建议：补网格场景路由或把 scene_mesh 注册接到实际入口。",
+    "C007": "h_cell 任务执行 fill_node/gradient/paint（渐变填充与描边），功能已真实执行。",
+    "C008": "同 C004：native3d 仅导入未执行（三维材质 helper 无 handler 调用）。",
+    "C009": "native3d 仅导入，material_compiler 未导入；光照/材质编译器无统一入口任务。",
+    "C010": "advanced_drawingml 被 scene_compiler 顶层导入（paper_visual_consistency→palette_apply→scene_diff→scene_compiler）但无函数执行；planar_shadows、shadow_feather、scene_* 均未导入。建议：把阴影/效果预设接到图稿编辑或 Scene IR 编译入口。",
+    "C011": "同 C010：advanced_drawingml 仅导入未执行。",
+    "C012": "同 C010：advanced_drawingml 仅导入未执行（描边/端点 helper 无 handler 调用）。",
+    "C013": "仅 scientific_components 的 transparent_vessel/Component.polyline 执行（装置玻璃器皿共用）；route_paths、curve_arrows、curve_route_planner、scene_label、scene_curve_arrows、variable_arrows、scene_variable_arrows 未导入；projected_illustration.sphere 由参考图重绘任务执行（见 C028）。箭头路径规划/渐变箭带在统一入口不可达。建议：新增曲线箭头/标签路由。",
+    "C014": "h_cell 任务执行 Canvas.group（原生分组对象树），功能已真实执行。",
+    "C015": "h_cell 任务执行 scientific_components.transparent_vessel/Component.polyline（透明容器分层遮挡）。",
+    "C018": "仅 rendered_structures 通用渲染函数执行（与 C111 同任务）；svg_import、compile_svg、svg_paths、svg_transforms、svg_paint、svg_clip、structure_data、scene_periodic_structure、structure_chemistry、vesta_palette 未导入；periodic_structure 仅在导入期构造默认预算（PeriodicBudget.__post_init__），未执行解析。建议：新增 SVG/结构导入路由。",
+    "C019": "rendered_3d_scene 任务执行 rendered_structures._add_glyphs/_add_bond_bundle/_camera/_plotter 等与 rendered_fields.cube_surfaces（原子/键/等值面）；ball_stick_scene、cylinder_bonds、rendered_structure、structure_styles 等未执行。",
+    "C020": "仅 font_metrics 字体解析/度量执行（计入 C063）；label_layout、route_paths、scene_label、scene_curve_arrows、curve_route_planner、crystal_annotations 未导入。标签布局/引线规划无统一入口任务。建议：为 scene_label/label_layout 提供场景任务或候选路由。",
+    "C021": "同 C010：advanced_drawingml 仅导入未执行（参数化控制柄 helper 无 handler 调用）。",
+    "C022": "spatial_geometry 仅导入未执行；sweep_geometry、curved_sweep、scene_curved_sweep、hollow_revolution、scene_hollow_revolution、hollow_surface、scene_hollow_surface、curved_color_field 未导入。扫掠/旋转体仅经 Scene IR 注册表可达。",
+    "C024": "仅 projected_illustration.sphere 执行（见 C028）；procedural_texture、grain_texture、surface_texture 未导入。纹理映射（scene_visual/visual_region）需 Scene IR 入口。",
+    "C026": "布尔合并任务执行 path_regions.region_boolean/prepare_native 与 planar_geometry.PolygonRegion；path_algorithms、path_geometry（重采样/简化/变宽/曲线展平）未执行，scene_regions 未导入。",
+    "C027": "not_reached：atom_edit 任务不导入 sphere_material、material_compiler、optical_layers、visual_region、scene_*；它们只由 Scene IR（scene_material/scene_visual/scene_sphere_material）或 edit_native 的 3D 材质分支调用。建议：把材质配方/光学层接到图稿编辑或 3D 场景路由。",
+    "C028": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（高光/外阴影近似）；contact_shadow、native_metal_sphere 等独立函数未调用。",
+    "C031": "rendered_3d_scene 等值面任务执行 cube_data.parse_cube/CubeData 13 个函数 + rendered_fields.cube_surfaces；volume_geometry、mesh_processing 未执行。",
+    "C032": "h_cell 装置场景执行 scientific_components（transparent_vessel/Component/polyline），功能已真实执行。",
+    "C033": "scene_compiler、scene_layout 仅被 palette 任务链路导入，未执行函数；锚点装配（anchored-flow.json）需要 Scene IR 编译入口，统一入口无任务。",
+    "C036": "几何编辑任务（重连 flow 连接线到 anode/fixed）执行 native_connections._site/connection_sites/preset_connection_sites。",
+    "C037": "同 C004：native3d 仅导入未执行（颜色变换 helper 无 handler 调用）。",
+    "C038": "h_cell 任务执行 pptx_primitives 的填充/文字/分组与主题效果抑制（paint 内 effectRef idx=0）；没有独立主题/样式 API 任务。",
+    "C039": "h_cell 装置场景执行 edit_native.set_semantic_metadata（语义元数据写入）；批量编辑的 expected/except 保护计数在 localized_style_edit 任务执行（见 C079/C105/C130）。",
+    "C043": "not_reached：scientific_process_graph 仅被 reference_relations 导入，而 reference_relations 只在 reference_scene 的组合分析中懒加载，统一入口没有任务调用 reference_scene.compose。建议：新增过程图（process graph）场景路由或参考图组合入口。",
+    "C047": "paper_visual_consistency 任务执行 edit_native.patch_pptx/read_inventory（SHA 守卫往返补丁）以及 scene_diff._file_hash/_unique_pairs、scene_baseline._rename_exclusive（辅助函数）；scene_update、scene_diff_mesh 仅导入；scene_versions、scene_resolution 未导入。三方差异/基线恢复/版本谱系无统一任务。",
+    "C048": "仅 projected_illustration.sphere 执行；mesh_processing 未导入。文件体积/性能诊断（mesh_processing）无统一入口任务。",
+    "C051": "not_reached：native_color_field、oblique_tube_surface、curved_color_field、hollow_surface 未导入，仅被 Scene IR 场景（scene_curved_sweep/scene_hollow_surface/surface_coordinates）调用。",
+    "C055": "microscopy 任务（mode=profile）执行 visual_micro.run/make/positive 与 micro_profiles.study/lines/draw/write_graphs/caption；origin_figures 未触达（需 Origin）。",
+    "C056": "布尔差集经 planar_geometry.PolygonRegion（含多孔/多岛 to_geometry）真实执行。",
+    "C061": "同 C004：native3d 仅导入未执行（组合坐标系 helper 无 handler 调用）。",
+    "C062": "spatial_geometry 只在导入期构造默认预算（_scene_budget），任务期无函数执行；旋转中心/基准计算无统一入口任务。",
+    "C063": "h_cell 装置标注执行 font_metrics（font_face/available_fonts/_font_data/_has_glyph 等）；同一任务不触达标签布局。",
+    "C064": "not_reached：本任务未导入 mesh_visibility、scene_mesh、scene_diff_mesh（paper_visual_consistency 任务只把 mesh_visibility 导入并在导入期构造默认预算，无任务期函数执行，见 C077）。local_depth 可见性需要 Scene IR mesh_scene 编译入口。",
+    "C065": "同 C064：not_reached，轮廓/可见性切分仅由 Scene IR mesh_scene 编译调用。",
+    "C070": "crystal_geometry 只在导入期构造默认预算/样式（CrystalBudget/CrystalStyle.__post_init__ 等辅助函数），任务期无函数执行；crystal_annotations、scene_periodic_structure、structure_chemistry、vesta_palette 未导入。晶体结构示意/VESTA 配色需要 crystal_structure 路由（P1-2）或结构 IR。",
+    "C071": "not_reached：label_layout、route_paths 未导入（label_layout 只在 reference_scene 组合分析中懒加载）。标签/网络布局无统一入口任务。",
+    "C072": "field_panels 的 descriptor/NEB/free_energy 任务执行 scalar_fields 20 个函数（ScalarGrid2D、ColorScale、draw_heatmap/draw_axes 等）；cube_data 由 rendered_3d_scene 等值面任务执行（见 C031）。",
+    "C077": "palette 任务只执行 scene_diff._file_hash/_unique_pairs 与 scene_baseline._rename_exclusive 两个辅助函数；scene_compiler、scene_layout、scene_mesh、scene_update、scene_diff_mesh 仅导入未执行；mesh_processing、mesh_visibility 仅导入期预算构造。Scene IR JSON 编译无统一入口任务。",
+    "C079": "atom_edit 任务（按元素名批量改色、排除 O/2、expected 计数）执行 edit_native._batch_edit/_apply_batch_values/patch_pptx 等 18 个函数；scene_diff/update/baseline/versions 未触达。",
+    "C082": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（径向渐变高光椭圆 + gloss）。",
+    "C083": "同 C082：sphere 的外阴影近似执行；contact_shadow、native_metal_cluster 等接触面/相交边界函数未调用。",
+    "C085": "gradient()/fill_node() 线性渐变角度执行；radial_gradient 圆形焦点在本任务未调用（由 projected_illustration.sphere 在 C028 任务执行）。",
+    "C086": "spatial_geometry 仅导入未执行；面片接缝描边仅由 Scene IR mesh 编译调用。",
+    "C087": "布尔合并任务只执行 PolygonRegion 构造与布尔（region_boolean）；planar_geometry.offset/stroke_to_region/draw_region 未调用，内外/多重描边无统一入口任务。",
+    "C088": "spatial_geometry 仅导入未执行；oblique_tube_surface、curved_sweep、scene_curved_sweep 未导入。解析曲面需要 Scene IR 入口。",
+    "C090": "native_scene 组件任务（core_shell、honeycomb 等 8 种组件）执行 material_architectures.core_shell_section_paths/honeycomb_centers/_radial_face/_validated_center。",
+    "C101": "仅 drawingml.finite_numbers（通用数值校验）与 query_capabilities（每次 run_request 的路由目录检索 discover/route_task/query 等 26 个函数）执行；属性枚举校验 validate_native3d/validate_scene/validate_bevel/validate_camera_fov 未调用。字面 executed，但属性枚举功能未验证。",
+    "C102": "工作区并发新增的 template_style 路由（未提交，ws14）任务：从模板学习并套用模板样式到目标 PPT → template_profile.learn/apply_profile + figure_styles 11 个函数执行，产出 styled.pptx；另一路 publication_pdf_review→paper_pdf_style.style（PDF 风格线索）可用，paper_pdf_style/publication_styles 未在本任务执行。审计快照 4934008 为 B 档，探针运行时 tier_now=A_route。",
+    "C105": "atom_edit 任务执行 edit_native 的清单读取/局部批量修改（编辑辅助的执行面）；能力描述中的判断/验证规范仍由 agent 执行。",
+    "C109": "h_cell 任务执行 pptx_primitives 低层 Canvas API（15 个函数）；prepare/emit 适配器注册与 JSON scene 协议（scene_compiler/scene_mesh/path_geometry/mesh_visibility/spatial_geometry）未导入未执行。",
+    "C111": "rendered_3d_scene 只调用 rendered_structures 的通用原子/键/相机函数（_add_glyphs/_add_bond_bundle/_camera/_plotter 等）；render_periodic_png（周期晶体/VESTA 标注）、render_coordination_polyhedra_png 与 scene_rendered_structures 未执行。建议：新增晶体结构路由并把 rendered_* 的 SceneCompiler 适配器接到统一入口。",
+    "C112": "native_scene 的 site_views 任务（assets/site-mechanism-example.json）执行 adsorption_scene.draw_adsorption/sphere/tint（显式 contact/bond 吸附成键示意）；rendered_structures.render_adsorption_png 与 surface_bond/coordination/weak_contact 分型键未执行（需 Scene IR rendered_adsorption）。",
+    "C120": "research_talk 任务（allow_host=True，但 build 为纯 python-pptx，不启动 Office 进程）执行 research_talk.build/compile_plan 与 academic_talk.build，产出 talk.pptx。审计快照 4934008 为 B 档（路由未声明 C120），探针运行时 tier_now=A_route（research_talk 已补声明）。",
+    "C129": "figure_reflow 任务执行 figure_panels.contain/_set_box/_scale_text_and_strokes（版面缩放共用函数）；iteration_preview、office_session 未导入未执行。工作区并发新增的 iteration_preview 路由（未提交，ws14）需 allow_host 并启动真实 PowerPoint 批量导出预览（host-bound），本探针不实跑宿主，未用该路由验证；按非宿主任务计，能力功能未取得执行证据。",
+    "C130": "工作区并发新增的 figure_contract 路由（未提交，ws14）任务：为这次图稿修改生成任务契约，锁定范围和视觉约束 → figure_task_contract.prepare/_normalise_panel 等 5 个函数执行，产出 frozen.json（schema scientific-ppt-figure-task-v1）；edit_native/audit_pptx/reference_reconstruction/semantic_registry/powerpoint_visual_review 不在该任务执行路径。审计快照 4934008 为 B 档，探针运行时 tier_now=A_route。",
+}
+
+
+# --------------------------------------------------------------------------
+# Audit data
+# --------------------------------------------------------------------------
+# The 63 tier-B ids assigned for this verification: the `tier == "B_indirect"`
+# set of docs/entry-coverage.json at audit commit 4934008.  The working tree
+# may move on (concurrently wired routes promote some of them to A_route and
+# shrink the live B tier); the report keeps covering these 63 and records
+# each capability's live tier at probe time in `tier_now` / `route_now`.
+AUDIT_SNAPSHOT = "4934008"
+ASSIGNED_TIER_B = (
+    "C001", "C002", "C003", "C004", "C005", "C006", "C007", "C008", "C009", "C010",
+    "C011", "C012", "C013", "C014", "C015", "C018", "C019", "C020", "C021", "C022",
+    "C024", "C026", "C027", "C028", "C031", "C032", "C033", "C036", "C037", "C038",
+    "C039", "C043", "C047", "C048", "C051", "C055", "C056", "C061", "C062", "C063",
+    "C064", "C065", "C070", "C071", "C072", "C077", "C079", "C082", "C083", "C085",
+    "C086", "C087", "C088", "C090", "C101", "C102", "C105", "C109", "C111", "C112",
+    "C120", "C129", "C130",
+)
+
+
+def _audit_capabilities() -> dict[str, dict]:
+    data = json.loads(AUDIT.read_text(encoding="utf-8"))
+    return {cap["id"]: cap for cap in data["capabilities"]}
+
+
+def assigned_rows() -> list[dict]:
+    """Rows for the 63 assigned capabilities, with live tier/route annotations."""
+    caps = _audit_capabilities()
+    rows = []
+    for cap_id in sorted(ASSIGNED_TIER_B):
+        cap = caps[cap_id]
+        modules = [Path(s).stem for s in cap["implementation_scripts"] if s.endswith(".py")]
+        rows.append({
+            "id": cap_id, "name": cap["name"], "category": cap["category"],
+            "status": cap["status"], "modules": modules,
+            "tier_at_audit": "B_indirect", "tier_now": cap.get("tier"),
+            "routes_now": list(cap.get("routes_any") or []),
+        })
+    return rows
+
+
+def live_tier_b_ids() -> list[str]:
+    return sorted(cid for cid, cap in _audit_capabilities().items() if cap.get("tier") == "B_indirect")
+
+
+def _module_file(module: str) -> Path:
+    return (SCRIPTS / f"{module}.py").resolve()
+
+
+# --------------------------------------------------------------------------
+# Worker: one fresh subprocess per capability
+# --------------------------------------------------------------------------
+def _norm(path: str | os.PathLike) -> str:
+    return os.path.normcase(os.path.abspath(os.fspath(path)))
+
+
+def _is_function(code, name: str) -> bool:
+    """True for real functions/methods/lambdas, excluding module and class bodies.
+
+    Class bodies (e.g. dataclass definitions run at import time) fire PY_START
+    too, but their code object lacks CO_OPTIMIZED; comprehension/genexpr code
+    inside a function carries ``<locals>`` in its qualified name.
+    """
+    return bool(code.co_flags & 0x01) and not name.startswith("<") and "<locals>" not in name
+
+
+def _during_import() -> bool:
+    """True when the current call stack is inside a module import.
+
+    The bottom frame is the worker's own ``<module>`` frame and is ignored;
+    any other ``<module>`` frame (the module being imported) or an importlib
+    frame means the call happens as an import side effect, not for the task.
+    """
+    frame = sys._getframe(1)
+    frames = []
+    while frame is not None:
+        frames.append(frame)
+        frame = frame.f_back
+    for frame in frames[:-1]:
+        code = frame.f_code
+        if code.co_name == "<module>" or "importlib" in code.co_filename:
+            return True
+    return False
+
+
+def _start_monitor(target_files: dict[str, str]):
+    """Return (hits, import_hits, stop).
+
+    ``hits`` maps module stem -> set of function qualnames entered while the
+    task runs; ``import_hits`` maps the same for functions that only ran as a
+    side effect of importing a module (e.g. default-budget dataclass
+    ``__post_init__`` at module import time).
+    """
+    hits: dict[str, set[str]] = {}
+    import_hits: dict[str, set[str]] = {}
+
+    def record(code, module):
+        name = getattr(code, "co_qualname", None) or code.co_name
+        if not _is_function(code, name):
+            return
+        bucket = import_hits if _during_import() else hits
+        bucket.setdefault(module, set()).add(name)
+
+    if hasattr(sys, "monitoring"):
+        mon = sys.monitoring
+        tool = mon.COVERAGE_ID
+        try:
+            mon.use_tool_id(tool, "ws13-probe")
+        except ValueError:
+            tool = mon.PROFILER_ID
+            mon.use_tool_id(tool, "ws13-probe")
+
+        def on_start(code, offset):
+            module = target_files.get(_norm(code.co_filename)) if code.co_filename else None
+            if module is None:
+                return mon.DISABLE
+            record(code, module)
+            return None
+
+        mon.register_callback(tool, mon.events.PY_START, on_start)
+        mon.set_events(tool, mon.events.PY_START)
+
+        def stop():
+            mon.set_events(tool, 0)
+            mon.register_callback(tool, mon.events.PY_START, None)
+            mon.free_tool_id(tool)
+
+        return hits, import_hits, stop
+
+    def profiler(frame, event, arg):  # pragma: no cover - Python < 3.12 fallback
+        if event != "call":
+            return
+        code = frame.f_code
+        module = target_files.get(_norm(code.co_filename))
+        if module is not None:
+            record(code, module)
+
+    sys.setprofile(profiler)
+
+    def stop_profile():  # pragma: no cover
+        sys.setprofile(None)
+
+    return hits, import_hits, stop_profile
+
+
+def _loaded_module_files() -> set[str]:
+    loaded = set()
+    for module in list(sys.modules.values()):
+        origin = getattr(module, "__file__", None)
+        if origin:
+            try:
+                loaded.add(_norm(origin))
+            except (OSError, ValueError):
+                pass
+    return loaded
+
+
+def worker(cap_id: str, work: Path) -> int:
+    work = work.resolve()
+    work.mkdir(parents=True, exist_ok=True)
+    rows = {row["id"]: row for row in assigned_rows()}
+    row = rows[cap_id]
+    scenario, core = PROBES[cap_id]
+    sys.path.insert(0, str(SCRIPTS))
+    import scientific_ppt  # imported before monitoring: only calls made by the task count
+
+    task = SCENARIOS[scenario](work)
+    sources = [str(p) for p in task.get("sources", [])]
+    destination = task.get("destination")
+    target_files = {}
+    for module in row["modules"]:
+        path = _module_file(module)
+        if path.is_file():
+            target_files[_norm(path)] = module
+
+    hits, import_hits, stop = _start_monitor(target_files)
+    started = time.perf_counter()
+    state = None
+    error = None
+    try:
+        state = scientific_ppt.run_request(
+            task["request"], sources=sources,
+            destination=str(destination) if destination is not None else None,
+            operations=task.get("operations"), allow_host=bool(task.get("allow_host", False)),
+            assemble=bool(task.get("assemble", False)),
+        )
+    except Exception as exc:  # noqa: BLE001 - recorded as evidence
+        error = f"{type(exc).__name__}: {exc}"
+    elapsed = round(time.perf_counter() - started, 3)
+    stop()
+    loaded = _loaded_module_files()
+
+    status = state["status"] if state else "exception"
+    route = state["metadata"].get("route") if state else None
+    node_errors = [n.get("error") for n in state["nodes"] if n.get("error")] if state else []
+    missing = state.get("action_registry", {}).get("missing_parameters") if state else None
+
+    entered = {module: sorted(names) for module, names in sorted(hits.items()) if names}
+    import_time = {module: sorted(names) for module, names in sorted(import_hits.items()) if names}
+    imported = [m for m in target_files.values() if _norm(_module_file(m)) in loaded]
+    executed = sorted(entered)
+    if executed:
+        verdict = "executed"
+    elif imported:
+        verdict = "imported_only"
+    else:
+        verdict = "not_reached"
+    core_executed = [m for m in core if m in entered]
+    result = {
+        "id": cap_id, "name": row["name"], "category": row["category"], "status": row["status"],
+        "tier_at_audit": row["tier_at_audit"], "tier_now": row["tier_now"],
+        "routes_now": row["routes_now"],
+        "scenario": scenario,
+        "task": {
+            "request": task["request"],
+            "sources": [Path(p).name for p in sources],
+            "destination": Path(destination).name if destination is not None else None,
+            "allow_host": bool(task.get("allow_host", False)),
+            "assemble": bool(task.get("assemble", False)),
+            "operations": bool(task.get("operations")),
+        },
+        "route": route,
+        "run_status": status,
+        "node_errors": node_errors,
+        "missing_parameters": missing,
+        "error": error,
+        "seconds": elapsed,
+        "implementation_modules": row["modules"],
+        "characteristic_modules": core,
+        "entered_functions": entered,
+        "import_time_functions": import_time,
+        "modules_executed": executed,
+        "modules_imported_not_executed": sorted(m for m in imported if m not in entered),
+        "modules_not_imported": sorted(m for m in row["modules"] if m not in imported),
+        "verdict": verdict,
+        "characteristic_executed": core_executed,
+        "characteristic_missing": [m for m in core if m not in entered],
+        "feature_evidence": FEATURES[cap_id][0],
+        "feature_evidence_basis": FEATURES[cap_id][1],
+    }
+    (work / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    return 0
+
+
+# --------------------------------------------------------------------------
+# Parent: run workers, assemble reports
+# --------------------------------------------------------------------------
+def run_probes(work_root: Path, only: list[str] | None = None) -> list[dict]:
+    rows = {row["id"]: row for row in assigned_rows()}
+    ids = sorted(rows) if not only else sorted(only)
+    results = []
+    for cap_id in ids:
+        work = (work_root / cap_id).resolve()
+        if work.exists():
+            shutil.rmtree(work)
+        work.mkdir(parents=True)
+        command = [sys.executable, str(Path(__file__).resolve()), "--worker", cap_id, "--work", str(work)]
+        started = time.perf_counter()
+        try:
+            done = subprocess.run(command, capture_output=True, text=True, timeout=WORKER_TIMEOUT,
+                                  cwd=str(REPO))
+            outcome = "ok" if done.returncode == 0 else "worker_error"
+            detail = (done.stderr or done.stdout or "").strip()[-600:]
+        except subprocess.TimeoutExpired:
+            outcome, detail = "timeout", f"worker exceeded {WORKER_TIMEOUT} s"
+        result_file = work / "result.json"
+        if outcome == "ok" and result_file.is_file():
+            result = json.loads(result_file.read_text(encoding="utf-8"))
+        else:
+            result = {
+                "id": cap_id, "name": rows[cap_id]["name"], "category": rows[cap_id]["category"],
+                "status": rows[cap_id]["status"],
+                "tier_at_audit": rows[cap_id]["tier_at_audit"], "tier_now": rows[cap_id]["tier_now"],
+                "routes_now": rows[cap_id]["routes_now"],
+                "scenario": PROBES[cap_id][0],
+                "task": {"request": None, "sources": [], "destination": None,
+                         "allow_host": False, "assemble": False, "operations": False},
+                "route": None, "run_status": outcome, "node_errors": [], "missing_parameters": None,
+                "error": detail, "seconds": round(time.perf_counter() - started, 3),
+                "implementation_modules": rows[cap_id]["modules"],
+                "characteristic_modules": PROBES[cap_id][1],
+                "entered_functions": {}, "import_time_functions": {}, "modules_executed": [],
+                "modules_imported_not_executed": [], "modules_not_imported": list(rows[cap_id]["modules"]),
+                "verdict": "not_reached", "characteristic_executed": [],
+                "characteristic_missing": list(PROBES[cap_id][1]),
+                "feature_evidence": FEATURES[cap_id][0],
+                "feature_evidence_basis": FEATURES[cap_id][1],
+            }
+        result["note"] = NOTES.get(cap_id, "")
+        results.append(result)
+        print(f"{cap_id} {result['verdict']:<13} {result['run_status']:<10} "
+              f"route={result['route']} executed={result['modules_executed']}", flush=True)
+    return results
+
+
+def _counts(entries: list[dict]) -> dict:
+    counts = {v: sum(1 for e in entries if e["verdict"] == v) for v in VERDICTS}
+    counts["total"] = len(entries)
+    counts["characteristic_executed"] = sum(1 for e in entries if e["characteristic_executed"])
+    counts["characteristic_missing"] = sum(1 for e in entries if not e["characteristic_executed"])
+    counts["executed_characteristic_missing"] = sum(
+        1 for e in entries if e["verdict"] == "executed" and not e["characteristic_executed"])
+    for level in FEATURE_LEVELS:
+        counts["feature_" + level] = sum(1 for e in entries if e.get("feature_evidence") == level)
+    return counts
+
+
+def _with_notes(entries: list[dict]) -> list[dict]:
+    for entry in entries:
+        if not entry.get("note"):
+            entry["note"] = NOTES.get(entry["id"], "")
+    return entries
+
+
+def build_report(entries: list[dict]) -> dict:
+    _with_notes(entries)
+    counts = _counts(entries)
+    live_caps = _audit_capabilities()
+    tier_now_counts: dict[str, int] = {}
+    for cap in live_caps.values():
+        tier_now_counts[cap["tier"]] = tier_now_counts.get(cap["tier"], 0) + 1
+    live_routes = json.loads(AUDIT.read_text(encoding="utf-8")).get("summary", {})
+    report = {
+        "schema": SCHEMA,
+        "source_audit": "docs/entry-coverage.json",
+        "audit_snapshot": AUDIT_SNAPSHOT,
+        "tier": "B_indirect",
+        "tier_now_counts": tier_now_counts,
+        "routes_now_counts": {
+            "declared": live_routes.get("routes_declared"),
+            "executable": live_routes.get("routes_executable"),
+            "run_request": live_routes.get("routes_run_request"),
+        },
+        "method": {
+            "runner": "tools/indirect_capability_probe.py",
+            "execution": "fresh subprocess per capability; scientific_ppt.run_request(request, sources, destination, operations, allow_host, assemble)",
+            "instrumentation": "sys.monitoring PY_START on the capability's own implementation scripts (scripts/*.py from docs/entry-coverage.json); sys.setprofile fallback (<3.12); class bodies and import-time calls are excluded",
+            "verdicts": {
+                "executed": ">=1 function defined in an implementation module of the capability entered while the task ran",
+                "imported_only": "no such function entered, but >=1 implementation module was imported",
+                "not_reached": "no function entered and no implementation module imported",
+            },
+            "feature_evidence": {
+                "yes": "the capability's headline feature really ran for the task",
+                "partial": "part of the headline feature ran; the listed characteristic modules/functions did not",
+                "no": "only shared helpers or nothing ran; the headline feature is not executed by the unified entry",
+            },
+            "characteristic_modules": "curated subset of implementation scripts that carries the capability's headline feature; shared helper modules owned by other capabilities are excluded",
+        },
+        "summary": counts,
+        "capabilities": entries,
+    }
+    return report
+
+
+def _cell(text) -> str:
+    return "—" if text in (None, "") else str(text).replace("|", "\\|").replace("\n", " ")
+
+
+def _task_label(entry: dict) -> str:
+    task = entry["task"]
+    parts = [f"「{task['request']}」"] if task.get("request") else ["—"]
+    if task.get("sources"):
+        parts.append("源：" + "、".join(task["sources"]))
+    if task.get("allow_host"):
+        parts.append("allow_host")
+    if task.get("assemble"):
+        parts.append("assemble")
+    if task.get("operations"):
+        parts.append("operations")
+    return " ".join(parts)
+
+
+def _functions_label(entry: dict) -> str:
+    if not entry["entered_functions"]:
+        return "—"
+    pieces = []
+    for module, names in entry["entered_functions"].items():
+        shown = names[:4]
+        more = len(names) - len(shown)
+        pieces.append(f"{module}: " + ", ".join(f"`{n}`" for n in shown)
+                      + (f" 等 {len(names)} 个" if more > 0 else ""))
+    return "；".join(pieces)
+
+
+def _import_time_label(entry: dict) -> str:
+    extra = entry.get("import_time_functions") or {}
+    if not extra:
+        return ""
+    return " 导入期仅构造默认值：" + "、".join(f"{m}({len(v)})" for m, v in extra.items()) + "。"
+
+
+LEVEL_LABELS = {"yes": "yes（功能已执行）", "partial": "partial（部分执行）", "no": "no（未执行到功能）"}
+
+
+def render_markdown(report: dict) -> str:
+    entries = report["capabilities"]
+    s = report["summary"]
+    lines = []
+    add = lines.append
+    add("# 统一入口间接导入能力逐项验证（WS13 / review P0）")
+    add("")
+    add(
+        "**结论**：`docs/entry-coverage.json` 把 63 条能力归为 B 档（`B_indirect`），依据只是它们的实现脚本落在某条路由执行链的"
+        "**导入闭包**里。本报告为这 63 条能力各构造一个真实统一入口任务（`scientific_ppt.run_request`），在干净子进程里用 "
+        "`sys.monitoring` 记录能力实现模块中被真正进入的函数，逐条给出判定："
+        f"**executed {s['executed']} 条 / imported_only {s['imported_only']} 条 / not_reached {s['not_reached']} 条**（合计 {s['total']}）。"
+        "按「该能力标题功能是否真的跑了」的功能证据口径："
+        f"**yes {s['feature_yes']} 条 / partial {s['feature_partial']} 条 / no {s['feature_no']} 条**——"
+        f"也就是说 63 条 B 档里只有 {s['feature_yes']} 条能确认统一入口真正执行了该能力的功能，"
+        f"{s['feature_partial'] + s['feature_no']} 条只是模块被导入、或只调到共用底座/辅助函数。"
+    )
+    add("")
+    promoted = [e for e in entries if e.get("tier_now") not in (None, "B_indirect")]
+    if promoted:
+        detail = "、".join(
+            f"`{e['id']}`（{e.get('tier_now')}，路由 " + "/".join(f"`{r}`" for r in (e.get("routes_now") or [])) + "）"
+            for e in promoted)
+        add(
+            f"**审计快照与并发变化**：本报告覆盖审计快照 `{report.get('audit_snapshot', AUDIT_SNAPSHOT)}` 的 63 条 B 档能力。"
+            f"探针运行时工作区 `docs/entry-coverage.json` 已被并发接线更新（声明路由 {report.get('routes_now_counts', {}).get('declared', '—')} 条、可执行 {report.get('routes_now_counts', {}).get('executable', '—')} 条、"
+            f"tier B {report.get('tier_now_counts', {}).get('B_indirect', '—')} 条）：{detail} 已升为 A 档，其余 {s['total'] - len(promoted)} 条仍为 B 档。"
+            "第 3 节「当前档位」列是探针运行时读取的 `tier_now`；C102、C130 的任务已改用新路由 `template_style`、`figure_contract`，"
+            "C129 的新路由 `iteration_preview` 需要真实 PowerPoint（host-bound）故未实跑，C120 走既有 `research_talk` 路由。"
+        )
+        add("")
+    add("## 1. 方法")
+    add("")
+    add("- 能力清单：审计快照（`git 4934008:docs/entry-coverage.json`）中 `tier == \"B_indirect\"` 的 63 条（写入探针常量 `ASSIGNED_TIER_B`）；实现模块取工作区 `docs/entry-coverage.json` 同一条目的 `implementation_scripts`（`scripts/*.py`）。")
+    add("- 探针：`tools/indirect_capability_probe.py`。每条能力在**独立子进程**里先 `import scientific_ppt`（不计入执行），再生成输入、启动 `sys.monitoring` 的 `PY_START` 事件（只回调该能力实现脚本的代码对象，其余代码返回 `DISABLE` 零开销跳过），调用一次 `run_request`，记录任务期间被进入的函数（`模块: 函数限定名`）与运行结束时已导入的实现模块。Python < 3.12 回退到 `sys.setprofile`。")
+    add("- 只统计真正的函数/方法/lambda：类体（dataclass 定义等）与导入期副作用（例如模块导入时构造默认预算触发的 `Budget.__post_init__`）不计入 `entered_functions`，单独记录在 JSON 的 `import_time_functions`。")
+    add("- 判定口径（字面）：`executed` = ≥1 个实现模块中的函数在任务期间被进入；`imported_only` = 无函数进入但 ≥1 个实现模块已导入；`not_reached` = 既无函数进入也未导入任何实现模块。`run_request` 的 `succeeded` / `needs_input` / `failed` 记录在 `run_status`。")
+    add("- **功能证据**（人工复核）：`yes` = 该能力标题/描述所述功能确实在本任务中执行；`partial` = 只执行了其中一部分（见「特征模块」列与备注）；`no` = 只执行了共用底座或辅助函数，功能本身未执行。")
+    add("- **特征模块**：按 `assets/capabilities.json` 的标题/描述圈定的实现脚本子集（写入探针 `PROBES` 表），用于在模块层面区分「该能力自己的模块跑了」与「只是共用底座（如 `pptx_primitives`、`font_metrics`、`edit_native` 的基础编辑、`drawingml.finite_numbers`）被调用」。")
+    add("- 不启动 Origin / PowerPoint / VESTA：所有任务走纯 Python/OOXML 路径（`research_talk` 需要 `allow_host=True` 参数，但其 `build` 是纯 python-pptx，不启动 Office 进程）。探针运行期间未启动任何宿主进程。")
+    add("- 输入全部在临时目录运行时生成（python-pptx / python-docx / Pillow / pymupdf / numpy / PyVista 离屏），不提交二进制样本。")
+    add("")
+    add("## 2. 汇总")
+    add("")
+    add("| 判定 | 数量 |")
+    add("| --- | --- |")
+    for verdict in VERDICTS:
+        add(f"| {verdict} | {s[verdict]} |")
+    add(f"| 合计 | {s['total']} |")
+    add("")
+    add("| 功能证据（人工复核） | 数量 |")
+    add("| --- | --- |")
+    add(f"| yes（功能已执行） | {s['feature_yes']} |")
+    add(f"| partial（部分执行） | {s['feature_partial']} |")
+    add(f"| no（未执行到功能） | {s['feature_no']} |")
+    add("")
+    add("| 特征模块（capabilities.json 标题功能所在模块） | 数量 |")
+    add("| --- | --- |")
+    add(f"| 特征模块已执行 | {s['characteristic_executed']} |")
+    add(f"| 特征模块未执行 | {s['characteristic_missing']} |")
+    add(f"| 其中：字面 executed 但仅共用/辅助模块执行 | {s['executed_characteristic_missing']} |")
+    add("")
+    peripheral = [e["id"] for e in entries if e["verdict"] == "executed" and not e["characteristic_executed"]]
+    if peripheral:
+        add("字面 `executed` 但**特征模块一个都没执行**（只调到共用底座或辅助函数，不能据此认为能力功能可用）：" + "、".join(peripheral) + "。")
+        add("")
+    executed_but_no = [e["id"] for e in entries if e["verdict"] == "executed" and e.get("feature_evidence") == "no"]
+    if executed_but_no:
+        add("字面 `executed` 但功能证据为 **no**（执行到的只是共用底座/辅助函数）：" + "、".join(executed_but_no) + "。")
+        add("")
+
+    add("## 3. 逐项验证（63 条，按能力 id 排序）")
+    add("")
+    add("| 能力 | 名称 | 类别 / 状态 | 当前档位 | 判定 | 功能证据 | 特征模块 | 执行到的实现函数（模块: 函数） | 统一入口任务 | 路由 | run_request 状态 | 备注 |")
+    add("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    for e in entries:
+        char = "是" if e["characteristic_executed"] else "否"
+        if e["characteristic_executed"] and e["characteristic_missing"]:
+            char = "部分（" + "、".join(e["characteristic_executed"]) + "）"
+        note = (e.get("note") or "") + _import_time_label(e)
+        if e.get("node_errors"):
+            note += " 节点错误：" + "；".join(str(x) for x in e["node_errors"])[:200]
+        tier_now = e.get("tier_now") or "—"
+        if tier_now != "B_indirect" and e.get("routes_now"):
+            tier_now = f"{tier_now}（{'、'.join(e['routes_now'])}）"
+        lines.append("| " + " | ".join([
+            f"`{e['id']}`", _cell(e["name"]), f"{e['category']} / {e['status']}", _cell(tier_now),
+            e["verdict"], e.get("feature_evidence", "—"), char,
+            _functions_label(e), _cell(_task_label(e)), _cell(e["route"] or "—"),
+            _cell(e["run_status"]), _cell(note),
+        ]) + " |")
+    add("")
+
+    for verdict, title in (("imported_only", "imported_only（实现模块被导入，但任务期间没有任何函数执行）"),
+                           ("not_reached", "not_reached（任务既未执行也未导入该能力的任何实现模块）")):
+        subset = [e for e in entries if e["verdict"] == verdict]
+        number = 4 if verdict == "imported_only" else 5
+        add(f"## {number}. {title}：{len(subset)} 条")
+        add("")
+        if not subset:
+            add("（无）")
+            add("")
+            continue
+        add("| 能力 | 名称 | 任务 / 路由 / 状态 | 已导入但未执行的模块 | 未导入的模块 | 原因与建议 |")
+        add("| --- | --- | --- | --- | --- | --- |")
+        for e in subset:
+            lines.append("| " + " | ".join([
+                f"`{e['id']}`", _cell(e["name"]),
+                _cell(f"{_task_label(e)} → {e['route'] or '—'} / {e['run_status']}"),
+                _cell("、".join(e["modules_imported_not_executed"]) or "—"),
+                _cell("、".join(e["modules_not_imported"]) or "—"),
+                _cell(e.get("note") or ""),
+            ]) + " |")
+        add("")
+
+    add("## 6. 对 P1 路由工作的输入")
+    add("")
+    gaps = sorted([e for e in entries if e.get("feature_evidence") in ("partial", "no")],
+                  key=lambda e: e["id"])
+    add(f"功能证据为 partial / no 的 {len(gaps)} 条（按能力 id）：")
+    add("")
+    add("| 能力 | 名称 | 当前档位 | 判定 | 功能证据 | 未执行的特征模块 | 建议 |")
+    add("| --- | --- | --- | --- | --- | --- | --- |")
+    for e in gaps:
+        add("| " + " | ".join([
+            f"`{e['id']}`", _cell(e["name"]), _cell(e.get("tier_now") or "—"), e["verdict"],
+            e.get("feature_evidence", "—"),
+            _cell("、".join(e["characteristic_missing"]) or "—"), _cell(e.get("note") or ""),
+        ]) + " |")
+    add("")
+    add("`docs/indirect-capability-verification.json` 的 `capabilities[]` 给出每条的 `entered_functions`、`import_time_functions`、`modules_executed`、`modules_imported_not_executed`、`modules_not_imported`、`characteristic_missing`、`feature_evidence` 与 `note`。")
+    add("")
+    add("## 7. 复现")
+    add("")
+    add("```sh")
+    add("D:/Python/Python313/python.exe tools/indirect_capability_probe.py            # 重跑 63 条并重写两份报告")
+    add("D:/Python/Python313/python.exe tools/indirect_capability_probe.py --only C001,C004")
+    add("D:/Python/Python313/python.exe tools/indirect_capability_probe.py --check    # 只校验已提交报告")
+    add("D:/Python/Python313/python.exe -m pytest scientific-ppt-illustration/tests/test_indirect_capability_report.py -q")
+    add("```")
+    add("")
+    return "\n".join(lines)
+
+
+def write_reports(report: dict) -> None:
+    OUT_JSON.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    OUT_MD.write_text(render_markdown(report), encoding="utf-8")
+
+
+def check_reports() -> int:
+    """Lightweight consistency check used by tests and --check."""
+    report = json.loads(OUT_JSON.read_text(encoding="utf-8"))
+    entries = report["capabilities"]
+    problems = []
+    report_ids = [e["id"] for e in entries]
+    if report_ids != sorted(ASSIGNED_TIER_B):
+        problems.append("report ids differ from the 63 assigned tier-B ids (audit snapshot %s)" % AUDIT_SNAPSHOT)
+    live_b = live_tier_b_ids()
+    missing_live = sorted(set(live_b) - set(report_ids))
+    if missing_live:
+        problems.append("live tier-B capabilities not covered by the report: " + ", ".join(missing_live))
+    for e in entries:
+        if e.get("tier_at_audit") != "B_indirect":
+            problems.append(f"{e['id']}: tier_at_audit must be B_indirect")
+        if e.get("tier_now") not in ("B_indirect", "A_route", "C_script_only", "D_planned_or_no_script"):
+            problems.append(f"{e['id']}: bad tier_now {e.get('tier_now')!r}")
+        if e["verdict"] not in VERDICTS:
+            problems.append(f"{e['id']}: bad verdict {e['verdict']}")
+        if e["verdict"] == "executed" and (not e["modules_executed"] or not e["entered_functions"]):
+            problems.append(f"{e['id']}: executed without evidence")
+        if e["verdict"] == "imported_only" and (e["modules_executed"] or not e["modules_imported_not_executed"]):
+            problems.append(f"{e['id']}: imported_only inconsistent")
+        if e["verdict"] == "not_reached" and (e["modules_executed"] or e["modules_imported_not_executed"]):
+            problems.append(f"{e['id']}: not_reached inconsistent")
+        if e.get("feature_evidence") not in FEATURE_LEVELS:
+            problems.append(f"{e['id']}: bad feature_evidence")
+    counts = _counts(entries)
+    if counts != report["summary"]:
+        problems.append("summary counts do not match rows")
+    md = OUT_MD.read_text(encoding="utf-8")
+    for verdict in VERDICTS:
+        if f"| {verdict} | {counts[verdict]} |" not in md:
+            problems.append(f"markdown summary count missing for {verdict}")
+    for level in FEATURE_LEVELS:
+        label = LEVEL_LABELS[level]
+        if f"| {label} | {counts['feature_' + level]} |" not in md:
+            problems.append(f"markdown feature count missing for {level}")
+    for cap_id in report_ids:
+        if f"| `{cap_id}` |" not in md:
+            problems.append(f"markdown row missing for {cap_id}")
+    if problems:
+        print("\n".join(problems))
+        return 1
+    print("report OK:", counts)
+    return 0
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--worker", help=argparse.SUPPRESS)
+    parser.add_argument("--work", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--only", help="comma separated capability ids (debug subset; does not write reports)")
+    parser.add_argument("--workroot", type=Path, help="directory for worker temp dirs")
+    parser.add_argument("--check", action="store_true", help="check the committed reports without running probes")
+    args = parser.parse_args(argv)
+
+    if args.worker:
+        return worker(args.worker, args.work)
+    if args.check:
+        return check_reports()
+
+    only = [item.strip() for item in args.only.split(",") if item.strip()] if args.only else None
+    if only:
+        unknown = sorted(set(only) - set(PROBES))
+        if unknown:
+            parser.error("unknown capability ids: " + ", ".join(unknown))
+    rows = set(ASSIGNED_TIER_B)
+    if set(PROBES) != rows:
+        parser.error("PROBES table does not match the 63 assigned tier-B ids: missing=%s extra=%s"
+                     % (sorted(rows - set(PROBES)), sorted(set(PROBES) - rows)))
+    if set(FEATURES) != rows or set(NOTES) != rows:
+        parser.error("FEATURES/NOTES tables must cover exactly the 63 assigned tier-B ids")
+    if not set(live_tier_b_ids()) <= rows:
+        parser.error("live tier-B capabilities outside the assigned 63: %s"
+                     % sorted(set(live_tier_b_ids()) - rows))
+    for cap_id in rows:
+        if FEATURES[cap_id][0] not in FEATURE_LEVELS:
+            parser.error(f"{cap_id}: bad FEATURES level {FEATURES[cap_id][0]!r}")
+    own_root = args.workroot is None
+    workroot = args.workroot or Path(tempfile.mkdtemp(prefix="ws13-probe-"))
+    workroot.mkdir(parents=True, exist_ok=True)
+    try:
+        entries = run_probes(workroot, only)
+    finally:
+        if own_root and not args.only:
+            shutil.rmtree(workroot, ignore_errors=True)
+    if only:
+        return 0
+    report = build_report(entries)
+    write_reports(report)
+    print(json.dumps(report["summary"], ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

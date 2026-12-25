@@ -8,7 +8,7 @@
   },
   "summary": {
     "script_files": 285,
-    "handler_closure_scripts": 212,
+    "handler_closure_scripts": 218,
     "uncatalogued_scripts": 82,
     "capabilities_total": 130,
     "capabilities_by_status": {
@@ -35,35 +35,38 @@
     },
     "capabilities_planned": 9,
     "capabilities_impl_files_missing": 0,
-    "capabilities_referenced_declared": 20,
-    "capabilities_referenced_any": 22,
-    "capabilities_unreferenced_declared": 110,
-    "tier_A_route": 22,
-    "tier_B_indirect": 63,
+    "capabilities_referenced_declared": 25,
+    "capabilities_referenced_any": 26,
+    "capabilities_unreferenced_declared": 105,
+    "tier_A_route": 26,
+    "tier_B_indirect": 59,
     "tier_C_script_only": 11,
     "tier_D_planned_or_no_script": 34,
-    "routes_declared": 34,
+    "routes_declared": 43,
     "routes_inline": 5,
     "routes_route_task": 1,
     "routes_advisory": 1,
-    "routes_executable": 40,
-    "routes_run_request": 40,
+    "routes_executable": 49,
+    "routes_run_request": 49,
     "routes_run_request_without_dispatch": 0,
     "routes_dispatch_not_runnable": 0,
     "routes_not_run_request": [
       "scientific_ppt_illustration"
     ],
     "route_primary_missing": 0,
-    "route_primary_not_executed": 1,
-    "route_primary_unmapped": 6,
+    "route_primary_not_executed": 0,
+    "route_primary_unmapped": 11,
     "route_primary_missing_routes": [],
-    "route_primary_not_executed_routes": [
-      "vesta_batch_si"
-    ],
+    "route_primary_not_executed_routes": [],
     "route_primary_unmapped_routes": [
+      "document_audit",
       "document_comparison",
       "entity_provenance",
+      "manuscript_review",
       "native_scene",
+      "origin_decks",
+      "origin_delivery",
+      "paper_visual",
       "publication_pdf_review",
       "review_response_mapping",
       "word_document_revision"
@@ -77,10 +80,12 @@
       "figure_local_revision",
       "figure_reflow",
       "graphical_abstract",
+      "iteration_preview",
       "manuscript_semantics",
       "native_scene",
       "organic_synthesis_route",
       "origin_curve_style",
+      "origin_decks",
       "origin_pie",
       "publication_pdf_review",
       "rendered_3d_scene",
@@ -104,10 +109,7 @@
       "C121"
     ],
     "workflow_unreferenced_ids": [
-      "C127",
-      "C128",
-      "C129",
-      "C130"
+      "C127"
     ],
     "uncatalogued_script_names": [
       "apparatus_detail",
@@ -193,7 +195,7 @@
       "word_tracked_edits",
       "workflow_engine"
     ],
-    "dispatch_branches": 32
+    "dispatch_branches": 41
   },
   "routes": [
     {
@@ -234,7 +236,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          805
+          934
         ],
         "modules": [
           "check_chemdraw",
@@ -266,6 +268,67 @@
       }
     },
     {
+      "route": "document_audit",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/document_audit.py",
+      "primary_script": "scripts/document_audit.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C118"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [],
+      "priority": 3,
+      "trigger_patterns": 8,
+      "secondary": [
+        "scripts/paper_series.py",
+        "scripts/manuscript_objects.py",
+        "scripts/presentation_compare.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": true,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          1075
+        ],
+        "modules": [
+          "document_audit"
+        ],
+        "closure_size": 143
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_document_audit.py",
+          "test_entry_gaps_round2.py"
+        ],
+        "file_count": 2,
+        "run_request_examples": [
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "综合审计"
+          }
+        ]
+      }
+    },
+    {
       "route": "document_comparison",
       "declared": true,
       "source": "ROUTES",
@@ -273,7 +336,9 @@
       "primary_script": "scripts/presentation_compare.py",
       "primary_exists": true,
       "alt_primaries": [],
-      "capability_ids": [],
+      "capability_ids": [
+        "C118"
+      ],
       "unknown_capability_ids": [],
       "suggestion_capability_ids": [],
       "primary_capabilities": [],
@@ -302,7 +367,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          934
+          1091
         ],
         "modules": [
           "manuscript_objects",
@@ -315,11 +380,12 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_presentation_compare.py",
           "test_route_discovery.py",
           "test_task_router.py"
         ],
-        "file_count": 3,
+        "file_count": 4,
         "run_request_examples": [
           {
             "test": "test_scientific_ppt.py",
@@ -340,7 +406,9 @@
       "primary_script": "scripts/scientific_entity_graph.py",
       "primary_exists": true,
       "alt_primaries": [],
-      "capability_ids": [],
+      "capability_ids": [
+        "C125"
+      ],
       "unknown_capability_ids": [],
       "suggestion_capability_ids": [],
       "primary_capabilities": [],
@@ -367,7 +435,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          511
+          537
         ],
         "modules": [
           "entity_source_scanner"
@@ -379,12 +447,13 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_material_identity.py",
           "test_paper_series.py",
           "test_scientific_entity_graph.py",
           "test_task_router.py"
         ],
-        "file_count": 4,
+        "file_count": 5,
         "run_request_examples": []
       }
     },
@@ -434,7 +503,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          866
+          995
         ],
         "modules": [
           "visual_scenes"
@@ -501,8 +570,8 @@
       "dispatch": {
         "present": true,
         "lines": [
-          499,
-          680
+          525,
+          809
         ],
         "modules": [
           "micrograph_scale",
@@ -526,6 +595,73 @@
           {
             "test": "test_direct_execution.py",
             "request": "准备 NEB 能量路径"
+          }
+        ]
+      }
+    },
+    {
+      "route": "figure_contract",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/figure_task_contract.py",
+      "primary_script": "scripts/figure_task_contract.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C130"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C130"
+      ],
+      "priority": 3,
+      "trigger_patterns": 6,
+      "secondary": [
+        "scripts/semantic_registry.py",
+        "scripts/edit_native.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          677
+        ],
+        "modules": [
+          "figure_task_contract"
+        ],
+        "closure_size": 1
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_round2.py",
+          "test_figure_task_contract.py"
+        ],
+        "file_count": 2,
+        "run_request_examples": [
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "为这次图稿修改生成任务契约"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "为这次图稿修改生成任务契约，锁定范围和视觉约束"
           }
         ]
       }
@@ -571,7 +707,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          504
+          530
         ],
         "modules": [
           "edit_native"
@@ -641,7 +777,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          532
+          558
         ],
         "modules": [
           "figure_print"
@@ -653,11 +789,12 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_entry_gaps_wired.py",
           "test_figure_print.py",
           "test_paper_series.py"
         ],
-        "file_count": 3,
+        "file_count": 4,
         "run_request_examples": [
           {
             "test": "test_entry_gaps_wired.py",
@@ -717,7 +854,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          504
+          530
         ],
         "modules": [
           "edit_native"
@@ -729,13 +866,14 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_figure_reflow.py",
           "test_origin_print_flow.py",
           "test_route_discovery.py",
           "test_scientific_ppt.py",
           "test_task_router.py"
         ],
-        "file_count": 5,
+        "file_count": 6,
         "run_request_examples": []
       }
     },
@@ -778,7 +916,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          841
+          970
         ],
         "modules": [
           "graphical_abstract"
@@ -793,6 +931,64 @@
           "test_graphical_abstract.py"
         ],
         "file_count": 1,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "iteration_preview",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/iteration_preview.py",
+      "primary_script": "scripts/iteration_preview.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C129"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C129"
+      ],
+      "priority": 3,
+      "trigger_patterns": 8,
+      "secondary": [
+        "scripts/figure_panels.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          682
+        ],
+        "modules": [
+          "iteration_preview"
+        ],
+        "closure_size": 142
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_round2.py",
+          "test_iteration_preview.py"
+        ],
+        "file_count": 2,
         "run_request_examples": []
       }
     },
@@ -834,7 +1030,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          527
+          553
         ],
         "modules": [
           "journal_guidelines"
@@ -905,7 +1101,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          504
+          530
         ],
         "modules": [
           "edit_native"
@@ -1010,7 +1206,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          622
+          751
         ],
         "modules": [
           "manuscript_format"
@@ -1022,13 +1218,16 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_goal_commands_routing.py",
           "test_journal_constraints.py",
+          "test_journal_formatting_e2e.py",
           "test_journal_semantics.py",
           "test_manuscript_format.py",
+          "test_office_documents.py",
           "test_word_scientific_objects.py"
         ],
-        "file_count": 5,
+        "file_count": 8,
         "run_request_examples": [
           {
             "test": "test_extended_workflows.py",
@@ -1037,6 +1236,10 @@
           {
             "test": "test_extended_workflows.py",
             "request": "批量统一 Word 全文排版"
+          },
+          {
+            "test": "test_journal_formatting_e2e.py",
+            "request": "按 Nature 投稿要求排版这篇论文"
           },
           {
             "test": "test_manuscript_format.py",
@@ -1086,7 +1289,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          628
+          757
         ],
         "modules": [
           "manuscript_lint"
@@ -1098,8 +1301,10 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_goal_commands_routing.py",
           "test_journal_constraints.py",
+          "test_journal_formatting_e2e.py",
           "test_journal_semantics.py",
           "test_manuscript_format.py",
           "test_manuscript_semantics_lint.py",
@@ -1108,11 +1313,97 @@
           "test_task_router.py",
           "test_word_scientific_objects.py"
         ],
-        "file_count": 9,
+        "file_count": 11,
         "run_request_examples": [
+          {
+            "test": "test_journal_formatting_e2e.py",
+            "request": "按 JACS 的投稿要求检查这篇论文格式"
+          },
           {
             "test": "test_scientific_ppt.py",
             "request": "检查 Word 题注和交叉引用"
+          }
+        ]
+      }
+    },
+    {
+      "route": "manuscript_review",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/manuscript_review.py",
+      "primary_script": "scripts/manuscript_review.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C126"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [],
+      "priority": 3,
+      "trigger_patterns": 8,
+      "secondary": [
+        "scripts/paper_series.py",
+        "scripts/manuscript_lint.py",
+        "scripts/manuscript_objects.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": true,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [
+          "previous"
+        ],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          1079
+        ],
+        "modules": [
+          "manuscript_review"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_round2.py",
+          "test_figure_maintenance.py",
+          "test_manuscript_semantics_lint.py",
+          "test_research_roadmap.py",
+          "test_scientific_review.py"
+        ],
+        "file_count": 5,
+        "run_request_examples": [
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "把正文、SI 和 PPT 放在一起做联合审查"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "把正文、SI 和 PPT 放在一起做联合审查"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "联合审查正文和 SI"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "联合审查正文和 SI"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "联合审查正文和 SI"
           }
         ]
       }
@@ -1154,7 +1445,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          618
+          747
         ],
         "modules": [
           "manuscript_semantics"
@@ -1167,12 +1458,13 @@
       "tests": {
         "files": [
           "test_journal_constraints.py",
+          "test_journal_formatting_e2e.py",
           "test_journal_semantics.py",
           "test_manuscript_format.py",
           "test_manuscript_semantics_lint.py",
           "test_word_scientific_objects.py"
         ],
-        "file_count": 5,
+        "file_count": 6,
         "run_request_examples": []
       }
     },
@@ -1218,8 +1510,8 @@
       "dispatch": {
         "present": true,
         "lines": [
-          499,
-          680
+          525,
+          809
         ],
         "modules": [
           "micrograph_scale",
@@ -1234,6 +1526,7 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_entry_gaps_wired.py",
           "test_micro_profiles.py",
           "test_micrograph_scale.py",
@@ -1241,7 +1534,7 @@
           "test_scientific_ppt.py",
           "test_visual_micro.py"
         ],
-        "file_count": 6,
+        "file_count": 7,
         "run_request_examples": [
           {
             "test": "test_entry_gaps_wired.py",
@@ -1274,7 +1567,9 @@
       "primary_script": "scripts/visual_scenes.py",
       "primary_exists": true,
       "alt_primaries": [],
-      "capability_ids": [],
+      "capability_ids": [
+        "C113"
+      ],
       "unknown_capability_ids": [],
       "suggestion_capability_ids": [],
       "primary_capabilities": [],
@@ -1300,7 +1595,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          866
+          995
         ],
         "modules": [
           "visual_scenes"
@@ -1314,12 +1609,13 @@
         "files": [
           "test_audit_pptx.py",
           "test_contour_geometry.py",
+          "test_entry_gaps_round2.py",
           "test_native3d.py",
           "test_native_diagrams.py",
           "test_reaction_plate.py",
           "test_visual_scenes.py"
         ],
-        "file_count": 6,
+        "file_count": 7,
         "run_request_examples": []
       }
     },
@@ -1364,7 +1660,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          805
+          934
         ],
         "modules": [
           "check_chemdraw",
@@ -1439,7 +1735,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          805
+          934
         ],
         "modules": [
           "check_chemdraw",
@@ -1461,6 +1757,89 @@
         ],
         "file_count": 3,
         "run_request_examples": []
+      }
+    },
+    {
+      "route": "origin_batch",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/origin_batch.py",
+      "primary_script": "scripts/origin_batch.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C017"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C017"
+      ],
+      "priority": 3,
+      "trigger_patterns": 10,
+      "secondary": [
+        "scripts/origin_figures.py",
+        "scripts/origin_projects.py",
+        "scripts/origin_publication.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [
+          "reuse"
+        ],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          660
+        ],
+        "modules": [
+          "origin_batch"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_round2.py",
+          "test_origin_batch.py"
+        ],
+        "file_count": 2,
+        "run_request_examples": [
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "用 Origin 批量导出所有图页 85 mm 宽 PDF"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "用 Origin 批量导出所有图页 85 mm 宽 PDF"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "把 Origin 里所有图页批量导出 300 dpi 的 TIFF"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "把 Origin 里的多个工程批量导出 85 mm 宽 PDF"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "把 Origin 里所有图页批量导出 300 dpi 的 TIFF，85 mm 宽"
+          }
+        ]
       }
     },
     {
@@ -1511,7 +1890,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          793
+          922
         ],
         "modules": [
           "origin_analysis",
@@ -1524,6 +1903,7 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_entry_gaps_wired.py",
           "test_figure_panels.py",
           "test_figure_source.py",
@@ -1543,7 +1923,7 @@
           "test_spectral_pipelines.py",
           "test_vector_palette.py"
         ],
-        "file_count": 18,
+        "file_count": 19,
         "run_request_examples": [
           {
             "test": "test_entry_gaps_wired.py",
@@ -1560,6 +1940,135 @@
           {
             "test": "test_entry_gaps_wired.py",
             "request": "用 Nyquist 数据绘制 EIS 图"
+          }
+        ]
+      }
+    },
+    {
+      "route": "origin_decks",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/origin_decks.py",
+      "primary_script": "scripts/origin_decks.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C017"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [],
+      "priority": 3,
+      "trigger_patterns": 9,
+      "secondary": [
+        "scripts/origin_figures.py",
+        "scripts/origin_revision.py",
+        "scripts/origin_typography.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": true,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [
+          "report"
+        ],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "destination",
+          "allow_host"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          641
+        ],
+        "modules": [
+          "origin_decks"
+        ],
+        "closure_size": 141
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_round2.py",
+          "test_origin_decks.py"
+        ],
+        "file_count": 2,
+        "run_request_examples": []
+      }
+    },
+    {
+      "route": "origin_delivery",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/origin_delivery.py",
+      "primary_script": "scripts/origin_delivery.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C017"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [],
+      "priority": 2,
+      "trigger_patterns": 8,
+      "secondary": [
+        "scripts/delivery_check.py",
+        "scripts/origin_package.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": true,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          1085
+        ],
+        "modules": [
+          "origin_delivery"
+        ],
+        "closure_size": 15
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_round2.py",
+          "test_entry_gaps_wired.py",
+          "test_origin_delivery.py"
+        ],
+        "file_count": 3,
+        "run_request_examples": [
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "校验 Origin 交付文件夹"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "校验 Origin 交付文件夹"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "检查交付文件夹是否完整"
           }
         ]
       }
@@ -1604,7 +2113,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          566
+          695
         ],
         "modules": [
           "origin_spectra",
@@ -1685,7 +2194,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          653
+          782
         ],
         "modules": [
           "paper_series"
@@ -1697,21 +2206,104 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_extended_workflows.py",
           "test_figure_source.py",
           "test_goal_commands_routing.py",
           "test_manuscript_format.py",
+          "test_multi_step_revision_e2e.py",
           "test_panel_refresh.py",
           "test_paper_series.py",
           "test_query_capabilities.py",
           "test_route_discovery.py",
           "test_task_router.py"
         ],
-        "file_count": 9,
+        "file_count": 11,
         "run_request_examples": [
           {
             "test": "test_paper_series.py",
             "request": "修改 Figure 3 后同步正文、SI 和汇报"
+          }
+        ]
+      }
+    },
+    {
+      "route": "paper_visual",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/paper_visual.py",
+      "primary_script": "scripts/paper_visual.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C123"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [],
+      "priority": 4,
+      "trigger_patterns": 8,
+      "secondary": [
+        "scripts/paper_scope.py",
+        "scripts/figure_styles.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": true,
+        "file_route": false,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [
+          "revised"
+        ],
+        "optional_sources": [
+          "previous"
+        ],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "revised"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          1063
+        ],
+        "modules": [
+          "paper_visual"
+        ],
+        "closure_size": 142
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_round2.py",
+          "test_publication_workflows.py"
+        ],
+        "file_count": 2,
+        "run_request_examples": [
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "对比正文 PPT 和 SI 的图稿面板是否一致"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "对比正文 PPT 和 SI 的图稿面板是否一致"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "对比正文 PPT 和 SI 的图稿面板是否一致"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "对比正文 PPT 和 SI 的图稿面板是否一致"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "对比正文 PPT 和 SI 的图稿面板是否一致（原生测量文本框几何）"
           }
         ]
       }
@@ -1760,7 +2352,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          901
+          1030
         ],
         "modules": [
           "palette_apply",
@@ -1773,10 +2365,12 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_figure_maintenance.py",
           "test_goal_commands_routing.py",
           "test_manuscript_format.py",
           "test_material_identity.py",
+          "test_multi_step_revision_e2e.py",
           "test_origin_design.py",
           "test_origin_figures.py",
           "test_palette_apply.py",
@@ -1789,7 +2383,7 @@
           "test_vesta_palette.py",
           "test_vesta_plan.py"
         ],
-        "file_count": 15,
+        "file_count": 17,
         "run_request_examples": [
           {
             "test": "test_direct_execution.py",
@@ -1849,7 +2443,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          896
+          1025
         ],
         "modules": [
           "path_text"
@@ -1916,7 +2510,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          551
+          577
         ],
         "modules": [
           "powerpoint_motion"
@@ -1983,7 +2577,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          943
+          1100
         ],
         "modules": [
           "paper_pdf_review"
@@ -1995,11 +2589,12 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_paper_pdf_review.py",
           "test_route_discovery.py",
           "test_task_router.py"
         ],
-        "file_count": 3,
+        "file_count": 4,
         "run_request_examples": []
       }
     },
@@ -2014,12 +2609,11 @@
         "scripts/reference_reconstruction.py"
       ],
       "capability_ids": [
-        "C041"
-      ],
-      "unknown_capability_ids": [],
-      "suggestion_capability_ids": [
+        "C041",
         "C128"
       ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
       "primary_capabilities": [
         "C128"
       ],
@@ -2028,7 +2622,8 @@
       "secondary": [
         "scripts/figure_styles.py",
         "scripts/figure_panels.py",
-        "scripts/paper_series.py"
+        "scripts/paper_series.py",
+        "scripts/reference_reconstruction.py"
       ],
       "run_request": {
         "accepted": true,
@@ -2047,7 +2642,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          884
+          1013
         ],
         "modules": [
           "figure_reconstruction"
@@ -2059,6 +2654,7 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_figure_reconstruction.py",
           "test_figure_source.py",
           "test_query_capabilities.py",
@@ -2067,7 +2663,7 @@
           "test_scientific_ppt.py",
           "test_task_router.py"
         ],
-        "file_count": 7,
+        "file_count": 8,
         "run_request_examples": [
           {
             "test": "test_direct_execution.py",
@@ -2128,8 +2724,8 @@
       "dispatch": {
         "present": true,
         "lines": [
-          499,
-          918
+          525,
+          1047
         ],
         "modules": [
           "panel_delivery",
@@ -2159,7 +2755,9 @@
       "primary_script": "scripts/research_talk.py",
       "primary_exists": true,
       "alt_primaries": [],
-      "capability_ids": [],
+      "capability_ids": [
+        "C120"
+      ],
       "unknown_capability_ids": [],
       "suggestion_capability_ids": [],
       "primary_capabilities": [
@@ -2188,7 +2786,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          516
+          542
         ],
         "modules": [
           "research_talk"
@@ -2200,9 +2798,10 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_research_talk.py"
         ],
-        "file_count": 1,
+        "file_count": 2,
         "run_request_examples": []
       }
     },
@@ -2214,7 +2813,9 @@
       "primary_script": "scripts/manuscript_objects.py",
       "primary_exists": true,
       "alt_primaries": [],
-      "capability_ids": [],
+      "capability_ids": [
+        "C126"
+      ],
       "unknown_capability_ids": [],
       "suggestion_capability_ids": [],
       "primary_capabilities": [],
@@ -2245,7 +2846,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          636
+          765
         ],
         "modules": [
           "manuscript_objects"
@@ -2257,8 +2858,10 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_journal_constraints.py",
           "test_manuscript_objects.py",
+          "test_multi_step_revision_e2e.py",
           "test_paper_series.py",
           "test_research_roadmap.py",
           "test_research_talk.py",
@@ -2268,7 +2871,7 @@
           "test_word_revisions.py",
           "test_word_scientific_objects.py"
         ],
-        "file_count": 10,
+        "file_count": 12,
         "run_request_examples": []
       }
     },
@@ -2318,7 +2921,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          793
+          922
         ],
         "modules": [
           "origin_analysis",
@@ -2331,6 +2934,7 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_entry_gaps_wired.py",
           "test_figure_panels.py",
           "test_figure_source.py",
@@ -2350,7 +2954,7 @@
           "test_task_router.py",
           "test_vector_palette.py"
         ],
-        "file_count": 18,
+        "file_count": 19,
         "run_request_examples": []
       }
     },
@@ -2394,7 +2998,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          522
+          548
         ],
         "modules": [
           "manuscript_objects"
@@ -2408,13 +3012,14 @@
         "files": [
           "test_ball_stick_scene.py",
           "test_chemistry.py",
+          "test_journal_formatting_e2e.py",
           "test_molecules.py",
           "test_scene_rendered_structure.py",
           "test_structure_chemistry.py",
           "test_task_router.py",
           "test_vector_palette.py"
         ],
-        "file_count": 7,
+        "file_count": 8,
         "run_request_examples": [
           {
             "test": "test_direct_execution.py",
@@ -2465,7 +3070,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          947
+          1104
         ],
         "modules": [
           "edit_native",
@@ -2478,22 +3083,146 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_figure_maintenance.py",
           "test_figure_source.py",
           "test_organic_biomolecules.py",
           "test_route_discovery.py",
           "test_task_router.py"
         ],
-        "file_count": 5,
+        "file_count": 6,
         "run_request_examples": []
+      }
+    },
+    {
+      "route": "template_style",
+      "declared": true,
+      "source": "ROUTES",
+      "primary": "scripts/template_profile.py",
+      "primary_script": "scripts/template_profile.py",
+      "primary_exists": true,
+      "alt_primaries": [],
+      "capability_ids": [
+        "C102"
+      ],
+      "unknown_capability_ids": [],
+      "suggestion_capability_ids": [],
+      "primary_capabilities": [
+        "C102"
+      ],
+      "priority": 4,
+      "trigger_patterns": 13,
+      "secondary": [
+        "scripts/figure_styles.py",
+        "scripts/edit_native.py"
+      ],
+      "run_request": {
+        "accepted": true,
+        "read_only": false,
+        "file_route": true,
+        "host_build": false,
+        "patch": false,
+        "extra_sources": [
+          "rules",
+          "target"
+        ],
+        "optional_sources": [],
+        "inline_parameters": [],
+        "required_at_zero": [
+          "source",
+          "roles JSON or profile JSON",
+          "destination"
+        ]
+      },
+      "dispatch": {
+        "present": true,
+        "lines": [
+          584
+        ],
+        "modules": [
+          "template_profile"
+        ],
+        "closure_size": 142
+      },
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
+      "reachable": true,
+      "tests": {
+        "files": [
+          "test_entry_gaps_round2.py",
+          "test_template_profile.py"
+        ],
+        "file_count": 2,
+        "run_request_examples": [
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "学习这个参考 PPT 的模板样式"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "学习这个参考 PPT 的模板样式"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "学习这个参考 PPT 的模板样式"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "从模板学习并套用模板样式到目标 PPT"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "学习这个参考 PPT 的模板样式"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "学习这个参考 PPT 的模板样式"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "按参考母版复用母版样式"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "学习这个参考 PPT 的模板样式并提取模板样式"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "从模板学习并套用模板样式到目标 PPT"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "把模板样式套用到目标 PPT"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "检查目标 PPT 的母版是否兼容这个模板样式"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "套用模板样式"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "套用模板样式并批准冲突字段"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "按参考母版复用母版样式"
+          },
+          {
+            "test": "test_entry_gaps_round2.py",
+            "request": "按参考母版复用母版样式"
+          }
+        ]
       }
     },
     {
       "route": "vesta_batch_si",
       "declared": true,
       "source": "ROUTES",
-      "primary": "scripts/vesta_plan.py",
-      "primary_script": "scripts/vesta_plan.py",
+      "primary": "scripts/vesta_si.py",
+      "primary_script": "scripts/vesta_si.py",
       "primary_exists": true,
       "alt_primaries": [],
       "capability_ids": [
@@ -2508,7 +3237,7 @@
       "priority": 1,
       "trigger_patterns": 7,
       "secondary": [
-        "scripts/vesta_si.py",
+        "scripts/vesta_plan.py",
         "scripts/vesta_revise.py"
       ],
       "run_request": {
@@ -2529,24 +3258,28 @@
       "dispatch": {
         "present": true,
         "lines": [
-          711
+          840
         ],
         "modules": [
           "vesta_si"
         ],
         "closure_size": 148
       },
-      "primary_in_dispatch": false,
-      "primary_in_handler_closure": false,
+      "primary_in_dispatch": true,
+      "primary_in_handler_closure": true,
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_route_discovery.py",
           "test_route_support.py",
           "test_task_router.py",
-          "test_vesta_plan.py"
+          "test_vesta_native.py",
+          "test_vesta_plan.py",
+          "test_vesta_revise.py",
+          "test_vesta_si.py"
         ],
-        "file_count": 4,
+        "file_count": 8,
         "run_request_examples": [
           {
             "test": "test_direct_execution.py",
@@ -2564,7 +3297,8 @@
       "primary_exists": true,
       "alt_primaries": [],
       "capability_ids": [
-        "C016"
+        "C016",
+        "C126"
       ],
       "unknown_capability_ids": [],
       "suggestion_capability_ids": [],
@@ -2595,7 +3329,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          522
+          548
         ],
         "modules": [
           "manuscript_objects"
@@ -2607,9 +3341,11 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_figure_source.py",
           "test_journal_constraints.py",
           "test_manuscript_objects.py",
+          "test_multi_step_revision_e2e.py",
           "test_paper_series.py",
           "test_research_roadmap.py",
           "test_research_talk.py",
@@ -2619,7 +3355,7 @@
           "test_word_revisions.py",
           "test_word_scientific_objects.py"
         ],
-        "file_count": 11,
+        "file_count": 13,
         "run_request_examples": [
           {
             "test": "test_scientific_ppt.py",
@@ -2670,7 +3406,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          645
+          774
         ],
         "modules": [
           "check_chemdraw",
@@ -2735,7 +3471,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          718
+          847
         ],
         "modules": [
           "edit_native",
@@ -2813,7 +3549,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          841
+          970
         ],
         "modules": [
           "graphical_abstract"
@@ -2884,7 +3620,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          558
+          687
         ],
         "modules": [
           "origin_projects"
@@ -2896,6 +3632,7 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_entry_gaps_round2.py",
           "test_entry_gaps_wired.py",
           "test_figure_panels.py",
           "test_figure_source.py",
@@ -2913,7 +3650,7 @@
           "test_spectral_pipelines.py",
           "test_vector_palette.py"
         ],
-        "file_count": 16,
+        "file_count": 17,
         "run_request_examples": []
       }
     },
@@ -2956,7 +3693,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          731
+          860
         ],
         "modules": [
           "origin_lens",
@@ -3046,7 +3783,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          788
+          917
         ],
         "modules": [
           "origin_pie"
@@ -3109,6 +3846,7 @@
       "tests": {
         "files": [
           "test_capability_catalog.py",
+          "test_entry_gaps_round2.py",
           "test_path_text.py",
           "test_query_capabilities.py",
           "test_reference_workflow.py",
@@ -3117,7 +3855,7 @@
           "test_task_router.py",
           "test_workflow_lookup.py"
         ],
-        "file_count": 8,
+        "file_count": 9,
         "run_request_examples": []
       }
     }
@@ -3482,14 +4220,20 @@
       ],
       "implementation_missing": [],
       "routes_declared": [
+        "origin_batch",
         "origin_curve_analysis",
+        "origin_decks",
+        "origin_delivery",
         "origin_spectra",
         "scientific_data_plot"
       ],
       "routes_any": [
         "figure_source_inspection",
+        "origin_batch",
         "origin_curve_analysis",
         "origin_curve_style",
+        "origin_decks",
+        "origin_delivery",
         "origin_lens",
         "origin_pie",
         "origin_spectra",
@@ -3497,6 +4241,7 @@
       ],
       "primary_routes": [
         "figure_source_inspection",
+        "origin_batch",
         "origin_curve_analysis",
         "origin_curve_style",
         "origin_lens",
@@ -5224,18 +5969,24 @@
         "scripts/figure_styles.py"
       ],
       "implementation_missing": [],
-      "routes_declared": [],
-      "routes_any": [],
-      "primary_routes": [
-        "style_audit"
+      "routes_declared": [
+        "template_style"
       ],
-      "catalog_fallback_route": null,
+      "routes_any": [
+        "template_style"
+      ],
+      "primary_routes": [
+        "style_audit",
+        "template_style"
+      ],
+      "catalog_fallback_route": "template_style",
       "scripts_in_handler_closure": [
         "scripts/figure_styles.py",
         "scripts/paper_pdf_style.py",
-        "scripts/publication_styles.py"
+        "scripts/publication_styles.py",
+        "scripts/template_profile.py"
       ],
-      "tier": "B_indirect"
+      "tier": "A_route"
     },
     {
       "id": "C103",
@@ -5432,15 +6183,17 @@
       ],
       "implementation_missing": [],
       "routes_declared": [
+        "native_scene",
         "rendered_3d_scene"
       ],
       "routes_any": [
+        "native_scene",
         "rendered_3d_scene"
       ],
       "primary_routes": [
         "rendered_3d_scene"
       ],
-      "catalog_fallback_route": "rendered_3d_scene",
+      "catalog_fallback_route": null,
       "scripts_in_handler_closure": [
         "scripts/panel_delivery.py",
         "scripts/rendered_fields.py",
@@ -5576,10 +6329,14 @@
       ],
       "implementation_missing": [],
       "routes_declared": [
+        "document_audit",
+        "document_comparison",
         "figure_local_revision",
         "paper_linked_revision"
       ],
       "routes_any": [
+        "document_audit",
+        "document_comparison",
         "figure_local_revision",
         "paper_linked_revision"
       ],
@@ -5641,17 +6398,21 @@
         "scripts/academic_talk.py"
       ],
       "implementation_missing": [],
-      "routes_declared": [],
-      "routes_any": [],
+      "routes_declared": [
+        "research_talk"
+      ],
+      "routes_any": [
+        "research_talk"
+      ],
       "primary_routes": [
         "research_talk"
       ],
-      "catalog_fallback_route": null,
+      "catalog_fallback_route": "research_talk",
       "scripts_in_handler_closure": [
         "scripts/academic_talk.py",
         "scripts/research_talk.py"
       ],
-      "tier": "B_indirect"
+      "tier": "A_route"
     },
     {
       "id": "C121",
@@ -5737,12 +6498,14 @@
       ],
       "implementation_missing": [],
       "routes_declared": [
+        "paper_visual",
         "paper_visual_consistency",
         "style_audit"
       ],
       "routes_any": [
         "figure_source_inspection",
         "origin_pie",
+        "paper_visual",
         "paper_visual_consistency",
         "style_audit"
       ],
@@ -5818,10 +6581,12 @@
       ],
       "implementation_missing": [],
       "routes_declared": [
+        "entity_provenance",
         "paper_visual_consistency",
         "style_audit"
       ],
       "routes_any": [
+        "entity_provenance",
         "paper_visual_consistency",
         "style_audit"
       ],
@@ -5856,17 +6621,23 @@
         "journal_guidelines",
         "manuscript_format",
         "manuscript_lint",
+        "manuscript_review",
         "manuscript_semantics",
         "paper_visual_consistency",
-        "style_audit"
+        "review_response_mapping",
+        "style_audit",
+        "word_document_revision"
       ],
       "routes_any": [
         "journal_guidelines",
         "manuscript_format",
         "manuscript_lint",
+        "manuscript_review",
         "manuscript_semantics",
         "paper_visual_consistency",
-        "style_audit"
+        "review_response_mapping",
+        "style_audit",
+        "word_document_revision"
       ],
       "primary_routes": [
         "journal_guidelines",
@@ -5924,14 +6695,16 @@
         "scripts/powerpoint_visual_review.py"
       ],
       "implementation_missing": [],
-      "routes_declared": [],
+      "routes_declared": [
+        "reference_figure_reconstruction"
+      ],
       "routes_any": [
         "reference_figure_reconstruction"
       ],
       "primary_routes": [
         "reference_figure_reconstruction"
       ],
-      "catalog_fallback_route": null,
+      "catalog_fallback_route": "reference_figure_reconstruction",
       "scripts_in_handler_closure": [
         "scripts/audit_pptx.py",
         "scripts/figure_reconstruction.py",
@@ -5956,15 +6729,22 @@
         "scripts/office_session.py"
       ],
       "implementation_missing": [],
-      "routes_declared": [],
-      "routes_any": [],
-      "primary_routes": [],
-      "catalog_fallback_route": null,
+      "routes_declared": [
+        "iteration_preview"
+      ],
+      "routes_any": [
+        "iteration_preview"
+      ],
+      "primary_routes": [
+        "iteration_preview"
+      ],
+      "catalog_fallback_route": "iteration_preview",
       "scripts_in_handler_closure": [
         "scripts/figure_panels.py",
+        "scripts/iteration_preview.py",
         "scripts/office_session.py"
       ],
-      "tier": "B_indirect"
+      "tier": "A_route"
     },
     {
       "id": "C130",
@@ -5980,23 +6760,29 @@
         "scripts/powerpoint_visual_review.py"
       ],
       "implementation_missing": [],
-      "routes_declared": [],
-      "routes_any": [],
+      "routes_declared": [
+        "figure_contract"
+      ],
+      "routes_any": [
+        "figure_contract"
+      ],
       "primary_routes": [
+        "figure_contract",
         "localized_style_edit"
       ],
-      "catalog_fallback_route": null,
+      "catalog_fallback_route": "figure_contract",
       "scripts_in_handler_closure": [
         "scripts/audit_pptx.py",
         "scripts/edit_native.py",
+        "scripts/figure_task_contract.py",
         "scripts/powerpoint_visual_review.py"
       ],
-      "tier": "B_indirect"
+      "tier": "A_route"
     }
   ],
   "dispatch_branches": [
     {
-      "line": 499,
+      "line": 525,
       "routes": [
         "field_panels",
         "microscopy",
@@ -6007,7 +6793,7 @@
       ]
     },
     {
-      "line": 504,
+      "line": 530,
       "routes": [
         "figure_local_revision",
         "figure_reflow",
@@ -6018,7 +6804,7 @@
       ]
     },
     {
-      "line": 511,
+      "line": 537,
       "routes": [
         "entity_provenance"
       ],
@@ -6027,7 +6813,7 @@
       ]
     },
     {
-      "line": 516,
+      "line": 542,
       "routes": [
         "research_talk"
       ],
@@ -6036,7 +6822,7 @@
       ]
     },
     {
-      "line": 522,
+      "line": 548,
       "routes": [
         "scientific_text_formatting",
         "word_document_revision"
@@ -6046,34 +6832,79 @@
       ]
     },
     {
-      "line": 527,
+      "line": 553,
       "routes": [
         "journal_guidelines"
       ],
       "modules": [
         "journal_guidelines"
-      ]
-    },
-    {
-      "line": 532,
-      "routes": [
-        "figure_print"
-      ],
-      "modules": [
-        "figure_print"
-      ]
-    },
-    {
-      "line": 551,
-      "routes": [
-        "powerpoint_motion"
-      ],
-      "modules": [
-        "powerpoint_motion"
       ]
     },
     {
       "line": 558,
+      "routes": [
+        "figure_print"
+      ],
+      "modules": [
+        "figure_print"
+      ]
+    },
+    {
+      "line": 577,
+      "routes": [
+        "powerpoint_motion"
+      ],
+      "modules": [
+        "powerpoint_motion"
+      ]
+    },
+    {
+      "line": 584,
+      "routes": [
+        "template_style"
+      ],
+      "modules": [
+        "template_profile"
+      ]
+    },
+    {
+      "line": 641,
+      "routes": [
+        "origin_decks"
+      ],
+      "modules": [
+        "origin_decks"
+      ]
+    },
+    {
+      "line": 660,
+      "routes": [
+        "origin_batch"
+      ],
+      "modules": [
+        "origin_batch"
+      ]
+    },
+    {
+      "line": 677,
+      "routes": [
+        "figure_contract"
+      ],
+      "modules": [
+        "figure_task_contract"
+      ]
+    },
+    {
+      "line": 682,
+      "routes": [
+        "iteration_preview"
+      ],
+      "modules": [
+        "iteration_preview"
+      ]
+    },
+    {
+      "line": 687,
       "routes": [
         "origin_curve_style"
       ],
@@ -6082,7 +6913,7 @@
       ]
     },
     {
-      "line": 566,
+      "line": 695,
       "routes": [
         "origin_spectra"
       ],
@@ -6092,7 +6923,7 @@
       ]
     },
     {
-      "line": 618,
+      "line": 747,
       "routes": [
         "manuscript_semantics"
       ],
@@ -6101,7 +6932,7 @@
       ]
     },
     {
-      "line": 622,
+      "line": 751,
       "routes": [
         "manuscript_format"
       ],
@@ -6110,7 +6941,7 @@
       ]
     },
     {
-      "line": 628,
+      "line": 757,
       "routes": [
         "manuscript_lint"
       ],
@@ -6119,7 +6950,7 @@
       ]
     },
     {
-      "line": 636,
+      "line": 765,
       "routes": [
         "review_response_mapping"
       ],
@@ -6128,7 +6959,7 @@
       ]
     },
     {
-      "line": 645,
+      "line": 774,
       "routes": [
         "chemdraw_revision"
       ],
@@ -6138,7 +6969,7 @@
       ]
     },
     {
-      "line": 653,
+      "line": 782,
       "routes": [
         "paper_linked_revision"
       ],
@@ -6147,7 +6978,7 @@
       ]
     },
     {
-      "line": 680,
+      "line": 809,
       "routes": [
         "field_panels",
         "microscopy"
@@ -6159,7 +6990,7 @@
       ]
     },
     {
-      "line": 711,
+      "line": 840,
       "routes": [
         "vesta_batch_si"
       ],
@@ -6168,7 +6999,7 @@
       ]
     },
     {
-      "line": 718,
+      "line": 847,
       "routes": [
         "figure_source_inspection"
       ],
@@ -6178,7 +7009,7 @@
       ]
     },
     {
-      "line": 731,
+      "line": 860,
       "routes": [
         "origin_lens"
       ],
@@ -6188,7 +7019,7 @@
       ]
     },
     {
-      "line": 788,
+      "line": 917,
       "routes": [
         "origin_pie"
       ],
@@ -6197,7 +7028,7 @@
       ]
     },
     {
-      "line": 793,
+      "line": 922,
       "routes": [
         "origin_curve_analysis",
         "scientific_data_plot"
@@ -6208,7 +7039,7 @@
       ]
     },
     {
-      "line": 805,
+      "line": 934,
       "routes": [
         "coordination_diagram",
         "organic_mechanism",
@@ -6223,7 +7054,7 @@
       ]
     },
     {
-      "line": 841,
+      "line": 970,
       "routes": [
         "graphical_abstract",
         "image_placement"
@@ -6233,7 +7064,7 @@
       ]
     },
     {
-      "line": 866,
+      "line": 995,
       "routes": [
         "experimental_device_scene",
         "native_scene"
@@ -6243,7 +7074,7 @@
       ]
     },
     {
-      "line": 884,
+      "line": 1013,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -6252,7 +7083,7 @@
       ]
     },
     {
-      "line": 896,
+      "line": 1025,
       "routes": [
         "path_text_edit"
       ],
@@ -6261,7 +7092,7 @@
       ]
     },
     {
-      "line": 901,
+      "line": 1030,
       "routes": [
         "paper_visual_consistency"
       ],
@@ -6271,7 +7102,7 @@
       ]
     },
     {
-      "line": 918,
+      "line": 1047,
       "routes": [
         "rendered_3d_scene"
       ],
@@ -6280,7 +7111,43 @@
       ]
     },
     {
-      "line": 934,
+      "line": 1063,
+      "routes": [
+        "paper_visual"
+      ],
+      "modules": [
+        "paper_visual"
+      ]
+    },
+    {
+      "line": 1075,
+      "routes": [
+        "document_audit"
+      ],
+      "modules": [
+        "document_audit"
+      ]
+    },
+    {
+      "line": 1079,
+      "routes": [
+        "manuscript_review"
+      ],
+      "modules": [
+        "manuscript_review"
+      ]
+    },
+    {
+      "line": 1085,
+      "routes": [
+        "origin_delivery"
+      ],
+      "modules": [
+        "origin_delivery"
+      ]
+    },
+    {
+      "line": 1091,
       "routes": [
         "document_comparison"
       ],
@@ -6290,7 +7157,7 @@
       ]
     },
     {
-      "line": 943,
+      "line": 1100,
       "routes": [
         "publication_pdf_review"
       ],
@@ -6299,7 +7166,7 @@
       ]
     },
     {
-      "line": 947,
+      "line": 1104,
       "routes": [
         "style_audit"
       ],

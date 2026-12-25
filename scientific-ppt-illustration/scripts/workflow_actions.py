@@ -29,10 +29,12 @@ _PATCH = {"localized_style_edit", "figure_local_revision", "figure_reflow"}
 _ORIGIN = {"scientific_data_plot", "origin_curve_analysis"}
 _HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_talk", "chemdraw_revision",
                           "origin_pie", "origin_lens", "origin_spectra", "origin_curve_style",
-                          "figure_print", "powerpoint_motion"}
+                          "figure_print", "powerpoint_motion", "origin_decks", "origin_batch",
+                          "iteration_preview"}
 _ORGANIC = {"organic_mechanism", "organic_synthesis_route", "coordination_diagram"}
 _READ_ONLY = {"document_comparison", "publication_pdf_review", "style_audit", "figure_source_inspection",
-              "manuscript_semantics", "manuscript_lint", "entity_provenance", "review_response_mapping"}
+              "manuscript_semantics", "manuscript_lint", "entity_provenance", "review_response_mapping",
+              "paper_visual", "document_audit", "manuscript_review", "origin_delivery"}
 
 
 _PANEL_ROUTES = {"field_panels", "microscopy", "rendered_3d_scene"}
@@ -44,14 +46,19 @@ _EXTRA_SOURCES = {
     "paper_linked_revision": ("changes",), "word_document_revision": ("changes",),
     "document_comparison": ("revised",), "review_response_mapping": ("revised", "request"),
     "chemdraw_revision": ("cdx", "changes"), "powerpoint_motion": ("changes",),
+    # Polymorphic inputs: routed by suffix in route_support.template_style_inputs
+    # (learn/apply/check/learn-apply/reuse-master); three sources at most.
+    "template_style": ("rules", "target"), "paper_visual": ("revised",),
 }
 _OPTIONAL_SOURCES = {"manuscript_lint": ("spec", "companion"), "publication_pdf_review": ("word",),
-                     "origin_lens": ("reference",), "microscopy": ("spec",), "figure_print": ("spec",)}
+                     "origin_lens": ("reference",), "microscopy": ("spec",), "figure_print": ("spec",),
+                     "paper_visual": ("previous",), "manuscript_review": ("previous",),
+                     "origin_decks": ("report",), "origin_batch": ("reuse",)}
 _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
     "graphical_abstract", "image_placement", "native_scene", "experimental_device_scene",
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
     "word_document_revision", "scientific_text_formatting", "chemdraw_revision", "manuscript_format",
-    "journal_guidelines",
+    "journal_guidelines", "template_style", "figure_contract",
 }
 
 
@@ -93,6 +100,25 @@ def _missing_parameters(action, execution):
     args = execution if isinstance(execution, Mapping) else {}
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
         return ["explicit action or direct script required"]
+    if route == "template_style":
+        plan = args.get("template_style") if isinstance(args.get("template_style"), Mapping) else {}
+        needed = {
+            "learn": ["source", "rules", "destination"],
+            "learn-apply": ["source", "rules", "target", "destination"],
+            "apply": ["profile", "target", "destination"],
+            "check": ["profile", "target", "destination"],
+            "reuse-master": ["template", "target", "destination", "allow_host"],
+        }.get(plan.get("mode"), ["source", "roles JSON or profile JSON", "destination"])
+        return [key for key in needed if (key == "allow_host" and args.get(key) is not True)
+                or (key != "allow_host" and not args.get(key))]
+    if route == "origin_decks":
+        plan = args.get("origin_decks") if isinstance(args.get("origin_decks"), Mapping) else {}
+        fields = ["source"]
+        if plan.get("mode") == "restyle":
+            fields.append("report")
+        fields += ["destination", "allow_host"]
+        return [key for key in fields if not args.get(key)
+                or (key == "allow_host" and args[key] is not True)]
     fields = ["source", *source_fields(route, args.get("source"))]
     if route == "origin_spectra" and _spec_is_pipeline(args):
         # A pipeline spec is the frozen source itself; only destination and host are needed.
@@ -555,6 +581,109 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         report = add_motion(
             source, json.loads(source_path("changes").read_text("utf-8-sig")), target
         )
+    elif route == "template_style":
+        import template_profile as profiles
+
+        mode = (args.get("template_style") or {}).get("mode")
+        overrides = (json.loads(source_path("overrides").read_text("utf-8-sig"))
+                     if args.get("overrides") else None)
+        if mode == "learn":
+            if destination.suffix.lower() != ".json":
+                raise ValueError("template_style learn writes a profile JSON; supply a new .json destination")
+            rules = json.loads(source_path("rules").read_text("utf-8-sig"))
+            profile = profiles.learn(source_path("source"), rules)
+            target = destination
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("x", encoding="utf-8") as stream:
+                stream.write(json.dumps(profile, ensure_ascii=False, indent=2) + "\n")
+            report = {"mode": "learn", "profile": profile, "roles": {
+                role["role"]: {"matched": role["matched"], "values": role["values"],
+                               "conflicts": role["conflicts"], "review": role.get("review")}
+                for role in profile["roles"]}}
+        elif mode == "learn-apply":
+            if destination.suffix.lower() != ".pptx":
+                raise ValueError("template_style apply writes a new PPTX; supply a .pptx destination")
+            rules = json.loads(source_path("rules").read_text("utf-8-sig"))
+            profile = profiles.learn(source_path("source"), rules)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            result = profiles.apply_profile(source_path("target"), profile, destination, overrides=overrides)
+            report = {"mode": "learn-apply", **result, "profile": profile}
+            target = destination if destination.is_file() else None
+        elif mode in ("apply", "check"):
+            profile = json.loads(source_path("profile").read_text("utf-8-sig"))
+            if mode == "check":
+                if destination.suffix.lower() != ".json":
+                    raise ValueError("template_style check writes a JSON report; supply a new .json destination")
+                result = profiles.compare_masters(source_path("target"), profile)
+                target = destination
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with target.open("x", encoding="utf-8") as stream:
+                    stream.write(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+                report = {"mode": "check", **result}
+            else:
+                if destination.suffix.lower() != ".pptx":
+                    raise ValueError("template_style apply writes a new PPTX; supply a .pptx destination")
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                result = profiles.apply_profile(source_path("target"), profile, destination, overrides=overrides)
+                report = {"mode": "apply", **result}
+                target = destination if destination.is_file() else None
+        elif mode == "reuse-master":
+            if args.get("allow_host") is not True:
+                raise ValueError("template_profile.reuse_master drives PowerPoint; pass allow_host=True (--allow-host)")
+            if destination.suffix.lower() != ".pptx":
+                raise ValueError("template_style reuse-master writes a new PPTX; supply a .pptx destination")
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            result = profiles.reuse_master(source_path("template"), source_path("target"), destination)
+            report = {"mode": "reuse-master", **result}
+            target = destination
+        else:
+            raise MissingWorkflowAction(route)
+    elif route == "origin_decks":
+        import origin_decks as deck_review
+
+        mode = (args.get("origin_decks") or {}).get("mode") or "restyle"
+        if mode == "review":
+            if destination.suffix.lower() != ".json":
+                raise ValueError("origin_decks review writes a review JSON; supply a new .json destination")
+            target = destination
+            target.parent.mkdir(parents=True, exist_ok=True)
+            deck_review.review(source, target)
+            data = json.loads(target.read_text(encoding="utf-8"))
+            report = {"mode": "review", "summary": data["summary"], "manifest": data["manifest"],
+                      "panels": sorted(data["panels"])}
+        else:
+            deck_review.restyle(source, source_path("report"), destination)
+            target = destination / "verified.json"
+            verified = json.loads(target.read_text(encoding="utf-8"))
+            report = {"mode": "restyle", "decks": sorted(verified["manifest"]["files"]),
+                      "checked": sorted(verified["checked"]), "verified": target.name}
+    elif route == "origin_batch":
+        from origin_batch import projects
+
+        options = args.get("origin_batch") or {}
+        formats, width_mm = options.get("formats"), options.get("width_mm")
+        if formats and width_mm is None:
+            raise ValueError("origin_batch exports need a print width in mm (e.g. 85 mm 宽) with the formats")
+        reuse = None
+        if args.get("reuse"):
+            index = source_path("reuse")
+            if index.name != "index.json":
+                raise ValueError("origin_batch reuse expects the index.json of a previous output folder")
+            reuse = index.parent
+        summary = projects(source, destination, formats=formats, width_mm=width_mm,
+                           dpi=options.get("dpi", 600), reuse=reuse)
+        target = destination / "index.json"
+        report = {"mode": "batch", "summary": summary, "index": target.name}
+    elif route == "figure_contract":
+        from figure_task_contract import prepare
+
+        target = destination
+        report = prepare(source, target)
+    elif route == "iteration_preview":
+        from iteration_preview import preview
+
+        report = preview(source, destination, cache_dir=destination.parent / ".preview-cache")
+        target = destination / "preview.json"
     elif route == "origin_curve_style":
         from origin_projects import edit as origin_edit
 
@@ -931,6 +1060,34 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             os.link(candidate, destination)
         report["path"] = str(destination)
         target = destination
+    elif route == "paper_visual":
+        from paper_visual import review as review_decks
+
+        revised = source_path("revised")
+        if source.suffix.lower() != ".pptx" or revised.suffix.lower() != ".pptx":
+            raise ValueError("paper_visual compares two PowerPoint decks (.pptx)")
+        native = bool((args.get("paper_visual") or {}).get("native"))
+        if native and args.get("allow_host") is not True:
+            raise ValueError("paper_visual native geometry probes open PowerPoint and Origin; pass allow_host=True")
+        previous = (json.loads(source_path("previous").read_text("utf-8-sig"))
+                    if args.get("previous") else None)
+        report = review_decks([source, revised], native=native, previous=previous)
+    elif route == "document_audit":
+        from document_audit import audit as audit_documents
+
+        report = audit_documents(json.loads(source.read_text("utf-8-sig")), root=source.parent)
+    elif route == "manuscript_review":
+        from manuscript_review import evaluate
+
+        previous = (json.loads(source_path("previous").read_text("utf-8-sig"))
+                    if args.get("previous") else None)
+        report = evaluate(json.loads(source.read_text("utf-8-sig")), root=source.parent, previous=previous)
+    elif route == "origin_delivery":
+        from origin_delivery import validate as validate_delivery
+
+        if source.name not in {"figures.pptx", "index.json"}:
+            raise ValueError("origin_delivery validates a built folder: pass its figures.pptx or index.json")
+        report = validate_delivery(source.parent)
     elif route == "document_comparison":
         revised = source_path("revised")
         if source.suffix.lower() not in {".docx", ".pptx"} or source.suffix.lower() != revised.suffix.lower():
@@ -963,7 +1120,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route == "reference_figure_reconstruction":
         metadata.update(bundle=True, host_started=bool(spec.get("visual_review")))
     elif route in {"chemdraw_revision", "origin_pie", "origin_lens", "origin_spectra", "origin_curve_style",
-                   "figure_print", "powerpoint_motion"}:
+                   "figure_print", "powerpoint_motion", "origin_decks", "origin_batch", "iteration_preview"}:
         metadata.update(host_started=True, review_required=True)
     elif route == "manuscript_format" and (report.get("layout") or {}).get("toc_updated"):
         metadata.update(host_started=True, review_required=True)
@@ -1001,6 +1158,16 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                         completion_claim="candidate_written_review_pending")
     if route == "figure_print":
         metadata.update(bundle=True, review_required=True)
+    if route == "template_style":
+        # learn/apply/check never start a host; reuse-master drives PowerPoint.
+        metadata.update(host_started=mode == "reuse-master", review_required=True)
+    if route == "origin_decks" and mode == "review":
+        # A read-back report of the embedded panels, not a deliverable bundle.
+        metadata.update(bundle=False, review_required=True)
+    if route in {"origin_batch", "iteration_preview"}:
+        metadata.update(bundle=True, review_required=True)
+    if route == "figure_contract":
+        metadata.update(review_required=True, completion_claim="contract_frozen_review_pending")
     if scale_only:
         # micrograph_scale writes one new PPTX (or only inspects without a spec).
         metadata.update(bundle=False, review_required=True)
