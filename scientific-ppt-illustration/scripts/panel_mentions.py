@@ -3,6 +3,7 @@
 
 from copy import copy
 from io import BytesIO
+from itertools import count, groupby
 from zipfile import ZipFile
 import re
 
@@ -12,7 +13,7 @@ from office_text import _editable_groups, _fragment, _plain
 
 
 def _slice(runs, ns, start, end, mark=None):
-    """Copy a range of styled characters, optionally changing one letter."""
+    """Collect source-run slices, optionally changing exactly one letter."""
     result = []
     offset = 0
     for run in runs:
@@ -24,9 +25,36 @@ def _slice(runs, ns, start, end, mark=None):
             if mark and offset + i <= mark[0] < offset + j:
                 index = mark[0] - offset - i
                 value = value[:index] + mark[1] + value[index + 1 :]
-            result.append(_fragment(run, ns, value))
+            result.append((run, value))
         offset += len(text)
     return result
+
+
+def _fresh_ids(root):
+    # Lazy: simple renumbering coalesces the existing runs and never needs a scan.
+    yield from count(1 + max((int(n.get(W + "id")) for n in root.iter()
+                              if (n.get(W + "id") or "").isdecimal()), default=-1))
+
+
+def _splice(runs, ns, pieces, next_id):
+    """Rejoin pieces from the same styled run, preserving its revision identity.
+
+    Only a genuine caption reorder can split an original run into non-adjacent
+    fragments. Preserve its first formatting revision and give later copies fresh
+    IDs without changing their author, date, or previous properties.
+    """
+    out, seen = [], set()
+    for run, parts in groupby(pieces, key=lambda pair: pair[0]):
+        text = "".join(value for _, value in parts)
+        node = _fragment(run, ns, text)
+        if ns == W and run in seen:
+            for change in node.iter(W + "rPrChange"):
+                change.set(W + "id", str(next(next_id)))
+        seen.add(run)
+        out.append(node)
+    paragraph = runs[0].getparent()
+    at = paragraph.index(runs[0])
+    paragraph[at:at + len(runs)] = out
 
 
 def _groups(archive, ns, bookmark):
@@ -163,6 +191,9 @@ def update(source, destination, rules, old, new, order):
             pending.setdefault(g, []).append((start, end, fragments))
             updated.append({"panel": key, "from": old[key], "to": new[key]})
         changed = set()
+        # Skip all previously used numeric IDs in the Word main-document part,
+        # not just the current paragraph; allocate once across every edited group.
+        next_id = _fresh_ids(roots["word/document.xml"]) if ns == W else None
         for g, edits in pending.items():
             part, p, runs, text = groups[g]
             out = []
@@ -172,8 +203,7 @@ def update(source, destination, rules, old, new, order):
                 out.extend(fragments)
                 cursor = end
             out.extend(_slice(runs, ns, cursor, len(text)))
-            i = p.index(runs[0])
-            p[i : i + len(runs)] = out
+            _splice(runs, ns, out, next_id)
             changed.add(part)
         if changed:
             buf = BytesIO()

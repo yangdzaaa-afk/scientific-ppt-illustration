@@ -29,7 +29,9 @@ R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 
 _CAPTION = re.compile(
     r"^\s*(Figure|Fig\.?|Table|Scheme|Equation|Eq\.?)\s+"
-    r"(S?\d+[A-Za-z]?|[A-Z])\s*[.:：、|｜-]", re.IGNORECASE
+    # A range at the start of a sentence ("Figure S1-S3 show ...") is not a
+    # caption declaration. Keep a hyphen followed by an actual caption title.
+    r"(S?\d+[A-Za-z]?|[A-Z])\s*(?:[.:：、|｜]|-(?!\s*S?\d)(?!(?-i:[a-z])\b))", re.IGNORECASE
 )
 _HEADING = re.compile(r"^(?:第\s*[一二三四五六七八九十百千万0-9]+\s*[章节篇]|"
                       r"(\d+(?:\.\d+){0,4})\.?\s+(?=[A-Z\u3400-\u9fff]))")
