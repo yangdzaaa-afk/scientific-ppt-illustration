@@ -618,3 +618,38 @@ def test_reference_scene_invalid_plan_rejects_before_output(tmp_path,defect):
     out=tmp_path/'must-not-write'
     with pytest.raises(ValueError):build(config,out)
     assert not out.exists()
+
+
+def test_reference_bridge_discovers_projected_gloss_and_keeps_it_editable(tmp_path):
+    from reference_reconstruction import reconstruction_handoff
+    from scientific_ppt import run_request
+    from edit_native import patch_pptx, read_inventory
+
+    image, config, spec = _advanced_reference_fixture(tmp_path)
+    handoff = reconstruction_handoff(image)
+    assert any('appearance.kind=projected_gloss' in item.get('parameters', [])
+               for item in handoff['capability_handoffs'])
+    spec['scene_ir']['objects'][0]['geometry']['appearance'] = {
+        'kind': 'projected_gloss', 'aspect_y': .8, 'light_from': [-1, -1],
+        'rim_light_from': [1, -.4], 'rim_fraction': .02,
+    }
+    config.write_text(json.dumps(spec))
+    out = tmp_path/'gloss-draft'
+    state = run_request('按参考图重建可编辑 PPT', sources=[image,config], destination=out)
+    assert state['status'] == 'succeeded'
+    original = Presentation(out/'figure.pptx')
+    group = original.slides[0].shapes[0]
+    assert len(group.shapes) == 3
+    assert set(x['semantic_role'] for x in read_inventory(out/'figure.pptx')['slides'][0]['shapes']
+               if x.get('semantic_role') in ('body','reflection','rim_reflection')) == {
+               'body','reflection','rim_reflection'}
+    patched = tmp_path/'local-gloss-edit.pptx'
+    patch_pptx(out/'figure.pptx', patched, [{'slide':1,'within_semantic_id':'bead',
+               'role':'rim_reflection','gradient_stops':[{'index':1,'rgb':'F1AA33'}]}])
+    assert patched.is_file() and patched.read_bytes() != (out/'figure.pptx').read_bytes()
+    update = tmp_path/'clean-scene-edit'
+    state = run_request('把 dot 的填充改成浅蓝', sources=[out/'scene.source.json'], destination=update)
+    assert state['status']=='succeeded', state.get('errors')
+    after = Presentation(update/'updated.pptx')
+    assert group._element.xml == after.slides[0].shapes[0]._element.xml
+    assert str(after.slides[0].shapes[1].fill.fore_color.rgb) == 'A8D5E8'

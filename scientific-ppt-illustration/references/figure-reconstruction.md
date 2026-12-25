@@ -56,6 +56,7 @@ python scripts/reference_reconstruction.py assess rebuilt/figure.pptx --referenc
 }
 ~~~
 
+- 参考图中可见的光泽球或椭圆投影可用 `sphere_material` 的 `appearance.kind=projected_gloss`，按真实画面指定 `light_from`、`aspect_y` 和可选 `rim_light_from`。球身与反光分别可编辑；不要把此示意材质误当真实三维结构，亦不要强套所有球。与其他材质做实际导出对照再选。详见[球材质](sphere-material.md)。
 - 这个入口验证原图哈希、区域、Scene 页面比例及对象 ID，使用实际扩展注册表；与旧 `objects` / `relations` / `composition` 请求互斥，不会将两套坐标或图元自动混合。Scene 使用自己的逻辑像素（90 px/in），比例与源图裁区一致但分辨率可不同。如显式给 `width_mm`，须匹配 Scene 页面宽度；宽度不会被静默改写。
 - `delivery_mode: Native` 不允许实际渲染子图；需要已声明的局部渲染部件则显式 Hybrid，并核对其编辑边界。两种模式皆不把原图嵌入。汇报显示实际使用的生成器、对象数、原生形状和图片、源图与场景指纹。即使门禁通过也保持待视觉审阅，不自动认定科学或审美正确。
 - 成功后目录中并列 `figure.pptx`、`reconstruction.json`、`scene.source.json`、`scene.record.json` 及必要的 `scene.sidecar.json`。保留这些文件，不能只保留最终 PPTX。改已有 PPTX 的明确图元使用 `edit_native.py` 的 `semantic_id` / `within_semantic_id`；自然语言的受支持源场景小范围修订可用 `scientific_ppt.py --brief --execute --request "把 site 的填充改成浅蓝" --source rebuilt/scene.source.json --output new`。如果已经实际手改了 PPTX，同时提供原始基线和手改副本（顺序见[场景协议](scene-compiler.md)），不要重新生成并覆盖用户原件。未支持的复杂源属性编辑必须单独明确，不声称全双向自动同步。旧对象计划使用 `refresh`，高级 Scene IR 使用自己的版本化编辑流程。
