@@ -7,7 +7,7 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 305,
+    "script_files": 306,
     "handler_closure_scripts": 244,
     "uncatalogued_scripts": 95,
     "capabilities_total": 130,
@@ -1237,6 +1237,7 @@
           "test_mesh_component_edit.py",
           "test_micrograph_scale.py",
           "test_named_arrow_edit.py",
+          "test_named_label_edit.py",
           "test_native_panel_grid.py",
           "test_office_output.py",
           "test_office_zip.py",
@@ -1284,7 +1285,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 60,
+        "file_count": 61,
         "run_request_examples": [
           {
             "test": "test_native_cube_surface.py",
@@ -3631,13 +3632,14 @@
           "test_chemistry.py",
           "test_journal_formatting_e2e.py",
           "test_molecules.py",
+          "test_named_label_edit.py",
           "test_scene_component_edit.py",
           "test_scene_rendered_structure.py",
           "test_structure_chemistry.py",
           "test_task_router.py",
           "test_vector_palette.py"
         ],
-        "file_count": 11,
+        "file_count": 12,
         "run_request_examples": [
           {
             "test": "test_direct_execution.py",
@@ -5015,7 +5017,8 @@
       "category": "typography",
       "status": "partial",
       "implementation_scripts": [
-        "scripts/chemistry.py"
+        "scripts/chemistry.py",
+        "scripts/named_label_edit.py"
       ],
       "implementation_missing": [],
       "routes_declared": [
@@ -7198,7 +7201,8 @@
         "scripts/native_connections.py",
         "scripts/semantic_registry.py",
         "scripts/optical_liquid_edit.py",
-        "scripts/named_arrow_edit.py"
+        "scripts/named_arrow_edit.py",
+        "scripts/named_label_edit.py"
       ],
       "implementation_missing": [],
       "routes_declared": [

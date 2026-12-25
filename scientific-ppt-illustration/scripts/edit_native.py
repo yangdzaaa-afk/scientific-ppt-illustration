@@ -409,13 +409,21 @@ def _replace_runs(shape, operation):
             raise ValueError("formula must be a nonempty line")
         # Disallow changing a selectively styled/hyperlinked paragraph by accident.
         templates = []
+        unstyled_base = runs[0].find("a:rPr", N) is None
         for run in runs:
             copy = deepcopy(run)
             props = copy.find("a:rPr", N)
             if props is not None:
-                props.attrib.pop("baseline", None)
+                previous_baseline = props.attrib.pop("baseline", None)
                 if props.find("a:hlinkClick",N) is not None:
                     raise ValueError("Choose one text run to preserve links")
+                # This writer inserts exactly an rPr+baseline for a scripted
+                # run cloned from a base with no rPr. Its inverse is no rPr,
+                # not an allegedly different empty style. Only strip our two
+                # native levels when no other property/child remains.
+                if (unstyled_base and previous_baseline in ("-25000", "30000")
+                        and not props.attrib and not len(props)):
+                    copy.remove(props)
             copy.find("a:t",N).text = ""
             templates.append(copy)
         if len({E.tostring(t,method="c14n") for t in templates}) != 1:

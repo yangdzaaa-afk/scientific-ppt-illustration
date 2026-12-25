@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: MIT
+"""Source-bound replacement of one simple native text-box label, never inferred chemistry."""
+from copy import deepcopy
+from hashlib import sha256
+from pathlib import Path
+import re
+
+
+def requested_edit(text):
+    # Consume the entire instruction. A literal label needs quoted new text;
+    # native scripts require their own explicit intent and finite braced input.
+    prefix=r'\s*(?:请)?(?:只)?(?:把|将)?\s*(?:第([1-9]\d{0,3})页(?:的)?)?\s*'
+    ident=r'(?:[“"]([^”"\r\n]{1,128})[”"])?'
+    verb=r'\s*(?:改为|改成|设为|换成)\s*'
+    quoted=r'(?:“([^“”\r\n]{1,256})”|"([^"\r\n]{1,256})")'
+    plain=re.fullmatch(prefix+r'标签\s*'+ident+r'\s*(?:的)?(?:文字|文本)'+verb+quoted+
+                       r'(?:[，,]\s*(?:保留原格式|保持原格式不变))?[。.]?\s*',text)
+    if plain:
+        pg,name,curved,ascii_=plain.groups()
+        return {'slide':int(pg) if pg else None,'label':name,'text':curved if curved is not None else ascii_}
+    formula=re.fullmatch(prefix+r'(?:标签\s*)?'+ident+r'\s*(?:的公式)?'+verb+r'([^，,。\s]{1,256})\s*[，,]\s*使用原生上下标[。.]?\s*',text)
+    if formula:
+        pg,name,markup=formula.groups()
+        return {'slide':int(pg) if pg else None,'label':name,'formula':markup}
+    return None
+
+
+def _explicit_formula(markup):
+    # Keep author-supplied normal glyphs, including Greek and the Unicode minus,
+    # exactly as written. An explicit marker can only follow a visible base.
+    base=r'[A-Za-z0-9Α-Ωα-ωϕϑµ()+−-]'
+    script=r'[_\^]\{[A-Za-z0-9Α-Ωα-ωϕϑµ()+−-]+\}'
+    if not re.fullmatch(base+'+(?:'+script+base+'*)+',markup):
+        raise ValueError('Use explicit base text and complete _{sub}/^{sup} markers; no inferred chemistry, Unicode-script conversion or nested markup')
+
+
+def _preflight(node,op,field):
+    from lxml import etree as E
+    from edit_native import N,_replace_runs
+    from native_scripts import has_scripts,scientific_segments
+    A='{'+N['a']+'}'
+    box=node.find('p:nvSpPr/p:cNvSpPr',N)
+    body=node.find('p:txBody',N)
+    if box is None or box.get('txBox') not in ('true','1') or body is None or node.find('p:nvSpPr/p:nvPr/p:ph',N) is not None:
+        raise ValueError('Choose a native text box, not a placeholder, chart, grouped graphic or shape caption')
+    if node.xpath('.//a:hlinkClick|.//a:hlinkMouseOver',namespaces=N):
+        raise ValueError('A hyperlinked label requires a reviewed run-specific edit')
+    paras=body.findall('a:p',N)
+    if len(paras)!=1 or any(el.tag not in {A+'bodyPr',A+'lstStyle',A+'p'} for el in body):
+        raise ValueError('Whole-label replacement requires one ordinary paragraph')
+    para=paras[0];runs=para.findall('a:r',N)
+    if (not 1<=len(runs)<=32 or any(el.tag not in {A+'pPr',A+'endParaRPr',A+'r'} for el in para)
+            or (field=='text' and len(runs)!=1)):
+        raise ValueError('Mixed runs, breaks, fields or structured text: retain the author’s work and inspect individual runs')
+    source_runs=[];rp_nodes=[]
+    for r in runs:
+        ts=r.findall('a:t',N);rps=r.findall('a:rPr',N);rp=rps[0] if rps else None
+        if (len(ts)!=1 or not ts[0].text or not ts[0].text.strip() or len(rps)>1 or r.attrib or
+                any(el.tag not in {A+'t',A+'rPr'} for el in r) or len(ts[0]) or has_scripts(ts[0].text)
+                or any(s in ts[0].text for s in ('_{','^{'))):
+            raise ValueError('Existing scientific scripts, run metadata or structured text require a reviewed run-specific edit')
+        if rp is not None:rp_nodes.append(rp)
+        source_runs.append((ts[0].text,rp.get('baseline') if rp is not None else None))
+    if sum(len(t) for t,_ in source_runs)>256:
+        raise ValueError('Whole-label edits are limited to 256 existing glyphs; inspect a long text box separately')
+    if field=='formula':
+        # Duplicating a font-style node for each new scientific run is safe
+        # only for ordinary fonts/paint; never duplicate relationship-bearing
+        # rich content or arbitrary extensions in a whole-formula conversion.
+        simple={'latin','ea','cs','sym','noFill','solidFill'}
+        if any(c.tag not in {A+name for name in simple} for rp in rp_nodes for c in rp):
+            raise ValueError('Advanced run styling cannot be duplicated safely; retain the original and edit a reviewed run')
+    if (any(el not in rp_nodes for el in body.xpath('.//*[@baseline]'))
+            or body.xpath('.//a:extLst',namespaces=N) or any(base not in (None,'-25000','30000') for _,base in source_runs)
+            or source_runs[0][1] is not None):
+        raise ValueError('Unrecognized or inherited text baselines/metadata; preserve them for a run-specific edit')
+    canonical=lambda x:E.tostring(x,method='c14n')
+    if len(runs)>1:
+        # A request to replace a whole formula is not permission to flatten a
+        # rich label. Recover only actual glyphs and the two supported native
+        # levels. The reconstructed *old* formula must round-trip to exactly
+        # this entire existing shape tree with its original run styles.
+        if not any(base for _,base in source_runs):
+            raise ValueError('Multiple ordinary runs are not a verified native formula')
+        old_markup=''.join(t if base is None else ('_{' if base=='-25000' else '^{')+t+'}' for t,base in source_runs)
+        _explicit_formula(old_markup)
+        matching=deepcopy(node);_replace_runs(matching,{**op,'formula':old_markup})
+        if canonical(matching)!=canonical(deepcopy(node)):
+            raise ValueError('Existing formula has hand-modified or noncanonical runs; preserve them')
+    original=''.join(t for t,_ in source_runs);desired=op[field]
+    if not desired.strip() or len(desired)>256 or any(ord(c)<32 or 127<=ord(c)<160 or c in ('\u2028','\u2029') for c in desired):
+        raise ValueError('The replacement must be explicit, nonempty single-line text (at most 256 characters)')
+    if field=='formula':_explicit_formula(desired)
+    elif has_scripts(desired) or any(s in desired for s in ('_{','^{')):
+        raise ValueError('Script notation is not a plain-label edit; specify explicit native superscript/subscript formatting')
+    # Call the actual low-level writer on a detached node, then independently
+    # verify each glyph, original style template and all untouched XML. E.g.
+    # normalize_runs may otherwise interpret a literal V_RHE behind the scenes.
+    before=deepcopy(node);candidate=deepcopy(node);_replace_runs(candidate,op)
+    old_runs=before.findall('p:txBody/a:p/a:r',N);old=old_runs[0];out=candidate.findall('p:txBody/a:p/a:r',N)
+    segs=list(scientific_segments(desired)) if field=='formula' else [(desired,None)]
+    if len(segs)!=len(out) or not 1<=len(segs)<=32:
+        raise ValueError('The requested text cannot be represented as declared without changing or normalizing other runs')
+    preview=[]
+    for (value,base),each in zip(segs,out):
+        expected=deepcopy(old);expected.find('a:t',N).text=value
+        if base:
+            rp=expected.find('a:rPr',N)
+            if rp is None:rp=E.Element(A+'rPr');expected.insert(0,rp)
+            rp.set('baseline',str(base))
+        if canonical(deepcopy(each))!=canonical(expected):
+            raise ValueError('Native candidate would alter literal glyphs or selected text styling')
+        preview.append({'text':value,'baseline':base or 0})
+    parent=out[0].getparent();idx=parent.index(out[0]);parent[idx:idx+len(out)]=[deepcopy(r) for r in old_runs]
+    if canonical(candidate)!=canonical(before):raise ValueError('Native edit would change non-target content')
+    return original,preview,[{'text':v,'baseline':int(b) if b else 0} for v,b in source_runs]
+
+
+def bind_saved_label(source,edit):
+    from edit_native import N,_patch_input,_SlideIndex,_local,_identity
+    if not edit.get('slide') or not edit.get('label'):
+        raise ValueError('Specify one explicit slide and one quoted native label name or semantic ID')
+    page=edit['slide'];name=edit['label'];data=Path(source).read_bytes()
+    _,pages=_patch_input(data,[{'slide':page}]);_,_,root=pages[0];idx=_SlideIndex(root)
+    hits={}
+    for key in ('name','semantic_id'):
+        for row,node in idx.candidates({key:name}):hits[node]=row
+    if len(hits)!=1:raise ValueError('No unique native label name/semantic ID on the selected slide')
+    node,row=next(iter(hits.items()))
+    if row['type']!='sp' or len(idx.ids[row['shape_id']])!=1:
+        raise ValueError('Unique native text box required; target is not an unambiguous shape')
+    if root.get('show','1') not in ('1','true') or any(
+            _identity(n).get('hidden','0') not in ('0','false') for n in (node,*node.iterancestors())
+            if _local(n) in ('sp','grpSp') and _identity(n) is not None):
+        raise ValueError('Hidden label, group or slide; no visible label was bound')
+    field='formula' if 'formula' in edit else 'text'
+    # Keep existing explicit name-bound formula operations compatible. A name
+    # colliding with another semantic ID was already rejected above.
+    key='name' if row['name']==name else 'semantic_id';op={'slide':page,key:name,field:edit[field]}
+    old,preview,previous_runs=_preflight(node,op,field)
+    return {'operations':[op],'source_sha256':sha256(data).hexdigest(),'parameters':dict(edit),'target_count':1,
+            'targets':[{'shape_id':row['shape_id'],'name':row['name'],'semantic_id':row.get('semantic_id'),
+                        'format':'authored native scripts' if field=='formula' else 'literal single run',
+                        'previous_text':old,'previous_runs':previous_runs,'proposed_runs':preview}]}

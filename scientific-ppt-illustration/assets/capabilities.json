@@ -715,7 +715,7 @@
       "source_number": 16,
       "name": "科研文字与化学式",
       "category": "typography",
-      "description": "处理科研文字与化学式相关的科研插图任务。",
+      "description": "处理科研文字与化学式相关的科研插图任务。已保存PPT中的明确命名原生标签可按作者给出的上下标记号局部换写，保持基础文字样式。",
       "aliases": [
         "化学式",
         "上下标",
@@ -734,7 +734,9 @@
       "implementation_status": "partial",
       "implementation": [
         "scripts/chemistry.py",
-        "references/chemistry.md"
+        "references/chemistry.md",
+        "scripts/named_label_edit.py",
+        "references/local-editing.md"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -751,7 +753,7 @@
         "libreoffice": "not-qualified-for-powerpoint"
       },
       "editability": "E3-E4 depending on grouping",
-      "limitations": "化学式runs不推导分子结构，也不等于完整Office Math或ChemDraw。",
+      "limitations": "化学式runs不推导分子结构，也不等于完整Office Math或ChemDraw。明确命名的标签整体公式编辑仅限实际可验证的单段同基础样式和本体原生上下标；人工混合格式须单run复核。",
       "validation": "not-qualified",
       "fallback": "先使用已有原生方法或构造最小探针；改变原生/混合输出边界前遵从用户要求。"
     },
@@ -5360,7 +5362,7 @@
       "source_number": 117,
       "name": "已有 PPT 精确局部修改与单原子改色",
       "category": "editing",
-      "description": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽；已有明确语义光学器皿可局部更换液体RGB并保留原透明度；已有明确原生方向端标的命名箭头可用自然语言改线色或线宽，保留连接端点。",
+      "description": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽；已有明确语义光学器皿可局部更换液体RGB并保留原透明度；已有明确原生方向端标的命名箭头可用自然语言改线色或线宽，保留连接端点。已保存PPT中的明确命名简单标签可定点改文字，保留基础样式。",
       "aliases": [
         "PPT",
         "PPTX",
@@ -5405,7 +5407,7 @@
         "保留玻璃透明度"
       ],
       "command": "python scripts/edit_native.py inventory source.pptx --slide 1",
-      "trigger": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽；已有明确语义光学器皿可局部更换液体RGB并保留原透明度；已有明确原生方向端标的命名箭头可用自然语言改线色或线宽，保留连接端点。",
+      "trigger": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽；已有明确语义光学器皿可局部更换液体RGB并保留原透明度；已有明确原生方向端标的命名箭头可用自然语言改线色或线宽，保留连接端点。已保存PPT中的明确命名简单标签可定点改文字，保留基础样式。",
       "native_support": "native-or-format",
       "implementation_status": "implemented",
       "implementation": [
@@ -5416,6 +5418,7 @@
         "scripts/semantic_registry.py",
         "scripts/optical_liquid_edit.py",
         "scripts/named_arrow_edit.py",
+        "scripts/named_label_edit.py",
         "references/optical-layers.md"
       ],
       "parameters": [

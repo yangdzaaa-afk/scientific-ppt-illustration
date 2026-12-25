@@ -436,9 +436,12 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     saved_scope=(not chain and not pending_chain and len(source_paths)==1 and source_paths[0].suffix.lower()=='.pptx')
     liquid_edit=requested_optical_edit(request) if saved_scope else None
     arrow_edit=requested_arrow_edit(request) if saved_scope else None
-    if liquid_edit or arrow_edit:
-        routed=route('局部样式修改')
-        routed.update(query=request,source_context='scoped_optical_liquid_edit' if liquid_edit else 'scoped_native_arrow_edit')
+    from named_label_edit import requested_edit as requested_label_edit
+    label_edit=requested_label_edit(request) if saved_scope else None
+    if liquid_edit or arrow_edit or label_edit:
+        routed=route('原生上下标' if label_edit and 'formula' in label_edit else '局部样式修改')
+        context='scoped_native_label_edit' if label_edit else 'scoped_optical_liquid_edit' if liquid_edit else 'scoped_native_arrow_edit'
+        routed.update(query=request,source_context=context)
     raw_micro=None;raw_scale_edit=None
     if not pending_chain and len(source_paths)==1 and source_paths[0].suffix.lower()=='.pptx':
         from raw_micrograph import revision_request
@@ -481,6 +484,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"native_panel_edit":panel_edit} if panel_edit else {}),
         **({"optical_liquid_edit":liquid_edit} if liquid_edit else {}),
         **({"native_arrow_edit":arrow_edit} if arrow_edit else {}),
+        **({"native_label_edit":label_edit} if label_edit else {}),
         **({"bound_scale_edit":raw_scale_edit} if raw_scale_edit else {}),
         **({"raw_micrograph":raw_micro} if raw_micro else {}),
         **({"source_role_issue": source_role_issue} if source_role_issue else {}),
@@ -505,12 +509,15 @@ def _source_args(plan):
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
-    if plan.get("optical_liquid_edit") or plan.get("native_arrow_edit"):
+    if plan.get("optical_liquid_edit") or plan.get("native_arrow_edit") or plan.get("native_label_edit"):
         from zipfile import BadZipFile
         from lxml.etree import XMLSyntaxError
         if plan.get("optical_liquid_edit"):
             from optical_liquid_edit import bind_saved_liquid as bind
             edit=plan["optical_liquid_edit"]; key="optical_liquid_binding"
+        elif plan.get("native_label_edit"):
+            from named_label_edit import bind_saved_label as bind
+            edit=plan["native_label_edit"]; key="native_label_binding"
         else:
             from named_arrow_edit import bind_saved_arrow as bind
             edit=plan["native_arrow_edit"]; key="native_arrow_binding"
@@ -598,6 +605,10 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/optical-layers.md","references/local-editing.md"]
                 support["host_boundary"]="Read-only native role binding; execution writes a new PPTX and changes only target RGB values."
+            if mode == "native_label_edit":
+                routed["parameters"]=binding["parameters"]
+                routed["documents"]=["references/local-editing.md"]
+                support["host_boundary"]="Inspect a single saved native text box; only explicitly supplied glyphs and requested native script runs change."
             if mode == "native_arrow_edit":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
@@ -769,10 +780,12 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         if route_id in _READ_ONLY:
             raise ValueError("read-only reports go to stdout")
         args["destination"] = str(Path(destination).expanduser().absolute())
-    if (plan.get("optical_liquid_edit") or plan.get("native_arrow_edit")) and paths and destination:
+    scoped_edit=next((k for k in ("optical_liquid_edit","native_arrow_edit","native_label_edit") if plan.get(k)),None)
+    if scoped_edit and paths and destination:
         bound=args.get("operations")
         if operations is not None and operations!=bound and not args.get("source_role_issue"):
             args["source_role_issue"]=("Explicit operations conflict with the scoped optical liquid edit" if plan.get("optical_liquid_edit")
+                                      else "Explicit operations conflict with the named label edit" if plan.get("native_label_edit")
                                       else "Explicit operations conflict with the named arrow stroke edit")
         operations=bound if not args.get("source_role_issue") else None
     elif operations is None and paths and destination and route_id == "localized_style_edit":
@@ -782,7 +795,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             if not operations:args['source_role_issue']='Select a unique named solid-fill native object inside the specified assembled panel; no changes made'
         else:
             operations = _named_atom_edit(request, paths[0])
-    if operations is None and paths and route_id == "scientific_text_formatting" and _is_patch(route_id, paths[0]):
+    if not scoped_edit and operations is None and paths and route_id == "scientific_text_formatting" and _is_patch(route_id, paths[0]):
         match = re.fullmatch(
             r"(?:请)?(?:把|将)第([1-9]\d*)页的?[“\"]([^”\"\n]+)[”\"]改为"
             r"([A-Za-z0-9()+−-]*(?:[_^]\{[A-Za-z0-9+−-]+\}[A-Za-z0-9()+−-]*)+)"
