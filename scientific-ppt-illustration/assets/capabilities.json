@@ -5360,7 +5360,7 @@
       "source_number": 117,
       "name": "已有 PPT 精确局部修改与单原子改色",
       "category": "editing",
-      "description": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽；已有明确语义光学器皿可局部更换液体RGB并保留原透明度。",
+      "description": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽；已有明确语义光学器皿可局部更换液体RGB并保留原透明度；已有明确原生方向端标的命名箭头可用自然语言改线色或线宽，保留连接端点。",
       "aliases": [
         "PPT",
         "PPTX",
@@ -5402,10 +5402,12 @@
         "批量渐变站点",
         "style_batch",
         "电解液改色",
-        "保留玻璃透明度"
+        "保留玻璃透明度",
+        "箭头线色",
+        "箭头线宽"
       ],
       "command": "python scripts/edit_native.py inventory source.pptx --slide 1",
-      "trigger": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽；已有明确语义光学器皿可局部更换液体RGB并保留原透明度。",
+      "trigger": "按页、唯一名称、语义 ID、父组及元数据定位原子、分子、标签或箭头。保留未选对象和资源，可定点修改渐变色标、描边与线宽；已有明确语义光学器皿可局部更换液体RGB并保留原透明度；已有明确原生方向端标的命名箭头可用自然语言改线色或线宽，保留连接端点。",
       "native_support": "native-or-format",
       "implementation_status": "implemented",
       "implementation": [
@@ -5415,6 +5417,7 @@
         "scripts/native_connections.py",
         "scripts/semantic_registry.py",
         "scripts/optical_liquid_edit.py",
+        "scripts/named_arrow_edit.py",
         "references/optical-layers.md"
       ],
       "parameters": [
@@ -5432,7 +5435,7 @@
         "powerpoint_web": "not-tested"
       },
       "editability": "定点修改原生 DrawingML 和选定样式，原件不重存。",
-      "limitations": "对象必须唯一命中。位图内的原子要修改源工程。普通填充改色不展开继承色或渐变。自然语言液体改色仅支持已登记且唯一命中的原生观察窗/圆柱，保留已有渐变透明度，拒绝缺失或不明原生角色。当前未验 PowerPoint GUI 通用 ForeColor。",
+      "limitations": "对象必须唯一命中。位图内的原子要修改源工程。普通填充改色不展开继承色或渐变。自然语言液体改色仅支持已登记且唯一命中的原生观察窗/圆柱，保留已有渐变透明度，拒绝缺失或不明原生角色。当前未验 PowerPoint GUI 通用 ForeColor。命名箭头须为原生显式RGB、正宽非零不透明度的实际方向端标，非任意填充箭头或重连。",
       "validation": "automated-tests-passed"
     },
     {

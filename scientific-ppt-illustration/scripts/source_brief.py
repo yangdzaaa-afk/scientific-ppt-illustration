@@ -7,6 +7,8 @@ import json
 
 def source_mode(plan):
     route = plan["route"]["route"]
+    if plan.get("native_arrow_edit"):
+        return "native_arrow_edit"
     if plan.get("optical_liquid_edit"):
         return "optical_liquid_edit"
     if plan.get("native_panel_grid"):
@@ -29,6 +31,8 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
+    "native_arrow_edit": ("edit_native.patch_pptx","new .pptx",
+                          ["saved PPTX","explicit slide and unique arrow name/semantic ID","one RGB or width in pt"]),
     "optical_liquid_edit": ("edit_native.patch_pptx","new .pptx",
                            ["one saved native optical PPTX","unique slide/vessel and six-digit display RGB"]),
     "native_panel_grid": ("native_panel_grid.build_grid","new .pptx",
@@ -63,7 +67,15 @@ def describe_binding(mode, plan, args, *, inspect_content):
     # These existing source validators are also used by the actual builders.
     # Do not run the solver/mesh extractor, compile scenes, or open a desktop.
     try:
-        if mode == "optical_liquid_edit":
+        if mode == "native_arrow_edit":
+            bound=args.get("native_arrow_binding")
+            parameters=bound["parameters"] if bound else plan["native_arrow_edit"]
+            if bound:
+                receipt.update({k:bound[k] for k in ("source_sha256","targets","target_count")})
+            elif args.get("source_role_issue") and parameters.get("slide") and parameters.get("arrow"):
+                receipt["input_issue"]=args["source_role_issue"]
+            receipt["delivery_boundary"]="One existing arrow's line RGB or width; tips, endpoint bindings, geometry, dash and other styles retained."
+        elif mode == "optical_liquid_edit":
             # _source_args already used the exact same read-only validator
             # and source hash used for execution. Do not guess from the text.
             bound=args.get("optical_liquid_binding")
