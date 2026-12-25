@@ -83,6 +83,8 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
     """Give the calling agent evidence and concrete existing routes, not guessed science."""
     path = Path(path)
     inspected = inspect_reference(path)
+    from pptx.util import Pt
+    from pptx_primitives import U
     style=inspected["style_policy"]
     w, h = inspected["size_px"]
     # Logical scene pixels are not necessarily the original image pixels.
@@ -106,6 +108,12 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
             {"visual_feature":"flat diagrams, line art, ordinary publication schematics and modest tonal ramps",
              "entry":"scripts/reference_reconstruction.py", "parameters":["rect", "ellipse", "path", "stroke", "width_pt", "style_policy.mode=preserve"],
              "doc":"references/figure-reconstruction.md",
+             "unit_contract": {
+                 "basic_objects": {"width_pt":"final_slide_pt", "size_pt":"final_slide_pt"},
+                 "advanced_scene_ir": {"style.line_width":"logical_scene_px", "style.font_size":"pt"},
+                 "emu_per_logical_scene_px":U, "emu_per_pt":int(Pt(1)),
+                 "template_scene_px_per_reference_px":scale,
+                 "use":"For the unmodified full-image advanced_plan_template, multiply measured reference stroke pixels by this uniform scale to obtain root-level style.line_width. Do not convert that width to points. Recompute mapping for a new crop, page or group transform. Font size is a nominal point size, not measured glyph ink height."},
              "boundary":"Start with the simplest source-matching native paint; no unobserved shadows, glossy highlights or bevels."},
             {"visual_feature":"flat measured line, scatter and column panels with editable underlying values",
              "entry":"scripts/reference_reconstruction.py build reviewed-plan.json OUTPUT",
