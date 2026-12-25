@@ -121,6 +121,9 @@ def describe_binding(mode, plan, args, *, inspect_content):
             elif args.get("source_role_issue") and parameters.get("slide") and parameters.get("label"):
                 receipt["input_issue"]=args["source_role_issue"]
             receipt["delivery_boundary"]="One simple native label only; keep box and formatting, no chemical interpretation or guarantee longer text will fit."
+            if 'move_mm' in parameters:
+                receipt["required_inputs"]=["saved PPTX","explicit slide and unique standalone native label","direction and distance in mm"]
+                receipt["delivery_boundary"]="Only this in-page text-box offset changes; no layout, connector, source plan or sidecar is updated."
         elif mode == "native_group_move":
             bound=args.get("native_group_binding")
             parameters=bound["parameters"] if bound else plan["native_group_move"]

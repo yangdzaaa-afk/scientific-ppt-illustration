@@ -461,7 +461,10 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed=route('编译 Scene IR' if portable_issue else '局部样式修改')
         routed.update(query=request,source_context='portable_sphere_issue' if portable_issue else 'portable_sphere_edit')
     from named_label_edit import requested_edit as requested_label_edit
-    label_edit=requested_label_edit(request) if saved_scope else None
+    label_request=requested_label_edit(request) if not chain and not pending_chain else None
+    label_edit=label_request if saved_scope else None
+    if not saved_scope and label_request and 'move_mm' in label_request:
+        source_role_issue='Specify exactly one saved PPTX for the named label move; no file was selected.'
     if liquid_edit or arrow_edit or label_edit:
         routed=route('原生上下标' if label_edit and 'formula' in label_edit else '局部样式修改')
         context='scoped_native_label_edit' if label_edit else 'scoped_optical_liquid_edit' if liquid_edit else 'scoped_native_arrow_edit'
@@ -667,7 +670,8 @@ def _describe_source(plan, args=None):
             if mode == "native_label_edit":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
-                support["host_boundary"]="Inspect a single saved native text box; only explicitly supplied glyphs and requested native script runs change."
+                support["host_boundary"]=(binding["delivery_boundary"] if "move_mm" in binding["parameters"] else
+                                          "Inspect a single saved native text box; only explicitly supplied glyphs and requested native script runs change.")
 
             if mode in ("portable_sphere_edit","portable_sphere_issue"):
                 routed["parameters"]=binding.get("parameters",{})

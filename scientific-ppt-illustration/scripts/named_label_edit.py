@@ -22,7 +22,8 @@ def requested_edit(text):
     if formula:
         pg,name,markup=formula.groups()
         return {'slide':int(pg) if pg else None,'label':name,'formula':markup}
-    return None
+    from named_label_move import requested_move
+    return requested_move(text,prefix)
 
 
 def _explicit_formula(markup):
@@ -126,10 +127,14 @@ def bind_saved_label(source,edit):
     if not edit.get('slide') or not edit.get('label'):
         raise ValueError('Specify one explicit slide and one quoted native label name or semantic ID')
     page=edit['slide'];name=edit['label'];data=Path(source).read_bytes()
-    _,pages=_patch_input(data,[{'slide':page}]);_,_,root=pages[0];idx=_SlideIndex(root)
+    parts,pages=_patch_input(data,[{'slide':page}]);_,_,root=pages[0]
     hits={}
-    for key in ('name','semantic_id'):
-        for row,node in idx.candidates({key:name}):hits[node]=row
+    try:
+        idx=_SlideIndex(root)
+        for key in ('name','semantic_id'):
+            for row,node in idx.candidates({key:name}):hits[node]=row
+    except TypeError as err:
+        raise ValueError('Invalid shape identity or missing native coordinates') from err
     if len(hits)!=1:raise ValueError('No unique native label name/semantic ID on the selected slide')
     node,row=next(iter(hits.items()))
     if row['type']!='sp' or len(idx.ids[row['shape_id']])!=1:
@@ -138,10 +143,16 @@ def bind_saved_label(source,edit):
             _identity(n).get('hidden','0') not in ('0','false') for n in (node,*node.iterancestors())
             if _local(n) in ('sp','grpSp') and _identity(n) is not None):
         raise ValueError('Hidden label, group or slide; no visible label was bound')
+    key='name' if row['name']==name else 'semantic_id'
+    if 'move_mm' in edit:
+        from named_label_move import preflight_label_move
+        op={'slide':page,key:name,'move_mm':edit['move_mm']}
+        target=preflight_label_move(root,node,row,idx,parts,op)
+        target.update(shape_id=row['shape_id'],name=row['name'],semantic_id=row.get('semantic_id'))
+        return {'operations':[op],'source_sha256':sha256(data).hexdigest(),'parameters':dict(edit),
+                'target_count':1,'targets':[target]}
     field='formula' if 'formula' in edit else 'text'
-    # Keep existing explicit name-bound formula operations compatible. A name
-    # colliding with another semantic ID was already rejected above.
-    key='name' if row['name']==name else 'semantic_id';op={'slide':page,key:name,field:edit[field]}
+    op={'slide':page,key:name,field:edit[field]}
     old,preview,previous_runs=_preflight(node,op,field)
     return {'operations':[op],'source_sha256':sha256(data).hexdigest(),'parameters':dict(edit),'target_count':1,
             'targets':[{'shape_id':row['shape_id'],'name':row['name'],'semantic_id':row.get('semantic_id'),

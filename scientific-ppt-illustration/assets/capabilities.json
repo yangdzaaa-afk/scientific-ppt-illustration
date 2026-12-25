@@ -5424,6 +5424,7 @@
         "scripts/optical_liquid_edit.py",
         "scripts/named_arrow_edit.py",
         "scripts/named_label_edit.py",
+        "scripts/named_label_move.py",
         "scripts/named_group_move.py",
         "scripts/named_shape_fill.py",
         "references/optical-layers.md"
