@@ -34,6 +34,13 @@ Runs only the requested steps, all in a new output directory:
 * ``resolve``: additionally run the independent four-value protocol
   on the supplied edits. Accept the result only if ``accept`` is also explicit.
 
+To continue after an actual manual component edit: seed the retained original
+with scene_baseline.py; inspect the manually edited candidate; review and
+explicitly select its exact tokens with scene_baseline.py accept. Supply the
+resulting accepted bundle's scene.json as the source of the next normal
+edit request. The retained baseline.pptx, not a clean recompile, is edited.
+A structured spec can instead name that directory with accepted_bundle.
+
 No host is started.  Every output is a new path; the inputs stay untouched.
 """
 from __future__ import annotations
@@ -305,20 +312,39 @@ def _input_file(base_dir, value, suffix, label):
 def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baseline_pptx=None, preview_only=False):
     """Create a new candidate, or raise. Never manufacture a user's manual edit."""
     from audit_pptx import audit
-    from scene_baseline import accept_bundle, inspect_acceptance, plan_from_bundle, seed_bundle
+    from scene_baseline import accept_bundle, inspect_acceptance, load_bundle, plan_from_bundle, seed_bundle
     from scene_registry import compiler_for_scene
     from scene_diff import analyze_regeneration, compare_pptx, diff_scenes, write_report
     from scene_resolution import apply_resolution, preview_resolution, resolve_report
-    from scene_update import apply_update, create_update_plan
+    from scene_update import UpdateRefused, apply_update, create_update_plan
 
     spec = _load_json(spec_path) if spec_override is None else spec_override
     if not isinstance(spec, dict) or "scene" not in spec:
         raise SceneWorkflowError("spec requires a scene path")
-    unsupported = set(spec) - {"scene", "revised_scene", "ops", "baseline_pptx", "edited_pptx", "accept", "resolve"}
+    unsupported = set(spec) - {"scene", "revised_scene", "ops", "baseline_pptx", "edited_pptx", "accepted_bundle", "accept", "resolve"}
     if unsupported:
         raise SceneWorkflowError("unknown scene workflow fields: " + ", ".join(sorted(unsupported)))
     base_dir = Path(spec_path).parent if spec_path is not None else Path.cwd()
-    base_scene = _load_json(_input_file(base_dir, spec["scene"], ".json", "scene"))
+    scene_path = _input_file(base_dir, spec["scene"], ".json", "scene")
+    base_scene = _load_json(scene_path)
+    accepted_path = None
+    if "accepted_bundle" in spec:
+        accepted_path = (base_dir / _string(spec["accepted_bundle"], "accepted_bundle")).resolve(strict=True)
+    elif scene_path.name == "scene.json":
+        # Do not treat arbitrary project directories with a scene.json as bundles.
+        # When an accepted bundle is indicated but damaged, validation must
+        # fail closed, never silently recompile an unedited look-alike.
+        directory = scene_path.parent
+        if (directory / "origin.scene.json").exists() or (directory / "acceptance.json").exists():
+            accepted_path = directory
+        elif (directory / "baseline.pptx").is_file() and (directory / "manifest.json").is_file():
+            manifest = _load_json(directory / "manifest.json")
+            if isinstance(manifest, dict) and manifest.get("kind") == "accepted_scene_bundle":
+                accepted_path = directory
+    accepted_parent = load_bundle(accepted_path) if accepted_path is not None else None
+    parent_inputs = accepted_parent.input_files if accepted_parent is not None else []
+    if accepted_parent is not None and accepted_parent.scene != base_scene:
+        raise SceneWorkflowError("accepted bundle does not match the selected source scene")
     revised = (_load_json(_input_file(base_dir, spec["revised_scene"], ".json", "revised_scene"))
                if spec.get("revised_scene") else base_scene)
     revised = _apply_ops(revised, spec.get("ops", []))
@@ -330,6 +356,10 @@ def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baselin
 
     baseline_source = deck_input("baseline_pptx", baseline_pptx)
     edited = deck_input("edited_pptx", edited_pptx)
+    if accepted_parent is not None:
+        if baseline_source is not None and _hash(baseline_source) != accepted_parent.pptx_sha256:
+            raise SceneWorkflowError("supplied baseline_pptx is not the accepted bundle's retained deck")
+        baseline_source = accepted_parent.pptx
     if edited is not None and baseline_source is None:
         raise SceneWorkflowError("supply the retained original baseline_pptx together with edited_pptx; "
                                  "a newly recompiled file is not the original baseline")
@@ -366,7 +396,8 @@ def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baselin
     if errors:
         raise SceneWorkflowError("baseline failed native audit: " + json.dumps(errors)[:400])
     shutil.copyfile(edited or baseline, latest)
-    manual = compare_pptx(baseline, latest)
+    manual = compare_pptx(baseline, latest, expected_scene_sha256=(
+        accepted_parent.manifest["identity_namespace"] if accepted_parent is not None else None))
     workflow = {
         "diff": {"changed": difference.get("changed", []), "affected_ids": difference.get("affected_ids", [])},
         "manual": {"source": str(edited) if edited else None, "sha256": manual["edited_sha256"],
@@ -377,9 +408,15 @@ def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baselin
     report = {"schema": "spi-scene-workflow-1", "mode": "scene_workflow_conflict" if resolve else "scene_workflow_guarded",
               "scene_sha256": difference["base_source_sha256"],
               "steps": steps, "workflow": workflow}
-    bundle = None
+    bundle = accepted_parent.path if accepted_parent is not None else None
+    if accepted_parent is not None:
+        steps.insert(0, "resume_reviewed_baseline")
+        report["resumed_baseline"] = {"bundle_sha256": accepted_parent.sha256,
+                                      "revision": accepted_parent.manifest["revision"],
+                                      "retained_pptx_sha256": accepted_parent.pptx_sha256,
+                                      "reviewed_override_ids": sorted(accepted_parent.manifest["overrides"])}
     approved_local = {}
-    if resolve is not None or accept is not None:
+    if bundle is None and (resolve is not None or accept is not None):
         reviewer = resolve or accept
         bundle = seed_bundle(base_scene, baseline, folder / "accepted-0" if accept else work / "seed",
                              actor=reviewer["actor"], reason="Compiler-equivalent base for this round").path
@@ -389,21 +426,41 @@ def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baselin
         guards = [(base_json, _hash(base_json)), (revised_json, _hash(revised_json))]
         plan = (plan_from_bundle(bundle, revised, latest, scene_files=guards) if bundle else
                 create_update_plan(base_scene, revised, baseline, latest, scene_files=guards))
+        if accepted_parent is not None:
+            # The public workflow source may list only scene.json. Bind the
+            # complete originally selected revision, including every adjacent
+            # covered file, to the replayable lower-level plan.
+            binding = plan.payload.get("accepted_bundle", {})
+            bound = {(row["path"], row["sha256"]) for row in plan.payload["scene_files"]}
+            if (binding.get("bundle_sha256") != accepted_parent.sha256 or
+                    not all((r["path"], r["sha256"]) in bound for r in parent_inputs)):
+                raise SceneWorkflowError("reviewed bundle changed during planning; inspect the current revision")
         plan_path = folder / "update.plan.json"
         write_report(plan_path, plan.record())
         workflow["plan"] = {"status": plan.payload["status"], "refusals": plan.payload["refusals"]}
         steps.append("plan")
         updated = folder / "updated.pptx"
         journal = folder / "updated.journal.json"
-        apply_update(plan, updated, journal=journal)  # refusal must propagate to the route caller
+        try:
+            apply_update(plan, updated, journal=journal)
+        except UpdateRefused as error:
+            components = [r["scene_id"] for r in plan.payload["refusals"]
+                          if r["reason"] == "generated_component_contents_changed_requires_review"]
+            if components:
+                raise UpdateRefused(f"{error}\n保留原始与手改 PPTX，先审阅组件 {', '.join(components)} 的实际差异。"
+                                    "见 references/scene-baseline.md 的“已审阅的高级组件”："
+                                    "inspect → 逐项审阅并 accept → 使用新 bundle 的 scene.json 继续。") from error
+            raise
         workflow["apply"] = {"output": updated.name, "journal": journal.name}
-        regen = analyze_regeneration(base_scene, revised, baseline, latest)
+        regen = analyze_regeneration(base_scene, revised, baseline, latest, accepted_bundle=bundle if accepted_parent is not None else None)
         write_report(folder / "analyze.json", regen)
         workflow["analyze"] = {"has_conflicts": regen.get("has_conflicts"),
                                "classes": sorted({r.get("class") or r.get("status") for r in regen.get("rows", [])})}
         steps.extend(["apply", "analyze"])
     else:
         preview = preview_resolution(bundle, revised, latest)
+        if accepted_parent is not None and preview.payload["bundle"]["sha256"] != accepted_parent.sha256:
+            raise SceneWorkflowError("reviewed bundle changed during conflict inspection")
         write_report(folder / "resolution.preview.json", preview.record())
         if preview.payload["hard_refusals"]:
             raise SceneWorkflowError("resolution refused: " + json.dumps(preview.payload["hard_refusals"], ensure_ascii=False))
@@ -459,7 +516,7 @@ def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baselin
                       actor=accept["actor"], reason=accept["reason"])
         if not (folder / "accepted-1" / "manifest.json").is_file():
             raise SceneWorkflowError("baseline acceptance produced no manifest")
-        workflow["accept"] = {"bundle": "accepted-0", "accepted": "accepted-1", "tokens": len(tokens)}
+        workflow["accept"] = {"bundle": str(bundle) if accepted_parent is not None else "accepted-0", "accepted": "accepted-1", "tokens": len(tokens)}
         report["accepted_bundle"] = "accepted-1"
         steps.extend(["inspect", "accept"])
     report["candidate"] = updated.name
