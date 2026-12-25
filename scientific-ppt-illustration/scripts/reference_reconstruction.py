@@ -135,7 +135,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
              "entry": "scripts/reference_reconstruction.py build reviewed-plan.json OUTPUT (scene_ir, closed path/svg_path)",
              "parameters": ["style.fill.page_affine_rgb.start", "style.fill.page_affine_rgb.end", "opaque RGB stops"],
              "doc": "references/scene-compiler.md",
-             "boundary": "Fixed 2D illustration only; does not infer optical properties or 3D flow. Transparent glass requires separate reviewed shapes."},
+             "boundary": "Fixed 2D illustration only; does not infer optical properties or 3D flow. For observed single-pigment opacity changes only, separate reviewed closed shapes may use style.fill.page_affine_alpha with a shared page axis. Keep plain fills/line art plain; not refraction."},
             {"visual_feature": "actual three-dimensional geometry or Cube field with measured coordinates",
              "entry": "scripts/rendered_scientific_3d.py", "parameters": ["supplied structure/field", "camera", "material", "Hybrid when a rendered body is authorized"],
              "doc": "references/rendered-3d.md"},

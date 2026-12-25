@@ -251,37 +251,71 @@ def page_affine_path_fill(stops, *, start, end, commands=None):
     and already flattened SVG transforms alter the path's *frame*, not the
     declared page field. Other cases must be deliberately handled elsewhere.
     """
-    x0,y0=vector(start,2,'page_affine_rgb start')
-    x1,y1=vector(end,2,'page_affine_rgb end')
-    dx,dy=x1-x0,y1-y0
-    span=hypot(dx,dy)
-    if span<1e-6:raise ColorFieldError('page_affine_rgb needs distinct finite page endpoints')
-    rows=[]
-    for stop in sequence(stops,32,'page_affine_rgb stops'):
+    return _page_path_paint(stops,start,end,commands,opacity_field=False)
+
+
+def page_affine_alpha_fill(stops, *, start, end, commands=None):
+    """Map a single literal pigment's opacity ramp to a closed native path.
+
+    Opacity is a display parameter, not measured transmission or refraction.
+    A common pigment avoids making a hidden choice between straight and
+    premultiplied RGB interpolation at transparent endpoints.
+    """
+    return _page_path_paint(stops,start,end,commands,opacity_field=True)
+
+
+def _page_path_paint(stops,start,end,commands,*,opacity_field):
+    key='page_affine_alpha' if opacity_field else 'page_affine_rgb'
+    x0,y0=vector(start,2,key+' start');x1,y1=vector(end,2,key+' end')
+    dx,dy=x1-x0,y1-y0;span=hypot(dx,dy)
+    if span<1e-6:raise ColorFieldError(key+' needs distinct finite page endpoints')
+    rows=[];opacities=[]
+    for stop in sequence(stops,32,key+' stops'):
         if not isinstance(stop,(tuple,list)) or len(stop)!=3:
-            raise ColorFieldError('page_affine_rgb requires (position,RGB,100) stops')
-        u,color,alpha=stop
-        if number(alpha,'opacity')!=100:
+            raise ColorFieldError(key+' requires (position,RGB,opacity) stops')
+        u,color,alpha=stop;alpha=number(alpha,'opacity')
+        if opacity_field:
+            if not 0<=alpha<=100:raise ColorFieldError('page_affine_alpha opacity outside [0,100]')
+            if rows and color!=rows[0][1]:raise ColorFieldError('page_affine_alpha requires one constant literal pigment')
+        elif alpha!=100:
             raise ColorFieldError('page_affine_rgb is opaque only; transparent fields are not supported')
         u=number(u,'stop position',100)
-        if not 0<=u<=100:raise ColorFieldError('page_affine_rgb stop position outside [0,100]')
-        rgb(color)  # only literal RGB, no theme tokens
-        rows.append((u/100,color))
+        if not 0<=u<=100:raise ColorFieldError(key+' stop position outside [0,100]')
+        rgb(color)
+        rows.append((u/100,color));opacities.append(alpha)
     ramp=ColorRamp(tuple(rows))
     if commands is None:return None
-    path=sequence(commands,1200,'page_affine_rgb native commands')
-    opened=False
+    path=sequence(commands,1200,key+' native commands');opened=False
     for cmd in path:
-        if not isinstance(cmd,(tuple,list)) or not cmd:
-            raise ColorFieldError('page_affine_rgb needs explicit closed path commands')
+        if not isinstance(cmd,(tuple,list)) or not cmd:raise ColorFieldError(key+' needs explicit closed path commands')
         if cmd[0]=='M':
-            if opened:raise ColorFieldError('page_affine_rgb requires every subpath closed')
+            if opened:raise ColorFieldError(key+' requires every subpath closed')
             opened=True
-        elif not opened:
-            raise ColorFieldError('page_affine_rgb requires explicit closed subpaths')
-        elif cmd[0]=='Z':
-            opened=False
-    if opened or not path:raise ColorFieldError('page_affine_rgb requires every subpath closed')
+        elif not opened:raise ColorFieldError(key+' requires explicit closed subpaths')
+        elif cmd[0]=='Z':opened=False
+    if opened or not path:raise ColorFieldError(key+' requires every subpath closed')
     a,b=dx/span**2,dy/span**2
     result=compile_field((a,b,-a*x0-b*y0),ramp,native_frame(path))
-    return {'stops':list(result.drawing_stops()),'angle':result.angle}
+    if not opacity_field:return {'stops':list(result.drawing_stops()),'angle':result.angle}
+
+    # Use exactly the same quantized native angle and encoded control-box
+    # interval as RGB. Interpolate opacity (not RGB or a precomposited pixel)
+    # at clipped boundary stations; preserve source stations in the interior.
+    lo,hi=result.parameter_range
+    def opacity_at(u):
+        if u<=rows[0][0]:return opacities[0]
+        for i,((left,_),(right,_)) in enumerate(zip(rows,rows[1:])):
+            if u<=right:return opacities[i]+(opacities[i+1]-opacities[i])*(u-left)/(right-left)
+        return opacities[-1]
+    enc=[]
+    def append(pos,alpha):
+        alpha=round(alpha*1000)
+        if enc and pos==enc[-1][0]:
+            if alpha!=enc[-1][1]:raise ColorFieldError(key+' different opacities collapse at native stop precision')
+        else:enc.append((pos,alpha))
+    append(0,opacity_at(lo))
+    for (u,_),alpha in zip(rows,opacities):
+        if lo<u<hi:append(round((u-lo)/(hi-lo)*100000),alpha)
+    append(100000,opacity_at(hi))
+    if len(enc)>32:raise ColorFieldBudgetError(key+' requires more than 32 native stops')
+    return {'stops':[(p/1000,rows[0][1],alpha/1000) for p,alpha in enc], 'angle':result.angle}

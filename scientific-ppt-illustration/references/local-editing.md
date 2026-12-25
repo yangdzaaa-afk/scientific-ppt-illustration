@@ -6,7 +6,7 @@
 
 `fill_rgb` 和 `opacity` 仅支持已经具有显式 `solidFill/srgbClr` 的原生形状。改 RGB 只改颜色的 `val`，原有 alpha、tint、shade、亮度与其他变换保持原样；显式调整 `opacity` 时只替换 alpha/alphaMod/alphaOff 合成，保留非透明度颜色变换。渐变、主题色、继承填充、图片填充和无填充均拒绝，不会为了执行普通改色把它们转换为纯色。需要改变这些填充的表达方式时，先独立分析并设计专门的修改方法。
 
-用 `inventory --slide 1 --metadata '{"kind":"sphere_material_layer"}'` 列出本页球面材质层和渐变色标。现有球棍图可以用 `within` 指定原子组，再按 `metadata` 匹配层的 `role`。`gradient_stops` 的一基索引和 RGB 只改变选中色标，原有位置、透明度和光照层保留。
+用 `inventory --slide 1 --metadata '{"kind":"sphere_material_layer"}'` 列出本页球面材质层和渐变色标。现有球棍图可以用 `within` 指定原子组，再按 `metadata` 匹配层的 `role`。`gradient_stops` 的一基索引和 RGB 只改变选中色标，原有位置、透明度和光照层保留。需要仅改一个色标的浓淡时，可改用 `"gradient_stops":[{"index":2,"opacity":35}]`（35% **不透明**）；只改这个色标的原生 alpha，不改 RGB 或位置。只支持明确 sRGB、没有颜色变换或只有一个直接 alpha 的色标；其他变换、合成或重复色标不会被抹平。清单对不能按此方式解读的色标报告 opacity 为 null。
 
 ~~~json
 [

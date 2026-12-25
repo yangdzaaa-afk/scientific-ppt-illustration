@@ -166,6 +166,20 @@ def set_semantic_metadata(shape, metadata):
     return shape
 
 
+def _simple_stop_opacity(stop):
+    """Return 0..100 opacity only for one explicit RGB and at most one literal alpha."""
+    if len(stop)!=1 or stop[0].tag!="{"+N["a"]+"}srgbClr" or not re.fullmatch(r"[0-9a-fA-F]{6}",stop[0].get("val","")):
+        return None
+    color=stop[0]
+    if len(color)==0:
+        return 100
+    if (len(color)!=1 or color[0].tag!="{"+N["a"]+"}alpha" or len(color[0])
+            or set(color[0].attrib)!={"val"} or not re.fullmatch(r"[0-9]{1,6}",color[0].get("val",""))):
+        return None
+    value=int(color[0].get("val"))
+    return value/1000 if value<=100000 else None
+
+
 def _fill_summary(shape):
     """Describe explicit fill encoding without resolving themes or inheritance."""
     properties = shape.find("p:spPr", N)
@@ -183,7 +197,7 @@ def _fill_summary(shape):
                "locally_editable_rgb": False}
     if len(fills) == 1 and _local(fills[0]) == "gradFill":
         summary["stops"] = [
-            {"index": index, "position": int(stop.get("pos")),
+            {"index": index, "position": int(stop.get("pos")), "opacity": _simple_stop_opacity(stop),
              "rgb": stop[0].get("val") if len(stop) == 1 and _local(stop[0]) == "srgbClr" else None}
             for index, stop in enumerate(fills[0].findall("a:gsLst/a:gs", N), 1)
         ]
@@ -452,8 +466,8 @@ def _edit_gradient(shape, change):
     stops = shape.findall("p:spPr/a:gradFill/a:gsLst/a:gs", N)
     seen = set()
     for entry in change:
-        if not isinstance(entry, dict) or entry.keys() != {"index", "rgb"}:
-            raise ValueError("Each gradient stop requires a one-based index and rgb")
+        if not isinstance(entry, dict) or set(entry) not in ({"index", "rgb"}, {"index", "opacity"}):
+            raise ValueError("Each gradient stop requires a one-based index and either rgb or opacity")
         index = entry["index"]
         if type(index) is not int or not 1 <= index <= len(stops) or index in seen:
             raise ValueError("Expected a unique existing gradient stop index")
@@ -461,7 +475,20 @@ def _edit_gradient(shape, change):
         stop = stops[index - 1]
         if len(stop) != 1 or _local(stop[0]) != "srgbClr":
             raise ValueError("Selected gradient stop must have an explicit RGB color")
-        stop[0].set("val", _rgb(entry["rgb"], "gradient stop rgb"))
+        if "rgb" in entry:
+            stop[0].set("val", _rgb(entry["rgb"], "gradient stop rgb"))
+            continue
+        if _simple_stop_opacity(stop) is None:
+            raise ValueError("Stop opacity edits require explicit RGB with no transforms or one literal alpha")
+        opacity = _number(entry["opacity"], "gradient stop opacity")
+        if not 0 <= opacity <= 100:
+            raise ValueError("Gradient stop opacity must be in [0, 100]")
+        color = stop[0]
+        encoded = round(opacity * 1000)
+        if len(color):
+            color[0].set("val", str(encoded))
+        elif encoded != 100000:
+            E.SubElement(color, "{" + N["a"] + "}alpha", val=str(encoded))
 
 
 def _sphere_record(node, kind):
