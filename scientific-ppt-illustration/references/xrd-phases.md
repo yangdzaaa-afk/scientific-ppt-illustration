@@ -1,17 +1,25 @@
 # XRD 物相库、参考谱与晶面标注
 
-内置物相库 `assets/xrd/phases.json`（schema `spi-powder-1`，2026-12-25 版，86 个物相，约 0.27 MB）保存开放晶体结构的最小表示：分数坐标、晶胞、空间群、声明化学式、d–I–hkl 线表、COD 编号、来源 URL、CC0-1.0 许可与 CIF 的 SHA-256。线表统一按 Cu Kα₁ 缓存；其他辐射按所选波长用晶胞与位点重新计算。
+内置物相库 `assets/xrd/phases.json`（schema `spi-powder-1`，版本 `2026-12-25.2`，2026-12-25 核验，236 个物相，约 0.95 MB）保存开放晶体结构的最小表示：分数坐标、晶胞、空间群、声明化学式、d–I–hkl 线表、COD 编号、来源 URL、CC0-1.0 许可与 CIF 的 SHA-256。线表统一按 Cu Kα₁ 缓存；其他辐射按所选波长用晶胞与位点重新计算。
 
 数据来自 Crystallography Open Database（COD）公开发表的结构。每条记录标明为 `simulation`：衍射线由 pymatgen 依据已发表晶体结构计算，**不是 ICDD PDF 卡片**，不提供也不推断 PDF 编号。来源、文献与许可保留在 `source` 与 `citation` 字段中，完整结构可由同一 COD 编号复核。用户自有的标准卡片、授权 PDF 数据或实验参考谱通过 `import_library` 以 `licensed-card`、`experimental-reference` 或 `calculated-reference` 导入本机快照，必须带引用说明；不得打包分发无再分发权限的数据。
 
 ## 覆盖范围
 
-- 单质金属与碳：Ag、Al、Au、Bi、Co、Cr、Cu、Fe、Ir、Mg、Mn、Mo、Nb、Ni、Os、Pb、Pd、Pt、Rh、Ru、Si、Sn、Ta、Ti、V、W、Zn、C（石墨）
-- 氧化物与氢氧化物：CuO、Cu₂O、Ag₂O、AgO、NiO、CoO、Co₃O₄、Fe₂O₃（赤铁矿）、Fe₃O₄（磁铁矿）、MnO₂（软锰矿）、ZnO、SnO₂、CeO₂、RuO₂、IrO₂、TiO₂（金红石/锐钛矿/板钛矿）、Bi₂O₃、MoO₃、WO₃、Al₂O₃、Er₂O₃、SiO₂（α-石英）、MgO、Mg(OH)₂、Ni(OH)₂、FeOOH（feroxyhyte、lepidocrocite）、MgAl₂O₄ 尖晶石、BaTiO₃、SrTiO₃、LiFePO₄、CaCO₃、CaF₂
-- 合金与金属间化合物：Cu₃Sn、Cu₆Sn₅（单斜/六方）、CuBi、CuNi、CuPd（fcc/B2）、CuAu（L1₀）、Cu₃Au/Cu₃Pd（L1₂）、ZnCu、FeNi、FeNi₃、NiPt、CoPt
-- 其他：TiN、TiC、SiC（3C）、Ni₂P、MoS₂、MoSe₂、ZnS（闪锌矿）、KCl、NaCl
+下列清单与 `assets/xrd/phases.json` 逐条对应：反引号内是记录的 `name` 字段（可直接放进 `phases` 检索），族标题括号内是该族物相数，合计 236（由 `tests/test_xrd_phase_coverage.py` 校验清单与数据库一致）。
 
-晶型与化学计量比不同分列（如三种 TiO₂、两种 Cu₆Sn₅、B2 与 fcc 的 CuPd）。族组成相近但数据库无真实结构的物相不会凭空生成。
+- **单质与碳（金属、类金属、碳）**（51）：`Ag`、`Al`、`Au`、`Ba`、`Bi`、`C (graphite)`、`Ca`、`Cd`、`Ce`、`Co`、`Cr`、`Cu`、`Fe`、`Ga`、`Gd`、`Ge`、`Hf`、`Hg`、`In`、`Ir`、`K`、`La`、`Li`、`Mg`、`Mn (α)`、`Mo`、`Na`、`Nb`、`Nd`、`Ni`、`Os`、`Pb`、`Pd`、`Pt`、`Re`、`Rh`、`Ru`、`Sb`、`Sc`、`Se`、`Si`、`Sn (β)`、`Sr`、`Ta`、`Te`、`Ti`、`V`、`W`、`Y`、`Zn`、`Zr`
+- **氧化物**（53）：`Ag2O`、`AgO`、`Al2O3 (corundum)`、`Bi2O3`、`Bi2WO6 (russellite)`、`BiOBr`、`BiOCl`、`CaO`、`CeO2`、`Co3O4`、`CoO`、`Cr2O3 (eskolaite)`、`Cu2O`、`CuO`、`Er2O3`、`Fe2O3 (hematite)`、`Fe3O4 (magnetite)`、`Ga2O3 (β)`、`Gd2O3`、`HfO2`、`In2O3`、`IrO2`、`La2O3`、`MgO`、`Mn2O3 (bixbyite)`、`Mn3O4 (hausmannite)`、`MnO (manganosite)`、`MnO2 (pyrolusite)`、`MnO2 (ramsdellite)`、`MoO2`、`MoO3`、`Nb2O5 (ζ)`、`Nd2O3`、`NiO`、`PbO (litharge)`、`PbO2 (plattnerite)`、`RuO2`、`SiO2 (α-quartz)`、`Sm2O3`、`SnO (romarchite)`、`SnO2 (cassiterite)`、`Ta2O5 (β)`、`TiO2 (anatase)`、`TiO2 (brookite)`、`TiO2 (rutile)`、`V2O3`、`V2O5`、`WO2`、`WO3 (monoclinic)`、`Y2O3`、`ZnO`、`ZrO2 (baddeleyite)`、`ZrO2 (tetragonal)`
+- **氢氧化物与羟基氧化物**（10）：`Al(OH)3 (gibbsite)`、`AlOOH (diaspore)`、`Ca(OH)2 (portlandite)`、`Co(OH)2`、`CoOOH (heterogenite)`、`FeOOH (feroxyhyte)`、`FeOOH (lepidocrocite)`、`LiOH`、`Mg(OH)2 (brucite)`、`Ni(OH)2 (theophrastite)`
+- **尖晶石与铁氧体**（6）：`CoFe2O4`、`CuFe2O4 (cuprospinel)`、`MgAl2O4 (spinel)`、`MgFe2O4 (magnesioferrite)`、`MnFe2O4`、`ZnFe2O4 (franklinite)`
+- **钙钛矿、铌酸盐与钽酸盐**（15）：`BaTiO3`、`BaZrO3`、`BiFeO3`、`KNbO3`、`KTaO3`、`LaAlO3`、`LaCrO3`、`LaFeO3`、`LaMnO3`、`LaNiO3`、`LiNbO3`、`MgTiO3 (geikielite)`、`NaTaO3`、`SrTiO3`、`SrZrO3`
+- **硫化物、硒化物与碲化物**（26）：`Ag2S (acanthite)`、`Ag2Se (naumannite)`、`CdS (greenockite)`、`CdSe (cadmoselite)`、`Co9S8 (cobalt pentlandite)`、`CoS (jaipurite)`、`CoS2 (cattierite)`、`CuFeS2 (chalcopyrite)`、`CuS (covellite)`、`FeS (troilite)`、`FeS2 (marcasite)`、`FeS2 (pyrite)`、`MoS2`、`MoSe2`、`MoTe2`、`NiS (millerite)`、`NiS2 (vaesite)`、`PbS (galena)`、`PbSe (clausthalite)`、`SnS (herzenbergite)`、`SnS2 (berndtite)`、`WS2`、`WSe2`、`ZnS (sphalerite)`、`ZnS (wurtzite)`、`ZnSe (stilleite)`
+- **磷化物**（9）：`Co2P`、`CoP`、`Cu3P`、`Fe2P`、`FeP`、`MoP`、`Ni2P`、`Ni5P4`、`WP`
+- **氮化物、碳化物与硼化物**（20）：`AlN`、`BN (h-BN)`、`Cr3C2`、`Fe3C (cementite)`、`Fe4N`、`GaN`、`Mo2C`、`Mo2N`、`MoN (δ)`、`NbC`、`Ni3N`、`Si3N4 (β)`、`SiC (3C)`、`TaC`、`TiB2`、`TiC`、`TiN`、`VC`、`WC`、`ZrB2`
+- **盐类、碱金属化合物与磷酸盐**（22）：`BaSO4 (barite)`、`Ca5(PO4)3OH (hydroxyapatite)`、`CaCO3 (calcite)`、`CaF2 (fluorite)`、`CaSO4 (anhydrite)`、`KCl`、`KNO3 (niter)`、`Li2CO3 (zabuyelite)`、`Li2O`、`LiCl`、`LiF`、`LiFePO4`、`MgCO3 (magnesite)`、`Na2CO3 (natrite)`、`Na2O`、`Na2SO4 (thenardite)`、`NaCl`、`NaF (villiaumite)`、`NaHCO3 (nahcolite)`、`NaNO3 (nitratine)`、`SrCO3 (strontianite)`、`ZnCO3 (smithsonite)`
+- **合金与金属间化合物**（24）：`Ag3Sn`、`CoPt (L10)`、`Cu3Au (L12)`、`Cu3Pd (L12)`、`Cu3Sn`、`Cu5Zn8 (γ-brass)`、`Cu6Sn5 (monoclinic)`、`CuAu (L10)`、`CuBi`、`CuNi`、`CuPd (B2)`、`CuPd (fcc)`、`FeNi (L10)`、`FeNi3 (L12)`、`FeSi`、`FeSi2 (β)`、`Ni3Ti`、`NiAl`、`NiPt (L10)`、`NiTi (martensite, B19')`、`Ti2Ni`、`Ti3Al (α2)`、`TiAl (γ)`、`ZnCu (β-brass)`
+
+晶型与化学计量比不同分列（如三种 TiO₂、两种 FeS₂（黄铁矿/白铁矿）、闪锌矿与纤锌矿 ZnS、软锰矿与 ramsdellite MnO₂、单斜与四方 ZrO₂）。同质异晶共享化学式别名（检索 `TiO2`、`ZrO2`、`FeS2` 返回该化学式的全部晶型），不同化学式之间不共享别名；族组成相近但 COD 中没有真实结构的物相不会凭空生成。铁氧体 CoFe₂O₄、CuFe₂O₄ 与 Ni₃N、羟基磷灰石的 COD 条目本身给出阳离子/通道位点的部分占据，记录中 `ordered` 为 `false`，其线表是按该占据数计算的平均结构。
 
 ## 命令行
 
@@ -52,9 +60,9 @@ YAML/JSON 规格可用 `--spec` 传入（`phases`、`cifs`、`composition`、`su
 
 ## 扩展与核验
 
-- 新增 COD 结构：把 CIF 放入本地目录，更新 `tools/build_xrd_phases.py` 中的显示名与别名后重建 `assets/xrd/phases.json`。`from_cif` 会校验空间群与展开后的位点、化学计量比和晶胞大小，失败时跳过。
+- 新增 COD 结构：把 CIF（文件名即 COD 编号）放入本地目录（仓库内构建用 `work/spi-data/`，该目录不入 git），在 `tools/build_xrd_phases.py` 的 `NOTES` 中登记显示名、声明化学式与别名，再运行 `python tools/build_xrd_phases.py work/spi-data`（可加 `--output`、`--version`、`--checked`）重建 `assets/xrd/phases.json`。`from_cif` 会校验空间群与展开后的位点、化学计量比和晶胞大小，失败时跳过；同一 `(formula, space_group)` 只保留按文件名排序的第一个 CIF，输出顺序与内容可复现。缺 H 位点或位点重叠的旧条目（如部分 1930 年代氢氧化物、铁氧体卡片）会在这一步被拒绝，需换用该物相的其它 COD 条目。
 - 本机授权数据：`import_library(inputs, output, previous)` 生成新快照，按 SHA-256 去重并拒绝重复 ID；快照可放在 `libraries` 列表或 `cifs` 路径引用。
-- 核验：`tests/test_xrd_library.py` 覆盖资源来源、选相、布拉格位置、辐射换算、单/多物相标注参数与物相筛选排序；`tests/test_spectra_analysis.py` 用已知真值的合成扫描覆盖重叠峰/肩峰/宽峰/噪声、零点与晶格偏移、基底峰单列、多相共存、择优取向、晶面标签避让与参考棒图数组。真实 Origin 验证使用合成 XRD 曲线，在原生 OPJU 上写入 Ag 与 Ag+Ti 晶面标签并重开回读。
+- 核验：`tests/test_xrd_library.py` 覆盖资源来源、选相、布拉格位置、辐射换算、单/多物相标注参数与物相筛选排序；`tests/test_xrd_phase_coverage.py` 核对各材料族的必需物相、记录的来源/许可/SHA-256/`simulation` 标记、ID 与 `(formula, space_group)` 唯一性、别名约束、文件体积上限，以及本页覆盖清单与数据库一致；`tests/test_spectra_analysis.py` 用已知真值的合成扫描覆盖重叠峰/肩峰/宽峰/噪声、零点与晶格偏移、基底峰单列、多相共存、择优取向、晶面标签避让与参考棒图数组。真实 Origin 验证使用合成 XRD 曲线，在原生 OPJU 上写入 Ag 与 Ag+Ti 晶面标签并重开回读。
 
 ## 原始扫描到 Origin 工程（串联执行）
 

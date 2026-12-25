@@ -434,3 +434,4 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/workflow_benchmark.py](../scientific-ppt-illustration/scripts/workflow_benchmark.py)
 - [scripts/workflow_engine.py](../scientific-ppt-illustration/scripts/workflow_engine.py)
 - [scripts/xrd_library.py](../scientific-ppt-illustration/scripts/xrd_library.py)
+- [scripts/xrd_pipeline.py](../scientific-ppt-illustration/scripts/xrd_pipeline.py)

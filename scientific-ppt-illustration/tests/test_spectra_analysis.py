@@ -953,3 +953,31 @@ def test_window_for_region_keeps_detail_window_off_the_selection():
         window_for_region([1, 2, 3, 4], xlim=(0, 10), ylim=(0, 10), diameter=80)
     with pytest.raises(ValueError, match="diameter|page height"):
         window_for_region([1, 2, 3, 4], xlim=(0, 10), ylim=(0, 10), diameter=40, page_ratio=0.4)
+
+
+# ---------------------------------------------------------------------------
+# XANES multi-sample: shared-X several samples -> difference region -> zoom
+# ---------------------------------------------------------------------------
+
+
+def test_xanes_multisample_analysis_and_zoom_questions():
+    x = np.arange(8940.0, 9080.0, 0.25)
+    curves = (cu_xanes(x, seed=11), cu_xanes(x, shift=1.5, seed=12), cu_xanes(x, wl=(17.0, 4.5, 1.05), seed=13))
+    data = dict(zip(("base", "shifted", "tall"), ((x, c) for c in curves)))
+    an = sp.analyze_xanes_multi(["base", "shifted", "tall"], [(x, c) for c in curves])
+    assert an["edges"]["energy"]["base"] == pytest.approx(8979.0, abs=0.3)
+    assert an["edges"]["energy"]["shifted"] == pytest.approx(8980.5, abs=0.3)
+    assert an["edges"]["shift_vs_reference"]["shifted"] == pytest.approx(1.5, abs=0.3)
+    assert an["white_lines"]["tallest"] == "tall" and an["white_lines"]["ordering_by_height"][0] == "tall"
+    assert an["difference"]["region"] and len(an["difference"]["regions"]) >= 2
+    zoom = {q: sp.xanes_zoom(data, None, {"question": q}) for q in ("edge_shift", "white_line", "difference")}
+    assert len({tuple(item["region"]) for item in zoom.values()}) == 3
+    assert abs(np.mean(zoom["edge_shift"]["region"]) - 9010.0) > 5.0  # not the axis centre
+    for item in zoom.values():
+        lo, hi = item["region"]
+        inside = np.concatenate([c[(x >= lo) & (x <= hi)] for c in curves])
+        assert item["y_range"][0] < inside.min() and item["y_range"][1] > inside.max()
+        assert item["lens_region"] == [lo, hi, *item["y_range"]]
+    # single-spectrum calls are unchanged by the multi-sample extension
+    single = sp.xanes_zoom(x, cu_xanes(x, seed=11), {"question": "white_line"})
+    assert "samples" not in single and single["evidence"]["white_line_energy"] == pytest.approx(8996.0, abs=0.3)

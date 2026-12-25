@@ -113,7 +113,10 @@ def test_xrd_pipeline_screens_and_plots(tmp_path, monkeypatch):
     assert report["peaks"] >= 5
     assert "Ag" in report["selected_phases"]
     assert report["plotted_phase_fallback"] is False
-    assert seen["edit"]["phases"] == report["selected_phases"]
+    # Sample phases AND the substrate are passed to edit() together so every
+    # native label keeps its phase name; selected_phases stays sample-only.
+    assert report["selected_phases"] == [p for p in report["selected_phases"] if p != "Ti"]
+    assert seen["edit"]["phases"] == report["plotted_phases"] == [*report["selected_phases"], "Ti"]
     assert set(seen["edit"]["substrate"]) == {"Ti"}
     assert seen["edit"]["sticks"]["phases"] == report["plotted_phases"]
     assert seen["edit"]["assign"] == "nearest"  # no explicit tolerance -> flat-top tolerant mode
@@ -176,3 +179,86 @@ def test_unified_entry_runs_xrd_pipeline(tmp_path, monkeypatch):
     assert rep["pipeline"][0] == "peak_finding"
     assert rep["sticks"] is True
     assert rep["labels_added"]
+
+
+def test_origin_curve_style_route_and_patch_shape():
+    result = route("把 Origin 曲线的颜色改为绿色，线宽 2 pt，图例移到左上角")
+    assert result["route"] == "origin_curve_style"
+    assert result["primary"] == "scripts/origin_figures.py"
+    assert "origin_native_style" in result["matched_triggers"]
+    # a PPT-only recolour stays local, and XRD/XANES requests keep their routes
+    assert route("把第1页曲线的颜色改成蓝色")["route"] != "origin_curve_style"
+    assert route("给这个 XRD 标注晶面")["route"] == "origin_spectra"
+
+
+def test_xanes_multisample_shared_x_csv_runs_the_auto_region_chain(tmp_path, monkeypatch):
+    from test_xanes_multisample import three_samples, write_csv
+    import origin_lens as ol
+
+    x, (a, b, c) = three_samples()
+    data = write_csv(tmp_path / "three.csv", x, [a, b, c])
+    called = {}
+
+    def fake_build(source, output, region, window, axes=None, columns=None):
+        called.update(region=list(region), window=list(window), columns=columns)
+        Path(output).write_text("opju", encoding="utf-8")
+        return {"graph": "Graph1", "region": list(region), "series": 3, "move_test": "passed", "window_drag": "passed"}
+
+    monkeypatch.setattr(ol, "build", fake_build)
+    report = ol.magnify_from_data(data, tmp_path / "out.opju", technique="XANES", question="difference")
+    # three Y columns -> multi-sample analysis instead of an explicit-region error
+    assert report["region_source"] == "xanes_analysis" and report["mapping"]["multi_sample"] is True
+    assert report["mapping"]["sample_names"] == ["S-A", "S-B", "S-C"]
+    assert report["mapping"]["question"] == "difference" and report["mapping"]["inferred_question"] is False
+    assert report["mapping"]["edge"] == pytest.approx(8979.0, abs=0.3)
+    assert called["columns"] is None and called["region"] == report["region"]  # all columns, no subset argument
+    assert called["window"][2] == pytest.approx(28.0)
+    lo, hi = report["analysis"]["difference"]["region"]
+    assert report["region"][:2] == pytest.approx(report["mapping"]["zoom_x_range"], abs=0.02)
+    assert not lo <= 9010.0 <= hi  # the difference window is in the near-edge, not the axis centre
+
+
+def test_route_parameters_include_stated_xrd_sample_inputs():
+    full = XRD_REQUEST + "，样品是 Ag，基底是 Ti，使用 Cu Kα"
+    xrd = route(full)["parameters"]["xrd"]
+    assert xrd["pipeline"] is True
+    assert xrd["phases"] == ["Ag"] and xrd["substrate"] == ["Ti"] and xrd["radiation"] == "CuKa"
+    # Without sample wording the pipeline flags stay and nothing is invented.
+    plain = route(XRD_REQUEST)["parameters"]["xrd"]
+    assert plain["pipeline"] is True and "phases" not in plain and "substrate" not in plain
+
+
+def test_unified_entry_raw_whitespace_xy_needs_no_json(tmp_path, monkeypatch):
+    """A headerless whitespace XY of a Cu K-edge spectrum is normalized in a private temp file."""
+    import origin_lens as ol
+
+    x, y = _xanes_curve()
+    raw = tmp_path / "cu_whitespace.xy"
+    with raw.open("w", encoding="utf-8") as stream:
+        for a, b in zip(x, y):
+            stream.write(f"{a:.4f} {b:.6f}\n")
+    seen = {}
+
+    def fake_build(source, output, region, window, axes=None, columns=None):
+        from origin_lens import read_xy
+
+        header, table = read_xy(Path(source))
+        seen.update(source=Path(source), header=list(header), region=list(region),
+                    window=list(window), columns=columns)
+        Path(output).write_bytes(b"fake lens")
+        return {"graph": "Graph1", "region": list(region), "series": 1,
+                "move_test": "passed", "window_drag": "passed"}
+
+    monkeypatch.setattr(ol, "build", fake_build)
+    out = tmp_path / "cu-lens.opju"
+    state = run_request("把 Cu K-edge XANES 白线放大，保留 Origin 原生联动",
+                        sources=[raw], destination=out, allow_host=True)
+    assert state["status"] == "succeeded", state["errors"]
+    rep = state["artifacts"]["result_1"]["metadata"]["report"]
+    assert rep["region_source"] == "xanes_analysis"
+    assert rep["mapping"]["question"] == "white_line"
+    lo, hi = rep["region"][:2]
+    assert lo < 8996.0 < hi
+    assert seen["source"] != raw.resolve() and not seen["source"].exists()
+    assert seen["header"] == ["X", "Y1"] and seen["window"][2] == pytest.approx(28.0)
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted([raw.name, out.name])

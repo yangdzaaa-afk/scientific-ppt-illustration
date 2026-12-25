@@ -7,6 +7,7 @@ what it can produce, and which host or human review boundary remains.
 """
 from __future__ import annotations
 
+import math
 import os
 import re
 import unicodedata
@@ -23,6 +24,13 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "produces": ["evidenced Word role rules"], "execution": "journal_guidelines.generate",
         "host_boundary": "仅保存明确的排版规则，冲突和适用稿型需复核。",
         "evidence_level": "guide extraction", "missing_defaults": ["journal or guide"],
+    },
+    "origin_curve_style": {
+        "implementation_status": "partial", "required_inputs": ["OPJU", "JSON patch (plots/legend/x/y)", "--allow-host", "new OPJU"],
+        "produces": ["edited Origin project with per-field readback"],
+        "execution": "origin_projects.edit (origin_figures.py edit)",
+        "host_boundary": "单图页原生曲线颜色/线宽/符号/图例位置/坐标范围与标题；保存重开读回并比对工作表数据哈希，原工程保留。",
+        "evidence_level": "host-verified Origin edit", "missing_defaults": ["OPJU", "patch JSON", "new OPJU path"],
     },
     "origin_spectra": {
         "implementation_status": "partial", "required_inputs": ["OPJU", "JSON", "--allow-host", "new OPJU"],
@@ -115,10 +123,14 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     },
     "microscopy": {
         "implementation_status": "partial",
-        "required_inputs": ["visual_micro JSON and source images", "calibration", "output folder"],
-        "produces": ["measurements and configured microscopy panels", "with --assemble, figures.pptx and panels/"],
-        "host_boundary": "pixels remain raster, verify calibration and presentation separately",
-        "execution": "visual_micro.run or panel_delivery.build",
+        "required_inputs": ["visual_micro JSON and source images", "calibration", "output folder",
+                            "or a PPTX source with an optional scale spec JSON (step/unit/bar/sha256) and a new PPTX path"],
+        "produces": ["measurements and configured microscopy panels", "with --assemble, figures.pptx and panels/",
+                     "bound native scale bars in a new PPTX (micrograph_scale apply)",
+                     "embedded micrograph inventory only (micrograph_scale inspect, no spec)"],
+        "host_boundary": "pixels remain raster, verify calibration and presentation separately; a PPTX source uses "
+                         "micrograph_scale (native bars/labels/inset frames bound to the calibrated embedded image, no PowerPoint needed)",
+        "execution": "visual_micro.run or panel_delivery.build; micrograph_scale.run when the source is a PPTX",
         "evidence_level": "bounded image cases", "missing_defaults": ["image sources", "calibration"],
     },
     "chemdraw_revision": {
@@ -141,10 +153,14 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     },
     "origin_curve_analysis": {
         "implementation_status": "partial",
-        "required_inputs": ["source table or Origin project", "column mapping", "analysis parameters"],
-        "produces": ["analysis report", "editable Origin panel or export"],
-        "host_boundary": "Origin desktop is required for OPJU editing and OLE write-back",
-        "execution": "configuration-driven analysis and bounded build",
+        "required_inputs": ["source table or Origin project", "column mapping", "analysis parameters",
+                            "jobs.json（jobs[].mode=peaks/drt/arrhenius/…）或 figures 请求 JSON",
+                            "--allow-host", "new bundle folder or OPJU path"],
+        "produces": ["analysis report (analysis.json)", "derived tables and request.json",
+                     "editable Origin panel or export"],
+        "host_boundary": "Origin desktop is required for OPJU editing, OLE write-back and figures build; "
+                         "the analysis itself is computed before the host starts",
+        "execution": "origin_analysis.analyze + origin_figures.build (jobs config) or origin_figures.build (figures request)",
         "evidence_level": "partial host evidence",
         "missing_defaults": ["source path", "column mapping", "fit or normalization parameters"],
     },
@@ -213,10 +229,14 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     },
     "scientific_data_plot": {
         "implementation_status": "partial",
-        "required_inputs": ["source table or Origin project", "column mapping", "error/analysis policy"],
-        "produces": ["editable Origin panel or export", "data and style report"],
+        "required_inputs": ["source table or Origin project", "column mapping", "error/analysis policy",
+                            "figures request JSON or jobs.json analysis config", "--allow-host",
+                            "new bundle folder or OPJU path"],
+        "produces": ["editable Origin panel or export", "data and style report",
+                     "analysis report when a jobs JSON is supplied"],
         "host_boundary": "Origin desktop is required for OPJU editing and visual acceptance",
-        "execution": "configuration-driven scientific data plot",
+        "execution": "configuration-driven scientific data plot; a jobs JSON runs origin_analysis.analyze "
+                     "then origin_figures.build",
         "evidence_level": "bounded Origin figure cases",
         "missing_defaults": ["source path", "column mapping", "error or analysis policy"],
     },
@@ -282,6 +302,28 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "execution": "read-only PDF inspection and region extraction",
         "evidence_level": "structural PDF evidence",
         "missing_defaults": ["PDF path"],
+    },
+    "figure_print": {
+        "implementation_status": "partial",
+        "required_inputs": ["PPTX", "--allow-host", "new output folder",
+                            "optional width_mm (mm), formats (pdf/png/tif), dpi (300/600), slides (one-based)"],
+        "produces": ["print.json", "page-N.pdf", "page-N.png / page-N.tif", "print-width and resolution metrics"],
+        "host_boundary": "PowerPoint desktop renders each selected page; embedded images are restored to their "
+                         "original pixels, pages are rescaled to the requested mm width and the source PPTX stays unchanged",
+        "execution": "figure_print.print_figures",
+        "evidence_level": "PowerPoint page print tests",
+        "missing_defaults": ["PPTX path", "print width/dpi/formats", "new output folder"],
+    },
+    "powerpoint_motion": {
+        "implementation_status": "partial",
+        "required_inputs": ["PPTX", "motion request JSON (slide + one shape selector + points_mm)",
+                            "--allow-host", "new PPTX path"],
+        "produces": ["new PPTX with transplanted native motion timelines", "motion path report"],
+        "host_boundary": "PowerPoint authors the motion timeline and only the native timing XML is transplanted "
+                         "into the original package; animation playback still needs PowerPoint review",
+        "execution": "powerpoint_motion.apply",
+        "evidence_level": "OOXML timing transplant tests",
+        "missing_defaults": ["PPTX path", "motion request JSON", "new PPTX path"],
     },
     "organic_mechanism": {
         "implementation_status": "workflow",
@@ -737,6 +779,582 @@ def _journal_operations(text: str) -> list[str]:
     return operations
 
 
+# ---------------------------------------------------------------------------
+# Raw experimental data -> execution plan
+#
+# The unified entry accepts the raw table itself (CSV/TSV/TXT/XY/DAT/XLSX):
+# its columns decide XANES vs XRD, and the request text supplies the sample
+# phases, substrate, radiation and plotting flags.  Nothing is written next to
+# the user's data; JSON specs and OPJU projects keep their existing paths.
+# ---------------------------------------------------------------------------
+
+_RAW_TABLE_SUFFIXES = {".csv", ".tsv", ".txt", ".xy", ".dat", ".xlsx", ".xlsm"}
+
+
+def _blank_cell(value: Any) -> bool:
+    return value is None or (isinstance(value, str) and not value.strip())
+
+
+def _numeric_cell(value: Any) -> float | None:
+    if isinstance(value, bool):
+        return None
+    try:
+        number = float(str(value).strip()) if not isinstance(value, (int, float)) else float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _table_from_rows(path: Path, rows: list[list[Any]]) -> dict[str, Any]:
+    """Validate numeric rows into named columns with actionable error messages."""
+    cleaned = []
+    for row in rows:
+        cells = list(row)
+        while cells and _blank_cell(cells[-1]):
+            cells.pop()
+        if any(not _blank_cell(v) for v in cells):
+            cleaned.append(cells)
+
+    def pair(row):
+        if len(row) < 2:
+            return None
+        a, b = _numeric_cell(row[0]), _numeric_cell(row[1])
+        return (a, b) if a is not None and b is not None else None
+
+    if not cleaned:
+        raise ValueError(f"{path.name} 是空表，无法读取原始谱图数据")
+    start = 1 if pair(cleaned[0]) is None else 0
+    data = cleaned[start:]
+    if not data:
+        raise ValueError(f"{path.name} 只有表头，没有数值行")
+    shortest = min(len(row) for row in data)
+    if shortest < 2:
+        bad = next(i for i, row in enumerate(data) if len(row) < 2)
+        raise ValueError(
+            f"{path.name} 第 {start + bad + 1} 行只有 {len(data[bad])} 列，原始谱图至少需要两列数值（能量/2θ 与强度）"
+        )
+    ncol = shortest
+    header: list[str] | None = None
+    if start == 1:
+        names = [str(value).strip().lstrip("#").strip() if value is not None else "" for value in cleaned[0][:ncol]]
+        if len(cleaned[0]) == ncol or all(names):
+            header = [name or ("X" if i == 0 else f"Y{i}") for i, name in enumerate(names)]
+    if header is None:
+        header = ["X"] + [f"Y{i}" for i in range(1, ncol)]
+
+    columns: list[list[float]] = [[] for _ in range(ncol)]
+    for offset, row in enumerate(data):
+        line = start + offset + 1
+        if len(row) < ncol:
+            raise ValueError(f"{path.name} 第 {line} 行只有 {len(row)} 列，需要 {ncol} 列数值")
+        for j in range(ncol):
+            number = _numeric_cell(row[j])
+            if number is None:
+                shown = str(row[j]).strip()[:24]
+                raise ValueError(
+                    f"{path.name} 第 {line} 行第 {j + 1} 列（{header[j]}）不是有限数值：{shown!r}；"
+                    "原始谱图数据需为数值列（能量/2θ 与强度）"
+                )
+            columns[j].append(number)
+    if len(data) < 5:
+        raise ValueError(f"{path.name} 只有 {len(data)} 行数值，至少需要 5 行数据点")
+    xs = columns[0]
+    ascending = all(b > a for a, b in zip(xs, xs[1:]))
+    descending = all(b < a for a, b in zip(xs, xs[1:]))
+    if not (ascending or descending):
+        raise ValueError(
+            f"{path.name} 的第 1 列（{header[0]}）不是单调递增或递减的数值轴；请检查能量/2θ 列"
+        )
+    return {"path": path, "header": header, "columns": columns, "rows": len(data)}
+
+
+def _read_raw_table(path: str | Path) -> dict[str, Any]:
+    """Read a raw numeric table (CSV/TSV/TXT/XY/DAT/XLSX) without touching it."""
+    path = Path(path)
+    suffix = path.suffix.lower()
+    if suffix in {".xlsx", ".xlsm"}:
+        try:
+            from openpyxl import load_workbook
+        except ImportError:
+            raise ValueError(f"{path.name}: 读取 Excel 原始数据需要 openpyxl") from None
+        workbook = load_workbook(path, read_only=True, data_only=True)
+        try:
+            rows = [list(row) for row in workbook.active.iter_rows(values_only=True)]
+        finally:
+            workbook.close()
+        return _table_from_rows(path, rows)
+    try:
+        text = path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        text = path.read_text(encoding="gb18030", errors="replace")
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if not lines:
+        raise ValueError(f"{path.name} 是空文件，无法读取原始谱图数据")
+    best: tuple[int, list[list[str]]] | None = None
+    for delimiter in (",", "\t", ";", None):
+        split = []
+        for line in lines:
+            body = line.lstrip("#").strip() if line.startswith("#") else line
+            split.append(body.split(delimiter) if delimiter else body.split())
+        numeric = sum(
+            1 for row in split
+            if len(row) >= 2 and _numeric_cell(row[0]) is not None and _numeric_cell(row[1]) is not None
+        )
+        if numeric and (best is None or numeric > best[0]):
+            best = (numeric, split)
+    if best is None:
+        raise ValueError(
+            f"{path.name} 中没有可解析的数值列；原始谱图需为两列数值（能量/2θ 与强度），例如 Energy_eV,Normalized_absorption"
+        )
+    return _table_from_rows(path, best[1])
+
+
+def spectral_csv(path: str | Path) -> tuple[Path, Any]:
+    """Return ``(csv_path, cleanup)`` for origin_lens.
+
+    A CSV that ``origin_lens.read_xy`` already accepts is passed through
+    untouched; any other raw table (TSV/whitespace XY/XLSX or a headerless
+    spectrum) is copied once into a private temporary CSV that the caller
+    cleans up.  Nothing is written next to the user's data.
+    """
+    from tempfile import TemporaryDirectory
+
+    path = Path(path)
+    try:
+        from origin_lens import read_xy
+
+        read_xy(path)
+        return path, None
+    except Exception:  # not directly readable: normalize after validation
+        pass
+    table = _read_raw_table(path)
+    cleanup = TemporaryDirectory(prefix="spi-raw-")
+    target = Path(cleanup.name) / "spectrum.csv"
+    import csv
+
+    with target.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream)
+        writer.writerow(table["header"])
+        writer.writerows(zip(*table["columns"]))
+    return target, cleanup
+
+
+# ---- XRD request text -> pipeline arguments -------------------------------
+
+_RADIATION = re.compile(
+    r"(?<![A-Za-z])(Cu|Co|Mo|Cr|Fe|Ni|Ag)\s*(?:K\s*(?:α|alpha|a(?![a-z]))\s*([12])?|靶)"
+    r"|(铜|钴|钼|铬|铁)\s*靶",
+    re.I,
+)
+_RADIATION_CN = {"铜": "Cu", "钴": "Co", "钼": "Mo", "铬": "Cr", "铁": "Fe"}
+_SAMPLE_STOP = r"(?=\s*(?:[，,。;；\n]|基底|衬底|substrate|使用|采用|radiation|扫描|测试|XRD|$))"
+_SAMPLE_CLAUSE = re.compile(
+    r"(?:样品|试样|sample)\s*(?:是|为|is|包括|含|：|:|=)\s*(?P<body>.+?)" + _SAMPLE_STOP
+    + r"|(?:物相|sample)\s+(?=[A-Za-z])(?P<body_ascii>.+?)" + _SAMPLE_STOP
+    + r"|phases?\s*[:=]\s*(?P<body_colon>.+?)" + _SAMPLE_STOP,
+    re.I,
+)
+_SUBSTRATE_CLAUSE = re.compile(
+    r"(?:基底|衬底|substrate)\s*(?:(?:是|为|is|：|:|=)\s*)?"
+    r"([A-Za-z][A-Za-z0-9&/+.\-]*(?:\s*(?:、|和|与|及)\s*[A-Za-z][A-Za-z0-9&/+.\-]*)*)",
+    re.I,
+)
+_SUBSTRATE_SUFFIX = re.compile(r"(?<![A-Za-z])([A-Z][a-z]?\d*)\s*(?:基底|衬底|foil|substrate)")
+_SAMPLE_NOISE = re.compile(
+    r"(?:的)?(?:薄膜|膜|薄片|片|样品|试样|粉体|粉末|块体|晶体|基底|衬底|纳米颗粒|合金|箔|"
+    r"foil|film|powder|sample|substrate)$",
+    re.I,
+)
+_NO_ANNOTATE = re.compile(
+    r"(?:不要|不|别|无需|禁止|取消|不做|不加)\s*(?:做|加|带|生成|保留|显示)?\s*(?:晶面)?\s*(?:标注|标出|标记)"
+    r"|no\s+(?:hkl\s+)?(?:labels?|annotat\w*)",
+    re.I,
+)
+_NO_STICKS = re.compile(
+    r"(?:不要|不|别|无需|禁止|取消|不做|不加|不画)\s*(?:画|加|带|生成|保留|显示)?\s*(?:参考)?\s*(?:衍射)?\s*(?:棒图|棒线图)"
+    r"|no\s+sticks?",
+    re.I,
+)
+
+
+@lru_cache(maxsize=1)
+def _xrd_element_set() -> frozenset[str]:
+    from xrd_library import load
+
+    return frozenset(element for row in load() for element in row.get("elements", []))
+
+
+def _radiation_key(text: str) -> str | None:
+    """Normalize ``Cu Kα`` / ``CuKa1`` / ``铜靶`` to the library radiation key."""
+    match = _RADIATION.search(str(text))
+    if not match:
+        return None
+    if match.group(3):
+        element, number = _RADIATION_CN[match.group(3)], ""
+    else:
+        raw = match.group(1)
+        element = raw[0].upper() + raw[1:].lower()
+        number = match.group(2) or ""
+    key = f"{element}Ka{number}"
+    from xrd_library import SOURCES
+
+    if key not in SOURCES:
+        raise ValueError(
+            f"内置 XRD 物相库只支持 Cu/Co/Mo 的 Kα 辐射（CuKa、CoKa、MoKa），收到 {match.group(0).strip()!r}"
+        )
+    return key
+
+
+def _phase_rows_for(token: str) -> list[dict[str, Any]]:
+    """Library rows matched by one typed phase token (exact, trimmed or leading ASCII)."""
+    from xrd_library import select
+
+    candidates = [token.strip()]
+    trimmed = _SAMPLE_NOISE.sub("", token.strip()).strip(" 的")
+    if trimmed and trimmed not in candidates:
+        candidates.append(trimmed)
+    leading = re.match(r"[A-Za-z0-9&/+.\-]+", token.strip())
+    if leading and leading.group(0) not in candidates:
+        candidates.append(leading.group(0))
+    for candidate in candidates:
+        if not candidate:
+            continue
+        rows, _ = select({"phases": [candidate]})
+        if rows:
+            return rows
+    return []
+
+
+def _parse_sample_body(body: str) -> dict[str, Any]:
+    """Classify a sample phrase as explicit phases or a composition string."""
+    body = re.sub(r"\s+", " ", body).strip(" 的、,，;；")
+    if not body:
+        return {}
+    compact = body.replace(" ", "").strip("的、,，;；")
+    if re.search(r"[&/]", compact):
+        from xrd_library import select
+
+        rows, _ = select({"composition": compact})
+        if not rows:
+            raise ValueError(
+                f"组成 {compact!r} 中的元素在内置 XRD 物相库中没有匹配的候选物相；请核对元素或改用明确物相（如 Ag、Ti）"
+            )
+        return {"composition": compact}
+    tokens = [t.strip(" 的") for t in re.split(r"[、,，]|和|与|及|\band\b", body, flags=re.I) if t.strip(" 的")]
+    names, missing = [], []
+    for token in tokens:
+        rows = _phase_rows_for(token)
+        if not rows:
+            missing.append(token)
+            continue
+        names.extend(row["name"] for row in rows)
+    if missing:
+        raise ValueError(
+            f"物相 {', '.join(missing)} 不在内置 XRD 物相库中；请核对名称（如 Ag、Ti、TiO2），"
+            "或改写成组成（如 Cu&Ag-TiO2/Ti）"
+        )
+    return {"phases": list(dict.fromkeys(names))}
+
+
+def _xrd_formula_elements(text: str) -> list[str]:
+    """Element symbols mentioned in free text as formula tokens (radiation removed)."""
+    known = _xrd_element_set()
+    cleaned = _RADIATION.sub(" ", str(text))
+    cleaned = re.sub(
+        r"(?<![A-Za-z])(?:xrd|xps|xanes|exafs|xrf|xas|sem|tem|eds|origin(?:pro)?|opju?|csv|tsv|pptx?|"
+        r"excel|spi|figure|fig)(?![A-Za-z])",
+        " ",
+        cleaned,
+        flags=re.I,
+    )
+    found = []
+    for run in re.findall(r"(?:[A-Z][a-z]?\d*(?:\.\d+)?)+", cleaned):
+        found.extend(symbol for symbol in re.findall(r"[A-Z][a-z]?", run) if symbol in known)
+    return list(dict.fromkeys(found))
+
+
+def _xrd_request_spec(text: str) -> dict[str, Any]:
+    """Deterministic XRD pipeline arguments stated in the request text.
+
+    Never raises: unresolvable phrases are recorded in ``problems`` so routing
+    and discovery keep working, and raw-data execution reports them verbatim.
+    """
+    source = unicodedata.normalize("NFKC", str(text or ""))
+    spec: dict[str, Any] = {
+        "phases": [], "composition": None, "substrate": [], "radiation": None,
+        "tolerance": None, "zero_shift": None, "max_peaks": 8,
+        "annotate": not _NO_ANNOTATE.search(source),
+        "sticks": not _NO_STICKS.search(source),
+        "sample_source": None, "elements": [], "problems": [],
+    }
+    for match in _SAMPLE_CLAUSE.finditer(source):
+        body = next((group for group in match.groups() if group), None)
+        if not body:
+            continue
+        try:
+            parsed = _parse_sample_body(body)
+        except ValueError as exc:
+            spec["problems"].append(str(exc))
+            continue
+        if parsed.get("phases"):
+            spec["phases"].extend(parsed["phases"])
+        if parsed.get("composition"):
+            spec["composition"] = parsed["composition"]
+    spec["phases"] = list(dict.fromkeys(spec["phases"]))
+
+    substrate_tokens = []
+    for match in _SUBSTRATE_CLAUSE.finditer(source):
+        substrate_tokens.extend(
+            token for token in re.split(r"[、和与及]", match.group(1)) if token.strip()
+        )
+    for token in dict.fromkeys(t.strip() for t in substrate_tokens if t.strip()):
+        rows = _phase_rows_for(token)
+        if not rows:
+            spec["problems"].append(
+                f"基底物相 {token!r} 不在内置 XRD 物相库中；请核对名称（如 Ti、Si、SiO2）"
+            )
+            continue
+        spec["substrate"].extend(row["name"] for row in rows)
+    # "Ti 基底 / Ti foil / Ti substrate": only a token that resolves to a
+    # library phase counts, so ordinary prose before "substrate" is ignored.
+    for match in _SUBSTRATE_SUFFIX.finditer(source):
+        rows = _phase_rows_for(match.group(1))
+        spec["substrate"].extend(row["name"] for row in rows)
+    spec["substrate"] = list(dict.fromkeys(spec["substrate"]))
+
+    try:
+        spec["radiation"] = _radiation_key(source)
+    except ValueError as exc:
+        spec["problems"].append(str(exc))
+    tolerance = _xrd_tolerance(source)
+    if tolerance is not None:
+        if 0 < tolerance <= 5:
+            spec["tolerance"] = tolerance
+        else:
+            spec["problems"].append("峰位匹配容差需在 0–5° 之间")
+    match = re.search(
+        r"(?:零点偏移|零点|zero[_\s-]?shift)\s*(?:为|是|：|:|=)?\s*(-?\d+(?:\.\d+)?)\s*(?:°|度|deg)?",
+        source, re.I,
+    )
+    if match:
+        value = float(match.group(1))
+        if -5 <= value <= 5:
+            spec["zero_shift"] = value
+        else:
+            spec["problems"].append("零点偏移需在 -5–5° 之间")
+    match = re.search(
+        r"(?:最多|至多|max[_\s-]?peaks?\s*[:=]?|top\s*[:=]?)\s*(?:标注|标出|标)?\s*(\d{1,2})\s*(?:个峰|个|条|peaks?)?",
+        source, re.I,
+    )
+    if match:
+        value = int(match.group(1))
+        if 1 <= value <= 40:
+            spec["max_peaks"] = value
+        else:
+            spec["problems"].append("最多标注峰数需在 1–40 之间")
+    spec["elements"] = _xrd_formula_elements(source)
+    if spec["phases"]:
+        spec["sample_source"] = "phases"
+    elif spec["composition"]:
+        spec["sample_source"] = "composition"
+    return spec
+
+
+def _xrd_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
+    if len(paths) > 1:
+        raise ValueError("XRD 原始扫描直读只需要一个数据文件；JSON 规格请单独作为唯一 source 传入")
+    path = paths[0]
+    table = _read_raw_table(path)
+    xs = table["columns"][0]
+    low, high = min(xs), max(xs)
+    if not (0 < low and high < 180):
+        raise ValueError(
+            f"{path.name} 第 1 列（{table['header'][0]}）的范围 {low:g}–{high:g} 不在 2θ 衍射角 0–180° 内，不能按 XRD 原始扫描处理"
+        )
+    spec = _xrd_request_spec(request)
+    if spec["problems"]:
+        raise ValueError("；".join(dict.fromkeys(spec["problems"])))
+    phases, composition = spec["phases"], spec["composition"]
+    sample_source = spec["sample_source"]
+    if not phases and not composition:
+        if not spec["elements"]:
+            raise ValueError(
+                "请求没有说明样品物相或组成（例如“样品是 Ag”或“组成 Cu&Ag-TiO2/Ti”），"
+                "无法限定候选物相；请补充样品信息后重试"
+            )
+        composition, sample_source = "".join(spec["elements"]), "inferred_elements"
+    return {
+        "route": "origin_spectra",
+        "raw": str(path),
+        "phases": phases or None,
+        "composition": composition,
+        "substrate": spec["substrate"] or None,
+        "radiation": spec["radiation"],
+        "tolerance": spec["tolerance"],
+        "zero_shift": spec["zero_shift"],
+        "max_peaks": spec["max_peaks"],
+        "annotate": spec["annotate"],
+        "sticks": spec["sticks"],
+        "sample_source": sample_source,
+        "sample_elements": spec["elements"],
+    }
+
+
+# ---- XANES raw CSV -> origin_lens magnifier --------------------------------
+
+
+def _lens_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
+    if len(paths) > 2:
+        raise ValueError("origin_lens 原始数据直读最多接受样品 CSV 和一份参考谱 CSV（sources=[样品, 参考]）")
+    path = paths[0]
+    table = _read_raw_table(path)
+    xs = table["columns"][0]
+    low, high = min(xs), max(xs)
+    text = unicodedata.normalize("NFKC", str(request or ""))
+    compact = re.sub(r"\s+", "", text).casefold()
+
+    columns = None
+    match = re.search(r"第\s*([2-9])\s*列|column\s*([2-9])", text, re.I)
+    if match:
+        index = int(match.group(1) or match.group(2)) - 1
+        if index >= len(table["columns"]):
+            raise ValueError(f"请求指定第 {index + 1} 列，但 {path.name} 只有 {len(table['columns'])} 列")
+        columns = (0, index)
+
+    reference = None
+    if len(paths) == 2:
+        _read_raw_table(paths[1])
+        reference = str(paths[1])
+
+    technique_match = re.search(r"xanes|exafs|xps|xrd|raman|ftir|uv-?vis|epr|nmr", text, re.I)
+    technique = technique_match.group(0).upper() if technique_match else None
+    if technique is None and re.search(r"吸收谱|吸收边|近边", text):
+        technique = "XANES"
+
+    focus = "near_edge" if _XANES_REGION.search(text) else "local_region"
+    question = None
+    if re.search(r"位移|shift|edge position", compact):
+        question = "edge_shift"
+    elif re.search(r"白线|white[-_ ]?line", compact):
+        question = "white_line"
+    elif re.search(r"差异|差别|对比|reference|foil|参考谱|标准样|difference", compact):
+        question = "difference"
+    elif re.search(r"特征峰|次峰|feature", compact):
+        question = "feature"
+    elif focus == "near_edge":
+        question = "overall"
+    if question == "difference" and reference is None:
+        raise ValueError(
+            "“差异/对比”放大需要一份参考谱：请把参考 CSV 作为第二个 source 一起传入（sources=[样品.csv, 参考.csv]）"
+        )
+
+    region = None
+    span = _energy_span(text)
+    if span:
+        lo_sel, hi_sel = max(span[0], low), min(span[1], high)
+        if not hi_sel > lo_sel:
+            raise ValueError(f"请求的能量范围 {span[0]:g}–{span[1]:g} eV 不在数据范围 {low:g}–{high:g} eV 内")
+        y_columns = [table["columns"][columns[1]]] if columns else table["columns"][1:]
+        values = [v for column in y_columns for xv, v in zip(xs, column) if lo_sel <= xv <= hi_sel]
+        if len(values) < 2:
+            raise ValueError(f"能量范围 {lo_sel:g}–{hi_sel:g} eV 内不足两个数据点，无法放大")
+        v_lo, v_hi = min(values), max(values)
+        pad = 0.06 * (v_hi - v_lo) if v_hi > v_lo else max(abs(v_lo) * 0.05, 1e-9)
+        region = [round(lo_sel, 4), round(hi_sel, 4), round(v_lo - pad, 6), round(v_hi + pad, 6)]
+        question = None  # the explicit energy window supersedes automatic region choice
+    if region is None:
+        technique = technique or "XANES"
+        if technique != "XANES":
+            raise ValueError(
+                f"自动推荐放大区域目前只支持 XANES；{technique} 请求未给出能量范围，"
+                "请写明如“25510 至 25520 eV”或说明是 XANES 近边"
+            )
+    else:
+        technique = technique or "XANES"
+
+    diameter = 28.0
+    match = re.search(
+        r"(?:直径|diameter|放大窗(?:直径)?)\s*(?:为|是|=|:|：)?\s*(\d+(?:\.\d+)?)\s*%?", text, re.I
+    )
+    if match:
+        diameter = float(match.group(1))
+        if not 5.0 <= diameter <= 60.0:
+            raise ValueError("放大窗直径需在 5–60（页面百分比）之间")
+    return {
+        "route": "origin_lens",
+        "raw": str(path),
+        "technique": technique,
+        "question": question,
+        "reference": reference,
+        "columns": list(columns) if columns else None,
+        "region": region,
+        "diameter": diameter,
+        "margin": 2.0,
+        "page_ratio": 0.75,
+        "prefer": None,
+    }
+
+
+def raw_spectra_plan(request: str, sources, route: str) -> dict[str, Any] | None:
+    """Route arguments planned directly from raw data + request text.
+
+    Returns ``None`` when the first source is not a raw table (JSON spec,
+    OPJU project, PPTX ...), so the existing explicit-spec and OPJU+JSON paths
+    stay unchanged.  For a raw table the returned mapping is merged into the
+    execution arguments (``raw``.. plus parsed phases/substrate/radiation or
+    technique/question/region).  Unusable data or an under-specified request
+    raises ``ValueError`` with the concrete missing item.
+    """
+    paths = [Path(path) for path in (sources or [])]
+    if not paths or route not in {"origin_lens", "origin_spectra"}:
+        return None
+    if paths[0].suffix.lower() not in _RAW_TABLE_SUFFIXES:
+        return None
+    if route == "origin_spectra":
+        return _xrd_raw_plan(str(request or ""), paths)
+    return _lens_raw_plan(str(request or ""), paths)
+
+
+def figure_print_parameters(text: str) -> dict[str, Any]:
+    """Print/export options stated in a figure_print request.
+
+    Only explicit values are returned: width in mm ("180 mm 宽", "宽 180 mm",
+    "18 cm"), dpi ("600 dpi"), formats ("PDF 和 600 dpi PNG" -> pdf, png)
+    and selected slides ("第 2 页" -> [2]).  Unstated options are omitted so
+    the caller keeps figure_print's own defaults.
+    """
+    source = unicodedata.normalize("NFKC", str(text or "")).casefold()
+    options: dict[str, Any] = {}
+    width = re.search(r"(\d+(?:\.\d+)?)\s*(mm|毫米|cm|厘米)", source)
+    if width is None:
+        width = re.search(r"宽度?(?:为|是|=|:|：)?\s*(\d+(?:\.\d+)?)\s*(mm|毫米|cm|厘米)?", source)
+    if width:
+        value = float(width.group(1))
+        unit = width.group(2) or "mm"
+        options["width_mm"] = round(value * (10 if unit in ("cm", "厘米") else 1), 6)
+    dpi = re.search(r"(\d+)\s*dpi", source)
+    if dpi:
+        options["dpi"] = int(dpi.group(1))
+    formats = []
+    for fmt, pattern in (("pdf", r"(?<![a-z])pdf(?![a-z])"), ("png", r"(?<![a-z])png(?![a-z])"),
+                         ("tif", r"(?<![a-z])tiff?(?![a-z])")):
+        hit = re.search(pattern, source)
+        if hit:
+            formats.append((hit.start(), fmt))
+    if re.search(r"位图", source) and "png" not in {fmt for _, fmt in formats}:
+        formats.append((len(source), "png"))
+    if formats:
+        options["formats"] = [fmt for _, fmt in sorted(formats)]
+    slides: list[int] = []
+    for item in re.finditer(r"第\s*(\d+)\s*页", source):
+        number = int(item.group(1))
+        if number not in slides:
+            slides.append(number)
+    if slides:
+        options["slides"] = slides
+    return options
+
+
 def task_parameters(route: str, request: str) -> dict[str, Any]:
     """Deterministic arguments and protection scope extracted from one request."""
     text = str(request or "")
@@ -756,12 +1374,22 @@ def task_parameters(route: str, request: str) -> dict[str, Any]:
             parameters["preserve_unspecified"] = True
     if route == "origin_spectra" and _XRD_TERMS.search(text):
         parameters["xrd"] = _xrd_parameters(text)
+        # Sample phases / composition / substrate / radiation stated in the
+        # request text; the same parse feeds raw-scan execution.
+        stated = _xrd_request_spec(text)
+        for key in ("phases", "composition", "substrate", "radiation", "tolerance", "zero_shift"):
+            if stated.get(key):
+                parameters["xrd"][key] = stated[key]
         parameters["xrd"].update(_xrd_pipeline_parameters(text))
     if route == "origin_lens":
         parameters["magnification"] = _magnification_parameters(text)
         pipeline = _magnification_pipeline(text)
         if pipeline:
             parameters["magnification"]["pipeline"] = pipeline
+    if route == "figure_print":
+        stated = figure_print_parameters(text)
+        if stated:
+            parameters["print"] = stated
     if route in {"paper_visual_consistency"}:
         entities = sample_entities(text)
         if entities:

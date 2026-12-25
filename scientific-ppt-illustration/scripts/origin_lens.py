@@ -144,6 +144,16 @@ def read_xy(source):
     return header, list(zip(*data))
 
 
+def select_columns(columns, count):
+    """Validate a 0-based column pick: one X column followed by 1 to 8 Y columns."""
+    if (not isinstance(columns, (list, tuple)) or not 2 <= len(columns) <= 9
+            or any(type(c) is not int or not 0 <= c < count for c in columns)
+            or len(set(columns)) != len(columns)):
+        raise ValueError("columns must be 2 to 9 distinct 0-based indices: an X column followed by "
+                         "1 to 8 Y columns")
+    return list(columns)
+
+
 def window_for_region(region, *, xlim, ylim, diameter=28.0, margin=2.0, page_ratio=0.75, prefer=None):
     """Pick a detail window ``[left, top, diameter]`` (page %) that avoids the selection.
 
@@ -314,9 +324,19 @@ def upgrade(source, output):
     return {"graph": name, "region": initial, "window_drag": "passed"}
 
 
-def build(source, output, region, window, *, axes=None):
-    header, columns = read_xy(source)
-    axes_config({} if axes is None else axes, columns, region)
+def build(source, output, region, window, *, axes=None, columns=None):
+    """Build the two-ring magnifier from a shared-X CSV.
+
+    ``columns`` selects the plotted columns (0-based, X column first, then 1
+    to 8 Y columns); ``None`` uses every column.  The Origin worksheet holds
+    only the selected X + Y columns in that order.
+    """
+    header, data = read_xy(source)
+    if columns is not None:
+        picked = select_columns(columns, len(header))
+        header = [header[k] for k in picked]
+        data = [data[k] for k in picked]
+    axes_config({} if axes is None else axes, data, region)
     if output.suffix.lower() != ".opju" or output.exists() or output.is_symlink():
         raise ValueError("Supply a new OPJU path")
     if len(region) != 4 or len(window) != 3 or not all(
@@ -330,13 +350,13 @@ def build(source, output, region, window, *, axes=None):
             op.new()
             sheet = op.new_sheet("w")
             sheet.cols = len(header)
-            for i, values in enumerate(columns):
+            for i, values in enumerate(data):
                 sheet.from_list(i, list(values), header[i], axis="Y" if i else "X")
             graph = op.new_graph()
             main = graph[0]
             colors = ("#205491", "#CC6915", "#127B78", "#953E77",
                       "#555555", "#795438", "#64812B", "#6976C4")
-            for i in range(1, len(columns)):
+            for i in range(1, len(data)):
                 p = main.add_plot(sheet, coly=i, colx=0, type="l")
                 p.color = colors[i-1]
                 p.set_float("line.width", 3)
@@ -378,35 +398,44 @@ def build(source, output, region, window, *, axes=None):
                 raise ValueError("Detail window moved during selection change")
             check_window_drag(graph)
         os.link(candidate, output)
-    return {"graph": name, "region": initial, "series": len(columns)-1, "axes": axes or {},
+    return {"graph": name, "region": initial, "series": len(data)-1, "axes": axes or {},
             "move_test": "passed", "window_drag": "passed"}
 
 
 def magnify_from_data(source, output, *, technique="XANES", question=None, spec=None,
-                      reference=None, columns=(0, 1), diameter=28.0, margin=2.0,
+                      reference=None, columns=None, diameter=28.0, margin=2.0,
                       page_ratio=0.75, prefer=None, region=None, window=None, axes=None,
                       compute_window=window_for_region):
     """Analyse spectral data, recommend a region and build the linked magnifier.
 
-    ``source`` is a shared-X CSV with header (or a 2-column XY table).  When
-    ``technique`` is XANES the absorption edge and white line/feature positions
-    are located on the data and the region follows the stated scientific
-    ``question`` (edge_shift / white_line / feature / difference / overall);
-    ``region`` may instead be supplied explicitly.  The detail window is placed
-    with :func:`window_for_region` unless given.  Returns the build report plus
-    the analysis summary and the mapping used, so the chosen region can be
-    traced back to the measured features.
+    ``source`` is a shared-X CSV with header (1 X column + 1 to 8 Y columns).
+    ``columns`` is ``None`` (every column: X first, then all samples) or a
+    0-based pick with the X column first and one or more Y columns; every
+    selected series is drawn in the main graph and cloned into the detail
+    layer.  When ``technique`` is XANES the absorption edge and white
+    line/feature positions are located on the data and the region follows the
+    stated scientific ``question`` (edge_shift / white_line / feature /
+    difference / overall).  One selected sample uses :func:`origin_spectra.xanes_zoom`
+    (optional ``reference`` foil); two or more samples use
+    :func:`origin_spectra.xanes_zoom_multi`, where the region comes from the
+    edge span, the white-line span, the most variable feature or the
+    multi-sample difference region.  ``region`` may instead be supplied
+    explicitly.  The detail window is placed with :func:`window_for_region`
+    unless given.  Returns the build report plus the analysis summary and the
+    mapping used, so the chosen region can be traced back to the measured
+    features.
     """
-    import csv
     import sys
 
     source = Path(source)
     output = Path(output)
-    header, columns = read_xy(source)
-    xs = [float(v) for v in columns[0]]
-    ys = [float(v) for v in columns[1]]
-    if len(columns) > 2 and region is None:
-        raise ValueError("Supply an explicit region for multi-series shared-X curves")
+    header, table = read_xy(source)
+    picked = list(range(len(header))) if columns is None else select_columns(columns, len(header))
+    names = [header[k] for k in picked[1:]]
+    xs = [float(v) for v in table[picked[0]]]
+    series = [(xs, [float(v) for v in table[k]]) for k in picked[1:]]
+    ys = series[0][1]
+    all_y = [v for _, col in series for v in col]
     analysis = None
     mapping = {"technique": str(technique or "").upper(), "question": question, "data": str(source)}
     if region is None:
@@ -415,16 +444,41 @@ def magnify_from_data(source, output, *, technique="XANES", question=None, spec=
         script_dir = str(Path(__file__).resolve().parent)
         if script_dir not in sys.path:
             sys.path.insert(0, script_dir)
-        from origin_spectra import analyze_xanes, xanes_zoom  # noqa: F401 (lazy import keeps Origin-free use light)
+        from origin_spectra import xanes_zoom  # lazy import keeps Origin-free use light
 
         option = dict(spec or {})
         if question is not None:
             option["question"] = question
         ref = None
+        refs = None
         if reference is not None:
             ref_header, ref_columns = read_xy(Path(reference))
             ref = ([float(v) for v in ref_columns[0]], [float(v) for v in ref_columns[1]])
-        zoom = xanes_zoom(xs, ys, option, reference=ref)
+            refs = [(ref_header[1], ref[0], ref[1])]
+        if len(series) == 1:
+            zoom = xanes_zoom(xs, ys, option, reference=ref)
+            extra = {
+                "edge": ((zoom.get("analysis") or {}).get("edge") or {}).get("energy"),
+                "white_line": next((f.get("energy") for f in ((zoom.get("analysis") or {}).get("features") or [])
+                                    if f.get("role") == "white_line"), None),
+            }
+        else:
+            zoom = xanes_zoom(dict(zip(names, series)), None, option, reference=refs)
+            found = zoom.get("analysis") or {}
+            edge_map = (found.get("edges") or {}).get("energy") or {}
+            wl_map = (found.get("white_lines") or {}).get("energy") or {}
+            extra = {
+                "multi_sample": True,
+                "sample_names": list(names),
+                "edge": edge_map.get(names[0]),
+                "white_line": wl_map.get(names[0]),
+                "edges": edge_map,
+                "edge_shift_vs_reference": (found.get("edges") or {}).get("shift_vs_reference"),
+                "white_lines": wl_map,
+                "white_line_step_fraction": (found.get("white_lines") or {}).get("step_fraction"),
+                "difference_region": (found.get("difference") or {}).get("region"),
+                "driving_pair": (found.get("difference") or {}).get("driving_pair"),
+            }
         analysis = zoom.get("analysis")
         region = list(zoom["lens_region"])
         mapping.update({
@@ -433,24 +487,27 @@ def magnify_from_data(source, output, *, technique="XANES", question=None, spec=
             "zoom_x_range": list(zoom["region"]),
             "y_range": list(zoom["y_range"]),
             "xlim": [min(xs), max(xs)],
-            "ylim": [min(ys), max(ys)],
+            "ylim": [min(all_y), max(all_y)],
             "reason": zoom.get("reason"),
             "evidence": zoom.get("evidence"),
-            "edge": ((analysis or {}).get("edge") or {}).get("energy"),
-            "white_line": next((f.get("energy") for f in ((analysis or {}).get("features") or [])
-                                if f.get("role") == "white_line"), None),
         })
+        mapping.update(extra)
     region = [float(v) for v in region]
     if window is None:
-        all_y = [v for col in columns[1:] for v in col]
         window = compute_window(region, xlim=[min(xs), max(xs)], ylim=[min(all_y), max(all_y)],
                                 diameter=diameter, margin=margin, page_ratio=page_ratio, prefer=prefer)
-    report = build(source, output, region, window, axes=axes)
+    subset = picked if picked != list(range(len(header))) else None
+    if subset is None:
+        report = build(source, output, region, window, axes=axes)
+    else:
+        report = build(source, output, region, window, axes=axes, columns=subset)
     report.update({
         "mapping": mapping,
         "analysis": analysis,
+        "sample_names": names,
         "params": {"technique": str(technique).upper() if technique else None, "question": mapping["question"],
-                   "diameter": diameter, "margin": margin, "page_ratio": page_ratio, "prefer": prefer},
+                   "columns": picked, "diameter": diameter, "margin": margin, "page_ratio": page_ratio,
+                   "prefer": prefer},
         "review_required": True,
         "region_source": "xanes_analysis" if analysis is not None or mapping.get("question") else "explicit",
     })
@@ -470,18 +527,17 @@ if __name__ == "__main__":
     parser.add_argument("--diameter", type=float, default=28.0)
     parser.add_argument("--margin", type=float, default=2.0)
     parser.add_argument("--page-ratio", type=float, default=0.75)
-    parser.add_argument("--columns", type=int, nargs=2, default=(0, 1), metavar=("X", "Y"))
+    parser.add_argument("--columns", type=int, nargs="+", default=None, metavar="COL",
+                        help="0-based X column followed by one or more Y columns; default: all columns")
     args = parser.parse_args()
     if args.upgrade and not (args.window or args.region):
         print(json.dumps(upgrade(args.source, args.output)))
     elif args.xanes:
-        if args.window and args.window != [70.0, 2.0, 28.0] and not args.region:
-            pass
         print(json.dumps(magnify_from_data(
             args.source, args.output, technique="XANES", question=args.question,
-            reference=args.reference, columns=tuple(args.columns), diameter=args.diameter,
-            margin=args.margin, page_ratio=args.page_ratio,
-            window=None if not args.window else args.window)))
+            reference=args.reference, columns=tuple(args.columns) if args.columns else None,
+            diameter=args.diameter, margin=args.margin, page_ratio=args.page_ratio,
+            region=args.region, window=None if not args.window else args.window)))
     elif not args.upgrade and args.window and args.region:
         print(json.dumps(build(args.source, args.output, args.region, args.window)))
     else:
