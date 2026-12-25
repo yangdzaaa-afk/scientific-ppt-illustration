@@ -6,6 +6,7 @@ import json
 
 
 def source_mode(plan):
+    if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
     if route == "scene_workflow" and plan["sources"] and Path(plan["sources"][0]).suffix.lower() == ".json":
         return "scene_request"
@@ -42,6 +43,7 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
+    "reference_anchor_move": ("reference_update.refresh","new directory",["exact saved flat native PPTX and its matching reconstruction.json","page, unique label, physical displacement and explicit logical-anchor intent; original reference raster optional"]),
     "scene_request": ("scene_workflow.run","new directory",["original Scene IR JSON", "finite edit or explicit lifecycle instruction"]),
     "portable_sphere_edit": ("edit_native.patch_pptx","new .pptx",["newly issued portable PPTX","one native sphere/explicit atom and RGB"]),
     "portable_sphere_issue": ("scene_delivery.compile_scene_ir","new .pptx or output directory",["authored Scene IR with supported top-level sphere or ball-and-stick owners"]),
@@ -88,7 +90,13 @@ def describe_binding(mode, plan, args, *, inspect_content):
     # These existing source validators are also used by the actual builders.
     # Do not run the solver/mesh extractor, compile scenes, or open a desktop.
     try:
-        if mode == "scene_request":
+        if mode=="reference_anchor_move":
+            bound=args.get('anchor_receipt',{})
+            parameters=bound.get('parameters',plan['reference_anchor_move'])
+            receipt.update({k:v for k,v in bound.items() if k!='parameters'})
+            if args.get('source_role_issue') and not args.get('anchor_input_missing'):receipt['input_issue']=args['source_role_issue']
+            receipt['delivery_boundary']="New figure.pptx and reconstruction.json; retain the logical anchor, pin this label. No native leader, scientific inference, visual acceptance or source overwrite."
+        elif mode == "scene_request":
             from scene_request_brief import describe_raw
             binding = describe_raw(path, plan["request"], args, digest)
             if binding is None:

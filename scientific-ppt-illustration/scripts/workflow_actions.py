@@ -109,6 +109,8 @@ def _missing_parameters(action, execution):
         return [args["source_role_issue"]]
     if args.get("unsupported_followup"):
         return ["explicit inter-step bindings required (no changes made): " + " -> ".join(args["unsupported_followup"])]
+    if route=="reference_figure_reconstruction" and args.get("reference_anchor_move"):
+        return [k for k in ("source","anchor_receipt","destination") if not args.get(k)]
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
         return ["explicit action or direct script required"]
     if route == "xrd_peak_figure" and (args.get("xrd_chart") or {}).get("missing"):
@@ -1234,6 +1236,12 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             result_path, report = run_scene_workflow(source, destination, spec_override=loaded,
                                                      preview_only=preview_only_request(request_text), **decks)
         target = result_path
+    elif route=="reference_figure_reconstruction" and args.get("reference_anchor_move"):
+        from reference_anchor_move import execute,requested
+        edit=requested(manifest.metadata.get("request_text",""))
+        if not edit or edit!=args["reference_anchor_move"]:raise ValueError("Unbound logical-anchor request")
+        report=execute(list(frozen),edit,frozen,destination,expected_binding=args["anchor_receipt"])
+        target=destination/"figure.pptx"
     elif route == "reference_figure_reconstruction":
         from reference_reconstruction import build as build_reference
 
@@ -1388,7 +1396,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route == "figure_source_inspection":
         metadata.update(host_started="graphs" in report, completion_claim="source_inventory_only")
     elif route == "reference_figure_reconstruction":
-        metadata.update(bundle=True, host_started=bool(spec.get("visual_review")))
+        metadata.update(bundle=True, host_started=False if args.get("reference_anchor_move") else bool(spec.get("visual_review")))
     elif route in {"chemdraw_revision", "origin_pie", "origin_lens", "origin_spectra", "origin_curve_style",
                    "figure_print", "powerpoint_motion", "origin_decks", "origin_batch", "iteration_preview"}:
         metadata.update(host_started=True, review_required=True)
