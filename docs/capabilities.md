@@ -87,7 +87,7 @@ implemented **18** · partial **76** · planned **9** · workflow **27**
 | C056 | 多路径填充与拓扑 | — | partial | powerpoint-case-passed | [scripts/planar_geometry.py](../scientific-ppt-illustration/scripts/planar_geometry.py) · [references/planar-geometry.md](../scientific-ppt-illustration/references/planar-geometry.md) |
 | C086 | 面片接缝处理 | — | partial | powerpoint-case-passed | [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) · [references/advanced-geometry.md](../scientific-ppt-illustration/references/advanced-geometry.md) |
 | C087 | 内外与多重描边 | — | partial | powerpoint-case-passed | [scripts/planar_geometry.py](../scientific-ppt-illustration/scripts/planar_geometry.py) · [references/planar-geometry.md](../scientific-ppt-illustration/references/planar-geometry.md) |
-| C109 | 开放绘图接口 | — | partial | not-qualified | [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) · [scripts/spatial_geometry.py](../scientific-ppt-illustration/scripts/spatial_geometry.py) |
+| C109 | 开放绘图接口 | — | partial | not-qualified | [scripts/scene_registry.py](../scientific-ppt-illustration/scripts/scene_registry.py) · [scripts/pptx_primitives.py](../scientific-ppt-illustration/scripts/pptx_primitives.py) |
 
 ### import
 
@@ -185,7 +185,7 @@ implemented **18** · partial **76** · planned **9** · workflow **27**
 | C043 | 科研语义关系 | — | partial | powerpoint-case-passed | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) · [scripts/scientific_process_graph.py](../scientific-ppt-illustration/scripts/scientific_process_graph.py) |
 | C067 | 程序化形态 | — | partial | powerpoint-case-passed | [scripts/grain_texture.py](../scientific-ppt-illustration/scripts/grain_texture.py) · [scripts/procedural_texture.py](../scientific-ppt-illustration/scripts/procedural_texture.py) |
 | C069 | 二维化学结构 | HAT, 夺氢机理, PCET, 质子耦合电子转移, SMILES, SMILES 分子绘制, 分子绘制, 电子箭头, 电子箭头起点, 电子流, 雷帕霉素, rapamycin, 全合成, 多步合成, 底物拓展, 糖类, 多肽, 大环分子, 配位化合物, 桥联配体, 桥联配合物, 配位几何, η/κ/μ 配位标记, cis/trans, fac/mer, 天然产物 | partial | powerpoint-case-passed | [scripts/chemdraw_ole.py](../scientific-ppt-illustration/scripts/chemdraw_ole.py) · [scripts/chemdraw_storage.py](../scientific-ppt-illustration/scripts/chemdraw_storage.py) |
-| C070 | 晶体学表达 | — | partial | powerpoint-case-passed | [scripts/crystal_geometry.py](../scientific-ppt-illustration/scripts/crystal_geometry.py) · [references/crystal-geometry.md](../scientific-ppt-illustration/references/crystal-geometry.md) |
+| C070 | 晶体学表达 | — | partial | powerpoint-case-passed | [scripts/crystal_scene.py](../scientific-ppt-illustration/scripts/crystal_scene.py) · [scripts/crystal_geometry.py](../scientific-ppt-illustration/scripts/crystal_geometry.py) |
 | C072 | 数据到视觉映射 | — | partial | powerpoint-case-passed | [scripts/scalar_fields.py](../scientific-ppt-illustration/scripts/scalar_fields.py) · [scripts/cube_data.py](../scientific-ppt-illustration/scripts/cube_data.py) |
 | C076 | 科学来源追踪 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
 | C090 | 多相界面 | — | partial | historical-case-only | [scripts/material_architectures.py](../scientific-ppt-illustration/scripts/material_architectures.py) |

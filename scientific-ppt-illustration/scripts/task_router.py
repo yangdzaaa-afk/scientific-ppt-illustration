@@ -137,6 +137,33 @@ ROUTES = (
         "priority": 2,
     },
     {
+        "route": "scene_compile",
+        "patterns": ("scene ir", "场景ir", "场景 json", "场景json", "场景协议", "编译场景", "场景编译",
+                     "scene_compiler", "scene compile", "场景编译器"),
+        "primary": "scripts/scene_compiler.py",
+        "documents": ("references/scene-compiler.md",),
+        "secondary": ("scripts/scene_registry.py", "scripts/scene_periodic_structure.py"),
+        "verification": "review",
+        "required_mode": "native",
+        "forbid_full_slide_picture": True,
+        "capability_ids": ("C077", "C109"),
+        "priority": 6,
+    },
+    {
+        "route": "crystal_structure",
+        "patterns": ("晶胞", "晶体结构", "配位多面体", "cif", "poscar", "vesta 风格", "vesta风格",
+                     "晶轴", "晶体学", "周期结构", "周期晶胞", "millermiller", "miller 面"),
+        "primary": "scripts/crystal_scene.py",
+        "documents": ("references/scene-compiler.md", "references/periodic-solids.md"),
+        "secondary": ("scripts/periodic_structure.py", "scripts/periodic_symmetry.py",
+                      "scripts/scene_periodic_structure.py", "scripts/vesta_palette.py"),
+        "verification": "scientific",
+        "required_mode": "native",
+        "forbid_full_slide_picture": True,
+        "capability_ids": ("C070",),
+        "priority": 6,
+    },
+    {
         "route": "reference_figure_reconstruction",
         "patterns": (
             "参考附件ppt", "根据附件ppt重绘", "照参考图重绘", "按参考图重绘",
@@ -801,7 +828,11 @@ def _source_task(compact):
         return "inset"
     if re.search(r"晶面|米勒指数|hkl|衍射峰", compact) and re.search(r"标记|标注|标出|加标", compact):
         return "peak_labels"
-    if re.search(r"曲线|线条下|峰下|分峰|谱线", compact) and re.search(r"渐变|填充", compact):
+    # A "渐变曲线" placed around electrodes is an arrow/flow path edit, not a
+    # filled curve under a plot line.  Only arrows/connectors disable the
+    # plot-fill reading; every other curve + fill wording keeps its old route.
+    arrow = re.search(r"箭头|流向|流向箭|连接线|connector|路径线", compact)
+    if re.search(r"曲线|线条下|峰下|分峰|谱线", compact) and re.search(r"渐变|填充", compact) and not arrow:
         return "plot_fill"
     if re.search(r"xps|xanes|exafs", compact) and re.search(r"统一|跟随|改色|调整配色", compact):
         return "plot_style"
@@ -1078,6 +1109,27 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                        "iteration_preview.preview 读取 decks 配置（每份 PPTX 的 source/slides/width_px/roundtrip），"
                        "缺失的预览由一次私有 PowerPoint 会话渲染，未变化的图稿复用内容寻址缓存；输出 preview.json 与 page-N.png，"
                        "最终交付前仍需完整验收；需 --allow-host。")
+    # Crystal structure scenes (CIF/POSCAR -> native periodic structure) must
+    # win over XRD "晶面标注" and Origin spectral wording: 晶胞/晶轴/配位多面体 or
+    # an explicit CIF/POSCAR/VESTA input is structure drawing, not a diffractogram.
+    if (not comparing and not checking and not "crystal_structure" in blocked
+            and not re.search(r"(?:不要|别|禁止|无需|不用)[^，,。；;]{0,6}(?:画|绘制|生成|做)[^，,。；;]{0,6}晶", compact)
+            and (re.search(r"cif|poscar|vesta", compact)
+                 or re.search(r"晶胞|晶体结构|配位多面体|周期结构|周期晶胞|晶轴", compact))
+            # "批量 VESTA 构型加入 SI" is the SI plate workflow, not structure drawing.
+            and not re.search(r"构型|批量\s*vesta|加入\s*si|放入\s*si|si\s*插图|补充材料", compact)
+            and (re.search(r"画|绘制|绘出|生成|渲染|显示|做出|做成|编译|出图|换|重建|3d|三维", compact)
+                 or re.search(r"晶胞|晶体结构|配位多面体|晶轴", compact))
+            and not re.search(r"xrd|衍射谱|衍射峰|物相|标准卡片|棒图", compact)):
+        item = next(row for row in ROUTES if row["route"] == "crystal_structure")
+        hits = [hit for hit in ("cif", "poscar", "vesta 风格", "vesta风格", "晶胞", "晶体结构", "配位多面体",
+                                "周期结构", "晶轴", "晶体学") if hit in compact] or ["crystal_structure"]
+        if re.search(r"晶面|miller", compact):
+            hits.append("miller")
+        return _advice(query_text, [_route_summary(item, hits, 8800)], constraints, matches,
+                       "crystal_structure 由 crystal_scene 读取 CIF/POSCAR（声明的对称操作经 periodic_symmetry 显式展开），"
+                       "按 VESTA 元素配色组装 periodic_structure Scene IR，再由 SceneCompiler 编译成可编辑原生 PPT：晶胞棱、原子点阵、"
+                       "晶轴标号与 Miller 截面。超胞计数、晶面 (hkl) 与相机角度只取请求中明确写出的值；展开后超过 16 KiB 的完整结构记录写入侧车。")
     if (not comparing and not checking and "scientific_data_plot" not in blocked
             and not re.search("不改|不要|无需|禁止", compact)
             and not _manuscript_figure_target(compact)
@@ -1168,7 +1220,9 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
     if (not comparing and not checking and "scientific_data_plot" not in blocked
             and re.search(r"xanes|exafs|xps|xrd|吸收谱|光谱|谱图", compact)
             and re.search(r"放大|近边区域|吸收边区域|边前|白线|取样圈|放大窗|inset|zoom", compact)
-            and re.search(r"origin|原生|联动|可拖动|拖|大圈|小圈|保留", compact)
+            and (re.search(r"origin|原生|联动|可拖动|拖|大圈|小圈|保留", compact)
+                 or (re.search(r"参考|差异|对比|比较|foil|标样", compact)
+                     and not re.search(r"(?:不要|别|无需|禁止)[^，,。；;]{0,4}(?:参考|差异)", compact)))
             and not re.search(r"不要(?:用|打开|保留)?\s*origin|不用\s*origin|禁止联动|不要联动|不联动|无需联动|"
                               r"不要放大|不放大|不要局部放大|只移动", compact)):
         item = {"route": "origin_lens", "primary": "scripts/origin_lens.py",
@@ -1455,6 +1509,11 @@ def _route_uncached(text: str) -> dict:
         # maintained reconstruction route as primary.
         high_risk_words = ("重绘", "复刻", "参考", "文章", "论文", "附件", "pptskill")
         if local is not None and local.get("route") == "figure_reflow" and not any(word in source for word in high_risk_words):
+            return assess_route(local, text)
+        # A crystal-structure request that says "可编辑的原生 PPT 对象" is asking
+        # for an editable structure scene, not a reference-figure rebuild: the
+        # generic "原生 PPT 对象" phrase must not pull it onto reconstruction.
+        if local is not None and local.get("route") == "crystal_structure":
             return assess_route(local, text)
         result = dict(top)
         result["query"] = text

@@ -4,6 +4,19 @@
 
 曲线填充/描边面积与布尔预检使用独立的 [path-regions.md](path-regions.md) 管线；它接到 `PolygonRegion` / `Canvas.path()`，尚未把曲线输入或 SVG clipPath 自动注册为 `region`。显式网格层可选择 [mesh-processing.md](mesh-processing.md) 的清理、受控减面与共面合并，保留来源和处理报告；省略 `processing` 时使用原输入。
 
+## 统一入口中的 Scene IR 与晶体结构
+
+`scientific_ppt.py` 的统一入口提供两条直接编译 Scene IR 的声明路由（纯 Python，不启动 Office 宿主）：
+
+- `scene_compile`（主脚本 `scripts/scene_compiler.py`，C077+C109）：source 为含 `schema_version:1`、`page`、`objects` 的 Scene IR JSON，destination 为新的 `.pptx` 或新目录。派发经 `scripts/scene_registry.py` 的 `extended_registry()`，在默认 3 个内置类型之外再注册 13 个既有科学适配器（共 26 种 `type`：`periodic_structure`、`material`、`sphere_material`、`curved_sweep`、`hollow_revolution`、`hollow_surface`、`spatial_sweep`、`planar_shadows`、`shadow_feather`、`cylinder_bonds`、`label_scene`、`curve_arrow_scene`、`variable_arrow_scene`）；文字/箭头类适配器需要可解析的 sans 字体，缺失时该类型拒绝而不是静默丢字。`default_registry()` 仍保持最小集合，不加载可选渲染器。
+- `crystal_structure`（主脚本 `scripts/crystal_scene.py`，C070）：source 为 `.cif` / `.poscar` / `.vasp` / `POSCAR`；声明的对称操作经 `periodic_symmetry.expand_cif` 显式展开后组装 `periodic_structure` 对象（VESTA 元素配色、晶胞棱与原子点阵、晶轴标号、Miller 截面）。超胞计数（`2×2×2`）、晶面 `(hkl)` 与方位角/仰角只取请求中明确写出的值，不猜测。
+
+### 超大结构记录与侧车
+
+`periodic_structure` 的群组元数据携带完整 `PeriodicStructure.record()`，但单个 PowerPoint 对象元数据上限为 16 KiB。高对称 CIF 展开后对称操作别名（`source_details.site_aliases`）可达数十 KB（如 Fm-3m 的 NaCl 约 49 KB）。此时 `scene_periodic_structure.compact_record` 把 `source_details` 换成带 `protocol` 与 `source_details_sha256` 的摘要并重新封签（`from_record` 仍能回读，晶格、位点、源文本与源 SHA 不变），完整记录写入侧车：单文件输出为同名 `*.sidecar.json`，目录输出为 `scene.sidecar.json`（schema `spi-scene-sidecar-1`）。低对称结构（记录 ≤ 15000 字节）保持原样完整记录，不产生侧车。
+
+`SceneCompiler` 在适配器已写语义元数据时做**合并**写入（保留 `periodic_structure` 记录等字段，再追加 `scene_id`/`scene_type`/`source_sha256`），而不是覆盖。
+
 `mesh_scene.geometry.opaque_visibility={"mode":"local_depth"}` 显式调用正交不透明凸面可见性，顺序为各层处理后再求局部深度并发射可见复合面、源边和生成边；省略此字段继续原 centroid 路径。数值选项使用相同参数上下文，模型深度不随页面缩放，线宽随页面缩放。完整来源/处理/深度证据与实际几何/样式分别由 [内置网格差分](scene-diff-mesh.md) 保存；标准 `.scene.json` 侧车格式保持原样，详细可见性证据由显式接口另存。该选项不增加透视/透明合成、一般 CSG、有限宽描边实体遮挡或自动 mesh 更新。
 
 ```bash

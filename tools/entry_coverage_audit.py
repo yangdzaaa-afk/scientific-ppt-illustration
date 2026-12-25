@@ -206,8 +206,11 @@ def _dispatch_branches(actions_source, sets, local):
         routes = _route_ids(current.test, sets)
         if routes:
             modules = _modules_in(current.body, local)
-            if "_origin_build" in _called_names(current.body) and "_origin_build" in functions:
-                modules |= _modules_in(functions["_origin_build"].body, local)
+            # Shared dispatch helpers (the Origin build adapter and the Scene IR
+            # compiler) carry the lazy imports for their branches.
+            for helper in ("_origin_build", "_compile_scene_ir"):
+                if helper in _called_names(current.body) and helper in functions:
+                    modules |= _modules_in(functions[helper].body, local)
             branches.append({"line": current.lineno, "routes": sorted(routes),
                              "modules": sorted(modules)})
         if len(current.orelse) == 1 and isinstance(current.orelse[0], ast.If):

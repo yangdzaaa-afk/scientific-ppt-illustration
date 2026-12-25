@@ -3482,6 +3482,7 @@
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [
+        "scripts/crystal_scene.py",
         "scripts/crystal_geometry.py",
         "references/crystal-geometry.md",
         "scripts/crystal_annotations.py",
@@ -5002,6 +5003,7 @@
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [
+        "scripts/scene_registry.py",
         "scripts/pptx_primitives.py",
         "scripts/spatial_geometry.py",
         "references/advanced-geometry.md",

@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: MIT
+"""Extended Scene IR registries for the unified entry.
+
+``scene_compiler.default_registry()`` stays deliberately small: it never loads
+optional renderers (tests assert that importing the compiler loads no numpy,
+scipy, shapely, vtk, pyvista or matplotlib).  This module is the explicit
+opt-in used by ``workflow_actions`` and the ``scene_compile`` route: it adds
+the existing scientific adapters that a JSON scene can then reference by
+``type``.
+
+Each adapter is registered by its own module; nothing here re-implements
+geometry.  The set splits by what is available in the interpreter:
+
+* core (no extra deps): periodic_structure, material, sphere_material,
+  curved_sweep, hollow_revolution, hollow_surface, spatial_sweep,
+  planar_shadows, shadow_feather, cylinder_bonds, label_scene,
+  curve_arrow_scene, variable_arrow_scene, visual_region.
+* fonts (label/arrow adapters): a resolved sans face is required; without it
+  these kinds refuse rather than silently drop labels.
+* shapely-backed adapters (region/label routing) raise ImportError lazily when
+  their geometry backend is missing.
+"""
+from __future__ import annotations
+
+from scene_compiler import PreparedGeometry, default_registry
+
+# kind -> (module, registrar, needs_font_faces)
+_REGISTRARS = (
+    ("periodic_structure", "scene_periodic_structure", "register_periodic_structure_scene", False),
+    ("material", "scene_material", "register_material_scene", False),
+    ("sphere_material", "scene_sphere_material", "register_sphere_material_scene", False),
+    ("curved_sweep", "scene_curved_sweep", "register_curved_sweep_scene", False),
+    ("hollow_revolution", "scene_hollow_revolution", "register_hollow_revolution", False),
+    ("hollow_surface", "scene_hollow_surface", "register_hollow_surface", False),
+    ("spatial_sweep", "scene_spatial_sweep", "register_spatial_sweep_scene", False),
+    ("planar_shadows", "scene_planar_shadows", "register_planar_shadow_scene", False),
+    ("shadow_feather", "scene_shadow_feather", "register_shadow_feather_scene", False),
+    ("cylinder_bonds", "scene_cylinder_bonds", "register_cylinder_bonds", False),
+    ("label_scene", "scene_label", "register_label_scene", True),
+    ("curve_arrow_scene", "scene_curve_arrows", "register_curve_arrow_scene", True),
+    ("variable_arrow_scene", "scene_variable_arrows", "register_variable_arrow_scene", True),
+)
+
+
+def _fonts():
+    """Resolve one real sans face for the font-based adapters; None if absent."""
+    try:
+        from font_metrics import resolve_font
+
+        return {"sans": resolve_font("Arial")}
+    except Exception:
+        return None
+
+
+def extended_registry(*, fonts=None, include_font_adapters=True):
+    """Return a registry with the standard set plus the scientific adapters.
+
+    ``fonts`` overrides the resolved sans face (a mapping ``{'sans': FontFace}``).
+    A missing font only disables the text-layout adapters; the rest still work.
+    """
+    registry = default_registry()
+    faces = _fonts() if fonts is None else fonts
+    for kind, module, name, needs_font in _REGISTRARS:
+        if needs_font and (not include_font_adapters or faces is None):
+            continue
+        try:
+            mod = __import__(module)
+        except ImportError:
+            continue
+        registrar = getattr(mod, name)
+        try:
+            if needs_font:
+                registrar(registry, PreparedGeometry, font_faces=faces)
+            else:
+                registrar(registry, PreparedGeometry)
+        except Exception:
+            # An adapter whose backend is unavailable simply stays unregistered.
+            continue
+    return registry
+
+
+def kinds():
+    """Kinds available in the extended registry (sorted)."""
+    return extended_registry().kinds

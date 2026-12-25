@@ -138,6 +138,7 @@ class PreparedGeometry:
     bounds: tuple  # left, top, right, bottom, in Canvas logical pixels
     path_commands: int = 0
     shape_count: int = 1  # Includes an adapter's own groups and descendants.
+    sidecar_records: tuple = ()  # ((kind, full_record), ...) omitted from 16 KiB metadata
 
 
 @dataclass(frozen=True)
@@ -316,6 +317,12 @@ class CompiledScene:
     source: dict
     layout: object = None
     connections: tuple = ()
+    sidecar_records: tuple = ()   # ((kind, object_id, full_record), ...) needing a sidecar
+
+    def sidecar_payload(self):
+        """Full records that were shortened inside 16 KiB native metadata."""
+        return [{'kind': kind, 'object': identity, 'record': record}
+                for kind, identity, record in self.sidecar_records]
 
     def record(self):
         return {'schema_version':1,'source_sha256':self.source_sha256,
@@ -537,7 +544,12 @@ class SceneCompiler:
 
     def compile(self,scene):
         scene,parameters,page,nodes,digest,layout,connections=self._prepare(scene)
-        canvas=Canvas(*page);objects={}
+        canvas=Canvas(*page);objects={};sidecar=[]
+        def collect(node):
+            for kind,record in getattr(node.geometry,'sidecar_records',()):
+                sidecar.append((kind,node.identity,record))
+            for child in node.children:collect(child)
+        for node in nodes:collect(node)
         def cleanup(node):
             payload = getattr(node.geometry, 'payload', None)
             if hasattr(payload, 'cleanup'):
@@ -578,8 +590,22 @@ class SceneCompiler:
                         for item in shape._element.xpath('.//a:ln/a:miter'):
                             item.set('lim',str(round(node.style['miter_limit']*100000)))
             if count_shapes()>self.max_shapes:raise ValueError('actual emitted shape budget exceeded')
-            set_semantic_metadata(shape,{'scene_id':node.identity,'scene_type':node.kind,
-                                        'source_sha256':digest,'metadata':node.metadata})
+            # The scene identity wrapper normally owns the whole object metadata.
+            # A periodic crystal adapter stores the complete scientific record
+            # there (role=periodic_structure + record); that record must survive,
+            # so this one kind merges the wrapper with the adapter payload.
+            frame={'scene_id':node.identity,'scene_type':node.kind,
+                   'source_sha256':digest,'metadata':node.metadata}
+            if node.kind=='periodic_structure':
+                from edit_native import _metadata, _identity
+                try:
+                    element=getattr(shape,'_element',None)
+                    existing=_metadata(_identity(element)) if element is not None else {}
+                except (KeyError, TypeError, ValueError):
+                    existing={}
+                if isinstance(existing,dict) and existing.get('role')=='periodic_structure':
+                    frame={**existing,**frame}
+            set_semantic_metadata(shape,frame)
             objects[node.identity]=shape
             return shape
         try:
@@ -595,7 +621,7 @@ class SceneCompiler:
         finally:
             for node in nodes: cleanup(node)
         return CompiledScene(canvas,MappingProxyType(objects),MappingProxyType(dict(parameters.values)),
-                             digest,scene,layout,connections)
+                             digest,scene,layout,connections,tuple(sidecar))
 
 
 def _unique_pairs(pairs):
