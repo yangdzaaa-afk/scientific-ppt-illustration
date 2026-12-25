@@ -116,7 +116,7 @@ def _savgol_gain(window, polyorder, deriv=0, delta=1.0):
 # ---------------------------------------------------------------------------
 
 
-def read_xy(path, *, columns=(0, 1), delimiter=None, sheet=None):
+def read_xy(path, *, columns=(0, 1), delimiter=None, sheet=None, axis_kind=None):
     """Read two numeric columns from CSV/TSV/TXT or XLSX without modifying the file.
 
     A first row that cannot be parsed as numbers is treated as a header.  Blank
@@ -163,6 +163,8 @@ def read_xy(path, *, columns=(0, 1), delimiter=None, sheet=None):
     else:
         text = path.read_text(encoding="utf-8-sig")
         lines = [ln for ln in text.splitlines() if ln.strip()]
+        if lines and lines[0].lstrip().startswith("#"):
+            lines[0] = lines[0].lstrip().lstrip("#").strip()
         if not lines:
             raise ValueError("Empty scan file")
         if delimiter is None:
@@ -175,12 +177,21 @@ def read_xy(path, *, columns=(0, 1), delimiter=None, sheet=None):
     if not rows:
         raise ValueError("Empty scan file")
     start = 0 if numeric(rows[0]) is not None else 1
+    scale = 1.0
+    if start and axis_kind:
+        from spectral_inputs import energy_scale, check_twotheta
+
+        header = str(rows[0][c0]).lstrip("#").strip()
+        if axis_kind == "energy":
+            scale = energy_scale(header)
+        elif axis_kind == "2theta":
+            check_twotheta(header)
     xs, ys = [], []
     for k in range(start, len(rows)):
         pair = numeric(rows[k])
         if pair is None:
             raise ValueError(f"Non-numeric or non-finite X/Y value at data row {k - start + 1}")
-        xs.append(pair[0])
+        xs.append(pair[0] * scale)
         ys.append(pair[1])
     if len(xs) < 2:
         raise ValueError("Expected at least two data rows")
@@ -714,16 +725,19 @@ def _candidate_evidence(
         or (len(enhanced) >= 3 and spearman is not None and spearman <= 0.3)
     )
 
+    # Multiple maxima or Kα doublets at one reflection are not independent hkl evidence.
+    families = {e["hkl"] for e in non_sub}
+    strong_families = {e["hkl"] for e in strong_matched}
     supported = (
-        len(entries) >= 3
-        and len(strong_matched) >= 2
+        len(families) >= 3
+        and len(strong_families) >= 2
         and not strongest_missing
         and missing_frac <= 0.45
         and effective_coverage >= 0.6
         and unexplained_frac <= 0.5
         and any(not e["observed_overlap"] for e in non_sub)
     )
-    if len(entries) < 2 or len(non_sub) < 2:
+    if len(families) < 2:
         status = "insufficient_evidence"
     elif supported:
         status = "supported"
@@ -757,6 +771,8 @@ def _candidate_evidence(
         "zero_residual_offset": round(zero_internal, 4),
         "matched": entries,
         "matched_count": len(entries),
+        "independent_non_substrate_reflections": len(families),
+        "independent_strong_non_substrate_reflections": len(strong_families),
         "matched_non_substrate": len(non_sub),
         "strong_matched_non_substrate": len(strong_matched),
         "strong_line_count": len(strong),
@@ -808,9 +824,14 @@ def _scan_shared_reflections(obs, candidates, *, resolve, co_label=True):
     # Independent evidence: peaks only this phase explains (and that do not
     # coincide with a declared substrate line).
     evidence = {}
+    seen_families = set()
     for items in claims.values():
         if len(items) == 1 and not items[0][1].get("substrate_overlap"):
             c, entry = items[0]
+            family = (c["id"], entry["hkl"])
+            if family in seen_families:
+                continue
+            seen_families.add(family)
             rec = evidence.setdefault(c["name"], {"independent_peaks": 0, "evidence": 0.0})
             rec["independent_peaks"] += 1
             rec["evidence"] += float(entry.get("ref_intensity") or 0.0)
@@ -1216,6 +1237,10 @@ def identify_scan(x, y, spec=None, base=Path(".")):
             "shoulder": bool(p.get("shoulder", False) or p.get("kind") == "shoulder_candidate"),
             "kind": p.get("kind", "peak"),
         })
+    # Missing reflections must be assessed across the measured scan, not only
+    # between detected peaks. Range is expressed on the zero-corrected axis.
+    spec.setdefault("range", [max(0.0, float(min(x)) - zero_shift),
+                              min(179.999999, float(max(x)) - zero_shift)])
     result = screen_peaks(observed, spec, base, zero_shift=zero_shift)
     result["peaks"] = scan["peaks"]
     result["shoulders"] = scan["shoulders"]
@@ -2652,8 +2677,9 @@ def _unit_exponent(text):
     """Exponent n of a Å⁻ⁿ unit in a label, ``None`` when absent."""
     s = _plain_label(text).replace("⁻", "-").replace("−", "-").replace("–", "-")
     s = _desuper(s)
-    if re.search(r"1\s*/\s*Å", s):
-        return -1
+    reciprocal = re.search(r"1\s*/\s*Å\s*([1-9])?", s)
+    if reciprocal:
+        return -int(reciprocal[1] or "1")
     m = re.search(r"Å\s*\(?\s*([+-]?)\s*([0-9])\s*\)?", s)
     if not m:
         return None
@@ -2686,10 +2712,12 @@ def check_exafs_label(kind, kweight, y_text=None, x_text=None, *, strict=True):
                 need = f"Å⁻{kweight}" if kweight == 1 else "Å⁻²" if kweight == 2 else "Å⁻³"
                 raise ValueError(f"Label {y_text!r} needs unit {need} for kweight {kweight} (expected {y_exp!r})")
     if x_text is not None:
+        quantity = _plain_label(x_text).strip()
         if kind in ("chi", "fit"):
-            if _unit_exponent(x_text) != -1:
+            if not re.match(r"k(?:\b|\s|\()", quantity, re.I) or _unit_exponent(x_text) != -1:
                 raise ValueError(f"EXAFS k-space axis must be k (Å⁻¹), got {x_text!r}")
-        elif "Å" not in _plain_label(x_text):
+        elif (not re.match(r"R(?:\b|\s|\()", quantity, re.I) or "Å" not in quantity
+              or _unit_exponent(x_text) not in (None, 1)):
             raise ValueError(f"EXAFS R-space axis must be in Å, got {x_text!r}")
     return {"kind": kind, "kweight": kweight, "x_title": x_exp, "y_title": y_exp}
 
@@ -2964,10 +2992,14 @@ def match_peaks(x, y, references, tolerance, prominence, *, assign="unique", zer
     # peaks elsewhere in the pattern (settled before the shared peaks).
     evidence = {}
 
+    seen_reflections = set()
+
     def note_evidence(ref):
         phase = _reference_phase(ref)
-        if phase is None:
+        family = (phase, ref.get("hkl") or ref["label"])
+        if phase is None or family in seen_reflections:
             return
+        seen_reflections.add(family)
         rec = evidence.setdefault(phase, {"independent_peaks": 0, "evidence": 0.0})
         rec["independent_peaks"] += 1
         rec["evidence"] += float(ref.get("intensity") or 0.0)
@@ -4113,8 +4145,12 @@ def main(argv=None):
     xp.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
     spec = json.loads(args.spec.read_text(encoding="utf-8-sig")) if args.spec else {}
-    x, y = read_xy(args.scan)
+    if args.output:
+        from spectral_inputs import new_output
+        new_output(args.output, args.scan, args.spec, getattr(args, "reference", None))
+    axis_kind = "2theta" if args.command == "identify" else "energy"
     if args.command == "identify":
+        x, y = read_xy(args.scan, axis_kind=axis_kind)
         for key in ("phases", "composition", "radiation", "tolerance", "shift", "top", "resolve"):
             value = getattr(args, key)
             if value is not None:
@@ -4127,26 +4163,25 @@ def main(argv=None):
     else:
         if args.question is not None:
             spec["question"] = args.question
-        reference = read_xy(args.reference) if args.reference else None
-        result = None
-        if args.columns is not None or args.scan.suffix.lower() not in (".xlsx", ".xls"):
-            try:
-                names, table = _xanes_table(args.scan, args.columns)
-            except ValueError:
-                if args.columns is not None:
-                    raise
-                names, table = None, None
-            if table is not None and len(table) > 2:
-                xs = table[0]
-                result = xanes_zoom(
-                    {names[k]: (xs, table[k]) for k in range(1, len(table))}, None, spec, reference
-                )
-            elif table is not None:
-                x, y = read_xy(args.scan, columns=(0, 1) if args.columns is None else tuple(args.columns))
-        if result is None:
-            result = xanes_zoom(x, y, spec, reference)
+        reference = read_xy(args.reference, axis_kind="energy") if args.reference else None
+        from route_support import _read_raw_table
+        from spectral_inputs import energy_scale
+
+        table = _read_raw_table(args.scan)
+        names, values = table["header"], table["columns"]
+        picked = list(range(len(names))) if args.columns is None else _xanes_columns(args.columns, len(names))
+        samples = [names[k] for k in picked[1:]]
+        if len({n.strip().casefold() for n in samples}) != len(samples):
+            raise ValueError("Sample column names must be unique")
+        xs = np.asarray(values[picked[0]], float) * energy_scale(names[picked[0]])
+        if len(samples) > 1:
+            result = xanes_zoom({name: (xs, values[k]) for name, k in zip(samples, picked[1:])},
+                                None, spec, reference)
+        else:
+            result = xanes_zoom(xs, values[picked[1]], spec, reference)
     if args.output:
-        args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+        with args.output.open("x", encoding="utf-8") as stream:
+            json.dump(result, stream, ensure_ascii=False, indent=2, allow_nan=False)
     print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
 
 

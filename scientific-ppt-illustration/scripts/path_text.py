@@ -89,8 +89,8 @@ def _validate(spec):
                                         tolerance=tolerance)]
         ribbon = row.get("ribbon")
         if ribbon is not None:
-            if not isinstance(ribbon, dict) or set(ribbon) - {"width", "tip_width", "head_width"}:
-                raise ValueError(f"{identity}.ribbon accepts width, tip_width and head_width")
+            if not isinstance(ribbon, dict) or set(ribbon) - {"width", "tip_width", "head_width", "samples"}:
+                raise ValueError(f"{identity}.ribbon accepts width, tip_width, head_width and samples")
             width = _number(ribbon.get("width", 12), f"{identity}.ribbon.width")
             tip = _number(ribbon.get("tip_width", 0), f"{identity}.ribbon.tip_width")
             head = _number(ribbon.get("head_width", width), f"{identity}.ribbon.head_width")
@@ -102,15 +102,36 @@ def _validate(spec):
                                         or not 2 <= samples <= 1000):
                 raise ValueError(f"{identity}.ribbon.samples must be an integer in [2, 1000]")
             bounds = [0.0, 0.0, float(page[0]), float(page[1])]
-            outline = variable_width_outline(
-                [tuple(point) for point in points], (lambda t: width + (tip - width) * t),
-                samples=samples)
+            centerline = [tuple(point) for point in points]
+            if samples is not None:
+                from path_algorithms import resample_polyline
+                centerline = list(resample_polyline(centerline,count=samples))
+            if "head_width" in ribbon:
+                # Insert an explicit shoulder at 80% of arc length; otherwise
+                # a two-point centerline would never sample the requested head.
+                lengths = [math.dist(a,b) for a,b in zip(centerline,centerline[1:])]
+                shoulder = 0.8*sum(lengths)
+                walked = 0
+                for idx, length in enumerate(lengths):
+                    if walked < shoulder < walked+length:
+                        a,b=centerline[idx:idx+2]
+                        frac=(shoulder-walked)/length
+                        centerline.insert(idx+1, tuple(v+frac*(w-v) for v,w in zip(a,b)))
+                        break
+                    walked += length
+                def width_at(t):
+                    return width+(head-width)*t/.8 if t<.8 else head+(tip-head)*(t-.8)/.2
+            else:
+                width_at = lambda t: width + (tip-width)*t
+            outline = variable_width_outline(centerline, width_at)
             for command in outline:
                 for index in range(1, len(command), 2):
                     x, y = command[index], command[index + 1]
                     if not bounds[0] <= x <= bounds[2] or not bounds[1] <= y <= bounds[3]:
                         raise ValueError(f"{identity}.ribbon leaves the page")
-            prepared.append({"id": identity, "ribbon": outline, "fill": "354F66"})
+            prepared.append({"id": identity, "ribbon": outline, "fill": _color(row.get("color","354F66"), f"{identity}.color")})
+        if ribbon is not None and not text:
+            continue
         prepared.append({
             "id": identity,
             "text": text,
@@ -226,7 +247,7 @@ def build(config, output):
     saved = perf_counter()
     return {
         "output": str(output),
-        "labels": len(labels),
+        "labels": len({row["id"] for row in labels}),
         "characters": sum(len(row.get("text", "")) for row in labels),
         "ribbons": sum(1 for row in labels if "ribbon" in row),
         "timing_ms": {

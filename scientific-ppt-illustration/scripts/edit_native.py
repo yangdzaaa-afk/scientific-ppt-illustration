@@ -227,6 +227,10 @@ def _shape_row(node, parents):
            "fill": _fill_summary(node),
            "metadata": _metadata(identity),
            "alt_text": identity.get("descr", "")}
+    body = node.find("p:txBody", N)
+    if body is not None and body.xpath(".//a:rPr[@baseline]", namespaces=N):
+        from formula_identity_text import drawing_identity_text
+        row["identity_text"] = drawing_identity_text(body, "{" + N["a"] + "}")
     if row["type"] == "graphicFrame":
         ole = node.find(".//p:oleObj", N)
         if ole is not None:

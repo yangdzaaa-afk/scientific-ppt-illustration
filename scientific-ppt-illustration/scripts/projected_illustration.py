@@ -144,7 +144,7 @@ def _new_shapes_transaction(canvas):
 def native_metal_sphere(canvas,name,x,y,r,base,*,material='metal',
                         bevel_fraction=.42,camera='orthographicFront',
                         rotation=(15,330,0),light='threePt',direction='tl',
-                        light_rotation=(0,0,25),shadow=True,shadow_opacity=28):
+                        light_rotation=(0,0,25),shadow=True,shadow_opacity=28,opacity=100):
     """Editable PowerPoint 3D metal bead with a separate native contact shadow.
 
     The ellipse remains the editable base geometry. A zero extrusion with a
@@ -157,7 +157,8 @@ def native_metal_sphere(canvas,name,x,y,r,base,*,material='metal',
     """
     _metal_bounds(x,y,r)
     rotation,light_rotation=_metal_style(base,material,camera,light,direction,rotation,light_rotation)
-    _metal_numbers((bevel_fraction,shadow_opacity),'metal sphere style')
+    _metal_numbers((bevel_fraction,shadow_opacity,opacity),'metal sphere style')
+    if not 0<=opacity<=100:raise ValueError('opacity must be in [0, 100]')
     if not isinstance(shadow,bool):raise ValueError('shadow must be bool')
     if not (isfinite(bevel_fraction) and 0<bevel_fraction<=1):
         raise ValueError('bevel_fraction must be in (0, 1]')
@@ -169,7 +170,7 @@ def native_metal_sphere(canvas,name,x,y,r,base,*,material='metal',
             shadow_color=blend(base,'07101A',.74)
             children.append(contact_shadow(canvas,name+' / contact shadow',x,y+r*.68,
                                            r*.98,r*.38,shadow_color,shadow_opacity))
-        body=canvas.ellipse(name+' / 3D body',x-r,y-r,2*r,2*r,base)
+        body=canvas.ellipse(name+' / 3D body',x-r,y-r,2*r,2*r,(base,opacity))
         # Canvas geometry is 90 logical px per inch, so 1 px maps to 0.8 pt.
         bevel_pt=2*r*.8*bevel_fraction
         native3d(body,depth=0,bevel_top=(bevel_pt,bevel_pt),bevel_bottom=(0,0),

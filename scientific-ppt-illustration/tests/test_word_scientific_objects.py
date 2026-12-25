@@ -232,7 +232,7 @@ def build_document(path):
 def _snapshot(path, tags):
     with ZipFile(path) as package:
         root = etree.fromstring(package.read(MAIN))
-    wanted = {W + tag for tag in tags}
+    wanted = {(M if tag == "oMath" else W) + tag for tag in tags}
     return [
         etree.tostring(node, method="c14n", exclusive=True)
         for node in root.iter()

@@ -491,10 +491,12 @@ def _compile_scene_ir(scene, destination, *, title=None):
     new directory (which also receives record/record-sidecar JSON files).
     """
     from scene_compiler import SceneCompiler
-    from scene_registry import extended_registry
+    from scene_registry import default_sans_faces, extended_registry
 
     single = destination.suffix.lower() == ".pptx"
-    registry = extended_registry()
+    exact_family = (scene.get("metadata") or {}).get("registry_sans_family")
+    faces = default_sans_faces(exact_family) or {}
+    registry = extended_registry(fonts=faces or None)
     compiled = SceneCompiler(registry=registry).compile(scene)
     report = {
         "mode": "scene_ir",
@@ -502,33 +504,44 @@ def _compile_scene_ir(scene, destination, *, title=None):
         "object_count": len(compiled.objects),
         "source_sha256": compiled.source_sha256,
         "generator_kinds": sorted(registry.kinds),
+        "registry_fonts": {alias: {"family": f.family, "requested": f.requested_family,
+                              "fallback": f.fallback} for alias, f in faces.items()},
     }
     if compiled.sidecar_records:
         report["sidecar_required"] = True
         report["sidecar_object_count"] = len(compiled.sidecar_records)
-    if single:
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        with TemporaryDirectory(dir=destination.parent) as folder:
-            candidate = Path(folder) / "scene.pptx"
-            compiled.canvas.save(candidate, overwrite=True)
-            os.link(candidate, destination)
-        target = destination
+    # Stage every member privately. Use exclusive links, with the presentation
+    # last as the completion marker, and remove only links made by this call.
+    # Two separate files cannot be made visible in one filesystem operation.
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=destination.parent) as folder:
+        stage = Path(folder)
+        target = destination if single else destination / "scenes.pptx"
+        files = []
+        if not single:
+            files.append(("scene.record.json", destination / "scene.record.json", compiled.record()))
         if compiled.sidecar_records:
-            (destination.with_suffix(".sidecar.json")).write_text(
-                json.dumps({"schema": "spi-scene-sidecar-1", "source_sha256": compiled.source_sha256,
-                            "records": compiled.sidecar_payload()}, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8")
-    else:
-        destination.mkdir(parents=True, exist_ok=False)
-        compiled.canvas.save(destination / "scenes.pptx", overwrite=True)
-        (destination / "scene.record.json").write_text(
-            json.dumps(compiled.record(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        if compiled.sidecar_records:
-            (destination / "scene.sidecar.json").write_text(
-                json.dumps({"schema": "spi-scene-sidecar-1", "source_sha256": compiled.source_sha256,
-                            "records": compiled.sidecar_payload()}, ensure_ascii=False, indent=2) + "\n",
-                encoding="utf-8")
-        target = destination / "scenes.pptx"
+            side = destination.with_suffix(".sidecar.json") if single else destination / "scene.sidecar.json"
+            files.append(("sidecar.json", side, {"schema": "spi-scene-sidecar-1",
+                          "source_sha256": compiled.source_sha256, "records": compiled.sidecar_payload()}))
+        for name, _, value in files:
+            (stage / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        candidate = stage / "deck.pptx"
+        compiled.canvas.save(candidate)
+        if not single:
+            destination.mkdir(exist_ok=False)
+        made = []
+        try:
+            for src, dst in [(stage / name, dst) for name, dst, _ in files] + [(candidate, target)]:
+                os.link(src, dst)
+                made.append((src, dst))
+        except BaseException:
+            for src, dst in reversed(made):
+                if dst.exists() and src.samefile(dst):
+                    dst.unlink()
+            if not single and not any(destination.iterdir()):
+                destination.rmdir()
+            raise
     if title:
         report["title"] = title
     return target, report
@@ -789,7 +802,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                     annotate=spec.get("annotate", True), sticks=spec.get("sticks", True),
                     max_peaks=spec.get("max_peaks", 8), label_pt=spec.get("label_pt"),
                     print_width_mm=spec.get("print_width_mm"), rotation=spec.get("rotation", 0),
-                    colors=spec.get("colors"), origin_plot=spec.get("origin_plot"),
+                    colors=spec.get("colors"), resolve=spec.get("resolve"), co_label=spec.get("co_label"),
+                    origin_plot=spec.get("origin_plot"),
                     plot_list=spec.get("plot_list"), keep_intermediate=spec.get("keep_intermediate"),
                 )
                 report = pipeline
@@ -1088,7 +1102,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             raise ValueError("crystal_structure requires a CIF or POSCAR/VASP source file")
         structure = load_structure(source)
         request_text = (manifest.metadata.get("request_text") if manifest is not None else None) or ""
-        options = options_from_request(request_text)
+        options = options_from_request(request_text, structure=structure)
         scene = build_scene(structure, destination_name="crystal", **options)
         target, report = _compile_scene_ir(scene, destination)
         report["structure"] = {

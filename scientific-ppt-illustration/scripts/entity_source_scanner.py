@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 from xml.etree import ElementTree as ET
 
+from formula_identity_text import drawing_identity_text, script_chars
 from material_identity import alias_index, mentions
 from scientific_entities import REGISTRY, extend_registry
 from scientific_entity_graph import file_sha256
@@ -87,7 +88,12 @@ def _text_chunks(path: Path) -> tuple[list[dict[str, Any]], str | None]:
         root = ET.fromstring(data)
         chunks = []
         for index, paragraph in enumerate(root.findall(f".//{{{_W}}}p")):
-            text = "".join(node.text or "" for node in paragraph.findall(f".//{{{_W}}}t"))
+            parts = []
+            for run in paragraph.findall(f".//{{{_W}}}r"):
+                align = run.find(f"{{{_W}}}rPr/{{{_W}}}vertAlign")
+                role = align.get(f"{{{_W}}}val") if align is not None else None
+                parts.extend(script_chars(node.text or "", role) for node in run.findall(f"{{{_W}}}t"))
+            text = "".join(parts)
             if text.strip():
                 chunks.append({"text": text, "object": {"paragraph": index + 1}})
         return chunks, None
@@ -111,7 +117,7 @@ def _text_chunks(path: Path) -> tuple[list[dict[str, Any]], str | None]:
                             props["name"] = c_nv.get("name")
                         if c_nv.get("descr"):
                             props["alt_text"] = c_nv.get("descr")
-                    text = "".join(node.text or "" for node in shape.findall(f".//{{{_A}}}t"))
+                    text = drawing_identity_text(shape, "{" + _A + "}")
                     search_text = " | ".join(value for value in (props.get("name"), props.get("alt_text"), text) if value)
                     if search_text.strip():
                         props["slide"] = slide_index

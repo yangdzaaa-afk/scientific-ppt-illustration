@@ -6,7 +6,7 @@ polarity or scientific conclusions.
 """
 from __future__ import annotations
 import re
-import unicodedata
+from formula_identity_text import chemical_text
 
 _DEFAULT = {
     "Cu": ("cu", "copper", "铜", "cu site", "cu atom"),
@@ -23,7 +23,7 @@ _DEFAULT = {
 def normalize_text(value):
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Scientific entity identity must be nonempty text")
-    value = unicodedata.normalize("NFKC", value).strip().casefold()
+    value = chemical_text(value).strip().casefold()
     value = value.replace("−", "-").replace("–", "-").replace("—", "-")
     value = re.sub(r"\s+", " ", value)
     # Chemical formulas are commonly entered with spaces around a support
@@ -44,9 +44,9 @@ def _key(value):
     """Retain formula case when folding it would merge e.g. CO with Co."""
     if not isinstance(value, str) or not value.strip():
         raise ValueError("Scientific entity identity must be nonempty text")
-    trimmed = unicodedata.normalize("NFKC", value).strip().translate(str.maketrans("−–—", "---"))
+    trimmed = chemical_text(value).strip().translate(str.maketrans("−–—", "---"))
     trimmed = re.sub(r"\s*/\s*", "/", trimmed)
-    if re.fullmatch(r"[A-Z][A-Za-z0-9&@/+.-]*", trimmed):
+    if re.fullmatch(r"[A-Z][A-Za-z0-9&@/+.^()·-]*", trimmed):
         from structure_data import _ELEMENTS
 
         atoms = re.findall(r"[A-Z][a-z]?", trimmed)
@@ -128,7 +128,7 @@ def find_entities(text, registry=None):
         raise ValueError("Entity text must be text")
     registry = registry or REGISTRY
     source = normalize_text(text)
-    original = unicodedata.normalize("NFKC", text).translate(str.maketrans("−–—", "---"))
+    original = chemical_text(text).translate(str.maketrans("−–—", "---"))
     original = re.sub(r"\s*/\s*", "/", original)
     found = {}
     for alias, identity in sorted(registry["aliases"].items(), key=lambda item: len(item[0]), reverse=True):

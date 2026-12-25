@@ -11,16 +11,18 @@ from itertools import pairwise
 from pathlib import Path
 
 from manuscript_constraints import accepts, by_role, paragraph_values
-from manuscript_semantics import _CAPTION, build_index
+from manuscript_semantics import _CAPTION, _FRONT_STRIP, build_index
 from manuscript_spec import load_spec
 
-_LABEL = re.compile(r"\b(Figure|Fig\.?|Table|Scheme|Equation|Eq\.?)\s+(S?\d+[A-Za-z]?|[A-Z])(?![A-Za-z0-9])", re.IGNORECASE)
+_TOKEN = r"(?:[Ss]?\d{1,9}[A-Za-z]?|[A-Z])(?![A-Za-z0-9])"
+_LABEL = re.compile(r"\b((?i:Figures?|Figs?\.?|Tables?|Schemes?|Equations?|Eqs?\.?))\s+(" + _TOKEN + r")")
+_NEXT = re.compile(r"\s*(?P<sep>,(?:\s*(?i:and))?|(?i:and)\b|[–—-])\s*(?P<label>" + _TOKEN + r")")
 _UNIT = re.compile(r"(?<![A-Za-z])\d(?:[\d,.]*\d)?(°C|°F|K|mV|V|A|mA|μA|uA|nA|nm|μm|um|mm|cm|mL|μL|uL|L|mg|g|kg|mol|mmol|μmol|%)\b")
 _FULLWIDTH = re.compile(r"[，。；：！？]" )
 
 
 def _kind(value):
-    value = value.casefold().rstrip(".")
+    value = value.casefold().rstrip(".").removesuffix("s")
     return {"fig": "Figure", "figure": "Figure", "table": "Table",
             "scheme": "Scheme", "eq": "Equation", "equation": "Equation"}[value]
 
@@ -74,6 +76,30 @@ def _check_numbers(captions):
     return findings
 
 
+def _citation_labels(text):
+    """Expand e.g. Figures 1 and S2 or Figs. S1–S3; bound long ranges."""
+    for match in _LABEL.finditer(text):
+        kind, previous = _kind(match[1]), match[2]
+        yield kind, previous
+        pos = match.end()
+        while more := _NEXT.match(text, pos):
+            label, sep = more["label"], more["sep"]
+            if sep in {"-", "–", "—"}:
+                start = re.fullmatch(r"([sS]?)([0-9]+)", previous)
+                stop = re.fullmatch(r"([sS]?)([0-9]+)", label)
+                if start and stop and start[1].lower() == (stop[1] or start[1]).lower():
+                    if start[1] and not stop[1]:
+                        label = start[1] + stop[2]
+                    low, high = int(start[2]), int(stop[2])
+                    if 1 < high - low <= 1000:
+                        for number in range(low + 1, high):
+                            yield kind, start[1] + str(number)
+                    elif high - low > 1000:
+                        yield "pending_range", f"{kind} {previous}–{label}"
+            yield kind, label
+            previous, pos = label, more.end()
+
+
 def _check_references(index, captions, require=True, companions=()):
     known = {(kind, row["label"].casefold()) for kind, rows in captions.items() for row in rows}
     for other in companions:
@@ -83,8 +109,13 @@ def _check_references(index, captions, require=True, companions=()):
     for doc, row in rows_by_doc:
         if not row["text"].strip() or row["role"] in {"Figure", "Table", "Scheme", "Equation", "text_box"}:
             continue
-        for match in _LABEL.finditer(row["text"]):
-            key = (_kind(match[1]), match[2].casefold())
+        for kind, label in _citation_labels(row["text"]):
+            if kind == "pending_range":
+                if doc is index:
+                    findings.append(_finding("citation_range_unverified", "warning",
+                        f"Range too long to expand automatically: {label}", paragraph=row["paragraph"]))
+                continue
+            key = (kind, label.casefold())
             if key not in known and key[0] in {"Figure", "Scheme"}:
                 parent = (key[0], re.sub(r"(?<=\d)[a-z]$", "", key[1]))
                 if parent in known:
@@ -92,8 +123,8 @@ def _check_references(index, captions, require=True, companions=()):
             first_seen.setdefault(key, row["paragraph"])
             if doc is index and key not in known:
                 findings.append(_finding("missing_caption", "error",
-                    f"{match[0]} has no matching caption", paragraph=row["paragraph"],
-                    kind=key[0], label=match[2]))
+                    f"{kind} {label} has no matching caption", paragraph=row["paragraph"],
+                    kind=key[0], label=label))
     if require:
         for kind, rows in captions.items():
             for row in rows:
@@ -130,43 +161,100 @@ def _check_text(index, check_units=True):
     return findings
 
 
+def _word_count(text):
+    return len(re.findall(r"[\w]+(?:[-’'][\w]+)*", text))
+
+
 def _check_format(index, spec):
-    findings = []
+    findings, pending, executed = [], [], set()
     if not spec:
-        return findings
+        return findings, pending, executed
     fields = by_role(spec)
-    words = defaultdict(int)
+    blocks = defaultdict(list)
     labels = {"size_pt": "font_size_mismatch", "font_candidates": "font_mismatch",
               "line_spacing": "line_spacing_mismatch", "bold": "bold_missing"}
     for row in index["paragraphs"]:
-        role = row["role"]
-        if not row["text"].strip() or role not in fields:
+        role, content = row["role"], row["text"].strip()
+        if not content:
             continue
-        if "words" in fields[role]:
-            content = re.sub(r"^(abstract|摘要)\s*[:：]\s*", "", row["text"].strip(), flags=re.IGNORECASE)
-            words[role] += len(re.findall(r"[\w]+(?:[-’'][\w]+)*", content))
+        strip = _FRONT_STRIP.get(role)
+        if strip:
+            content = re.sub(strip, "", content, flags=re.IGNORECASE)
+        blocks[role].append(content)
         actual = row["run_format"]
         observed = {"font_candidates": actual["fonts"], "size_pt": actual["sizes_pt"],
                     "line_spacing": [paragraph_values(row)["line_spacing"]],
                     "bold": [actual.get("all_bold", actual["bold"])]}
         for key, values in observed.items():
-            rule = fields[role].get(key)
+            rule = fields.get(role, {}).get(key)
             if not rule or rule["strength"] not in {"required", "prohibited", "recommended"}:
                 continue
             if key == "bold" and not rule["value"]:
                 values = [actual["bold"]]
-            if any(accepts(v, rule) is False for v in values):
+            checks = [accepts(v, rule) for v in values]
+            if any(v is not None for v in checks):
+                executed.add((role, key))
+            if False in checks:
                 findings.append(_finding(labels[key], "warning",
                     f"{role} {key} differs from the selected spec", paragraph=row["paragraph"],
                     role=role, expected=rule["value"], observed=values,
                     kind=rule["kind"], strength=rule["strength"]))
-    for role, total in words.items():
-        rule = fields[role]["words"]
-        if rule["strength"] in {"required", "recommended", "prohibited"} and accepts(total, rule) is False:
-            findings.append(_finding("word_count_mismatch", "warning", f"Check the {role} word count",
-                                     role=role, expected=rule["value"], observed=total,
-                                     kind=rule["kind"], strength=rule["strength"]))
-    return findings
+    prov = spec.get("provenance", {})
+    for role, rules in fields.items():
+        for key, rule in rules.items():
+            if (key not in {"words", "characters", "characters_with_spaces"} or rule.get("conflict")
+                    or rule["strength"] not in {"required", "prohibited", "recommended"}):
+                continue
+            if rule.get("count_scope") == "unresolved":
+                # Do not substitute a bare body count for a requested total.
+                continue
+            values = blocks.get(role, [])
+            if role == "manuscript":
+                # The JACS Communication rule includes graphical elements but
+                # excludes references. A visible-text subtotal alone may prove
+                # excess, never compliance when graphics/notes remain unchecked.
+                if (key != "words" or rule["kind"] != "maximum"
+                        or (prov.get("id", prov.get("journal_id")), prov.get("article_type")) != ("jacsat", "Communication")):
+                    continue
+                roles = {"body", "abstract", "Figure", "Table", "Scheme", "Equation", "equation"}
+                values = []
+                in_references = False
+                for row in index["paragraphs"]:
+                    if row["role"] == "references_heading":
+                        in_references = True
+                    elif row["role"].startswith("heading"):
+                        in_references = False
+                    elif (not in_references and row["role"] in roles and row.get("container") == "body"
+                          and row["text"].strip()):
+                        values.append(row["text"])
+                values = [re.sub(r"^(?:abstract|摘要)\s*[:：]\s*", "", v, flags=re.I) for v in values]
+                pending.append({"role": role, "property": key, "reason": "visible text subtotal; "
+                                "graphical text and figure footnotes require manual inclusion",
+                                "value": rule["value"]})
+            if not values:
+                continue
+            # A word limit on an abstract can cover multiple paragraphs;
+            # separate captions/titles have individual limits.
+            units = ([" ".join(values)] if role in {"body", "abstract", "manuscript", "supplementary"}
+                     else values)
+            for content in units:
+                n = (_word_count(content) if key == "words" else
+                     len(content) if key == "characters_with_spaces" else len(re.sub(r"\s", "", content)))
+                verdict = accepts(n, rule)
+                if verdict is None:
+                    continue
+                executed.add((role, key))
+                if not verdict:
+                    findings.append(_finding("word_count_mismatch" if key == "words" else "character_count_mismatch",
+                        "warning", f"Check the {role} {key} count", role=role, property=key,
+                        expected=rule["value"], observed=n, kind=rule["kind"], strength=rule["strength"]))
+    for role, rules in fields.items():
+        for key, rule in rules.items():
+            if (role, key) not in executed:
+                pending.append({"role": role, "property": key, "reason": "not evaluated: "
+                                "missing recognized text/format or unsupported/conditional rule",
+                                "kind": rule["kind"], "value": rule["value"]})
+    return findings, pending, executed
 
 
 def lint(source, *, spec=None, spec_name=None, companion=None, companion_spec=None):
@@ -181,7 +269,7 @@ def lint(source, *, spec=None, spec_name=None, companion=None, companion_spec=No
                    else load_spec(companion_spec) if companion_spec else None)
     linked = lint_index(other, linked_spec, companions=[index])
     result["companion"] = linked
-    if linked["findings"]:
+    if linked["status"] == "review":
         result["status"] = "review"
     return result
 
@@ -195,15 +283,23 @@ def lint_index(index, selected=None, *, companions=()):
     findings.extend(_check_references(index, captions,
         require=lint_options.get("require_caption_references", True), companions=companions))
     findings.extend(_check_text(index, lint_options.get("check_units", True)))
-    findings.extend(_check_format(index, selected))
+    format_findings, pending, executed = _check_format(index, selected)
+    findings.extend(format_findings)
+    policies = (selected or {}).get("policies", [])
+    provenance = (selected or {}).get("provenance", {})
+    source_pending = provenance.get("pending", []) + provenance.get("review", [])
+    manual_review = bool(pending or policies or source_pending)
     errors = sum(item["severity"] == "error" for item in findings)
     warnings = sum(item["severity"] == "warning" for item in findings)
     return {
         "schema": "scientific-manuscript-lint-v1",
         "source": index["source"], "source_sha256": index["source_sha256"],
         "spec": selected.get("name") if selected else None,
-        "status": "found" if not findings else "review",
+        "status": "review" if findings or manual_review else "found",
         "findings": findings,
+        "rule_coverage": {"evaluated": [list(pair) for pair in sorted(executed)],
+                          "pending": pending, "manual_policies": policies,
+                          "source_review": source_pending},
         "summary": {"errors": errors, "warnings": warnings,
                     "captions": sum(map(len, captions.values())),
                     "paragraphs": index["summary"]["paragraph_count"]},

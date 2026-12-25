@@ -77,26 +77,34 @@ def radial_gradient(stops, focus=(.35, .28)):
         raise ValueError('径向渐变中心需为 0–1 的二维坐标')
     return {'stops': stops, 'path': 'circle', 'focus': focus}
 
-def world_gradient(stops, *, center=(.5, .5), radius=1.0, scale=(1.0, 1.0),
-                   rotation=0.0):
-    """A gradient defined in an explicit normalized coordinate space.
+def _radial_transform(world):
+    """Normalized shape-local radial reach, measured in native gradient space."""
+    if not isinstance(world,dict) or 'center' not in world or set(world)-{'center','radius','scale','rotation'}:
+        raise ValueError('world gradient needs center and optional radius/scale/rotation')
+    center, scale = world['center'], world.get('scale',(1,1))
+    if not isinstance(center,(tuple,list)) or not isinstance(scale,(tuple,list)) or len(center)!=2 or len(scale)!=2:
+        raise ValueError('world gradient center and scale require two coordinates')
+    radius,rotation=world.get('radius',1),world.get('rotation',0)
+    finite_numbers((*center,radius,*scale,rotation),'world gradient')
+    if any(not 0<=x<=1 for x in center) or min(scale)<=0 or radius<=0:
+        raise ValueError('Invalid world gradient center, radius or scale')
+    if scale[0]!=scale[1] or rotation%360!=0:
+        raise ValueError('Native radial fill cannot encode anisotropic scale or rotation; use a supported shape-local radial gradient')
+    reach=radius*scale[0]
+    if not 0<reach<=1:
+        raise ValueError('Normalized native gradient radius times uniform scale must be in (0,1]')
+    return center,reach
 
-    Unlike a bare ``angle`` the gradient carries the coordinate transform it
-    was authored in: ``center`` is the gradient origin in page-relative page
-    units (0-1), ``radius`` the reach (in page units), ``scale`` a directional
-    stretch and ``rotation`` a clockwise rotation in degrees.  The helper
-    compiles the transform into one native DrawingML path gradient so the
-    result stays a single editable shape; the full world-gradient engine is
-    deliberately not claimed.
+
+def world_gradient(stops, *, center=(.5,.5), radius=1.0, scale=(1.0,1.0), rotation=0.0):
+    """Compatibility name for a shape-local focus and isotropic radial reach.
+
+    It is not a shared page-space field. Unsupported transforms are refused.
     """
-    finite_numbers((*center, radius, *scale, rotation), 'world 渐变')
-    if len(center) != 2 or len(scale) != 2 or radius <= 0 or min(scale) <= 0:
-        raise ValueError('world 渐变 center/scale 需二维且 radius 为正')
-    if any(not 0 <= v <= 1 for v in center):
-        raise ValueError('world 渐变 center 需在 0–1 内')
-    return {'stops': stops, 'path': 'circle', 'focus': tuple(center),
-            'world': {'center': tuple(center), 'radius': radius,
-                      'scale': tuple(scale), 'rotation': rotation}}
+    world={'center':center,'radius':radius,'scale':scale,'rotation':rotation}
+    focus,_=_radial_transform(world)
+    return {'stops':stops,'path':'circle','focus':focus,'world':world}
+
 
 def fill_node(fill):
     if fill is None: return el('noFill')
@@ -104,9 +112,13 @@ def fill_node(fill):
         f=el('gradFill',rotWithShape='1'); gs=el('gsLst'); f.append(gs)
         stops=sorted(fill['stops'],key=lambda x:x[0])
         if len(stops)<2 or any(not 0<=s[0]<=100 for s in stops): raise ValueError('渐变需至少两站且位于0–100')
+        reach=1.0
+        if 'world' in fill:
+            focus,reach=_radial_transform(fill['world'])
+            fill={**fill,'path':'circle','focus':focus}
         for stop in stops:
             pos, h, alpha = stop[0], stop[1], stop[2]
-            s=el('gs',pos=round(pos*1000))
+            s=el('gs',pos=round(pos*reach*1000))
             s.append(theme_color(h, alpha) if isinstance(h, str) and h in _THEME_NAMES else color(h, alpha))
             gs.append(s)
         if fill.get('path')=='circle':

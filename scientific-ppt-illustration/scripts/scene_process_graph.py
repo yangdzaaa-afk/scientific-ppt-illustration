@@ -64,7 +64,7 @@ def _faces(font_faces):
     from font_metrics import resolve_font
     if isinstance(font_faces, dict) and "sans" in font_faces:
         return dict(font_faces)
-    return {"sans": resolve_font("Arial")}
+    return {"sans": resolve_font("Arial", fallback_families=("Liberation Sans","DejaVu Sans"))}
 
 
 def _parse(geometry, page):

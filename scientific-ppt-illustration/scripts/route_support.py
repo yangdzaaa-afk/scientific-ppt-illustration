@@ -968,6 +968,8 @@ def _table_from_rows(path: Path, rows: list[list[Any]]) -> dict[str, Any]:
         raise ValueError(
             f"{path.name} 第 {start + bad + 1} 行只有 {len(data[bad])} 列，原始谱图至少需要两列数值（能量/2θ 与强度）"
         )
+    if any(len(row) != shortest for row in data):
+        raise ValueError(f"{path.name}: inconsistent number of spectral columns; no Y columns may be silently dropped")
     ncol = shortest
     header: list[str] | None = None
     if start == 1:
@@ -1058,8 +1060,9 @@ def spectral_csv(path: str | Path) -> tuple[Path, Any]:
     try:
         from origin_lens import read_xy
 
-        read_xy(path)
-        return path, None
+        header, _ = read_xy(path)
+        if any(_numeric_cell(value) is None for value in header):
+            return path, None
     except Exception:  # not directly readable: normalize after validation
         pass
     table = _read_raw_table(path)
@@ -1133,25 +1136,31 @@ def _xrd_element_set() -> frozenset[str]:
     return frozenset(element for row in load() for element in row.get("elements", []))
 
 
-def _radiation_key(text: str) -> str | None:
-    """Normalize ``Cu Kα`` / ``CuKa1`` / ``铜靶`` to the library radiation key."""
-    match = _RADIATION.search(str(text))
-    if not match:
-        return None
-    if match.group(3):
-        element, number = _RADIATION_CN[match.group(3)], ""
-    else:
-        raw = match.group(1)
-        element = raw[0].upper() + raw[1:].lower()
-        number = match.group(2) or ""
-    key = f"{element}Ka{number}"
-    from xrd_library import SOURCES
+def _radiation_key(text: str) -> str | float | None:
+    """Use explicit numeric wavelengths in Å or nm; never substitute Cu for an invalid declaration."""
+    from xrd_library import SOURCES, wavelength
 
-    if key not in SOURCES:
-        raise ValueError(
-            f"内置 XRD 物相库只支持 Cu/Co/Mo 的 Kα 辐射（CuKa、CoKa、MoKa），收到 {match.group(0).strip()!r}"
-        )
-    return key
+    text = unicodedata.normalize("NFKC", text)
+    values = []
+    for tag in re.finditer(r"λ|波长|wavelength", text, re.I):
+        value = re.match(r"\s*(?:(?:为|是|[:=])\s*)?([0-9]*\.?[0-9]+)\s*(angstroms?|Å|埃|nm)(?![A-Za-z])",
+                         text[tag.end():], re.I)
+        if not value:
+            raise ValueError("Specify wavelength with an explicit Å or nm unit")
+        values.append(wavelength(float(value[1]) * (10 if value[2].casefold() == "nm" else 1)))
+    keys = []
+    for match in _RADIATION.finditer(text):
+        element = _RADIATION_CN[match[3]] if match[3] else match[1].capitalize()
+        key = f"{element}Ka{match[2] or ''}"
+        if key not in SOURCES:
+            raise ValueError(f"内置 XRD 物相库只支持 Cu/Co/Mo 的 Kα 辐射，收到 {match[0]!r}")
+        keys.append(key)
+    if not values and not keys and re.search(r"同步辐射|synchrotron", text, re.I):
+        raise ValueError("Supply the synchrotron wavelength in Å or nm; the Cu default does not apply")
+    all_values = values + [SOURCES[key] for key in keys]
+    if all_values and max(all_values) - min(all_values) > 1e-6:
+        raise ValueError("Conflicting XRD wavelengths or radiation names")
+    return values[0] if values else (keys[0] if keys else None)
 
 
 def _phase_rows_for(token: str) -> list[dict[str, Any]]:
@@ -1395,6 +1404,9 @@ def _xrd_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
         raise ValueError(
             f"{path.name} 第 1 列（{table['header'][0]}）的范围 {low:g}–{high:g} 不在 2θ 衍射角 0–180° 内，不能按 XRD 原始扫描处理"
         )
+    from spectral_inputs import check_twotheta
+
+    check_twotheta(table["header"][0])
     spec = _xrd_request_spec(request)
     if spec["problems"]:
         raise ValueError("；".join(dict.fromkeys(spec["problems"])))
@@ -1455,6 +1467,13 @@ def _lens_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
     if technique is None and re.search(r"吸收谱|吸收边|近边", text):
         technique = "XANES"
 
+    if technique in ("XANES", "XPS", None):
+        from spectral_inputs import energy_scale
+
+        scale = energy_scale(table["header"][0])
+        xs = [v * scale for v in xs]
+        low, high = min(xs), max(xs)
+
     focus = "near_edge" if _XANES_REGION.search(text) else "local_region"
     question = None
     if re.search(r"位移|shift|edge position", compact):
@@ -1477,20 +1496,25 @@ def _lens_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
             "“差异/对比”放大需要多样品或参考谱：请在同一个 CSV 中提供多列样品曲线，"
             "或把参考 CSV 作为第二个 source 一起传入（sources=[样品.csv, 参考.csv]）"
         )
-    if question == "difference" and reference is None and len(table["columns"]) > 2:
-        # Map a named column (e.g. "Ag foil" / "Ag 箔") in the request to a column index.
-        headers = [str(h) for h in table["header"]]
-        reference_column = None
-        low_compact = compact
-        for idx, name in enumerate(headers[1:], start=1):
-            key = re.sub(r"\s+", "", unicodedata.normalize("NFKC", name)).casefold()
-            if len(key) >= 2 and key in low_compact:
-                reference_column = idx
-                difference_names = {"reference_column": idx, "reference_name": headers[idx]}
-                break
-        if reference_column is not None:
-            # explicit column subset: X + the named reference (origin_lens handles the rest)
-            columns = list(columns) if columns else None
+    # Match the declared reference, not the first column name appearing anywhere.
+    named = re.search(r"(?:以|用|将|把)\s*([^，,。；;]{1,80}?)\s*(?:作为|为|作)\s*(?:参考|基准)"
+                      r"|(?:reference(?:\s+column)?\s*[:=]\s*)([^,;，；。]+)"
+                      r"|(?:using|use)\s+([^,;，；。]+?)\s+as\s+(?:the\s+)?reference", text, re.I)
+    if named:
+        name = next(part for part in named.groups() if part is not None).strip(" \"'“”")
+        # In unpunctuated prose an earlier 把/用 may precede the actual 以 X 为参考 clause.
+        name = re.split(r"以|用|将|把", name)[-1].strip(" \"'“”")
+        headers = (_read_raw_table(paths[1]) if reference else table)["header"]
+        def norm(t):
+            return re.sub(r"\s+", "", unicodedata.normalize("NFKC", t)).casefold()
+
+        hits = [i for i in range(1, len(headers)) if norm(headers[i]) == norm(name)]
+        if len(hits) != 1:
+            raise ValueError(f"参考列 {name!r} 不存在或不唯一；请使用表中精确列名")
+        if reference and (len(headers) != 2 or hits != [1]):
+            raise ValueError("单独参考文件需只包含一列能量和一列指定参考谱")
+        if not reference:
+            difference_names = {"reference_column": hits[0], "reference_name": headers[hits[0]]}
 
     region = None
     span = _energy_span(text)
@@ -1751,14 +1775,15 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
     if route in {"manuscript_format", "manuscript_lint"}:
         from manuscript_spec import journal_profile
 
-        profile = journal_profile(request)
+        from journal_library import lint_profile
+        profile = lint_profile(request) if route == "manuscript_lint" else journal_profile(request)
         if not profile:
             # A request naming both main text and SI is ambiguous for the
             # single-part profile lookup; resolve the journal scope instead.
             scope = journal_scope(request)
             profile = scope.get("profile") if scope else None
         if profile:
-            required = ["DOCX", "JACS Article without template, typography only"]
+            required = ["DOCX", "resolved journal checks" if route == "manuscript_lint" else "authorized journal typography"]
             missing = ["DOCX"]
             if route == "manuscript_format":
                 required.append("new DOCX path")

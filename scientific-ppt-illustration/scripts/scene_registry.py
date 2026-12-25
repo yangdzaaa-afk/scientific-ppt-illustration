@@ -40,17 +40,19 @@ _REGISTRARS = (
     ("curve_arrow_scene", "scene_curve_arrows", "register_curve_arrow_scene", True),
     ("variable_arrow_scene", "scene_variable_arrows", "register_variable_arrow_scene", True),
     ("visual_region", "scene_visual", "register_visual_scene", False),
-    ("process_graph", "scene_process_graph", "register_process_graph_scene", False),
+    ("process_graph", "scene_process_graph", "register_process_graph_scene", True),
 )
 
 
-def _fonts():
+def default_sans_faces(exact_family=None):
     """Resolve one real sans face for the font-based adapters; None if absent."""
+    from font_metrics import resolve_font
+    if exact_family is not None:
+        # An explicit contract is not the portable generic sans preference.
+        return {"sans": resolve_font(exact_family)}
     try:
-        from font_metrics import resolve_font
-
-        return {"sans": resolve_font("Arial")}
-    except Exception:
+        return {"sans": resolve_font("Arial", fallback_families=("Liberation Sans","DejaVu Sans"))}
+    except (ImportError, OSError, ValueError):
         return None
 
 
@@ -61,7 +63,7 @@ def extended_registry(*, fonts=None, include_font_adapters=True):
     A missing font only disables the text-layout adapters; the rest still work.
     """
     registry = default_registry()
-    faces = _fonts() if fonts is None else fonts
+    faces = default_sans_faces() if fonts is None else fonts
     for kind, module, name, needs_font in _REGISTRARS:
         if needs_font and (not include_font_adapters or faces is None):
             continue

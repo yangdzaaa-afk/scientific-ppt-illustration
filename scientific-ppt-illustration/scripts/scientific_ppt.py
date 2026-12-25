@@ -248,7 +248,13 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         raw = raw_spectra_plan(request, paths, route_id)
         if raw:
             args.update(raw)
-    if route_id in {"manuscript_format", "manuscript_lint"} and not args.get("spec"):
+    if route_id == "manuscript_lint" and not args.get("spec"):
+        from journal_library import lint_profile
+
+        args["profile"] = lint_profile(request, part="main" if args.get("companion") else None)
+        if args.get("profile") and args.get("companion"):
+            args["profile"]["supplement_spec"] = lint_profile(request, part="si")
+    elif route_id == "manuscript_format" and not args.get("spec"):
         from manuscript_spec import journal_profile
 
         args["profile"] = journal_profile(request)

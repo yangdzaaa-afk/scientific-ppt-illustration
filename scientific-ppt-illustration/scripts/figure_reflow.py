@@ -507,6 +507,44 @@ def _overlaps(moving, fixed):
     return collisions
 
 
+def _minimum_multiline_height_mm(node, label_pt):
+    """Reserve explicit lines before placing artwork. Automatic wrapping and
+    host font substitution still require a final native visual check.
+    """
+    body=node.find(P+"txBody")
+    if body is None:
+        return 0
+    paragraphs=list(body.iterfind(A+"p"))
+    counts=[1+len(list(par.iterfind(A+"br"))) for par in paragraphs]
+    if sum(counts)<2:
+        return 0
+    props=body.find(A+"bodyPr")
+    margins=sum(int(props.get(k,45720)) if props is not None else 45720 for k in ("tIns","bIns"))/EMU
+    total=margins
+    for par,lines in zip(paragraphs,counts):
+        sizes=[float(x.get("sz"))/100 for x in par.iter() if x.get("sz") is not None]
+        if not sizes and label_pt is None:
+            raise ValueError("Specify label_pt for a multiline panel title whose font size is inherited")
+        size=label_pt if label_pt is not None else max(sizes)
+        line_pt=1.2*size
+        pp=par.find(A+"pPr")
+        extras=0.
+        if pp is not None:
+            for key in ("lnSpc","spcBef","spcAft"):
+                spacing=pp.find(A+key)
+                if spacing is not None and len(spacing):
+                    row=spacing[0]
+                    value=int(row.get("val"))
+                    pts=value/100 if row.tag==A+"spcPts" else line_pt*value/100000
+                    if key=="lnSpc":
+                        line_pt=max(line_pt,pts)
+                    else:
+                        extras+=pts
+        total+=(lines*line_pt+extras)*25.4/72
+    # Font ascent/descent rounding varies slightly when hosts export to PDF.
+    return total + 0.5
+
+
 def reflow(root, slide, size, spec, *, package=None):
     allowed = {
         "panels",
@@ -617,6 +655,11 @@ def reflow(root, slide, size, spec, *, package=None):
             x, y, w, h = row["bounds_emu"]
             if not (x <= 0 and y <= 0 and x + w >= size[0] and y + h >= size[1]):
                 fixed_boxes.append(row["bounds_emu"])
+    configured_height = _number(spec.get("label_height_mm", 4.5), "label_height_mm", 0.1)
+    required_height = max((_minimum_multiline_height_mm(item["label"][1], spec.get("label_pt"))
+                           for item in items if item["label"]), default=0)
+    if required_height > configured_height:
+        working["label_height_mm"] = required_height
     columns, slots, counts, ranking = choose(
         blocks, items, size, working, fixed_boxes, print_scale, _layout
     )
@@ -676,7 +719,10 @@ def reflow(root, slide, size, spec, *, package=None):
         fixed_rects.append((fixed["name"], (x, y, x + w, y + h)))
     collisions = _overlaps(moving_boxes, fixed_rects)
     warnings = []
-    if "label_pt" in spec and any(item["label"] for item in items):
+    if required_height > configured_height:
+        warnings.append(f"Multiline label exceeds label_height_mm {configured_height:g}; "
+                        f"reserved {required_height:.2f} mm for its explicit lines and margins")
+    elif "label_pt" in spec and any(item["label"] for item in items):
         header_mm = spec.get("label_height_mm", 4.5)
         line_mm = spec["label_pt"] * 1.2 * 25.4 / 72
         if line_mm > header_mm:
@@ -692,6 +738,8 @@ def reflow(root, slide, size, spec, *, package=None):
     }
     if "text_font" in spec:
         result["text_font"] = {"font": spec["text_font"], "runs": font_runs}
+    if required_height > configured_height:
+        result["reserved_label_height_mm"] = required_height
     if warnings:
         result["warnings"] = warnings
     if counts:

@@ -186,12 +186,13 @@ def _prepare_path(geometry,context):
             raise ValueError('path centerline must be M/L/C/Q/Z commands')
         if any(row[0] not in ('M','L') for row in commands):
             raise ValueError('path ribbon/smooth centerline accepts M/L commands only')
-        points=[]
-        for row in commands:
-            if row[0]=='M':
-                if points:raise ValueError('path centerline must be one open polyline')
-            for index in range(1,len(row),2):
-                points.append(context.point(*row[index:index+2]))
+        if commands[0][0] != 'M' or any(row[0] != 'L' for row in commands[1:]):
+            raise ValueError('path centerline must be one open polyline beginning with M')
+        if any(len(row) != 3 for row in commands):
+            raise ValueError('path centerline commands require two coordinates')
+        # Widths and tolerances live in local coordinates. The common emission
+        # path below applies the entire group/shape transformation exactly once.
+        points=[tuple(context.numeric(v) for v in row[1:]) for row in commands]
         if len(points)<2:raise ValueError('path centerline requires at least two points')
         from path_algorithms import simplify_polyline, variable_width_outline
         if smooth is not None:

@@ -84,7 +84,7 @@ def _nested_textbox(node, container):
     return False
 
 
-def _visible_text(node):
+def _visible_text(node, *, scripts=False):
     """Return visible text, excluding deleted and moved-from revisions."""
     blocked = {W + "del", W + "moveFrom"}
     result = []
@@ -102,7 +102,14 @@ def _visible_text(node):
         elif child.tag in {W + "br", W + "cr"}:
             result.append("\n")
         else:
-            result.append(child.text or "")
+            text = child.text or ""
+            if scripts and child.tag == W + "t":
+                from formula_identity_text import script_chars
+                run = child.getparent()
+                align = run.find(W + "rPr/" + W + "vertAlign") if run is not None else None
+                if align is not None:
+                    text = script_chars(text, align.get(W + "val"))
+            result.append(text)
     return "".join(result)
 
 
@@ -463,6 +470,7 @@ def _hyperlinks(root, relationships=None):
 def _paragraphs(root, styles, cascade, default):
     rows = []
     bibliography = False
+    abstract_block = False
     for number, paragraph in enumerate(root.iter(W + "p"), 1):
         text = _visible_text(paragraph)
         props = paragraph.find(W + "pPr")
@@ -511,9 +519,13 @@ def _paragraphs(root, styles, cascade, default):
             bibliography = False
         elif bibliography and role == "body" and (_REF_ITEM.match(text.strip()) or _attr(props, "numPr/numId")):
             role, confidence, basis = "reference_item", 0.95, "numbered bibliography"
-        previous = next((row["role"] for row in reversed(rows) if row["role"] != "text_box"), None)
-        if previous == "abstract_heading" and role == "body" and text.strip():
-            role, confidence, basis = "abstract", 0.88, "follows abstract heading"
+        if container == "body" and text.strip():
+            if role == "abstract_heading":
+                abstract_block = True
+            elif role == "body" and abstract_block:
+                role, confidence, basis = "abstract", 0.88, "in abstract block"
+            else:
+                abstract_block = False
         num_id = _attr(props, "numPr/numId")
         level = _attr(props, "numPr/ilvl")
         format_info = {
@@ -528,6 +540,8 @@ def _paragraphs(root, styles, cascade, default):
         }
         rows.append({
             "paragraph": number, "text": text, "style_id": style_id,
+            **({"identity_text": _visible_text(paragraph, scripts=True)}
+               if paragraph.find(".//" + W + "vertAlign") is not None else {}),
             "style_name": style.get("name"), "role": role,
             "confidence": confidence, "basis": basis,
             "container": container,

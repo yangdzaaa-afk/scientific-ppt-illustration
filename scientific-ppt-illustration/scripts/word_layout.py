@@ -219,6 +219,21 @@ def _content_box(section):
         )
     )
     width, height = page_w - left - right, page_h - top - bottom
+    width -= int(section.gutter or 0)
+    cols = section._sectPr.find(W + "cols")
+    if cols is not None:
+        explicit = [int(c.get(W + "w")) * 635 for c in cols.findall(W + "col")
+                    if c.get(W + "w")]
+        count = int(cols.get(W + "num", "1"))
+        if count < 1:
+            raise ValueError("Invalid Word column count")
+        if explicit and cols.get(W + "equalWidth", "1") in {"0", "false", "off"}:
+            # Actual page layout is host-only. Fit to the narrowest declared
+            # column rather than silently assuming the full page width.
+            width = min(width, *explicit)
+        elif count > 1:
+            gutter = int(cols.get(W + "space", "720")) * 635
+            width = (width - (count - 1) * gutter) // count
     if width <= 0 or height <= 0:
         raise ValueError("No printable area for figure layout")
     return width, height
@@ -409,22 +424,19 @@ def _verify_resized(result, plans):
             raise ValueError("Figure extent verification failed")
 
 
+def _has_page_field(story):
+    from manuscript_semantics import _fields_report
+    return any(row["keyword"] == "PAGE" for row in _fields_report(story))
+
+
 def apply_layout(raw, rules):
     if not rules or rules.keys() - {"sections", "tables", "chapters", "toc", "pagination", "figures"}:
         raise ValueError("Unknown or empty layout rules")
     doc = Document(BytesIO(raw))
     root = doc.element
-    figure_plans, figure_skipped = (
-        _figure_plan(doc, root, rules["figures"]) if "figures" in rules else ([], [])
-    )
-    omitted = frozenset(
-        item["ordinal"] for item in figure_plans if item["resize"] is not None
-    )
-    before = protected(root, omitted)
+    original_root = deepcopy(root)
     text = _visible_text(root)
     report = {"tables": [], "sections": [], "chapters": [], "toc": None}
-    if "figures" in rules:
-        report["figures"] = _figure_report(figure_plans, figure_skipped)
     if "pagination" in rules:
         report["pagination"] = _pagination(doc, rules["pagination"])
     seen = set()
@@ -460,10 +472,7 @@ def apply_layout(raw, rules):
                 continue
             area = getattr(section, kind)
             if area.is_linked_to_previous and i > 1 and kind not in spec:
-                if any(
-                    re.search(r"\bPAGE\b", n.text or "", re.IGNORECASE)
-                    for n in area._element.iter(W + "instrText")
-                ):
+                if _has_page_field(area._element):
                     continue
                 if area.tables or any(p._p.findall(W + "r") for p in area.paragraphs):
                     raise ValueError(
@@ -475,10 +484,7 @@ def apply_layout(raw, rules):
                 if len(p.runs) or len(p._p.findall(W + "hyperlink")):
                     p = area.add_paragraph()
                 p.add_run(spec[kind])
-            if number and not any(
-                re.search(r"\bPAGE\b", n.text or "", re.IGNORECASE)
-                for n in area._element.iter(W + "instrText")
-            ):
+            if number and not _has_page_field(area._element):
                 p = area.paragraphs[-1]
                 if p.runs:
                     p = area.add_paragraph()
@@ -494,6 +500,14 @@ def apply_layout(raw, rules):
                 prop.insert_element_before(n, "w:cols", "w:docGrid", "w:sectPrChange")
             n.set(W + "start", str(spec["start"]))
         report["sections"].append(i)
+    # Plan against the final page dimensions, margins and column layout.
+    figure_plans, figure_skipped = (
+        _figure_plan(doc, root, rules["figures"]) if "figures" in rules else ([], [])
+    )
+    omitted = frozenset(item["ordinal"] for item in figure_plans if item["resize"] is not None)
+    before = protected(original_root, omitted)
+    if "figures" in rules:
+        report["figures"] = _figure_report(figure_plans, figure_skipped)
     for spec in rules.get("tables", []):
         i = spec["index"]
         if (
