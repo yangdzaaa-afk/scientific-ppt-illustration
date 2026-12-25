@@ -18,7 +18,7 @@ from types import MappingProxyType,SimpleNamespace
 
 from lxml import etree
 from pptx.oxml.xmlchemy import OxmlElement
-from pptx_primitives import Canvas,U,paint,native3d
+from pptx_primitives import Canvas,U,paint,native3d,page_linear_field,page_linear_gradient
 from advanced_drawingml import _checked_fill
 from edit_native import set_semantic_metadata
 from native_connections import connect_shapes,preset_connection_sites
@@ -331,7 +331,7 @@ def _fill(value,parameters):
         result=(_rgb(value[0]),parameters.numeric(value[1]))
         _checked_fill(result);return result
     if not isinstance(value,dict):raise ValueError('invalid scene fill')
-    _keys(value,('stops','angle','path','focus','world'),'gradient',('stops',))
+    _keys(value,('stops','angle','path','focus','world','page_linear'),'gradient',('stops',))
     if not isinstance(value['stops'],list) or not 2<=len(value['stops'])<=32:
         raise ValueError('gradient requires 2..32 stops')
     result={'stops':[]}
@@ -339,6 +339,17 @@ def _fill(value,parameters):
         if not isinstance(stop,list) or len(stop)!=3:raise ValueError('invalid gradient stop')
         color=stop[1] if isinstance(stop[1],str) and stop[1] in _THEME_FILL_NAMES else _rgb(stop[1])
         result['stops'].append((parameters.numeric(stop[0]),color,parameters.numeric(stop[2])))
+    if 'page_linear' in value:
+        if set(value)-{'stops','page_linear'}:
+            raise ValueError('page_linear cannot be combined with shape-local gradient options')
+        field=value['page_linear']
+        _keys(field,('start','end'),'page_linear',('start','end'))
+        if any(not isinstance(field[key],list) or len(field[key])!=2 for key in ('start','end')):
+            raise ValueError('page_linear start and end require two page coordinates')
+        result['page_linear']={key:tuple(parameters.numeric(x) for x in field[key]) for key in ('start','end')}
+        # Check the stop and field contract before any shape is prepared.
+        page_linear_field(result['stops'],**result['page_linear'])
+        return result
     if 'angle' in value:result['angle']=parameters.numeric(value['angle'])
     if 'path' in value:result['path']=value['path']
     if 'focus' in value:
@@ -514,6 +525,11 @@ class SceneCompiler:
             if not isinstance(geometry.bounds,(tuple,list)) or len(geometry.bounds)!=4:raise ValueError('adapter bounds invalid')
             box=tuple(_number(x,'adapter bounds') for x in geometry.bounds)
             _box(box[0],box[1],box[2]-box[0],box[3]-box[1])
+            if isinstance(style['fill'],dict) and 'page_linear' in style['fill']:
+                if kind not in ('rect','ellipse') or raw.get('native3d'):
+                    raise ValueError('page_linear requires a simple native 2D rect or ellipse')
+                style['fill']=page_linear_gradient(style['fill']['stops'],**style['fill']['page_linear'],bounds=box)
+                _checked_fill(style['fill'])
             if (isinstance(geometry.path_commands,bool) or not isinstance(geometry.path_commands,int)
                     or geometry.path_commands<0):
                 raise ValueError('adapter path_commands must be a nonnegative integer')

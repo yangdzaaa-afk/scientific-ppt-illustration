@@ -3062,6 +3062,7 @@
           "test_integrated_scientific_figure.py",
           "test_material_compiler.py",
           "test_optical_layers.py",
+          "test_page_linear_gradient.py",
           "test_periodic_structure.py",
           "test_planar_shadows.py",
           "test_rendered_scientific_3d.py",
@@ -3097,8 +3098,16 @@
           "test_variable_arrows.py",
           "test_visual_region.py"
         ],
-        "file_count": 43,
+        "file_count": 44,
         "run_request_examples": [
+          {
+            "test": "test_page_linear_gradient.py",
+            "request": "用场景 JSON 编译出可编辑 PPTX"
+          },
+          {
+            "test": "test_page_linear_gradient.py",
+            "request": "用场景 JSON 编译出可编辑 PPTX"
+          },
           {
             "test": "test_scene_compiler_entry.py",
             "request": "用场景 JSON 编译出可编辑 PPTX"
