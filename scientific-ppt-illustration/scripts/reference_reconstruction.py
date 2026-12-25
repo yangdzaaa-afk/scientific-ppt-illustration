@@ -38,8 +38,48 @@ def inspect_reference(path: Path) -> dict:
     }
 
 
+def reconstruction_handoff(path: Path, request: str = "") -> dict:
+    """Give the calling agent evidence and concrete existing routes, not guessed science."""
+    path = Path(path)
+    inspected = inspect_reference(path)
+    return {
+        **inspected,
+        "reference_path": str(path.resolve()),
+        "user_request": request,
+        "stage": "inspect_then_agent_plan",
+        "plan_template": {"source": str(path.resolve()), "sha256": inspected["sha256"],
+                          "width_mm": 160, "delivery_mode": "Native", "objects": []},
+        "capability_handoffs": [
+            {"visual_feature": "shaded particles, surfaces, metal/oxide roles and material light direction",
+             "entry": "scripts/reference_reconstruction.py", "parameters": ["sphere", "surface", "appearance=auto", "light_from", "particle_fields"],
+             "doc": "references/figure-reconstruction.md"},
+            {"visual_feature": "causal arrows, transport trails, labels bound to objects",
+             "entry": "scripts/reference_reconstruction.py", "parameters": ["relations", "trail", "anchor_id", "relation_field", "composition"],
+             "doc": "references/figure-reconstruction.md"},
+            {"visual_feature": "native projected 2.5D solids, hollow pipes, periodic cells, editable paths and grouped structures",
+             "entry": "scripts/scene_compiler.py --scene SCENE.json --output FIGURE.pptx (extended registry)", "parameters": ["sphere_material", "hollow_revolution", "hollow_surface", "spatial_sweep", "periodic_structure", "ball_stick", "visual_region"],
+             "doc": "references/scene-compiler.md"},
+            {"visual_feature": "actual three-dimensional geometry or Cube field with measured coordinates",
+             "entry": "scripts/rendered_scientific_3d.py", "parameters": ["supplied structure/field", "camera", "material", "Hybrid when a rendered body is authorized"],
+             "doc": "references/rendered-3d.md"},
+            {"visual_feature": "editable multi-panel publication layout and already-native component reuse",
+             "entry": "scripts/graphical_abstract.py", "parameters": ["native panel", "page_mm", "panel composition"],
+             "doc": "references/graphical-abstract.md"},
+            {"visual_feature": "subsequent versioned object, relation, color or shape edit",
+             "entry": "scripts/reference_reconstruction.py refresh / scripts/edit_native.py / scripts/scene_workflow.py",
+             "parameters": ["reconstruction.json", "semantic_id", "saved PPTX", "Scene IR"],
+             "doc": "references/local-editing.md"},
+        ],
+        "next_action": "Inspect the actual image visually; build an explicit object/Scene IR plan with the applicable existing tools. Preserve source hash, object roles, depth, lighting, occlusion, verified connections and editable boundaries. Compare the actual exported candidate against the reference before final delivery. The agent prepares the plan; ask the user only about unresolved scientific intent, not routine JSON syntax.",
+        "automatic_reconstruction": "Only exact separated flat primitives may be recovered without a reviewed plan; never infer a molecular or 3D structure solely from a reference image.",
+    }
+
+
 def _load_request(path: Path) -> dict:
-    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    return _normalise_request(json.loads(path.read_text(encoding="utf-8-sig")))
+
+
+def _normalise_request(data) -> dict:
     if not isinstance(data, dict):
         raise ValueError("Reference reconstruction request must be a JSON object")
     data = dict(data)
@@ -129,9 +169,10 @@ def _plan(request, spec, destination=None, *, shortlist=None):
     return result
 
 
-def build(request: Path, output: Path) -> dict:
+def build(request: Path, output: Path, *, spec_override=None) -> dict:
+    """Execute the same reviewed reconstruction pipeline from CLI or unified entry."""
     request = Path(request)
-    spec = _load_request(request)
+    spec = _load_request(request) if spec_override is None else _normalise_request(spec_override)
     shortlist = []
     planned = _plan(request, spec, shortlist=shortlist)
     if shortlist:

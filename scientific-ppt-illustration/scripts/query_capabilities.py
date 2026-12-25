@@ -601,12 +601,11 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
             ranked = (targeted + [r for r in ranked if r["id"] not in priority])[:3]
     if (top_route["route"] == "reference_figure_reconstruction" and
             not (verified or exact or category or status or identity)):
-        # Keep the legacy, explicit attachment route discoverable first. C128
-        # remains the default for generic reference reconstruction because it
-        # carries the newer split-editable delivery gate.
+        # The dedicated reconstruction pipeline is the executable primary even
+        # for explicit attachments. Keep C041 available as a complementary guide.
         compact_request = "".join(unicodedata.normalize("NFKC", text).casefold().split())
         if "参考附件" in compact_request or "附件ppt" in compact_request:
-            preferred_ids = ["C041", "C128"]
+            preferred_ids = ["C128", "C041"]
         else:
             preferred_ids = ["C128"]
         if "article-figure-rebuild" in top_route.get("matched_terms", ()):

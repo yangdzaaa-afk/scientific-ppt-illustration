@@ -465,3 +465,91 @@ def test_preview_patch_accepts_only_visible_local_improvement(tmp_path, monkeypa
     risks = assess(target)["visual_risks"]
     assert {r["id"] for r in risks if r["risk"] == "low_local_contrast"} == (
         {"fixed", "auto"} if changed_elsewhere else {"fixed"})
+
+
+def test_unified_reference_dispatch_uses_same_advanced_composition(tmp_path):
+    from scientific_ppt import run_request
+    image = tmp_path / 'reference.png'
+    Image.new('RGB', (800, 360), 'white').save(image)
+    recipe = tmp_path / 'annotated.json'
+    spec = {'source': image.name, 'sha256': describe(image.read_bytes())['sha256'],
+            'width_mm': 160, 'delivery_mode': 'Native', 'visual_review': False,
+            'objects': [
+                {'id': 'a', 'kind': 'sphere', 'box_px': [72, 148, 84, 84], 'role': 'metal',
+                 'fill': 'C77945', 'appearance': 'auto'},
+                {'id': 'b', 'kind': 'sphere', 'box_px': [644, 148, 84, 84], 'role': 'oxide',
+                 'fill': '168080', 'appearance': 'auto'},
+                {'id': 'e', 'kind': 'label', 'anchor_id': 'transfer', 'text': 'e⁻', 'size_pt': 13}],
+            'relations': [{'id': 'transfer', 'type': 'electron_transfer', 'source': 'a', 'target': 'b', 'condition': 'schematic'}]}
+    recipe.write_text(json.dumps(spec), encoding='utf-8')
+    before = image.read_bytes(), recipe.read_bytes()
+    direct = build(recipe, tmp_path / 'direct')
+    for sources, dirname in [([recipe], 'unified'), ([image, recipe], 'unified-with-reference')]:
+        state = run_request('用 pptskill 按参考图做一个可拆分编辑的 PPT', sources=sources, destination=tmp_path / dirname)
+        assert state['status'] == 'succeeded'
+        report = state['artifacts']['result_1']['metadata']['report']
+        assert report['scene']['relations'] == direct['scene']['relations']
+        assert report['scene']['materials'] == direct['scene']['materials']
+        assert report['scene']['anchors'] == direct['scene']['anchors']
+        assert report['delivery_mode'] == 'Native'
+        from edit_native import read_inventory
+        rows = read_inventory(tmp_path / dirname / 'figure.pptx')['slides'][0]['shapes']
+        assert any('transfer' in r['name'] for r in rows)
+        assert len(rows) >= 4
+    assert (image.read_bytes(), recipe.read_bytes()) == before
+
+
+def test_complex_reference_inspection_returns_agent_handoff_not_flat_or_fake_deck(tmp_path, capsys):
+    from scientific_ppt import main, run_request, plan_request
+    from PIL import ImageDraw
+    img = tmp_path / 'complex.png'
+    image = Image.new('RGB', (180, 100), 'white')
+    draw = ImageDraw.Draw(image)
+    for x in range(30, 150):
+        draw.line((x, 20, x, 79), fill=(x, 100, 160))
+    image.save(img)
+    raw = img.read_bytes()
+    request = '照着这个图复原成可编辑PPT'
+    plan = plan_request(request, sources=[img])
+    assert plan['route']['route'] == 'reference_figure_reconstruction'
+    assert plan['reference_inspection']['source'] == img.name
+    assert plan['reference_inspection']['sha256'] == describe(raw)['sha256']
+    assert any('sphere_material' in h['parameters'] for h in plan['reference_inspection']['capability_handoffs'])
+    out = tmp_path / 'out'
+    state = run_request(request, sources=[img], destination=out)
+    assert state['status'] == 'needs_input' and not out.exists() and img.read_bytes() == raw
+    assert state['reference_inspection']['stage'] == 'inspect_then_agent_plan'
+    assert state['reference_inspection']['plan_template']['objects'] == []
+    assert state['reference_inspection']['automatic_limit']
+    main(['--brief', '--request', request, '--source', str(img)])
+    brief = json.loads(capsys.readouterr().out)
+    assert brief['reference_inspection']['reference_path'] == str(img)
+    # The same compact discovery must not turn explicit raster placement into reconstruction.
+    assert plan_request('把这张图片放到 PPT', sources=[img])['route']['route'] != 'reference_figure_reconstruction'
+
+
+def test_reviewed_reference_plan_must_bind_supplied_image(tmp_path):
+    from scientific_ppt import run_request
+    a, b = tmp_path/'a.png', tmp_path/'b.png'
+    Image.new('RGB', (160, 100), 'white').save(a)
+    Image.new('RGB', (160, 100), 'black').save(b)
+    recipe = tmp_path/'r.json'
+    recipe.write_text(json.dumps({'source': a.name, 'sha256': describe(a.read_bytes())['sha256'],
+                                  'width_mm': 90, 'visual_review': False, 'objects': [
+                                      {'id':'a', 'kind':'rect', 'box_px':[10,10,30,30], 'fill':'000000'}]}))
+    out = tmp_path/'out'
+    result = run_request('按参考图重绘可编辑 PPT', sources=[b, recipe], destination=out)
+    assert result['status'] == 'failed' and not out.exists()
+    assert any('exact supplied reference' in (n.get('error') or '') for n in result['nodes'])
+
+
+def test_flat_reference_exact_components_still_recover_editable(tmp_path):
+    from PIL import ImageDraw
+    from scientific_ppt import run_request
+    img = tmp_path/'flat.png'
+    image = Image.new('RGB', (180,100), 'white'); d = ImageDraw.Draw(image)
+    d.rectangle((10,10,80,40), fill='red'); d.ellipse((100,20,140,60), fill='blue'); image.save(img)
+    out = tmp_path/'out'
+    state = run_request('用pptskill做一个这个图', sources=[img], destination=out)
+    assert state['status'] == 'succeeded'
+    assert len(Presentation(out/'figure.pptx').slides[0].shapes) == 2

@@ -268,6 +268,19 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
             and source_paths[0].suffix.lower() == ".opju" and source_paths[1].suffix.lower() == ".json"
             and set(routed["matched_triggers"]) & {"plot_fill", "plot_style", "peak_labels"}):
         routed = route("执行谱图修改")
+    reference_inspection = None
+    if (not pending_chain and source_paths and source_paths[0].suffix.lower() in {".png", ".jpg", ".jpeg"}):
+        # A raster attachment provides context that text-only discovery lacks.
+        # Never turn placement-only or inspection-only intent into reconstruction.
+        if (routed["route"] in {"scientific_ppt_illustration", "rendered_3d_scene"}
+                and not re.search(r"(?:不要|无需|不需要|禁止|不)\s*(?:重绘|复原|复刻|重建)|插入图片|放到\s*ppt|只检查|只看|只分析", request, re.I)
+                and re.search(r"复原|复刻|重绘|重画|重建|(?:画|做)(?:出|成|一个|这张|这个)?(?:参考图|这张图|这个图)|照着?这张图|按这张图|可编辑.{0,4}ppt|native.{0,4}ppt", request, re.I)):
+            routed = route(request + "，按参考图重建可编辑 PPT")
+            routed["query"] = request
+            routed["source_context"] = "raster_reference"
+        if routed["route"] == "reference_figure_reconstruction":
+            from reference_reconstruction import reconstruction_handoff
+            reference_inspection = reconstruction_handoff(source_paths[0], request)
     capabilities = routed["matches"][:limit]
     # ``capabilities`` already carries the ranked catalog matches; drop the
     # identical list from the embedded route summary to avoid sending every
@@ -287,6 +300,7 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
             "requested_deliverables": ["edited_pptx", "print_exports"]} if chain else {}),
         **({"unsupported_chain": pending_chain} if pending_chain else {}),
         **({"joint_journal": True} if joint_journal else {}),
+        **({"reference_inspection": reference_inspection} if reference_inspection else {}),
         "executor": {
             "module": "scripts.workflow_actions",
             "class": "ActionRegistry",
@@ -360,6 +374,21 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if route_id != "entity_provenance" and len(paths) > 1 + len(extras):
         raise ValueError("unexpected extra source for " + route_id)
     args.update(zip(extras, paths[1:]))
+    reference_inspection = plan.get("reference_inspection")
+    if reference_inspection and not args.get("reference_plan"):
+        # A plain reference is an inspection input, not a scientific object plan.
+        # Recover the narrowly supported exact flat shapes only; complex artwork
+        # returns a useful next-step packet rather than a failed/shallow deck.
+        if Path(paths[0]).suffix.lower() == ".png":
+            from figure_reconstruction import flat_objects
+            try:
+                args["reference_spec"] = flat_objects(Path(paths[0]))
+            except ValueError as error:
+                args["reference_plan_required"] = True
+                reference_inspection["automatic_limit"] = str(error)
+        else:
+            args["reference_plan_required"] = True
+            reference_inspection["automatic_limit"] = "JPEG needs an agent-reviewed object plan"
     if paths and route_id in {"origin_lens", "origin_spectra"}:
         # Raw experimental data needs no user-written JSON: the table's columns
         # decide XANES vs XRD and the request text supplies the phases,
@@ -491,6 +520,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         elif node["action"] == "resolve_entities":
             node["metadata"]["skip_scan"] = True
     state = execute_plan(plan)
+    if reference_inspection and args.get("reference_plan_required"):
+        state["reference_inspection"] = reference_inspection
     if followup:
         state["requested_deliverables"] = [
             {"kind": kind, "status": state["nodes"][i + 2]["status"],
@@ -537,6 +568,7 @@ def _brief_result(state):
             artifact = dict(artifact, metadata=meta)
     return {"status": state["status"], "route": state["metadata"]["route"],
             **({"requested_deliverables": state["requested_deliverables"]} if "requested_deliverables" in state else {}),
+            **({"reference_inspection": state["reference_inspection"]} if "reference_inspection" in state else {}),
             "result": artifact, "errors": [n["error"] for n in state["nodes"] if n.get("error")],
             "deliverable_ready": state["deliverable_ready"],
             "missing": state["action_registry"]["missing_parameters"]}
@@ -559,11 +591,12 @@ def main(argv=None):
     parser.add_argument("--entity-aliases", type=Path, help="JSON mapping of entity IDs to aliases")
     args = parser.parse_args(argv)
     if args.brief and not args.execute:
-        if args.source or args.operations or args.output or args.entity_label or args.entity_aliases or args.allow_host or args.assemble or args.renderer:
-            parser.error("brief discovery takes request and limit only")
+        if args.operations or args.output or args.entity_label or args.entity_aliases or args.allow_host or args.assemble or args.renderer:
+            parser.error("brief discovery takes request, source files and limit only")
         if args.limit < 1:
             parser.error("limit must be positive")
-        routed = route(args.request)
+        source_plan = plan_request(args.request, sources=args.source, limit=args.limit) if args.source else None
+        routed = route(args.request) if source_plan is None else {**source_plan["route"], "matches": source_plan["capabilities"]}
         brief = {
             "route": routed["route"], "entry": routed.get("primary"),
             "documents": routed.get("documents", []), "constraints": routed.get("constraints", []),
@@ -579,6 +612,8 @@ def main(argv=None):
                      else routed["support"].get("missing_inputs"))
             if value:
                 brief[key] = value
+        if source_plan and source_plan.get("reference_inspection"):
+            brief["reference_inspection"] = source_plan["reference_inspection"]
         print(json.dumps(brief, ensure_ascii=False))
         return
     if args.execute:

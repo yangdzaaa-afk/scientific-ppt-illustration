@@ -802,17 +802,16 @@ def test_vesta_batch_si_primary_is_the_executed_script():
 
 def test_reference_figure_reconstruction_declares_c128_and_the_executed_primary():
     item = next(row for row in task_router.ROUTES if row["route"] == "reference_figure_reconstruction")
-    assert item["primary"] == "scripts/figure_reconstruction.py"
+    assert item["primary"] == "scripts/reference_reconstruction.py"
     assert set(item["capability_ids"]) == {"C041", "C128"}
-    assert "scripts/reference_reconstruction.py" in item["secondary"]
+    assert "scripts/figure_reconstruction.py" in item["secondary"]
     routed = task_router.route("重绘文章图标并整理图表，参考附件 PPT")
     assert routed["route"] == "reference_figure_reconstruction"
-    assert routed["primary"] == "scripts/figure_reconstruction.py"
+    assert routed["primary"] == "scripts/reference_reconstruction.py"
     assert set(routed["capability_ids"]) == {"C041", "C128"}
-    # The executed module of the dispatch branch is the declared primary; the
-    # reference_reconstruction CLI (C128) stays a secondary acceptance entry.
+    # Both the unified entry and dedicated CLI execute the same C128 planner.
     source = (ROOT / "scripts" / "workflow_actions.py").read_text(encoding="utf-8")
-    assert "from figure_reconstruction import reconstruct" in source
+    assert "from reference_reconstruction import build as build_reference" in source
     assert (ROOT / "scripts" / "reference_reconstruction.py").is_file()
 
 

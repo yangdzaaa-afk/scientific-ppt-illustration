@@ -727,19 +727,66 @@ def _unique_pairs(pairs):
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--scene',required=True,type=Path);parser.add_argument('--output',type=Path)
-    parser.add_argument('--validate-only',action='store_true');args=parser.parse_args(argv)
+    parser.add_argument('--scene',type=Path);parser.add_argument('--output',type=Path)
+    parser.add_argument('--validate-only',action='store_true')
+    parser.add_argument('--registry',choices=('extended','core'),default='extended',
+                        help='extended scientific adapters (default), or dependency-light core')
+    parser.add_argument('--list-kinds',action='store_true',help='show actual available native/optional scene kinds')
+    args=parser.parse_args(argv)
+    if args.registry=='extended':
+        from scene_registry import extended_registry, default_sans_faces
+        faces=default_sans_faces() or {}
+        registry=extended_registry(fonts=faces or None)
+    else:
+        registry=default_registry();faces={}
+    if args.list_kinds:
+        if args.scene or args.output or args.validate_only:parser.error('--list-kinds is discovery only')
+        print(json.dumps({'registry':args.registry,'kinds':sorted(registry.kinds),
+                          'availability_note':'Registered kinds only; optional scientific/rendering dependencies are checked at preparation time.',
+                          'font_faces':{key:{'family':face.family,'requested':face.requested_family,'fallback':face.fallback}
+                                        for key,face in faces.items()}},ensure_ascii=False))
+        return
+    if args.scene is None:parser.error('--scene is required unless --list-kinds')
     if args.scene.stat().st_size>2000000:raise ValueError('scene exceeds file size budget')
     scene=json.loads(args.scene.read_text(),object_pairs_hook=_unique_pairs)
-    compiler=SceneCompiler()
+    exact_family=(scene.get('metadata') or {}).get('registry_sans_family')
+    if exact_family is not None:
+        if args.registry!='extended':raise ValueError('registry_sans_family requires extended registry')
+        faces=default_sans_faces(exact_family)
+        registry=extended_registry(fonts=faces)
+    compiler=SceneCompiler(registry=registry)
     if args.validate_only:
         prepared=compiler.prepare(scene);print('Scene valid; source SHA-256 '+prepared[-1]);return
     if args.output is None:parser.error('--output is required unless --validate-only')
     if args.output.suffix.lower()!='.pptx':raise ValueError('output must use .pptx extension')
-    sidecar=args.output.with_suffix('.scene.json')
-    if args.output.exists() or sidecar.exists():raise FileExistsError('PPTX or scene sidecar exists')
-    compiled=compiler.compile(scene);compiled.canvas.save(args.output)
-    with sidecar.open('x') as handle:json.dump(compiled.record(),handle,ensure_ascii=False,indent=2)
+    # The extended registry's large structured records may need a second
+    # sidecar. Stage and publish it before the deck, never overwrite a user file.
+    from tempfile import TemporaryDirectory
+    import os
+    target=args.output.expanduser().absolute()
+    record=target.with_suffix('.scene.json')
+    if any(p.exists() or p.is_symlink() for p in (target,record)):raise FileExistsError('PPTX or scene record exists')
+    compiled=compiler.compile(scene)
+    target.parent.mkdir(parents=True,exist_ok=True)
+    with TemporaryDirectory(dir=target.parent) as tmp:
+        stage=Path(tmp)
+        payloads=[(stage/'record.json',record,compiled.record())]
+        if compiled.sidecar_records:
+            sidecar=target.with_suffix('.sidecar.json')
+            if sidecar.exists() or sidecar.is_symlink():raise FileExistsError(sidecar)
+            payloads.append((stage/'sidecar.json',sidecar,{'schema':'spi-scene-sidecar-1',
+                'source_sha256':compiled.source_sha256,'records':compiled.sidecar_payload()}))
+        for candidate,_,payload in payloads:
+            candidate.write_text(json.dumps(payload,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        deck=stage/'scene.pptx';compiled.canvas.save(deck)
+        created=[]
+        try:
+            for source,destination in [(a,b) for a,b,_ in payloads]+[(deck,target)]:
+                os.link(source,destination);created.append((source,destination))
+        except BaseException:
+            for source,destination in reversed(created):
+                if destination.exists() and source.samefile(destination):destination.unlink()
+            raise
     print(f'{len(compiled.objects)} scene objects -> {args.output}')
 
 

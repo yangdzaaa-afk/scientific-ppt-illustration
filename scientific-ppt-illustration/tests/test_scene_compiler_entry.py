@@ -267,3 +267,46 @@ def test_scene_compile_accepts_extended_types_visual_region_process_graph_textur
     assert set(report["objects"]) == {"textured", "graph"}
     assert {"visual_region", "process_graph"}.issubset(set(report["generator_kinds"]))
     assert out.is_file() and out.stat().st_size > 0
+
+
+def test_direct_scene_cli_exposes_and_executes_extended_sphere_material(tmp_path, capsys):
+    import json
+    from scene_compiler import main
+    main(['--list-kinds'])
+    discovery = json.loads(capsys.readouterr().out)
+    assert discovery['registry'] == 'extended' and 'sphere_material' in discovery['kinds']
+    main(['--registry', 'core', '--list-kinds'])
+    core = json.loads(capsys.readouterr().out)
+    assert core['registry'] == 'core' and 'sphere_material' not in core['kinds']
+    scene = {'schema_version': 1, 'page': {'width': 400, 'height': 250}, 'objects': [
+        {'id': 'sphere', 'type': 'sphere_material', 'geometry': {'frame': {'center': [120, 100], 'radius': 32},
+         'material': {'material': 'metal', 'base_rgb': 'B88763', 'opacity': 25},
+         'appearance': {'kind': 'native_metal', 'shadow': True}}}]}
+    source, out = tmp_path/'scene.json', tmp_path/'result.pptx'
+    source.write_text(json.dumps(scene))
+    main(['--scene', str(source), '--output', str(out)])
+    from pptx import Presentation
+    sphere, = Presentation(out).slides[0].shapes
+    assert len(sphere.shapes) == 2
+    body = next(s for s in sphere.shapes if s.name.endswith('3D body'))
+    assert [n.get('val') for n in body._element.xpath('.//a:solidFill/a:srgbClr/a:alpha')] == ['25000']
+
+
+def test_direct_extended_cli_preserves_large_structure_sidecar_and_existing_files(tmp_path):
+    from crystal_scene import load_structure, build_scene
+    from scene_compiler import main
+    struct = load_structure(HIGH_SYMMETRY_CIF)
+    src = tmp_path / 'crystal.json'
+    src.write_text(json.dumps(build_scene(struct)))
+    out = tmp_path / 'crystal.pptx'
+    side = out.with_suffix('.sidecar.json')
+    side.write_bytes(b'user-file')
+    with pytest.raises(FileExistsError):
+        main(['--scene', str(src), '--output', str(out)])
+    assert side.read_bytes() == b'user-file' and not out.exists() and not out.with_suffix('.scene.json').exists()
+    side.unlink()
+    main(['--scene', str(src), '--output', str(out)])
+    assert out.is_file() and out.with_suffix('.scene.json').is_file()
+    saved = json.loads(side.read_text())
+    assert saved['schema'] == 'spi-scene-sidecar-1'
+    assert saved['records'][0]['kind'] == 'periodic_structure'

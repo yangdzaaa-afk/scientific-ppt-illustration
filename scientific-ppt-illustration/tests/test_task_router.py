@@ -12,10 +12,10 @@ def test_reference_redraw_has_one_primary_route_and_bounded_load_order():
     result = route("重绘文章图标并整理图表，参考附件 PPT")
     assert result["matched"] is True
     assert result["route"] == "reference_figure_reconstruction"
-    assert result["primary"] == "scripts/figure_reconstruction.py"
+    assert result["primary"] == "scripts/reference_reconstruction.py"
     assert result["forbid_full_slide_picture"] is True
     assert result["load_order"][:3] == [
-        "task_router.py", "query_capabilities.py", "scripts/figure_reconstruction.py"
+        "task_router.py", "query_capabilities.py", "scripts/reference_reconstruction.py"
     ]
     assert "references/reference-reproduction.md" in result["documents"]
 
