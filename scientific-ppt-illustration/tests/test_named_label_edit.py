@@ -163,3 +163,42 @@ def test_long_source_and_advanced_paint_not_duplicated_in_formula(tmp_path):
         assert b['state']=='invalid_supplied_input' and 'targets' not in b
         assert run_request(formula(),sources=src,destination=dst)['status']!='succeeded'
         assert src.read_bytes()==before and not dst.exists()
+
+
+@pytest.mark.parametrize('old,new,expected',[
+    ('ΔG_{ads}^{‡}','ΔG_{des}^{‡}',[('ΔG',None),('des','-25000'),('‡','30000')]),
+    ('G′_{gel}','G′_{sol}',[('G′',None),('sol','-25000')]),
+])
+def test_explicit_symbols_bind_and_reedit_true_native_runs(tmp_path,old,new,expected):
+    src=make(tmp_path/'source.pptx');first=tmp_path/'first.pptx';out=tmp_path/'out.pptx'
+    # Exercise introduction into a previously ordinary label as well as
+    # source-side canonical replay of the resulting formula on its next edit.
+    assert run_request(formula(val=old),sources=src,destination=first)['status']=='succeeded'
+    before=first.read_bytes();q=formula(val=new);brief=plan_request(q,sources=first)['source_binding']
+    assert brief['source_sha256']==sha256(before).hexdigest() and brief['state']=='bound_not_executed'
+    assert brief['targets'][0]['proposed_runs']==[{'text':t,'baseline':int(b or 0)} for t,b in expected]
+    assert run_request(q,sources=first,destination=out)['status']=='succeeded'
+    assert first.read_bytes()==before and collect(target(tree(out),'Working label'))==expected
+
+
+@pytest.mark.parametrize('markup',['G_{‡}','G‡_{ads}','G^{‡x}','G^{†}','G^{′}',"G'_{gel}",'G″_{gel}',
+                                     'G′′_{gel}','′G_{gel}','3′_{gel}','ΔG^{‡_{a}}'])
+def test_noncontract_symbol_and_placement_remain_refused(tmp_path,markup):
+    p=make(tmp_path/'source.pptx');src=p.read_bytes();out=tmp_path/'unexpected.pptx'
+    q=formula(val=markup)
+    assert plan_request(q,sources=p)['source_binding']['state']=='invalid_supplied_input'
+    assert run_request(q,sources=p,destination=out)['status']!='succeeded'
+    assert not out.exists() and p.read_bytes()==src
+
+
+@pytest.mark.parametrize('style',['manual offset','selected color'])
+def test_known_symbols_do_not_grant_permission_to_normalize_author_runs(tmp_path,style):
+    src=make(tmp_path/'source.pptx');std=tmp_path/'standard.pptx';manual=tmp_path/'manual.pptx'
+    assert run_request(formula(val='ΔG_{ads}^{‡}'),sources=src,destination=std)['status']=='succeeded'
+    p=Presentation(std);last=p.slides[0].shapes[0].text_frame.paragraphs[0].runs[-1]
+    if style=='manual offset':last._r.get_or_add_rPr().set('baseline','31800')
+    else:last.font.color.rgb=RGBColor.from_string('A52B33')
+    p.save(manual);before=manual.read_bytes();q=formula(val='ΔG_{des}^{‡}');out=tmp_path/'no.pptx'
+    assert plan_request(q,sources=manual)['source_binding']['state']=='invalid_supplied_input'
+    assert run_request(q,sources=manual,destination=out)['status']!='succeeded'
+    assert not out.exists() and manual.read_bytes()==before

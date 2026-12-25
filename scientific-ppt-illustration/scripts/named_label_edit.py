@@ -28,8 +28,13 @@ def requested_edit(text):
 def _explicit_formula(markup):
     # Keep author-supplied normal glyphs, including Greek and the Unicode minus,
     # exactly as written. An explicit marker can only follow a visible base.
-    base=r'[A-Za-z0-9Α-Ωα-ωϕϑµ()+−-]'
-    script=r'[_\^]\{[A-Za-z0-9Α-Ωα-ωϕϑµ()+−-]+\}'
+    # Only two additional authored symbols: an isolated transition-state
+    # double dagger in an explicit superscript; a literal prime attached to a
+    # base letter (e.g. G′_{gel}), not an ASCII quote or a second baseline.
+    letters='A-Za-zΑ-Ωα-ωϕϑµ'
+    ordinary=rf'[{letters}0-9()+−-]'
+    base=rf'(?:[{letters}]′|{ordinary})'
+    script=rf'(?:[_^]\{{{ordinary}+\}}|\^\{{‡\}})'
     if not re.fullmatch(base+'+(?:'+script+base+'*)+',markup):
         raise ValueError('Use explicit base text and complete _{sub}/^{sup} markers; no inferred chemistry, Unicode-script conversion or nested markup')
 
