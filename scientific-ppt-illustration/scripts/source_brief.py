@@ -7,6 +7,8 @@ import json
 
 def source_mode(plan):
     route = plan["route"]["route"]
+    if plan.get("optical_liquid_edit"):
+        return "optical_liquid_edit"
     if plan.get("native_panel_grid"):
         return "native_panel_grid"
     if plan.get("raw_micrograph") or plan["route"].get("source_context") == "raw_microscopy":
@@ -27,6 +29,8 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
+    "optical_liquid_edit": ("edit_native.patch_pptx","new .pptx",
+                           ["one saved native optical PPTX","unique slide/vessel and six-digit display RGB"]),
     "native_panel_grid": ("native_panel_grid.build_grid","new .pptx",
                           ["ordered one-slide PPTX panels", "rows × columns in the request"]),
     "raw_micrograph": ("raw_micrograph.build","new output directory",
@@ -59,7 +63,17 @@ def describe_binding(mode, plan, args, *, inspect_content):
     # These existing source validators are also used by the actual builders.
     # Do not run the solver/mesh extractor, compile scenes, or open a desktop.
     try:
-        if mode == "native_panel_grid":
+        if mode == "optical_liquid_edit":
+            # _source_args already used the exact same read-only validator
+            # and source hash used for execution. Do not guess from the text.
+            bound=args.get("optical_liquid_binding")
+            parameters=(bound["parameters"] if bound else plan["optical_liquid_edit"])
+            if bound:
+                receipt.update({k:bound[k] for k in ("source_sha256","group","targets","target_count")})
+            elif args.get("source_role_issue") and parameters.get("vessel"):
+                receipt["input_issue"]=args["source_role_issue"]
+            receipt["delivery_boundary"]="RGB-only changes in a new saved deck; original alpha, geometry and z-order retained; no redraw."
+        elif mode == "native_panel_grid":
             from native_panel_grid import require_one_slide
             parameters = {k:v for k,v in plan["native_panel_grid"].items() if k != "missing"}
             if inspect_content and not receipt["missing_inputs"]:

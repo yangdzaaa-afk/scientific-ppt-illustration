@@ -245,6 +245,12 @@ def mix(first,second,fraction):
     return ''.join(f'{round(int(first[i:i+2],16)*(1-fraction)+int(second[i:i+2],16)*fraction):02X}' for i in (0,2,4))
 
 
+def liquid_palette(base,level,edge):
+    """Encoded display colours of a declared liquid, independent of its opacity."""
+    return {'base':base,'depth':mix(base,'173B4A',.22*level),
+            'light':mix(base,'FFFFFF',.50),'meniscus':mix(base,edge,.35)}
+
+
 def opacity_stack(alphas):
     """Reference source-over opacity only; not a native rendered-color oracle."""
     transmission=1
@@ -325,14 +331,15 @@ def prepare_optical(section,*,glass=Glass(),liquid=Liquid(),view=View(),light=Li
     slot('behind_liquid')
     top_alpha=liquid.opacity
     bottom_alpha=1-(1-top_alpha)*exp(-liquid.optical_depth*liquid.level)
-    depth_color=mix(liquid.color,'173B4A',.22*liquid.level)
+    palette=liquid_palette(liquid.color,liquid.level,glass.edge)
+    depth_color=palette['depth']
     if liquid.level>0:
         volume=body(liquid_box,ratio)
         add('liquid_bulk',volume,grad(((0,liquid.color,top_alpha),(.55,liquid.color,(top_alpha+bottom_alpha)/2),
                                      (1,depth_color,bottom_alpha)),90))
         if ratio:
             add('liquid_surface',tuple(ellipse_path(cx,level_y,rw,ry)),
-                grad(((0,mix(liquid.color,'FFFFFF',.50),.40),(.55,liquid.color,.24),(1,depth_color,.42)),90))
+                grad(((0,palette['light'],.40),(.55,liquid.color,.24),(1,depth_color,.42)),90))
     slot('interior')
     if liquid.level>0:
         add('liquid_front',body(liquid_box,ratio),grad(((0,liquid.color,top_alpha*.18),
@@ -370,7 +377,7 @@ def prepare_optical(section,*,glass=Glass(),liquid=Liquid(),view=View(),light=Li
             meniscus=cap(cx,level_y,rw,ry,True)
         else:
             meniscus=(('M',il,level_y),('C',il+rw*.45,level_y+sag,ir-rw*.45,level_y+sag,ir,level_y))
-        add('meniscus',meniscus,None,(mix(liquid.color,glass.edge,.35),68),1.05)
+        add('meniscus',meniscus,None,(palette['meniscus'],68),1.05)
         if ratio:add('surface_glint',cap(cx,level_y,rw*.78,ry*.75,False),None,('FFFFFF',45),.8)
     slot('in_front')
     inner_center=(il+ir)/2
