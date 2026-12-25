@@ -210,8 +210,13 @@ def properties(name, data, app, user, *, new=False, original=None, edited=True):
     return serialize(root) if dirty else data
 
 
-def metadata(z, *, new=False, original=None, edited=True):
+def metadata(z, *, new=False, original=None, edited=True, preserved_workbooks=()):
     names = set(z.namelist())
+    # Unmodified chart workbooks copied from selected native panels must
+    # retain their original bytes (including workbook provenance). This
+    # scoped option cannot exclude any top-level Office properties or OLE.
+    if any(n not in names or not re.fullmatch(r'ppt/embeddings/figure-data[1-9][0-9]*\.xlsx',n) for n in preserved_workbooks):
+        raise ValueError('Only imported native panel workbook parts can be preserved')
     if len(names) != len(z.namelist()):
         raise ValueError("Duplicate package entries")
     app = next((a for part, a in APPS.items() if part in names), None)
@@ -221,6 +226,7 @@ def metadata(z, *, new=False, original=None, edited=True):
     origin, children = original if original is not None else (None, {})
     changes = {}
     for n in names:
+        if n in preserved_workbooks:continue
         if not (
             n.startswith(
                 (
@@ -300,11 +306,11 @@ def metadata(z, *, new=False, original=None, edited=True):
     return changes
 
 
-def package(data, *, new=False, original=None, edited=True):
+def package(data, *, new=False, original=None, edited=True, preserved_workbooks=()):
     if new and original is not None:
         raise ValueError("Choose new document or revision")
     with ZipFile(BytesIO(data)) as z:
-        changes = metadata(z, new=new, original=original, edited=edited)
+        changes = metadata(z, new=new, original=original, edited=edited, preserved_workbooks=preserved_workbooks)
         if not changes:
             return data
         from office_zip import rewrite
@@ -314,7 +320,7 @@ def package(data, *, new=False, original=None, edited=True):
         return buffer.getvalue()
 
 
-def write(data, target, overwrite=False, *, new=False, source=None, edited=True):
+def write(data, target, overwrite=False, *, new=False, source=None, edited=True, preserved_workbooks=()):
     target = Path(target)
     if (
         edited
@@ -326,10 +332,10 @@ def write(data, target, overwrite=False, *, new=False, source=None, edited=True)
         source = target
     original = source_properties(source) if edited and source is not None else None
     data = (
-        data if not edited else package(data, new=new, original=original, edited=edited)
+        data if not edited else package(data, new=new, original=original, edited=edited, preserved_workbooks=preserved_workbooks)
     )
     with ZipFile(BytesIO(data)) as result:
-        if edited and metadata(result, new=new, original=original):
+        if edited and metadata(result, new=new, original=original, preserved_workbooks=preserved_workbooks):
             raise ValueError("Office output property verification failed")
         if original is not None and preserve_origin(
             core_properties(result), original[0]
@@ -350,7 +356,7 @@ def write(data, target, overwrite=False, *, new=False, source=None, edited=True)
             tmp.unlink(missing_ok=True)
 
 
-def save(document, target, overwrite=False, *, source=None, new=None):
+def save(document, target, overwrite=False, *, source=None, new=None, preserved_workbooks=()):
     """Use source for a reserialized revision, particularly when a library drops fields."""
     if new is None:
         # Never infer a new document from a name alone.
@@ -375,7 +381,7 @@ def save(document, target, overwrite=False, *, source=None, new=None):
         )
     stream = BytesIO()
     document.save(stream)
-    write(stream.getvalue(), target, overwrite, new=new, source=source)
+    write(stream.getvalue(), target, overwrite, new=new, source=source, preserved_workbooks=preserved_workbooks)
 
 
 if __name__ == "__main__":

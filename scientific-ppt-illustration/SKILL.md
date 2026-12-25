@@ -181,7 +181,7 @@ eferences/semantic-palette.md |
 | 样品名、FE、收率、选择性与 Zotero 域核查 | `scripts/manuscript_review.py` | `references/scientific-review.md` |
 | 论文 PDF 质量、Word 对照和原图恢复 | `scripts/paper_pdf_review.py`、`scripts/paper_pdf_restore.py` | `references/pdf-review.md` |
 | 文献汇报、组会、开题与答辩 | `scripts/research_talk.py` | `references/research-talk.md` |
-| Graphical Abstract、图文摘要和已有面板组合 | `scripts/graphical_abstract.py` | `references/graphical-abstract.md` |
+| Graphical Abstract、图文摘要、多个独立可编辑 PPT 排成一页文章 Figure（2×2、a–d 等） | `scripts/scientific_ppt.py` 传入依序排列的每个 PPTX；已有审阅计划也可用 `scripts/graphical_abstract.py` | `references/graphical-abstract.md` |
 | PDF 图表定位、显示比对及可编辑科研汇报 | `scripts/paper_pdf_regions.py`、`scripts/academic_talk.py` | `references/manuscript-objects.md` |
 | 有机结构、机理、全合成路线 | `scripts/organic_synthesis.py`、`scripts/organic_events.py` | `references/organic-synthesis.md`、`references/organic-electrons.md` |
 | 桥联配体、配位几何、η/κ/μ、cis/trans 和 fac/mer | `coordination_diagram` 生成 PowerPoint 原生组合，按给定槽位连线 | [配位示意与端点顺序](references/organic-biomolecules.md) |
