@@ -317,3 +317,13 @@ python scripts/origin_figures.py projects revised.json print --formats pdf,png,t
 - 放大窗口与取样圈联动由 `origin_lens.window_for_region(region, xlim=..., ylim=...)` 把主图选区换算成不压住选区的细节窗口；在 Origin 原生编辑中使用现有 `origin_lens` 请求。
 - EXAFS：`exafs_axis_titles(kind, kweight)` 生成规范轴标题，`check_exafs_label(kind, kweight, x_text=, y_text=, strict=)` 核对曲线标题里的 k 权重与单位（χ(k)、kχ(k)、k²χ(k)、k³χ(k)、FT 实部/虚部/模值、拟合曲线）。`exafs_notes(..., phase_corrected=)` 与 `exafs_wt_notes(job)` 给出相位校正状态与 WT-EXAFS 色标/归一化提示：未经相位校正的 FT 峰位不是真实键长，报告为表观距离并附约 0.3–0.5 Å 的相位偏移提醒。
 - 谱图样式修改遵循"样式改，数据不动"：`verify_unchanged(before, after, added_sheets=, added_plots=, target=)` 核对原始工作表、曲线绑定与拟合参数保持不变（XPS 的原始点、背景、包络、分峰填充/透明度/颜色、峰位标签、自旋轨道双峰标记、结合能轴反向排版均属样式层）。
+
+### XANES 分析到联动放大的一步链
+
+用户说“把 Ag K-edge XANES 近边区域放大，保留 Origin 原生联动”时不需要先手工指定区域：
+
+```powershell
+python scripts/origin_lens.py cu.csv cu-lens.opju --xanes --question white_line
+```
+
+`origin_lens.magnify_from_data` 先对共享 X 曲线做 XANES 吸收边/白线/特征峰分析，按 `question`（`edge_shift` / `white_line` / `feature` / `difference` / `overall`，缺省按已检出特征推断并标 `inferred_question`）给出取样区域，再用 `window_for_region` 选不压选区的细节窗，最后 `build` 生成可拖动的原生双圈工程；返回 `mapping`（问题、区域、依据、边能量/白线能量）便于复核。多列 CSV 可加 `--reference foil.csv` 做差异区分析。统一入口接受 JSON 规格 `{"source":"cu.csv","technique":"XANES","question":"white_line"}` 并用 `--allow-host` 执行，与显式 `region`/`window` 的旧规格兼容。

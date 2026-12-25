@@ -382,6 +382,81 @@ def build(source, output, region, window, *, axes=None):
             "move_test": "passed", "window_drag": "passed"}
 
 
+def magnify_from_data(source, output, *, technique="XANES", question=None, spec=None,
+                      reference=None, columns=(0, 1), diameter=28.0, margin=2.0,
+                      page_ratio=0.75, prefer=None, region=None, window=None, axes=None,
+                      compute_window=window_for_region):
+    """Analyse spectral data, recommend a region and build the linked magnifier.
+
+    ``source`` is a shared-X CSV with header (or a 2-column XY table).  When
+    ``technique`` is XANES the absorption edge and white line/feature positions
+    are located on the data and the region follows the stated scientific
+    ``question`` (edge_shift / white_line / feature / difference / overall);
+    ``region`` may instead be supplied explicitly.  The detail window is placed
+    with :func:`window_for_region` unless given.  Returns the build report plus
+    the analysis summary and the mapping used, so the chosen region can be
+    traced back to the measured features.
+    """
+    import csv
+    import sys
+
+    source = Path(source)
+    output = Path(output)
+    header, columns = read_xy(source)
+    xs = [float(v) for v in columns[0]]
+    ys = [float(v) for v in columns[1]]
+    if len(columns) > 2 and region is None:
+        raise ValueError("Supply an explicit region for multi-series shared-X curves")
+    analysis = None
+    mapping = {"technique": str(technique or "").upper(), "question": question, "data": str(source)}
+    if region is None:
+        if str(technique or "").upper() != "XANES":
+            raise ValueError("Automatic region recommendation is available for XANES; supply region explicitly")
+        script_dir = str(Path(__file__).resolve().parent)
+        if script_dir not in sys.path:
+            sys.path.insert(0, script_dir)
+        from origin_spectra import analyze_xanes, xanes_zoom  # noqa: F401 (lazy import keeps Origin-free use light)
+
+        option = dict(spec or {})
+        if question is not None:
+            option["question"] = question
+        ref = None
+        if reference is not None:
+            ref_header, ref_columns = read_xy(Path(reference))
+            ref = ([float(v) for v in ref_columns[0]], [float(v) for v in ref_columns[1]])
+        zoom = xanes_zoom(xs, ys, option, reference=ref)
+        analysis = zoom.get("analysis")
+        region = list(zoom["lens_region"])
+        mapping.update({
+            "question": zoom.get("question"),
+            "inferred_question": bool(zoom.get("inferred")),
+            "zoom_x_range": list(zoom["region"]),
+            "y_range": list(zoom["y_range"]),
+            "xlim": [min(xs), max(xs)],
+            "ylim": [min(ys), max(ys)],
+            "reason": zoom.get("reason"),
+            "evidence": zoom.get("evidence"),
+            "edge": ((analysis or {}).get("edge") or {}).get("energy"),
+            "white_line": next((f.get("energy") for f in ((analysis or {}).get("features") or [])
+                                if f.get("role") == "white_line"), None),
+        })
+    region = [float(v) for v in region]
+    if window is None:
+        all_y = [v for col in columns[1:] for v in col]
+        window = compute_window(region, xlim=[min(xs), max(xs)], ylim=[min(all_y), max(all_y)],
+                                diameter=diameter, margin=margin, page_ratio=page_ratio, prefer=prefer)
+    report = build(source, output, region, window, axes=axes)
+    report.update({
+        "mapping": mapping,
+        "analysis": analysis,
+        "params": {"technique": str(technique).upper() if technique else None, "question": mapping["question"],
+                   "diameter": diameter, "margin": margin, "page_ratio": page_ratio, "prefer": prefer},
+        "review_required": True,
+        "region_source": "xanes_analysis" if analysis is not None or mapping.get("question") else "explicit",
+    })
+    return report
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
@@ -389,10 +464,25 @@ if __name__ == "__main__":
     parser.add_argument("--upgrade", action="store_true")
     parser.add_argument("--region", type=float, nargs=4, metavar=("XMIN", "XMAX", "YMIN", "YMAX"))
     parser.add_argument("--window", type=float, nargs=3, metavar=("LEFT", "TOP", "WIDTH"))
+    parser.add_argument("--xanes", action="store_true", help="recommend the region from XANES analysis")
+    parser.add_argument("--question", choices=("edge_shift", "white_line", "feature", "difference", "overall"))
+    parser.add_argument("--reference", type=Path, help="reference/foil spectrum CSV for difference analysis")
+    parser.add_argument("--diameter", type=float, default=28.0)
+    parser.add_argument("--margin", type=float, default=2.0)
+    parser.add_argument("--page-ratio", type=float, default=0.75)
+    parser.add_argument("--columns", type=int, nargs=2, default=(0, 1), metavar=("X", "Y"))
     args = parser.parse_args()
     if args.upgrade and not (args.window or args.region):
         print(json.dumps(upgrade(args.source, args.output)))
+    elif args.xanes:
+        if args.window and args.window != [70.0, 2.0, 28.0] and not args.region:
+            pass
+        print(json.dumps(magnify_from_data(
+            args.source, args.output, technique="XANES", question=args.question,
+            reference=args.reference, columns=tuple(args.columns), diameter=args.diameter,
+            margin=args.margin, page_ratio=args.page_ratio,
+            window=None if not args.window else args.window)))
     elif not args.upgrade and args.window and args.region:
         print(json.dumps(build(args.source, args.output, args.region, args.window)))
     else:
-        parser.error("Use --upgrade for an SPI OPJU or both --region and --window for CSV")
+        parser.error("Use --upgrade for an SPI OPJU, --xanes for automatic XANES region, or both --region and --window for CSV")

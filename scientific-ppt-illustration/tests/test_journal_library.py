@@ -129,3 +129,143 @@ def test_library_carries_structured_limits_and_new_roles():
     assert (spacing["kind"], spacing["value"], spacing["values"]) == ("allowed", [1.5, 2], [1.5, 2])
     assert spacing["unit"] == "multiple" and spacing["source"].startswith("https://")
     assert all("text" not in row for row in jacs["constraints"])
+
+
+def test_lookup_matches_hyphenated_and_compact_issn():
+    report = jl.lookup("15214095")
+    assert report["id"] == "15214095"
+    assert report["issn"] == ["1521-4095"]
+    assert report["article_type"] == "Research Article"
+    assert jl.lookup("按 1521-4095 的投稿要求整理这篇论文")["id"] == "15214095"
+    assert jl.lookup("Adv Mater")["id"] == "15214095"
+    assert jl.lookup("按 2041-1723 整理")["id"] == "ncomms"
+    assert jl.lookup("按 2053-714x 整理")["id"] == "nsr"
+    # ACS journals keep bibliographic ISSNs because their pages were not downloaded.
+    jacs = jl.lookup("0002-7863")
+    assert jacs["id"] == "jacsat" and jacs["issn"] == ["0002-7863", "1520-5126"]
+    assert jl.lookup("按 0028-0836 的格式整理")["id"] == "nature"
+    assert jl.lookup("14764687")["id"] == "nature"
+    # Two journals' ISSNs stay ambiguous, and a negated ISSN is ignored.
+    assert jl.lookup("1521-4095 和 1613-6829") is None
+    assert jl.lookup("不要按 1521-4095 整理") is None
+
+
+def test_issn_index_rejects_duplicate_codes(tmp_path):
+    catalog = copy.deepcopy(jl._catalog()[0])
+    catalog["journals"]["nature"]["issn"] = [*catalog["journals"]["nature"]["issn"], "1521-4095"]
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps(catalog, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(ValueError, match="Ambiguous journal alias"):
+        jl._read(path, path.stat().st_mtime_ns, path.stat().st_size)
+
+
+def test_acs_entries_explain_shared_rules_and_missing_snapshots():
+    for key, journal in jl._catalog()[0]["journals"].items():
+        if journal["publisher"] != "ACS":
+            continue
+        assert journal["pending"] and any("未下载" in item for item in journal["pending"])
+        assert "documents" not in journal["source"] and journal["source"]["checked"]
+        report = jl.lookup(journal["name"], article_type=journal["default_type"])
+        # Source caveats come first; a scope gap may follow when the default type has no group.
+        assert report["pending"][:len(journal["pending"])] == journal["pending"]
+        # Shared ACS figure/SI rules always reach this journal's scope; journal-specific rows
+        # join them when the default type has a dedicated group.
+        scopes = {r["scope"] for r in report["rules"]}
+        assert report["rules"] and scopes <= {"publisher", "journal"} and "publisher" in scopes
+
+
+def test_expanded_structured_limits_reach_library_spec():
+    sciadv = jl.library_spec("Science Advances")
+    rows = {(r["role"], r["property"], r["kind"], json.dumps(r["value"])) for r in sciadv["constraints"]}
+    assert ("title", "characters", "maximum", "135") in rows
+    assert ("body", "words", "maximum", "15000") in rows
+    assert ("running_title", "characters", "maximum", "50") in rows
+    assert all(r["source"].startswith("https://") for r in sciadv["constraints"])
+    # Article-type limits stored in a shared "*" group stay conditional policies, never
+    # enforceable constraints for an unrelated article type.
+    joule = jl.library_spec("Joule")
+    conditional = [r for r in joule["policies"] if r.get("strength") == "conditional"]
+    assert any(r["role"] == "body" and r["property"] == "words" and r["value"] == 1500 for r in conditional)
+    assert not any(r.get("strength") == "conditional" for r in joule["constraints"])
+
+
+def test_expanded_rows_keep_strength_of_annotated_rule():
+    report = jl.lookup("Advanced Materials")
+    figure_rows = [r for r in report["rules"]
+                   if r.get("role") == "figure_lettering" and r.get("property") == "font_candidates"]
+    assert figure_rows and all(r["strength"] in {"required", "recommended"} for r in figure_rows)
+    wiley = jl.library_spec("Advanced Materials")
+    line = next(r for r in wiley["policies"]
+                if r.get("role") == "art_line" and r.get("property") == "dpi")
+    assert (line["kind"], line["value"], line["unit"]) == ("minimum", 1200, "dpi")
+    assert line["quote"].endswith("at least 1200 dpi")
+
+
+def test_lookup_matches_hyphenated_and_compact_issn():
+    report = jl.lookup("15214095")
+    assert report["id"] == "15214095"
+    assert report["issn"] == ["1521-4095"]
+    assert report["article_type"] == "Research Article"
+    assert jl.lookup("按 1521-4095 的投稿要求整理这篇论文")["id"] == "15214095"
+    assert jl.lookup("Adv Mater")["id"] == "15214095"
+    assert jl.lookup("按 2041-1723 整理")["id"] == "ncomms"
+    assert jl.lookup("按 2053-714x 整理")["id"] == "nsr"
+    # ACS journals keep bibliographic ISSNs because their pages were not downloaded.
+    jacs = jl.lookup("0002-7863")
+    assert jacs["id"] == "jacsat" and jacs["issn"] == ["0002-7863", "1520-5126"]
+    assert jl.lookup("按 0028-0836 的格式整理")["id"] == "nature"
+    assert jl.lookup("14764687")["id"] == "nature"
+    # Two journals' ISSNs stay ambiguous, and a negated ISSN is ignored.
+    assert jl.lookup("1521-4095 和 1613-6829") is None
+    assert jl.lookup("不要按 1521-4095 整理") is None
+
+
+def test_issn_index_rejects_duplicate_codes(tmp_path):
+    catalog = copy.deepcopy(jl._catalog()[0])
+    catalog["journals"]["nature"]["issn"] = [*catalog["journals"]["nature"]["issn"], "1521-4095"]
+    path = tmp_path / "catalog.json"
+    path.write_text(json.dumps(catalog, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(ValueError, match="Ambiguous journal alias"):
+        jl._read(path, path.stat().st_mtime_ns, path.stat().st_size)
+
+
+def test_acs_entries_explain_shared_rules_and_missing_snapshots():
+    for key, journal in jl._catalog()[0]["journals"].items():
+        if journal["publisher"] != "ACS":
+            continue
+        assert journal["pending"] and any("未下载" in item for item in journal["pending"])
+        assert "documents" not in journal["source"] and journal["source"]["checked"]
+        report = jl.lookup(journal["name"], article_type=journal["default_type"])
+        # Source caveats come first; a scope gap may follow when the default type has no group.
+        assert report["pending"][:len(journal["pending"])] == journal["pending"]
+        # Shared ACS figure/SI rules always reach this journal's scope; journal-specific rows
+        # join them when the default type has a dedicated group.
+        scopes = {r["scope"] for r in report["rules"]}
+        assert report["rules"] and scopes <= {"publisher", "journal"} and "publisher" in scopes
+
+
+def test_expanded_structured_limits_reach_library_spec():
+    sciadv = jl.library_spec("Science Advances")
+    rows = {(r["role"], r["property"], r["kind"], json.dumps(r["value"])) for r in sciadv["constraints"]}
+    assert ("title", "characters", "maximum", "135") in rows
+    assert ("body", "words", "maximum", "15000") in rows
+    assert ("running_title", "characters", "maximum", "50") in rows
+    assert all(r["source"].startswith("https://") for r in sciadv["constraints"])
+    # Article-type limits stored in a shared "*" group stay conditional policies, never
+    # enforceable constraints for an unrelated article type.
+    joule = jl.library_spec("Joule")
+    conditional = [r for r in joule["policies"] if r.get("strength") == "conditional"]
+    assert any(r["role"] == "body" and r["property"] == "words" and r["value"] == 1500 for r in conditional)
+    assert not any(r.get("strength") == "conditional" for r in joule["constraints"])
+
+
+def test_expanded_rows_keep_strength_of_annotated_rule():
+    report = jl.lookup("Advanced Materials")
+    figure_rows = [r for r in report["rules"]
+                   if r.get("role") == "figure_lettering" and r.get("property") == "font_candidates"]
+    assert figure_rows and all(r["strength"] in {"required", "recommended"} for r in figure_rows)
+    wiley = jl.library_spec("Advanced Materials")
+    line = next(r for r in wiley["policies"]
+                if r.get("role") == "art_line" and r.get("property") == "dpi")
+    assert (line["kind"], line["value"], line["unit"]) == ("minimum", 1200, "dpi")
+    assert line["quote"].endswith("at least 1200 dpi")

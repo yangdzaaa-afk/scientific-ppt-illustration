@@ -873,7 +873,12 @@
         "保留 Origin 原生联动",
         "原始扫描寻峰",
         "XANES 吸收边",
-        "EXAFS 相位校正"
+        "EXAFS 相位校正",
+        "XRD 原始数据识别物相",
+        "自动识别物相",
+        "原始扫描寻峰并标注",
+        "XANES 自动放大区域",
+        "白线放大区域"
       ],
       "command": "python scripts/origin_figures.py projects curves.json output --formats pdf,png --width-mm 88",
       "trigger": "OriginPro、OPJU、Copy Page、正文 Figure、SI、双击编辑、数据回查、XY 轴框对齐。",
@@ -899,7 +904,8 @@
         "references/origin-curves.md",
         "scripts/xrd_library.py",
         "assets/xrd/phases.json",
-        "references/xrd-phases.md"
+        "references/xrd-phases.md",
+        "scripts/xrd_pipeline.py"
       ],
       "parameters": [
         "project / profile / journal / request",
@@ -917,7 +923,8 @@
         "examples/origin_curves_demo.py",
         "examples/origin_figures_demo.py",
         "tests/test_xrd_library.py",
-        "tests/test_spectra_analysis.py"
+        "tests/test_spectra_analysis.py",
+        "tests/test_spectral_pipelines.py"
       ],
       "compatibility": {
         "powerpoint_macos": "not-tested",

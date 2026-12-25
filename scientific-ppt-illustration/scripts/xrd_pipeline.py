@@ -1,0 +1,266 @@
+# -*- coding: utf-8 -*-
+"""Integrated XRD pipeline: raw XY scan -> peak finding -> phase screening -> native Origin labels/sticks.
+
+Used by ``origin_spectra.py pipeline`` and the unified request entry for the user
+sentence "读取原始 XRD 数据，自动识别物相并生成带晶面标注和参考棒图的 Origin 工程".
+"""
+from __future__ import annotations
+
+import csv
+import json
+import math
+import sys
+from pathlib import Path
+from typing import Any, Iterable, Mapping
+
+SAMPLE_FORMATS = (".opju", ".csv", ".tsv", ".txt", ".xy", ".dat", ".xlsx")
+
+
+def _read_scan(path: Path, columns: tuple[int, int] = (0, 1)) -> tuple[list[float], list[float]]:
+    path = Path(path)
+    suffix = path.suffix.lower()
+    if suffix in {".opju", ".opj"}:
+        from origin_lens import read_xy
+
+        header, cols = read_xy(path)
+        return [float(v) for v in cols[columns[0]]], [float(v) for v in cols[columns[1]]]
+    if suffix in {".xlsx", ".xls"}:
+        from openpyxl import load_workbook
+
+        wb = load_workbook(path, read_only=True, data_only=True)
+        ws = wb.active
+        rows = [r for r in ws.iter_rows(values_only=True) if r and r[0] is not None and r[1] is not None]
+        wb.close()
+        xs, ys = [], []
+        for r in rows:
+            try:
+                xs.append(float(r[columns[0]])); ys.append(float(r[columns[1]]))
+            except (TypeError, ValueError):
+                continue
+        return xs, ys
+    xs, ys = [], []
+    with path.open(encoding="utf-8-sig", newline="", errors="replace") as fh:
+        text = fh.read()
+    lines = [ln for ln in text.splitlines() if ln.strip()]
+    delimiter = None
+    for cand in ("\t", ",", ";", " "):
+        if len(lines) > 1 and cand in lines[1]:
+            delimiter = cand; break
+    rows = [ln.split(delimiter) if delimiter else ln.split() for ln in lines]
+    for r in rows:
+        try:
+            xs.append(float(r[columns[0]].strip())); ys.append(float(r[columns[1]].strip()))
+        except (IndexError, ValueError, AttributeError):
+            continue
+    if len(xs) < 5:
+        raise ValueError(f"No numerical XY rows in {path.name}")
+    return xs, ys
+
+
+def _write_csv(path: Path, xs, ys, header=("2theta", "Intensity")):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(header)
+        w.writerows(zip(xs, ys))
+
+
+def _candidate_rows(result: Mapping[str, Any]) -> list[dict[str, Any]]:
+    return [dict(row) for row in result.get("candidates", [])]
+
+
+def run(scan, output, *, composition=None, phases=None, substrate=None, radiation=None,
+        tolerance=None, shift=None, zero_shift=None, top=None, annotate=True, sticks=True,
+        max_peaks=8, label_pt=None, print_width_mm=None, rotation=0, colors=None,
+        origin_plot=None, plot_list=None, keep_intermediate=None, resolve=None, co_label=None):
+    """Execute the screening + native Origin edit chain on one raw scan."""
+    from origin_spectra import edit, identify_scan, read_xy
+
+    scan = Path(scan)
+    output = Path(output)
+    extra_frozen = set()  # populated by the caller (workflow_actions) when the scan is also a frozen source
+    if output.suffix.lower() != ".opju" or output.exists() or output.is_symlink():
+        raise ValueError("Supply a new OPJU output path")
+    x, y = _read_scan(scan)
+
+    spec: dict[str, Any] = {}
+    if composition:
+        spec["composition"] = composition
+    if phases:
+        spec["phases"] = list(phases)
+    if substrate:
+        spec["substrate"] = list(substrate)
+    for key, value in (("radiation", radiation), ("tolerance", tolerance), ("shift", shift),
+                       ("zero_shift", zero_shift), ("top", top)):
+        if value is not None:
+            spec[key] = value
+    try:
+        scan_result = identify_scan(x, y, spec, scan.parent)
+    except TypeError:
+        scan_result = identify_scan(x, y, spec)
+    candidates = _candidate_rows(scan_result)
+    assessment = scan_result.get("assessment", {})
+    supported = [c.get("name") or c.get("phase") or c.get("id") for c in candidates
+                 if c.get("status") == "supported"]
+    tentatives = [c.get("name") or c.get("phase") or c.get("id") for c in candidates
+                  if c.get("status") in {"tentative", "insufficient_evidence"}]
+    # Phase selection: user-specified phases always win; otherwise the phases the
+    # scan supports (strongest first), and if none are supported the best candidate
+    # is kept only as an Origin plotting fallback while the report flags it.
+    selected = list(phases) if phases else [p for p in supported if p]
+    fallback = False
+    if not selected:
+        if not candidates:
+            raise ValueError("No candidate phase found for the scan; supply phases or composition explicitly")
+        best = max(candidates, key=lambda c: float(c.get("score") or 0))
+        selected = [best.get("name") or best.get("phase") or best.get("id")]
+        fallback = True
+    substrate_names = list(substrate) if substrate else []
+    plot_phases = list(dict.fromkeys([p for p in selected if p not in substrate_names] + substrate_names))
+
+    # ---- Native Origin plot (from the raw data, private copy) ----
+    workdir = Path(keep_intermediate) if keep_intermediate else output.parent
+    workdir.mkdir(parents=True, exist_ok=True)
+    csv_path = workdir / (scan.stem + "_plotdata.csv")
+    _write_csv(csv_path, x, y)
+    plot_spec = origin_plot or {
+        "journal": {"width": 85},
+        "figures": [{"panels": [{
+            "id": "xrd", "title": scan.stem + " XRD", "source": str(csv_path),
+            "x": {"label": "2θ (degree)", "unit": "degree"}, "y": {"label": "Intensity (a.u.)"}}]}],
+    }
+    plot_file = workdir / (output.stem + "_plot.json")
+    plot_file.write_text(json.dumps(plot_spec, ensure_ascii=False, indent=2), encoding="utf-8")
+    base = workdir / (output.stem + "_base.opju")
+    if base.exists():
+        base.unlink()
+    from origin_figures import build as origin_build
+
+    origin_build(plot_file, base)
+    graph_name = plot_list or _single_graph_name(base)
+
+    # ---- Native labels + reference sticks on the Origin copy ----
+    edit_spec: dict[str, Any] = {
+        "technique": "XRD", "graph": graph_name, "layer": 0, "dataset": _first_dataset(base),
+        "phases": selected, "annotate": bool(annotate), "max_peaks": int(max_peaks),
+    }
+    # A flat-top peak has two local maxima within the tolerance; when the user gave
+    # no tolerance, "nearest" (with the alternative kept in pending) suits noisy scans.
+    if tolerance is None:
+        edit_spec["assign"] = "nearest"
+    for key, value in (("tolerance", tolerance), ("prominence", None), ("zero_shift", zero_shift),
+                       ("rotation", rotation), ("label_pt", label_pt), ("print_width_mm", print_width_mm),
+                       ("substrate", substrate_names), ("colors", colors), ("radiation", radiation),
+                       ("resolve", resolve), ("co_label", co_label)):
+        if value is not None and value not in ([], 0, "") and not (key == "co_label" and value is False):
+            edit_spec[key] = value
+    if sticks:
+        edit_spec["sticks"] = {"phases": plot_phases, "height": 0.1, "row_step": 0.14}
+    report = edit(base, edit_spec, output)
+    final_phases = [p for p in plot_phases if p]
+    return {
+        "technique": "XRD",
+        "scan": str(scan),
+        "output": str(output),
+        "pipeline": ["peak_finding", "phase_screening", "native_plot", "annotate_hkl", "reference_sticks"],
+        "peaks": len(scan_result.get("peaks", [])),
+        "candidates": [{k: c.get(k) for k in ("name", "phase", "status", "score")} for c in candidates[:top or 5]],
+        "assessment": assessment,
+        "selected_phases": selected,
+        "plotted_phases": final_phases,
+        "plotted_phase_fallback": fallback,
+        "labels_added": [m.get("label") for m in report.get("labels", [])],
+        "sticks": bool(sticks),
+        "review_required": True,
+        "phase_selection_note": ("用户指定物相，直接标注。" if phases else
+                                 "由原始扫描自动筛出的支持物相，候选只是证据不是结论；请核对组成与全部峰。" if not fallback else
+                                 "未得到受支持物相，仅以最高分候选绘图，须人工确认。"),
+        "origin_report": report,
+        "intermediate": {"data": str(csv_path), "plot_request": str(plot_file), "base_opju": str(base)},
+    }
+
+
+def _single_graph_name(path: Path) -> str:
+    from origin_panel_data import _plots
+    from origin_native import reopen
+    from origin_spectra import index, workspace, stage
+
+    out = Path(str(path) + ".probe.opju")
+    if out.exists():
+        out.unlink()
+    try:
+        with workspace(out) as (op, folder):
+            original = stage(Path(path), folder)
+            graph = reopen(op, original, None)
+            return graph.name
+    finally:
+        if out.exists():
+            try:
+                out.unlink()
+            except OSError:
+                pass
+
+
+def _first_dataset(path: Path) -> str:
+    from origin_panel_data import _plots
+    from origin_native import reopen
+    from origin_spectra import workspace, stage
+
+    out = Path(str(path) + ".probe2.opju")
+    if out.exists():
+        out.unlink()
+    try:
+        with workspace(out) as (op, folder):
+            original = stage(Path(path), folder)
+            graph = reopen(op, original, None)
+            names = list(_plots(op, graph))
+            if not names:
+                raise ValueError("The built Origin graph has no plottable dataset")
+            return names[0]
+    finally:
+        if out.exists():
+            try:
+                out.unlink()
+            except OSError:
+                pass
+
+
+def main(argv=None):
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("scan", type=Path)
+    parser.add_argument("output", type=Path, help="new OPJU")
+    parser.add_argument("--phases", nargs="*")
+    parser.add_argument("--composition")
+    parser.add_argument("--substrate", nargs="*")
+    parser.add_argument("--radiation")
+    parser.add_argument("--tolerance", type=float)
+    parser.add_argument("--shift", type=float)
+    parser.add_argument("--zero-shift", type=float)
+    parser.add_argument("--top", type=int)
+    parser.add_argument("--max-peaks", type=int, default=8)
+    parser.add_argument("--label-pt", type=float)
+    parser.add_argument("--print-width-mm", type=float)
+    parser.add_argument("--rotation", type=int, choices=(0, 90), default=0)
+    parser.add_argument("--resolve", type=float, help="2theta resolution for unresolved overlap attribution")
+    parser.add_argument("--no-co-label", action="store_true", help="do not write composite labels for unresolved overlaps")
+    parser.add_argument("--no-sticks", action="store_true")
+    parser.add_argument("--no-annotate", action="store_true")
+    parser.add_argument("--report", type=Path, help="optional JSON report path")
+    args = parser.parse_args(argv)
+    report = run(args.scan, args.output, phases=args.phases, composition=args.composition,
+                 substrate=args.substrate, radiation=args.radiation, tolerance=args.tolerance,
+                 shift=args.shift, zero_shift=args.zero_shift, top=args.top,
+                 max_peaks=args.max_peaks, label_pt=args.label_pt, print_width_mm=args.print_width_mm,
+                 rotation=args.rotation, sticks=not args.no_sticks, annotate=not args.no_annotate,
+                 resolve=args.resolve, co_label=None if not args.no_co_label else False)
+    if args.report:
+        args.report.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({k: report[k] for k in ("output", "pipeline", "peaks", "selected_phases",
+                                             "plotted_phases", "labels_added", "review_required")},
+                     ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

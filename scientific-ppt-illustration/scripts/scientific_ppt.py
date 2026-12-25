@@ -242,6 +242,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         from manuscript_spec import journal_profile
 
         args["profile"] = journal_profile(request)
+    if route_id == "origin_spectra" and args.get("spec") and not args.get("source"):
+        # A spectra spec JSON carries its own path; expose it as the frozen source.
+        args["source"] = args.pop("spec")
     if assemble:
         args["assemble"] = True
     if renderer is not None:

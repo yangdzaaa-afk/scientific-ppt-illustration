@@ -34,12 +34,26 @@ def _normal(text):
     return " ".join(re.sub(r"\s*&\s*|(?<![a-z])and(?![a-z])"," & ",text).split())
 
 
+def _issn_names(journal):
+    """Hyphenated and compact forms of every ISSN recorded for a journal."""
+    out=[]
+    for code in [*journal.get("issn",[]),*journal.get("issn_bibliographic",[])]:
+        text=str(code).strip()
+        if not text:
+            continue
+        out.append(text)
+        compact=text.replace("-","")
+        if compact!=text:
+            out.append(compact)
+    return out
+
+
 @lru_cache(maxsize=2)
 def _read(path, mtime, size):
     cat=json.loads(path.read_bytes())
     names={}
     for key,j in cat["journals"].items():
-        for name in [key,j["name"],*j["aliases"]]:
+        for name in [key,j["name"],*j["aliases"],*_issn_names(j)]:
             alias=_normal(name)
             if names.setdefault(alias,key)!=key:
                 raise ValueError("Ambiguous journal alias: "+alias)
@@ -89,6 +103,7 @@ def lookup(request, *, stage=None, part=None, article_type=None, template=None, 
     if type(template) is not bool:
         raise ValueError("Expected template true or false")
     result=dict(id=key,journal=journal["name"],publisher=journal["publisher"],source=journal["source"],
+                issn=list(journal.get("issn",[])) or list(journal.get("issn_bibliographic",[])),
                 version=cat["version"],checked=cat["checked"],article_type=article_type,stage=stage,
                 part=part,template=template,rules=[],pending=list(journal.get("pending",[])))
     if pub.get("source"):
