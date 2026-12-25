@@ -475,8 +475,11 @@ def _recolor_atom(shape, row, color):
     from dataclasses import asdict, replace
     from sphere_material import SphereFrame, SphereMaterial, prepare_sphere, _json
 
-    if not row["group"] or row["metadata"].get("kind") != "ball_stick_atom":
-        raise ValueError("atom_rgb requires one native ball_stick_atom group")
+    # Both native bond renderers use emit_sphere for the atom, but give its
+    # group a renderer-specific identity. Accept these two producers only; the
+    # exact sphere plan, actual layers and displayed stops are checked below.
+    if not row["group"] or row["metadata"].get("kind") not in {"ball_stick_atom", "cylinder_bond_atom"}:
+        raise ValueError("atom_rgb requires one native ball_stick_atom or cylinder_bond_atom group")
     record = _sphere_record(shape, "sphere_material_component")
     frame = SphereFrame.from_record(record.get("frame"))
     material = SphereMaterial.from_record(record.get("material"))
