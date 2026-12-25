@@ -642,7 +642,7 @@ def request_documents(text: str) -> list[str]:
     source = unicodedata.normalize("NFKC", str(text)).casefold()
     compact = re.sub(r"\s+", "", source)
     roles = []
-    if re.search(r"正文|主稿|main\s*text|main\s*manuscript|(?<![a-z])main(?![a-z])", source):
+    if re.search(r"正文|主稿|主文(?!档|件|本)|main\s*text|main\s*manuscript|(?<![a-z])main(?![a-z])", source):
         roles.append("main")
     if re.search(r"(?<![a-z])si(?![a-z])|supporting\s*information|supplementary\s*(?:information|materials?)|补充材料|补充信息", source):
         roles.append("si")
