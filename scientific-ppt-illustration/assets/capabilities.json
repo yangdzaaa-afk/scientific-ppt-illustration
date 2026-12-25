@@ -1793,6 +1793,7 @@
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [
+        "scripts/native_cube_surface.py",
         "scripts/cube_data.py",
         "scripts/volume_geometry.py",
         "references/cube-data.md",

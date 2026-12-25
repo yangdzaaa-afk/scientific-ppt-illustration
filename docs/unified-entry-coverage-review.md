@@ -52,25 +52,25 @@
 | 规划中（planned）能力数 | 9 |
 | 实现文件缺失数（能力 implementation 列表） | 0 |
 | 声明路由数（task_router.ROUTES） | 46 |
-| 内联路由数（_local_route/_route_uncached） | 6 |
+| 内联路由数（_local_route/_route_uncached） | 7 |
 | route_task 顶层路由数 | 1 |
 | 仅建议回退（不可执行）路由数 | 1 |
-| 可执行路由总数 | 53 |
-| run_request 可接受的路由数 | 53 |
+| 可执行路由总数 | 54 |
+| run_request 可接受的路由数 | 54 |
 | 有派发分支但不可执行的路由数 | 0 |
 | 可执行但缺派发分支的路由数 | 0 |
 | primary 脚本缺失的路由数 | 0 |
 | primary 不在执行链迁移闭包内的路由数 | 0 |
 | primary 未被任何能力 implementation 收录的路由数 | 11 |
 | 被声明路由 capability_ids 引用的能力数 | 30 |
-| 被任意路由（含内联/建议）引用的能力数 | 31 |
+| 被任意路由（含内联/建议）引用的能力数 | 32 |
 | 未被声明路由引用的能力数 | 100 |
-| 档位 A（路由可达）能力数 | 31 |
-| 档位 B（经执行链间接导入）能力数 | 55 |
+| 档位 A（路由可达）能力数 | 32 |
+| 档位 B（经执行链间接导入）能力数 | 54 |
 | 档位 C（仅直接脚本）能力数 | 10 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
-| 路由执行链传递导入闭包脚本数 | 238 |
-| scripts 目录 Python 文件数 | 297 |
+| 路由执行链传递导入闭包脚本数 | 240 |
+| scripts 目录 Python 文件数 | 298 |
 | 未被任何能力 implementation 收录的脚本数 | 90 |
 | science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->
@@ -123,6 +123,7 @@
 | `scene_compile` | `scripts/scene_compiler.py` | ROUTES | 原生/文件；source, destination | L1075: scene_compiler, scene_registry | 42 / 3 | 新增（WS16/P0）：Scene IR JSON → 可编辑原生 PPTX；扩展注册表 26 种（含 periodic_structure、material、sphere_material、curved_sweep、hollow_revolution、spatial_sweep、planar_shadows、shadow_feather、cylinder_bonds、label_scene、curve_arrow_scene、variable_arrow_scene）；capability_ids=C077+C109 |
 | `scene_workflow` | `scripts/scene_workflow.py` | ROUTES | 原生/文件；source, destination | L1103: scene_workflow | 1 / 4 | 新增（WS16 续）：场景工作流 JSON（scene/ops/accept/resolve）→ 编译基线→模拟手工编辑→scene_diff 三方差异→scene_update 有限更新（guarded）或 scene_resolution 显式 B/A/C/D 冲突解析→scene_baseline/scene_versions 逐项接受生成 accepted-0/accepted-1；capability_ids=C047+C077+C079 |
 | `rendered_3d_scene` | `scripts/rendered_scientific_3d.py:render_scientific_3d_png` | ROUTES | 原生/文件；source, destination | L499,911: panel_delivery, rendered_scientific_3d | 4 / 0 |  |
+| `native_cube_surface` | `scripts/native_cube_surface.py` | inline | 原生；实际 Cube + 明示单一阈值或正负幅值 | read_cube → extract_isosurfaces → mesh_scene | tests/test_native_cube_surface.py | 固定视角可编辑面片，不承诺任意旋转/透明体积 |
 | `research_talk` | `scripts/research_talk.py` | ROUTES | 宿主；source, destination, allow_host | L542: research_talk | 2 / 0 | WS14：capability_ids=C120 |
 | `review_response_mapping` | `scripts/manuscript_objects.py` | ROUTES | 只读；source, revised, request | L636: manuscript_objects | 10 / 0 | primary 未被能力收录；capability_ids=C126（WS14） |
 | `scientific_data_plot` | `scripts/origin_figures.py` | ROUTES | 宿主；source, destination, allow_host | L786: origin_analysis, origin_figures | 17 / 0 | 与 origin_curve_analysis 同一 `_ORIGIN` 分支（jobs JSON 或 figures 请求） |
@@ -174,7 +175,7 @@
 | C017 | Origin 科研曲线、坐标轴与图例 | science | partial | A_route | figure_source_inspection, origin_curve_analysis, origin_curve_style, origin_lens, origin_pie, origin_spectra, scientific_data_plot | `origin_figures` 是 3 条路由的主脚本；分析派生链已接入（WS12，P0-1） |
 | C019 | 科研参数化对象 | science | partial | B_indirect | — | `experimental_device_scene` 主脚本收录；无独立路由 |
 | C030 | 科学场可视化 | science | partial | A_route | field_panels | `field_panels`；`neb`/`neb_projection`/`free_energy`/`bands`/`dos`/`pdos` 经 `visual_fields` 间接到 `origin_analysis.derive` |
-| C031 | 等值面与体数据 | science | partial | B_indirect | — | `rendered_3d_scene` → `cube_data`/`rendered_fields` 可达 |
+| C031 | 等值面与体数据 | science | partial | A_route | native_cube_surface | 明示原生交付走 Cube→可编辑 mesh；渲染仍走既有路径 |
 | C043 | 科研语义关系 | science | partial | B_indirect | — | `scientific_process_graph` 仅被内部场景链导入 |
 | C067 | 程序化形态 | science | partial | C_script_only | — | 程序化纹理/形态脚本不在任何执行链（P2） |
 | C069 | 二维化学结构 | science | partial | A_route | chemdraw_revision, coordination_diagram, organic_mechanism, organic_synthesis_route | ChemDraw 修订 / 有机机理 / 配位图 / 合成路线 |

@@ -120,7 +120,15 @@ def test_each_row_has_a_valid_verdict_and_consistent_evidence():
         assert entry["tier_now"] in TIERS, cap_id
         assert entry["run_status"] in {"succeeded", "needs_input", "failed", "exception"}, cap_id
         impl = set(entry["implementation_modules"])
-        assert impl == {Path(s).stem for s in caps[cap_id]["implementation_scripts"] if s.endswith(".py")}
+        live_impl = {Path(s).stem for s in caps[cap_id]["implementation_scripts"] if s.endswith(".py")}
+        # C031 gained a direct native Cube entry after the historical probe.
+        # Its new implementation has independent tests, not retroactive
+        # execution evidence in this frozen report.
+        later_additions = {"C031": {"native_cube_surface"}}
+        assert live_impl == impl | later_additions.get(cap_id, set()), cap_id
+        assert not (impl & later_additions.get(cap_id, set())), cap_id
+        if cap_id in later_additions:
+            assert caps[cap_id]["tier"] == "A_route", cap_id
         assert set(entry["characteristic_modules"]) <= impl, cap_id
         entered = entry["entered_functions"]
         assert set(entered) <= impl, cap_id
