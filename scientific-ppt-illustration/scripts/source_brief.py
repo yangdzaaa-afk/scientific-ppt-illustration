@@ -7,6 +7,8 @@ import json
 
 def source_mode(plan):
     route = plan["route"]["route"]
+    if route == "scene_workflow" and plan["sources"] and Path(plan["sources"][0]).suffix.lower() == ".json":
+        return "scene_request"
     if plan.get("native_label_edit"):
         return "native_label_edit"
 
@@ -36,6 +38,7 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
+    "scene_request": ("scene_workflow.run","new directory",["original Scene IR JSON", "finite edit or explicit lifecycle instruction"]),
     "native_label_edit": ("edit_native.patch_pptx","new .pptx",
                           ["saved native PPTX","explicit slide and unique label","literal replacement or explicit native script markup"]),
 
@@ -77,7 +80,14 @@ def describe_binding(mode, plan, args, *, inspect_content):
     # These existing source validators are also used by the actual builders.
     # Do not run the solver/mesh extractor, compile scenes, or open a desktop.
     try:
-        if mode == "native_label_edit":
+        if mode == "scene_request":
+            from scene_request_brief import describe_raw
+            binding = describe_raw(path, plan["request"], args, digest)
+            if binding is None:
+                return None
+            parameters = binding.pop("parameters")
+            receipt.update(binding)
+        elif mode == "native_label_edit":
             bound=args.get("native_label_binding")
             parameters=bound["parameters"] if bound else plan["native_label_edit"]
             if bound:
@@ -162,7 +172,11 @@ def describe_binding(mode, plan, args, *, inspect_content):
     except (ValueError, OSError, KeyError, BadZipFile) as error:
         # Invalid supplied content is distinct from an absent attachment.
         receipt["input_issue"] = str(error)
+        if mode == "scene_request":
+            receipt["missing_inputs"] = [str(error)]
     receipt["state"] = "invalid_supplied_input" if receipt.get("input_issue") else "needs_input" if receipt["missing_inputs"] else "bound_not_executed"
+    if mode == "scene_request" and receipt["state"] == "bound_not_executed" and receipt.get("guarded_inputs"):
+        receipt["state"] = "intent_bound_native_review_pending"
     if parameters:
         receipt["parameters"] = parameters
     return receipt

@@ -3951,7 +3951,8 @@
         "scripts/scene_versions.py",
         "references/scene-baseline.md",
         "references/scene-versions.md",
-        "scripts/scene_workflow.py"
+        "scripts/scene_workflow.py",
+        "scripts/scene_request_brief.py"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"

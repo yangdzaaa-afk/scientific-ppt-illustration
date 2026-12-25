@@ -605,22 +605,39 @@ def _source_args(plan):
 
 
 def _describe_source(plan, args=None):
+    if plan.get("unsupported_chain") and plan["route"]["route"] == "scene_workflow":
+        # The executor refuses these exact unbound stages before inspecting or
+        # compiling a source. Do not suggest the attached JSON is missing.
+        from workflow_actions import _missing_parameters
+        stages=plan["unsupported_chain"]
+        routed=plan["route"]
+        routed["support"]["missing_inputs"]=_missing_parameters(
+            "route:scene_workflow", {"unsupported_followup":[s["route"] for s in stages]})
+        routed["parameters"]={"unbound_stages":stages,"state":"explicit_interstep_binding_required"}
+        return
     if not (plan.get("unsupported_chain") or plan.get("print_request")):
         from source_brief import describe_binding, source_mode
         mode = source_mode(plan)
         if mode:
             discovery = args is None
+            if mode == "scene_request" and not discovery:
+                return  # Execution uses the same parser followed by the full native guards.
             if discovery:
                 try:
                     args = _source_args(plan)
                 except ValueError as error:
                     args = {"source_role_issue": str(error)}
             binding = describe_binding(mode, plan, args, inspect_content=discovery)
+            if binding is None:
+                return
             plan["source_binding"] = binding
             routed = plan["route"]
             support = routed["support"]
             support.update(required_inputs=binding["required_inputs"], missing_inputs=binding["missing_inputs"],
                            execution_boundary=binding["executor"])
+            if mode == "scene_request":
+                routed["parameters"] = binding.get("parameters", {})
+                support["host_boundary"] = "Source and requested intent only; execution needs a new directory and remains guarded."
             if mode == "optical_liquid_edit":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/optical-layers.md","references/local-editing.md"]

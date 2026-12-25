@@ -70,7 +70,7 @@
 | 档位 C（仅直接脚本）能力数 | 10 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
 | 路由执行链传递导入闭包脚本数 | 244 |
-| scripts 目录 Python 文件数 | 307 |
+| scripts 目录 Python 文件数 | 308 |
 | 未被任何能力 implementation 收录的脚本数 | 95 |
 | science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->

@@ -138,3 +138,9 @@ API：`SceneCompiler(registry=None, max_nodes=2000, max_depth=16, max_shapes=500
 ID 必须与对象和其他连接符均不同。site 是原生零基编号：rect 0顶/1左/2底/3右；ellipse 0顶/2左/4底/6右，奇数为斜向。详见 [native-connections.md](native-connections.md)。kind 为 straight/elbow，width_pt 为 `(0,100]` pt，tail 为 none/triangle/stealth/diamond/oval/arrow。默认 source_site=3、target_site=1；跨不同形状时不要把默认编号当作同一方向。端点预检采用与 Canvas 相同的独立坐标/宽高 EMU 舍入，避免有限逻辑距离在文件精度下重合。
 
 关系、样式、端点和合计节点预算在 emission 前验证；`max_nodes/max_shapes` 均包括连接符，实际生成计数仍在输出阶段检查。真正的 `p:cxnSp` 关系在 PowerPoint 内可跟随目标移动；锚点标签和其他依赖在重新编译时更新，不在 PPT 内实时联动。源场景参数不会被 PowerPoint 自动回写，不能用此功能覆盖用户手工修改。
+
+### Discover an existing Scene IR edit without executing it
+
+Pass the actual Scene IR JSON to the unified entry. For example, `--brief --request "把 dot 的填充改成浅蓝，然后保存基线" --source base.scene-ir.json` reports the source SHA, resolved object ID/type, parsed finite operations and requested closing step. This does not create a file. To execute, add `--execute --output <new directory>`. An explicit preview produces a candidate only on execution and does not accept it as a new baseline.
+
+For a retained bundle's `scene.json`, discovery may check its stored manifest, member hashes and current runtime stamp. It **does not** regenerate a reference deck, prove full native equivalence, or issue a new review decision. An externally edited deck supplied with its original baseline also remains subject to native comparison; a request to save is not blanket approval for manual overrides. Use the execution-generated review evidence and exact tokens when required. A standalone raw IR does not adopt another nearby PPTX as a source of hand edits. Structured scene-workflow specs retain their own execution path.

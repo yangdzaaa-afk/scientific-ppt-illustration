@@ -162,7 +162,7 @@ def _requested_color(value):
     return rgb
 
 
-def plan_from_request(request, scene):
+def _parse_request(request, scene):
     """Parse the bounded edit language, or refuse an unaccounted-for clause.
 
     Scene px are 10160 EMU, not screen pixels; physical mm are 36000 EMU.
@@ -222,7 +222,28 @@ def plan_from_request(request, scene):
         raise SceneWorkflowError("preview-only and baseline acceptance cannot be requested together")
     if not spec["ops"] and "accept" not in spec and "resolve" not in spec:
         raise SceneWorkflowError("request states no finite scene edit (fill/move/text), acceptance or conflict decision")
-    return spec
+    return spec, preview_only
+
+
+def plan_from_request(request, scene):
+    """Public plan-only API; discovery and execution share the bounded grammar."""
+    return _parse_request(request, scene)[0]
+
+
+def read_request_source(source, request, expected_sha256):
+    """Inspect one frozen JSON file; no compiler, candidate creation or acceptance."""
+    path = Path(source)
+    obj, digest = _json_source(path, MAX_SPEC, expected_sha256)
+    if not plain_scene_ir(obj):
+        return obj, None, False, digest
+    if not isinstance(obj['objects'], list) or not isinstance(obj['page'], dict):
+        raise SceneWorkflowError("Scene IR requires a page mapping and an objects array")
+    try:
+        spec, preview = _parse_request(request, obj)
+    except (AttributeError, TypeError, RecursionError) as exc:
+        raise SceneWorkflowError("Invalid Scene IR object/child structure in edit request") from exc
+    spec['scene'] = str(path.resolve())
+    return obj, spec, preview, digest
 
 
 def _number(value, label):
@@ -248,11 +269,21 @@ def _rgb(value, label):
     return text
 
 
-def _load_json(path, limit=MAX_SPEC):
+def _json_source(path, limit, expected_sha256=None):
+    from hashlib import sha256
     path = Path(path)
-    if path.stat().st_size > limit:
+    with path.open('rb') as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
         raise SceneWorkflowError(f"JSON input exceeds {limit} bytes: {path}")
-    return json.loads(path.read_text(encoding="utf-8-sig"))
+    digest = sha256(raw).hexdigest()
+    if expected_sha256 and digest != expected_sha256:
+        raise SceneWorkflowError("Scene JSON changed after the source was frozen")
+    return json.loads(raw.decode('utf-8-sig')), digest
+
+
+def _load_json(path, limit=MAX_SPEC):
+    return _json_source(path, limit)[0]
 
 
 def _find(scene, identity):
@@ -335,7 +366,33 @@ def _input_file(base_dir, value, suffix, label):
     return path
 
 
-def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baseline_pptx=None, preview_only=False):
+def retained_bundle_path(scene_path, base_dir, spec):
+    """Use the same retained-source markers for inspection and execution."""
+    accepted_path = None
+    if "accepted_bundle" in spec:
+        accepted_path = (base_dir / _string(spec["accepted_bundle"], "accepted_bundle")).resolve(strict=True)
+    elif scene_path.name == "scene.json":
+        # Do not treat arbitrary project directories with a scene.json as bundles.
+        # When an accepted bundle is indicated but damaged, validation must
+        # fail closed, never silently recompile an unedited look-alike.
+        directory = scene_path.parent
+        if (directory / "origin.scene.json").exists() or (directory / "acceptance.json").exists():
+            accepted_path = directory
+        elif (directory / "manifest.json").is_symlink():
+            raise SceneWorkflowError("Unsafe retained bundle manifest symlink")
+        elif (directory / "manifest.json").is_file():
+            try:
+                manifest = _load_json(directory / "manifest.json")
+            except (OSError, ValueError):
+                if (directory / "baseline.pptx").is_file():
+                    raise
+                return None  # An unrelated project manifest alone did not prove a bundle.
+            if isinstance(manifest, dict) and manifest.get("kind") == "accepted_scene_bundle":
+                accepted_path = directory
+    return accepted_path
+
+
+def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baseline_pptx=None, preview_only=False, expected_scene_sha256=None):
     """Create a new candidate, or raise. Never manufacture a user's manual edit."""
     from audit_pptx import audit
     from scene_baseline import accept_bundle, inspect_acceptance, load_bundle, plan_from_bundle, seed_bundle
@@ -352,21 +409,8 @@ def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baselin
         raise SceneWorkflowError("unknown scene workflow fields: " + ", ".join(sorted(unsupported)))
     base_dir = Path(spec_path).parent if spec_path is not None else Path.cwd()
     scene_path = _input_file(base_dir, spec["scene"], ".json", "scene")
-    base_scene = _load_json(scene_path)
-    accepted_path = None
-    if "accepted_bundle" in spec:
-        accepted_path = (base_dir / _string(spec["accepted_bundle"], "accepted_bundle")).resolve(strict=True)
-    elif scene_path.name == "scene.json":
-        # Do not treat arbitrary project directories with a scene.json as bundles.
-        # When an accepted bundle is indicated but damaged, validation must
-        # fail closed, never silently recompile an unedited look-alike.
-        directory = scene_path.parent
-        if (directory / "origin.scene.json").exists() or (directory / "acceptance.json").exists():
-            accepted_path = directory
-        elif (directory / "baseline.pptx").is_file() and (directory / "manifest.json").is_file():
-            manifest = _load_json(directory / "manifest.json")
-            if isinstance(manifest, dict) and manifest.get("kind") == "accepted_scene_bundle":
-                accepted_path = directory
+    base_scene = _json_source(scene_path, MAX_SPEC, expected_scene_sha256)[0]
+    accepted_path = retained_bundle_path(scene_path, base_dir, spec)
     accepted_parent = load_bundle(accepted_path) if accepted_path is not None else None
     parent_inputs = accepted_parent.input_files if accepted_parent is not None else []
     if accepted_parent is not None and accepted_parent.scene != base_scene:
