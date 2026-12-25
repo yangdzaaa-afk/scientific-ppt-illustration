@@ -269,3 +269,18 @@ scientific consistency; the negative oracle intentionally detects such changes.
 The considered COD 1011097 source has nominal Si z=0.3333 at a declared
 multiplicity-3 site. Its exact nominal expansion does not meet that multiplicity;
 it was not silently repaired or substituted into the benchmark.
+
+## POSCAR / CONTCAR：按一条几何规则画示意近邻，不用逐根列键
+
+在统一入口提供原始坐标和**自己选择的**绘图规则。例如：
+
+```sh
+python scripts/scientific_ppt.py --brief --execute --request '把 CONTCAR 画成原生球棍示意图，Na–Cl 2.6–2.9 Å，包含跨晶胞近邻' --source CONTCAR --output nacl-display
+python scripts/scientific_ppt.py --brief --execute --request '把 POSCAR 做成原生球棍图，按共价半径之和的 1.1 倍画示意连接，仅晶胞内' --source POSCAR --output carbon-display
+```
+
+第一种只绘出指定元素对中落在闭区间内的原子间连线，可列多个不重复的元素对及区间，单位接受 Å / 埃 / angstrom 或 nm。第二种明确选择半径规则，距离不超过倍数乘两元素共价半径之和时绘一根杆；未写倍数即 1。半径来自包内 ASE 3.30.0 元素表，不使用绘图球半径；Bk 及更重元素不采用缺省占位值。两者都**不是化学键探测、键级/价态指认或晶体学配位分析**；对离子晶体、吸附物、金属和多中心配位尤其不要混用这些概念。像 VESTA 的配色/风格本身不授权猜连接，未选规则时只提示这两种选择。
+
+`仅晶胞内`（默认）保留同一显示晶胞中的实际连线；`包含跨晶胞近邻`会以源晶胞全部位置为中心，一次补齐符合所选规则的周期像端点，不递归扩展新端点。因而显示的杆数与无限晶格里不重复的平移等价边数不同。倒易基矢确定距离球所需的整数像范围，不硬限 27 个相邻晶胞。输出目录的 `scene.record.json` 保存源 SHA、原始与包裹分数坐标、晶格、阈值、整数晶胞偏移、实际距离和有限原子映射；图中杆的单股仅为绘制选择。原生球、柱和手调稿保持可编辑。若要改科学参数，保留原坐标再生成新稿，不能把 PPT 中移动球当成结构数据。当前只支持单晶胞的一层近邻，至多 128 个显示原子、256 根杆和 25 万个待验周期像；占位无序、极近重合、无匹配或预算不足时返回具体缺项，不自动换化学阈值、不删周期像、不回退成位图。
+
+方法参考：[VESTA 第 8 章：元素对距离范围与绘制范围](https://jp-minerals.org/vesta/en/doc/VESTAch8.html)，[ASE neighborlist：距离与整数周期偏移](https://docs.ase-lib.org/ase/neighborlist.html)。运行时使用已有几何与球柱模块；测试以 ASE 独立核对元素对、周期像和距离。

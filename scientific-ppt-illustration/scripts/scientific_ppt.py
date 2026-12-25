@@ -309,10 +309,14 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         if routed["route"] != "crystal_structure":
             routed=route("根据 POSCAR 绘制原生晶胞")
             routed["query"]=request
-        if re.search(r"球棍|ball.and.stick",request,re.I) and not re.search(r"(?:不用|不要|无需|不画|不做)\s*球棍",request):
-            source_role_issue=("POSCAR/CONTCAR contains coordinates, not a periodic bond list. For a native ball-and-stick "
-                               "model supply confirmed periodic bond endpoints and image offsets to periodic_solid; "
-                               "or request only crystal cell and atom markers. No guessed bonds or unfinished PPTX.")
+        from periodic_display_contacts import wants_contacts
+        if wants_contacts(request):
+            from periodic_display_contacts import _HELP,request_policy
+            try:
+                if not request_policy(request):
+                    source_role_issue=("POSCAR/CONTCAR contains coordinates, not a periodic bond list. "+_HELP)
+            except ValueError as error:
+                source_role_issue=str(error)
     if (not pending_chain and has_raster and has_structure
             and routed["route"] in {"crystal_structure", "reference_figure_reconstruction"}):
         # Never silently ignore the reference image, infer coordinates from it,

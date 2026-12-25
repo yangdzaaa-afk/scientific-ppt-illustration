@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: MIT
+"""Explicit, bounded distance-based *display contacts* for a periodic cell.
+
+Never infer chemical bond orders, valences, adsorbates or topology. A rendered
+rod depicts only the selected geometric rule. Original coordinates are immutable.
+"""
+from __future__ import annotations
+
+from itertools import product
+from math import ceil, dist, floor, hypot, prod
+import re
+
+_ZERO=(0,0,0)
+_NUM=r'(?:\d+(?:\.\d*)?|\.\d+)'
+_PAIR=re.compile(r'(?<![A-Za-z])([A-Z][a-z]?)\s*[-–—·]\s*([A-Z][a-z]?)\s*(?:示意连接|连接距离|距离|范围|[=:：])?\s*('+_NUM+r')\s*(?:[-–—~～]|到|至)\s*('+_NUM+r')\s*(Å|Å|埃|angstroms?|nm)(?![A-Za-z])')
+_RADII=re.compile(r'(?:按|用|采用|使用)\s*(?:元素)?共价半径(?:之和|和|(?=的|近邻|自动连|连线|连接))(?:\s*(?:的|[x×*])?\s*('+_NUM+r')\s*倍?)?')
+_HELP='For illustrative rods choose one rule: e.g. “Na–Cl 2.6–3.0 Å” or “按共价半径之和的 1.1 倍画示意连接”; choose “包含跨晶胞近邻” or “仅晶胞内”. Manual chemical assignments remain separate.'
+
+def wants_contacts(text):
+    q=re.sub(r'(?:不用|不要|禁止|无需|不画|不做)\s*(?:绘制|生成|制作)?\s*(?:球棍(?:图|模型)?|ball.and.stick)', '',text,flags=re.I)
+    return bool(re.search(r'球棍|ball.and.stick',q,re.I))
+
+def request_policy(text):
+    # A negated rule is never permission to create those contacts.
+    if re.search(r'(?:不要|禁止|不用|不按|不使用)[^，。；,;]{0,18}(?:共价半径|[A-Z][a-z]?\s*[-–—·]\s*[A-Z][a-z]?)',text):
+        raise ValueError('A distance rule is negated; specify only the affirmative display rule and bounds.')
+    pairs={}
+    for m in _PAIR.finditer(text):
+        key=tuple(sorted(m.group(1,2)));scale=10 if m[5]=='nm' else 1.
+        if key in pairs: raise ValueError('Repeated element-pair rule; '+_HELP)
+        low,high=float(m[3])*scale,float(m[4])*scale
+        if not (0<=low<high<=20):raise ValueError('Require 0 <= min < max <= 20 angstrom')
+        pairs[key]=(low,high)
+    radii=list(_RADII.finditer(text))
+    if len(radii)>1 or (pairs and radii):raise ValueError('Choose either pair ranges or one covalent-radius rule, not both.')
+    if not (pairs or radii):return None
+    if radii:
+        if radii[0][1] is None and re.match(r'\s*(?:的|×|\*|x)\s*[^，。；,;]',text[radii[0].end():]):
+            raise ValueError('Give an explicit numeric covalent radius multiplier, e.g. 1.1.')
+        factor=float(radii[0][1] or 1)
+        if not .2<=factor<=2:raise ValueError('Illustrative covalent-radius factor must be between 0.2 and 2.')
+    else: factor=None
+    if re.search(r'(?:判定|确定|计算|识别|推断|给出)(?:真实|所有|全部)?(?:化学键级|键序|价态|氧化态)',re.sub(r'(?:不要|不|无需|禁止)(?:判定|确定|计算|识别|推断|给出)', '', text)):
+        raise ValueError('Geometric contacts cannot establish bond order, valence or oxidation state.')
+    if re.search(r'仅沿.{0,8}(?:轴|方向)|不沿.{0,8}(?:轴|方向)',text):
+        raise ValueError('Choose all periodic image directions or within-cell only; restricted-axis selection is not supported here.')
+    outside=bool(re.search(r'包含跨晶胞|补齐跨晶胞|含跨界邻居|include periodic images',text,re.I))
+    inside=bool(re.search(r'仅晶胞内|只画晶胞内|不跨晶胞|within cell only',text,re.I))
+    if inside and outside: raise ValueError('Conflicting inside-only / periodic-image boundary choices')
+    if re.search(r'(?<!不)(?:超胞|[2-9]\s*[×x]\s*\d\s*[×x]\s*\d)|miller|晶面|晶轴|晶胞(?:线框|边框|棱线)|配位多面体|透明',text,re.I):
+        raise ValueError('Contact adapter draws one cell of atoms and rods; supercells/cell outlines/axes/Miller planes/polyhedra/transparency need a separate explicit scene.')
+    return {'pairs':[[*p,*ranges] for p,ranges in sorted(pairs.items())], 'factor':factor,
+            'boundary':'include_endpoints' if outside else 'within_cell',
+            'boundary_source':'stated' if outside or inside else 'default: no image outside the displayed cell'}
+
+def finite_contacts(structure,policy):
+    """Complete spherical search in skew cells, not a fixed 3x3x3 image box.
+
+    For a Cartesian vector d of norm <= r, its fractional component k is
+    bounded by r * norm(reciprocal[k]) with reciprocal defined without 2*pi.
+    """
+    from structure_data import parse_xyz
+    from structure_styles import _ase_elements
+    structure.validate()
+    sites=structure.sites;lat=structure.lattice_geometry
+    if len(sites)>128:raise ValueError('At most 128 source sites; select a smaller explicit cell')
+    if any(s.occupancy!=1. for s in sites):raise ValueError('Partial occupancy/disorder requires an explicitly resolved model')
+    frac=[tuple(x-floor(x) for x in s.fractional) for s in sites]
+    base_positions=[lat.world(f) for f in frac]
+    factors=tuple(hypot(*v) for v in lat.reciprocal(two_pi=False))
+    symbols={s.element for s in sites}
+    if policy['factor'] is not None:
+        table=_ase_elements()
+        if any(e not in table or table[e]['atomic_number']>96 for e in symbols):
+            raise ValueError('Covalent-radius estimate is missing for this element; specify pair distances instead of using an ASE placeholder.')
+        radii={e:table[e]['covalent_radius'] for e in symbols}
+        rules={tuple(sorted([a,b])):(0.,policy['factor']*(radii[a]+radii[b])) for a in symbols for b in symbols}
+    else:
+        radii={}
+        if any(a not in symbols or b not in symbols for a,b,lo,hi in policy['pairs']):
+            raise ValueError('A requested element pair is not in this structure')
+        rules={(a,b):(lo,hi) for a,b,lo,hi in policy['pairs']}
+    positions={(i,_ZERO):p for i,p in enumerate(base_positions)}
+    edges={}; visits=0; missing_crossing=0
+    for i,a in enumerate(sites):
+        for j,b in enumerate(sites):
+            r=rules.get(tuple(sorted([a.element,b.element])))
+            if not r: continue
+            lo,hi=r;delta=[y-x for x,y in zip(frac[i],frac[j])]
+            eps=1e-10
+            bounds=[range(ceil(-d-hi*f-eps),floor(-d+hi*f+eps)+1) for d,f in zip(delta,factors)]
+            visits+=prod(len(v) for v in bounds)
+            if visits>250_000:raise ValueError('Periodic image-search budget exceeded; reduce cutoff or use a smaller cell')
+            for shift in product(*bounds):
+                if i==j and shift==_ZERO:continue
+                xyz=lat.world(tuple(v+k for v,k in zip(frac[j],shift))); length=dist(base_positions[i],xyz)
+                if length < 1.e-6: raise ValueError('Coincident sites/images: resolve the structure before drawing')
+                if not lo<=length<=hi:continue
+                if length<.1:raise ValueError('Sub-0.1 angstrom contact: review split sites or raise the minimum cutoff')
+                if shift!=_ZERO and policy['boundary']=='within_cell':
+                    missing_crossing+=1;continue
+                a_ref=(i,_ZERO);b_ref=(j,shift);key=tuple(sorted([a_ref,b_ref]))
+                if key in edges:continue
+                if len(edges)>=256 or (b_ref not in positions and len(positions)>=128):raise ValueError('Native contact atom/rod budget exceeded')
+                positions[b_ref]=xyz;edges[key]=length
+    if not edges:
+        if missing_crossing:raise ValueError('All matching contacts cross the cell boundary; explicitly choose 包含跨晶胞近邻 to draw them.')
+        raise ValueError('No distances match the declared display rule; no rods or PPTX written.')
+    keys=list(positions);lookup={k:i+1 for i,k in enumerate(keys)}
+    rows=[str(len(keys)),'Geometric display contacts only; source '+structure.source_sha256]
+    for k in keys:
+        rows.append(sites[k[0]].element+' '+' '.join(format(x,'.17g') for x in positions[k]))
+    table=[{'a':lookup[a],'b':lookup[b],'order':1} for a,b in sorted(edges)]
+    md={'source_sha256':structure.source_sha256,'source_file':structure.source_name.rsplit('/',1)[-1],
+        'coordinate_unit':'angstrom','lattice_vectors':structure.lattice,'lattice_origin':structure.origin,
+        'image_reference':'integer shifts relative to each source site wrapped into [0,1); original fractions retained',
+        'source_sites':[[s.identity,s.element,list(s.fractional),list(frac[i])] for i,s in enumerate(sites)],
+        'policy':policy, 'covalent_radii_angstrom':radii,
+        'radius_source':'ASE 3.30.0 bundled covalent radii (H–Cm only)' if radii else None,
+        'counts':{'source_sites':len(sites),'display_atoms':len(keys),'display_rods':len(table),'excluded_directed_boundary_hits':missing_crossing},
+        'distance_rules_angstrom':[[*k,*r] for k,r in sorted(rules.items())],
+        'cell_image_map':[[lookup[k],sites[k[0]].identity,list(k[1])] for k in keys],
+        'contacts_angstrom':[[edge['a'],edge['b'],edges[k]] for edge,k in zip(table,sorted(edges))],
+        'meaning':'Distance-selected display contacts, NOT assigned chemical bonds, coordination valence or bond orders. One strand per contact; neither a measured radius nor a connectivity proof.'}
+    model=parse_xyz('\n'.join(rows)+'\n',bonds={'schema':'structure-bonds-v1','index_base':1,'bonds':table},length_unit='angstrom',
+                    provenance=('Distance-selected illustrative contacts only; no chemical bond assignment.',structure.source_sha256))
+    return model,md
+
+def build_scene(structure,policy,*,camera=None):
+    from ball_stick_scene import BallStickCamera
+    from structure_styles import atom_displays
+    model,md=finite_contacts(structure,policy)
+    displays=atom_displays(model,'vesta')
+    if camera: az,el=camera['azimuth'],camera['elevation']
+    else: az,el=35.,25.  # the established crystal_scene default; not fitted to chemical meaning
+    view=BallStickCamera(az,el,(0,0),1)
+    xy=[view.project(a.position)[:2] for a in model.atoms]
+    xmin=min(p[0]-d.radius for d,p in zip(displays,xy)); xmax=max(p[0]+d.radius for d,p in zip(displays,xy))
+    ymin=min(p[1]-d.radius for d,p in zip(displays,xy)); ymax=max(p[1]+d.radius for d,p in zip(displays,xy))
+    scale=min(648/(xmax-xmin),428/(ymax-ymin))
+    c={'azimuth':az,'elevation':el,'scale':scale,'origin':[360-(xmax+xmin)*scale/2,250-(ymax+ymin)*scale/2]}
+    md['camera']=c;md['camera_source']='explicit' if camera else 'default fixed crystal view (35,25); source coordinates unmodified'
+    scene={'schema_version':1,'page':{'width':720,'height':500},'metadata':{'display_contact_plan':md},
+           'objects':[{'id':'distance-contacts','type':'ball_stick','geometry':{'structure':model.record(),'style':'vesta','chemistry':'none','camera':c},
+                       'metadata':{k:v for k,v in md.items() if k not in ('contacts_angstrom','distance_rules_angstrom','source_sites')}}]}
+    return scene,md
