@@ -139,6 +139,10 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
             {"visual_feature": "native projected 2.5D solids, hollow pipes, periodic cells, editable paths and grouped structures",
              "entry": "scripts/reference_reconstruction.py build reviewed-plan.json OUTPUT (scene_ir; extended registry)", "parameters": ["sphere_material", "hollow_revolution", "hollow_surface", "spatial_sweep", "periodic_structure", "ball_stick", "visual_region"],
              "doc": "references/scene-compiler.md",
+             "visible_paint_vs_material":{
+                 "known_3d":"sphere_material.material.base_rgb is an input to its particular native lighting recipe, not the RGB measured in a rendered bead. Display samples do not determine physical pigment, roughness or an unknown light.",
+                 "authored_2d":"If the author's actual 2D stops and focus are known, use a native ellipse with style.fill.stops ([position %, RGB, opacity %]), path=circle and shape-relative focus. A nonuniform/offset SVG radius or another renderer's interpolation is not automatically equivalent. Plain or weakly linear paint should stay plain or measured linear.",
+                 "check":"Use a named isolated review_regions rectangle and a real exported PNG: reference_reconstruction.py assess ... --reference SOURCE --preview EXPORT --tone-region NAME=RRGGBB (declared paper). Compare source/preview means and signed RGB evidence, not a numeric inverse or an automatic acceptance."},
              "optional_native_reedit": {"reviewed_plan_field": {"portable_spheres": True},
                  "requires":"Native advanced scene_ir with author-reviewed coordinated sphere or atom/bond geometry; no coordinates or light are inferred from this PNG.",
                  "effect":"Keep identical native appearance; capture original sphere plans for later scoped base-color edits. Not for flat or projected-gloss substitutes.",
@@ -373,7 +377,7 @@ def build(request: Path, output: Path, *, spec_override=None, expected_plan_sha2
                        candidates=planned["scene_candidates"])
 
 
-def assess(pptx: Path, report_path: Path | None = None, *, reference=None, preview=None) -> dict:
+def assess(pptx: Path, report_path: Path | None = None, *, reference=None, preview=None, tone_regions=None) -> dict:
     """Assess an existing reconstruction without modifying it.
 
     This deliberately separates package validity from visual fidelity. It is
@@ -397,6 +401,8 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
     stored = None
     if report_path is not None and Path(report_path).is_file():
         stored = json.loads(Path(report_path).read_text(encoding="utf-8-sig"))
+    if tone_regions is not None and (not reference or not preview or not isinstance(stored,dict) or not stored.get("figure_sha256")):
+        raise ValueError("Tone review needs a bound deck report, original reference, exported preview and named review region")
     if not isinstance(stored, dict):
         result["quality_findings"].append("missing reconstruction report and delivery boundary")
         result["review_required"].append("rebuild with reference_reconstruction.py")
@@ -416,11 +422,16 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
         if not reference or not preview or sha256(Path(reference).read_bytes()).hexdigest() != stored.get("sha256"):
             raise ValueError("Supply the original reference and exported preview")
         regions = stored.get("review_regions")
+        if tone_regions is not None and not regions:
+            raise ValueError("Tone review selects stored review regions; an automatic grid is not an object mask")
         if not regions and stored["region_px"] == [0, 0, *stored.get("size_px", [])]:
             candidates = decompose(reference)["review_regions"]
             if len(candidates) > 1:
                 regions = candidates
-        result["region_differences"] = compare_regions(reference, preview, stored["region_px"], regions)
+        result["region_differences"] = compare_regions(reference,preview,stored["region_px"],regions,
+                                                      **({"tone_regions":tone_regions} if tone_regions is not None else {}))
+        if tone_regions is not None:
+            result["visible_tone_boundary"]="Observed 8-bit display RGB after white alpha compositing. Crop reference to region_px and resize the exported page to its pixel dimensions; no geometric alignment is inferred. The explicit source mask is not semantic segmentation or a material base colour, and there is no automatic correction or render certification."
         result["comparison_source"] = "caller_supplied_preview"
     objects = stored.get("objects", [])
     result["visual_risks"] = visual_risks([o["annotation"] for o in objects if "annotation" in o])
@@ -468,6 +479,8 @@ def main(argv=None):
     assess_parser.add_argument("report", type=Path, nargs="?")
     assess_parser.add_argument("--reference", type=Path)
     assess_parser.add_argument("--preview", type=Path)
+    assess_parser.add_argument("--tone-region",action="append",metavar="NAME=RRGGBB",
+                               help="Measure visible display RGB only in selected stored region, excluding its declared source background")
     args = parser.parse_args(argv)
     if args.action == "inspect":
         result = inspect_reference(args.reference)
@@ -496,7 +509,14 @@ def main(argv=None):
             if full["powerpoint_review"].get("refinement_error"):
                 result["label_feedback"]["error"] = full["powerpoint_review"]["refinement_error"]
     else:
-        result = assess(args.pptx, args.report, reference=args.reference, preview=args.preview)
+        selected={}
+        for item in args.tone_region or []:
+            name,sep,background=item.rpartition("=")
+            if not sep or not name or name in selected:
+                parser.error("--tone-region expects one unique NAME=RRGGBB per region")
+            selected[name]=background.removeprefix("#")
+        result = assess(args.pptx,args.report,reference=args.reference,preview=args.preview,
+                        **({"tone_regions":selected} if selected else {}))
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
