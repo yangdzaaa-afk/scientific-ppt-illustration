@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 scientific-ppt-illustration contributors
 """通用 PPTX 原生几何基础。坐标为逻辑像素（90 px/in），alpha 为不透明度 0–100。"""
-from math import sin, cos, radians
+from math import sin, cos, radians, isfinite
+import re
 from datetime import datetime, timezone
 from office_output import username
 from pptx import Presentation
@@ -104,6 +105,73 @@ def world_gradient(stops, *, center=(.5,.5), radius=1.0, scale=(1.0,1.0), rotati
     world={'center':center,'radius':radius,'scale':scale,'rotation':rotation}
     focus,_=_radial_transform(world)
     return {'stops':stops,'path':'circle','focus':focus,'world':world}
+
+
+def page_linear_field(stops, *, start, end):
+    """Validate a bounded axis-aligned page-coordinate field."""
+    if (not isinstance(start,(tuple,list)) or not isinstance(end,(tuple,list))
+            or len(start)!=2 or len(end)!=2):
+        raise ValueError('page linear gradient needs two page points')
+    finite_numbers((*start,*end),'page linear gradient coordinates')
+    dx,dy=end[0]-start[0],end[1]-start[1]
+    if (dx==0)==(dy==0) or not all(isfinite(v) for v in (dx,dy)):
+        raise ValueError('page linear gradient currently supports a nonzero horizontal or vertical field')
+    if not isinstance(stops,(list,tuple)) or not 2<=len(stops)<=32:
+        raise ValueError('page linear gradient requires 2..32 explicit stops')
+    records=[]
+    for stop in stops:
+        if not isinstance(stop,(list,tuple)) or len(stop)!=3:
+            raise ValueError('invalid page linear gradient stop')
+        pos,rgb,alpha=stop
+        finite_numbers((pos,alpha),'page linear gradient stop')
+        if not 0<=pos<=100 or not 0<=alpha<=100:
+            raise ValueError('page linear gradient stop position and opacity must be in [0,100]')
+        if not isinstance(rgb,str) or not re.fullmatch(r'#?[0-9a-fA-F]{6}',rgb):
+            raise ValueError('page linear gradient needs explicit RGB, not theme slots')
+        rgb=rgb.lstrip('#'); records.append((float(pos),tuple(int(rgb[i:i+2],16) for i in (0,2,4)),float(alpha)))
+    if any(a[0]>=b[0] for a,b in zip(records,records[1:])):
+        raise ValueError('page linear gradient stops must be strictly increasing')
+    return (0 if dx else 1), records
+
+
+def page_linear_gradient(stops, *, start, end, bounds):
+    """Restrict one page-coordinate linear field to an editable 2-D shape.
+
+    The shared field is axis-aligned in Canvas logical px, with constant
+    continuation outside the two endpoints. Each local gradient preserves
+    the field's interior stops and interpolates at its clipped endpoints.
+    Theme slots and duplicate-stop discontinuities are deliberately excluded.
+    """
+    axis,records=page_linear_field(stops,start=start,end=end)
+    if not isinstance(bounds,(list,tuple)) or len(bounds)!=4:
+        raise ValueError('page linear gradient needs a four-coordinate box')
+    finite_numbers(bounds,'page linear gradient box')
+    if bounds[2]<=bounds[0] or bounds[3]<=bounds[1]:
+        raise ValueError('page linear gradient requires a positive shape box')
+    def sample(t):
+        if t<=records[0][0]:return records[0][1],records[0][2]
+        if t>=records[-1][0]:return records[-1][1],records[-1][2]
+        for a,b in zip(records,records[1:]):
+            if a[0]<=t<=b[0]:
+                f=(t-a[0])/(b[0]-a[0]); return tuple(round(x+(y-x)*f) for x,y in zip(a[1],b[1])),a[2]+(b[2]-a[2])*f
+        raise AssertionError('bounded gradient sampling')
+    span=end[axis]-start[axis]
+    low=(bounds[axis]-start[axis])/span*100
+    high=(bounds[axis+2]-start[axis])/span*100
+    if high==low or not all(isfinite(v) for v in (low,high)):
+        raise ValueError('page linear gradient projection is degenerate')
+    left,right=sorted((low,high))
+    coords=[low]+sorted((t for t,_,_ in records if left<t<right),reverse=high<low)+[high]
+    result=[]
+    for t in coords:
+        rgb,alpha=sample(t)
+        result.append(((t-low)/(high-low)*100,''.join(f'{n:02X}' for n in rgb),alpha))
+    quantized=[round(row[0]*1000) for row in result]
+    if any(a>=b for a,b in zip(quantized,quantized[1:])):
+        raise ValueError('page linear gradient stops collapse at DrawingML precision')
+    # Native local fill runs from left to right/top to bottom. Reversed shared
+    # fields were already sampled in the local physical direction above.
+    return gradient(result,angle=0 if axis==0 else 90)
 
 
 def fill_node(fill):
