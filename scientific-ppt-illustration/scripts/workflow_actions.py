@@ -905,10 +905,17 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 raise ValueError("Supply origin_palette bindings for the requested Origin series")
         roles = {d.get("role", "talk" if name.lower().endswith(".pptx") else "main")
                  for name, d in documents.items() if d.keys() & {"links", "image", "origin"}}
-        required = {role for role, cue in {
-            "si": r"(?<![a-z0-9])si(?![a-z0-9])|supporting information|补充材料",
-            "talk": r"汇报|(?<![a-z])talk(?![a-z])", "main": "正文",
-        }.items() if re.search(cue, request)}
+        if "linked_figure_caption_edit" in context.node.metadata.get("matched_triggers", []):
+            # This route names *both Word manuscripts*. A series step processes
+            # every registered output, so do not expand it to a third host.
+            required = {"main", "si"}
+            if roles - required or any(not name.lower().endswith(".docx") for name in documents):
+                raise ValueError("The registered series contains outputs outside the requested main/SI Word scope")
+        else:
+            required = {role for role, cue in {
+                "si": r"(?<![a-z0-9])si(?![a-z0-9])|supporting information|补充材料",
+                "talk": r"汇报|(?<![a-z])talk(?![a-z])", "main": "正文",
+            }.items() if re.search(cue, request)}
         if required - roles:
             raise ValueError("Missing linked document roles: " + ", ".join(sorted(required - roles)))
         report = step(source, source_path("changes"), destination)

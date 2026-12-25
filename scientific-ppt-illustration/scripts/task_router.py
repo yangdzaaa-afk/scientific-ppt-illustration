@@ -868,6 +868,42 @@ _MANUSCRIPT_FIGURE = re.compile(
     r"(?<![a-z])(?:figure|fig\.?)\s*s?\d+[a-z]?|图\s*s?\d+[a-z]?", re.I)
 
 
+def _linked_caption_edit(compact):
+    """A numbered artwork edit followed by an explicit main+SI caption/reference update.
+
+    The document nouns belong to the second action, not to the thing being
+    edited in the first. A Word-only caption/style edit names the same figure.
+    """
+    role = r"(?:正文|主稿|主文|si|补充材料|补充信息|supportinginformation)"
+    join = r"(?:、|,|和|与|及|以及)"
+    mention = r"(?:图注|题注|面板引用|交叉引用|图号引用|图号)"
+    objects = rf"{role}(?:{join}{role})+(?:中|里)?(?:对应)?的?{mention}(?:{join}{mention})*"
+    sync = r"(?:同步更新|同步|更新)"
+    # Either “更新 [正文和 SI 的题注]” or “将 [正文和 SI 的题注] 同步更新”.
+    link = re.search(rf"(?:{sync}(?P<after>{objects})|(?:把|将)?(?P<before>{objects}){sync})[。.!！]?$", compact)
+    if not link or not {"main", "si"} <= set(request_documents(link["after"] or link["before"])):
+        return False
+    edit = compact[:link.start()]
+    if re.search(r"分析|拟合|计算|绘制|生成|排版|字号|图注|题注|交叉引用", edit):
+        return False  # A source-analysis or Word instruction, not just an artwork binding.
+    target = _MANUSCRIPT_FIGURE.search(edit)
+    if not target or not figure_targets(target.group()):
+        return False
+    # Recognize an action on the target itself, not an operation on a
+    # nearby caption or dataset. The marker represents this parsed Figure.
+    edit = edit[:target.start()] + "@" + edit[target.end():]
+    panel = r"(?:的)?(?:两个|两块|各个)?(?:面板|子图)(?:的)?(?:顺序|位置)?"
+    replace = r"(?:替换|更换|换)"
+    # Accept a described donor diagram, not a document field or free-form
+    # extra command. A second independent plot or analysis is not executed here.
+    donor = r"(?:成|为)[^,，;；。!！?？@]{0,24}(?:图稿|图片|面板|图)"
+    return bool(re.fullmatch(
+        r"(?:请|麻烦)?(?:帮我)?(?:先)?(?:把|将)?"
+        rf"(?:(?:修改|调整|交换|对调)@(?:{panel})?|{replace}@(?:{donor})?"
+        rf"|@(?:修改|改好|改完|{replace}{donor}|{panel}(?:对调|交换|重排)))"
+        r"(?:之后|以后|后)?[,，;；]?(?:然后|并且|并|再|同时)?", edit))
+
+
 def _manuscript_figure_target(compact):
     """A numbered manuscript figure/panel is located before editing its source."""
     source, compacted = _normalise(compact)
@@ -1338,6 +1374,11 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 suggestions.append(_route_summary(linked, ["after_source_review"], 1000))
             return _advice(query_text, suggestions, constraints, matches,
                            "先核对来源和可编辑对象。目标预览通过后，才按授权范围联动下游文件。")
+    if (not checking and not comparing and "paper_linked_revision" not in blocked
+            and _linked_caption_edit(compact)):
+        item = next(row for row in ROUTES if row["route"] == "paper_linked_revision")
+        return _advice(query_text, [_route_summary(item, ["linked_figure_caption_edit"], 7000)],
+                       constraints, matches, "先修改已注册图稿，再按冻结的绑定同步正文和 SI 中的图注或面板引用。")
     if (word and not checking and not comparing and "paper_linked_revision" not in blocked
             and re.search(r"更新|同步|替换", positive_actions) and "图注" in compact
             and (ppt or "手动调整" in compact or "手改" in compact or "换图" in compact)):

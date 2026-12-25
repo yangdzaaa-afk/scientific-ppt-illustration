@@ -817,3 +817,38 @@ def test_entity_graph_is_pinned_to_series_and_blocks_stale_provenance(tmp_path, 
     with pytest.raises(ValueError, match="Registered entity graph changed"):
         step(manifest, save(tmp_path / "entity-change.json", {}), tmp_path / "entity-out")
     assert not (tmp_path / "entity-out").exists()
+
+
+def test_caption_link_route_rejects_missing_and_additional_registered_targets(tmp_path, calls):
+    from scientific_ppt import run_request
+    manifest, changes = linked_sources(tmp_path)
+    cfg = json.loads((tmp_path / "linked-config.json").read_text())
+    request = "请先调整图 3 的面板顺序，然后同步主文及补充信息的题注"
+    sources = [manifest, changes]
+    dest = tmp_path / "candidate"
+    def execute():
+        return run_request(request, sources=sources, destination=dest, allow_host=True)
+    # A shared series that also updates a talk must not silently change it.
+    state = execute()
+    assert state["status"] == "failed" and "outside" in state["nodes"][2]["error"]
+    assert not dest.exists() and not calls
+    del cfg["documents"]["talk.pptx"]
+    main = cfg["documents"].pop("article.docx")
+    sources[0] = tmp_path / "si-only.json"
+    register(save(tmp_path / "si-config.json", cfg), sources[0])
+    state = execute()
+    assert state["status"] == "failed" and "main" in state["nodes"][2]["error"]
+    assert not dest.exists() and not calls
+    cfg["documents"]["article.docx"] = main
+    sources[0] = tmp_path / "both-manuscripts.json"
+    register(save(tmp_path / "both-config.json", cfg), sources[0])
+    assert run_request(request, sources=sources, destination=dest)["status"] == "needs_input"
+    assert not dest.exists() and not calls
+    state = execute()
+    assert state["status"] == "succeeded", state["nodes"]
+    assert len(calls) == 1
+    report = json.loads((dest / "changes.json").read_text())
+    assert not report["review"] and set(report["documents"]) == {"article.docx", "SI.docx"}
+    for name in report["documents"]:
+        assert inspect(dest / name)["objects"][0]["caption"].endswith("(a) Warm O2. (b) Cold O2.")
+        assert Document(dest / name).paragraphs[1].text == "See (b) Cold conditions and (a) Warm conditions."
