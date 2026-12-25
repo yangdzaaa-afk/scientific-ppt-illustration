@@ -448,9 +448,11 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     arrow_edit=requested_arrow_edit(request) if saved_scope else None
     from named_group_move import requested_move
     group_move=requested_move(request) if saved_scope else None
-    if group_move:
+    from named_shape_fill import requested_fill
+    shape_fill=requested_fill(request) if saved_scope else None
+    if group_move or shape_fill:
         routed=route('局部样式修改')
-        routed.update(query=request,source_context='scoped_group_move')
+        routed.update(query=request,source_context='scoped_group_move' if group_move else 'scoped_shape_fill')
     from named_label_edit import requested_edit as requested_label_edit
     label_edit=requested_label_edit(request) if saved_scope else None
     if liquid_edit or arrow_edit or label_edit:
@@ -499,6 +501,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"native_panel_edit":panel_edit} if panel_edit else {}),
         **({"optical_liquid_edit":liquid_edit} if liquid_edit else {}),
         **({"native_group_move":group_move} if group_move else {}),
+        **({"native_shape_fill":shape_fill} if shape_fill else {}),
         **({"native_arrow_edit":arrow_edit} if arrow_edit else {}),
         **({"native_label_edit":label_edit} if label_edit else {}),
         **({"bound_scale_edit":raw_scale_edit} if raw_scale_edit else {}),
@@ -525,7 +528,7 @@ def _source_args(plan):
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
-    if plan.get("optical_liquid_edit") or plan.get("native_arrow_edit") or plan.get("native_label_edit") or plan.get("native_group_move"):
+    if plan.get("optical_liquid_edit") or plan.get("native_arrow_edit") or plan.get("native_label_edit") or plan.get("native_group_move") or plan.get("native_shape_fill"):
         from zipfile import BadZipFile
         from lxml.etree import XMLSyntaxError
         if plan.get("optical_liquid_edit"):
@@ -535,6 +538,9 @@ def _source_args(plan):
             from named_label_edit import bind_saved_label as bind
             edit=plan["native_label_edit"]; key="native_label_binding"
 
+        elif plan.get("native_shape_fill"):
+            from named_shape_fill import bind_saved_fill as bind
+            edit=plan["native_shape_fill"]; key="native_shape_fill_binding"
         elif plan.get("native_group_move"):
             from named_group_move import bind_saved_group as bind
             edit=plan["native_group_move"]; key="native_group_binding"
@@ -647,6 +653,10 @@ def _describe_source(plan, args=None):
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]="Inspect a single saved native text box; only explicitly supplied glyphs and requested native script runs change."
 
+            if mode == "native_shape_fill":
+                routed["parameters"]=binding["parameters"]
+                routed["documents"]=["references/local-editing.md"]
+                support["host_boundary"]="Inspect one authored solid RGB fill; execution changes only the existing colour value in a new PPTX."
             if mode == "native_group_move":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
@@ -822,13 +832,17 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         if route_id in _READ_ONLY:
             raise ValueError("read-only reports go to stdout")
         args["destination"] = str(Path(destination).expanduser().absolute())
-    scoped_edit=next((k for k in ("optical_liquid_edit","native_arrow_edit","native_label_edit","native_group_move") if plan.get(k)),None)
+    scoped_edit=next((k for k in ("optical_liquid_edit","native_arrow_edit","native_label_edit","native_group_move","native_shape_fill") if plan.get(k)),None)
     if scoped_edit and paths and destination:
         bound=args.get("operations")
+        if scoped_edit=="native_shape_fill" and operations is not None and bound:
+            from named_shape_fill import equivalent_explicit
+            if equivalent_explicit(operations,args["native_shape_fill_binding"]):operations=bound
         if operations is not None and operations!=bound and not args.get("source_role_issue"):
             args["source_role_issue"]=("Explicit operations conflict with the scoped optical liquid edit" if plan.get("optical_liquid_edit")
                                       else "Explicit operations conflict with the named label edit" if plan.get("native_label_edit")
                                       else "Explicit operations conflict with the named group move" if plan.get("native_group_move")
+                                      else "Explicit operations conflict with the named shape fill edit" if plan.get("native_shape_fill")
                                       else "Explicit operations conflict with the named arrow stroke edit")
         operations=bound if not args.get("source_role_issue") else None
     elif operations is None and paths and destination and route_id == "localized_style_edit":
