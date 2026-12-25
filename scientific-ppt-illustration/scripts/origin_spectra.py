@@ -391,7 +391,7 @@ def find_xrd_peaks(
                 "angle": float(x_ap),
                 "sample_angle": float(xa[i]),
                 "apex_shift": float(x_ap - xa[i]),
-                "row": i + 1,
+                "row": n - i if flipped else i + 1,
                 "height": height,
                 "raw_height": float(ya[i]),
                 "prominence": prom,
@@ -491,7 +491,7 @@ def find_xrd_peaks(
             candidate = {
                 "angle": float(x_c),
                 "sample_angle": float(xa[j]),
-                "row": j + 1,
+                "row": n - j if flipped else j + 1,
                 "height": float(det[j]),
                 "curvature": float(-d2[j]),
                 "relative_to": float(nearest["angle"]),

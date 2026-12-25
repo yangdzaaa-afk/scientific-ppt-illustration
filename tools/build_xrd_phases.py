@@ -22,6 +22,7 @@ from xrd_library import from_cif  # noqa: E402
 # Only identity metadata lives here; structures and lines come from the CIF.
 NOTES = {
     "1000043": ("CaF2 (fluorite)", None, ["fluorite", "萤石", "calcium fluoride"]),
+    "1000055": ("LaB6", "LaB6", ["lanthanum hexaboride", "六硼化镧"]),
     "1000054": ("Mg(OH)2 (brucite)", "Mg(OH)2", ["brucite", "氢氧化镁"]),
     "1008762": ("FeOOH (feroxyhyte)", "FeOOH", ["δ-FeOOH", "feroxyhyte"]),
     "1008766": ("FeOOH (goethite)", "FeOOH", ["α-FeOOH", "goethite", "针铁矿"]),
@@ -272,8 +273,8 @@ NOTES = {
     "9017753": ("FeP", "FeP", ["FeP", "iron monophosphide", "磷化铁", "murashkoite"]),
     "9017811": ("CaSO4 (anhydrite)", "CaSO4", ["CaSO4", "anhydrite", "calcium sulfate", "硫酸钙", "硬石膏"]),
 }
-VERSION = "2026-12-25.2"
-CHECKED = "2026-12-25"
+VERSION = "2026-12-26.1"
+CHECKED = "2026-12-26"
 ELEMENTS = {
     "Cu", "Ag", "Au", "Pt", "Pd", "Rh", "Ru", "Ir", "Os", "Ni", "Co", "Fe", "Zn",
     "Sn", "Bi", "Pb", "Ti", "Al", "Mg", "Mn", "Cr", "Mo", "W", "V", "Nb", "Ta",

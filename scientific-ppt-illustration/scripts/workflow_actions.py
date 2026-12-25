@@ -60,7 +60,7 @@ _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
     "word_document_revision", "scientific_text_formatting", "chemdraw_revision", "manuscript_format",
     "journal_guidelines", "template_style", "figure_contract", "scene_compile", "crystal_structure",
-    "scene_workflow", "native_cube_surface",
+    "scene_workflow", "native_cube_surface", "xrd_peak_figure",
 }
 
 
@@ -110,6 +110,8 @@ def _missing_parameters(action, execution):
         return ["explicit inter-step bindings required (no changes made): " + " -> ".join(args["unsupported_followup"])]
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
         return ["explicit action or direct script required"]
+    if route == "xrd_peak_figure" and (args.get("xrd_chart") or {}).get("missing"):
+        return [args["xrd_chart"]["missing"]]
     if route == "reference_figure_reconstruction" and args.get("reference_plan_required"):
         return ["agent-reviewed object or scene plan with source hash; see reference_inspection (no PPTX written)"]
     if route == "rendered_3d_scene" and Path(str(args.get("source",""))).suffix.lower() in {".cube",".cub"}:
@@ -946,6 +948,14 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         renderer = args.get("renderer", "direct")
         report = build(source, destination, renderer=renderer)
         target = destination / "SI_Figures.pptx"
+    elif route == "xrd_peak_figure":
+        from xrd_pipeline import portable_peak_figure
+        from route_support import xrd_peak_figure_parameters
+        spec = xrd_peak_figure_parameters(manifest.metadata["request_text"])
+        if "missing" in spec:
+            raise ValueError(spec["missing"])
+        report = portable_peak_figure(source, destination, spec, frozen[source])
+        target = destination / "figure.pptx"
     elif route == "xanes_report":
         from origin_spectra import raw_xanes_report
         from route_support import xanes_report_parameters
@@ -1360,6 +1370,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         raise MissingWorkflowAction(route)
     metadata = {"route": route, "report": report, "status": "inspected",
                 "completion_claim": "structural_report_only"}
+    if route == "xrd_peak_figure":
+        metadata.update(bundle=True, review_required=True)
     if route == "xanes_report":
         metadata.update(review_required=True, completion_claim="numerical_report_only")
     if route == "entity_provenance":

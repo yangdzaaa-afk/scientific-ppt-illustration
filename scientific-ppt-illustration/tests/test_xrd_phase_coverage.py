@@ -131,8 +131,8 @@ def _coverage_entries():
 
 def test_library_size_compact_json_and_version(raw, library, phases):
     assert library["schema"] == "spi-powder-1"
-    assert library["version"] == "2026-12-25.2"
-    assert library["checked"] == "2026-12-25"
+    assert library["version"] == "2026-12-26.1"
+    assert library["checked"] == "2026-12-26"
     assert len(phases) == len(library["phases"]) >= 220
     # compact, single-line JSON keeps the asset small and the diff predictable
     assert raw.count(b"\n") == 0 and b", " not in raw[:200]
@@ -295,7 +295,7 @@ def test_reference_doc_coverage_matches_library(library, phases, raw):
     whole = DOC.read_text(encoding="utf-8")
     assert f"{len(phases)} 个物相" in whole
     assert f"约 {len(raw) / 1_000_000:.2f} MB" in whole
-    assert "2026-12-25.2" in whole
+    assert "2026-12-26.1" in whole
     assert len(raw) < MAX_BYTES
 
 

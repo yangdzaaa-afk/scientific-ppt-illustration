@@ -586,6 +586,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         from manuscript_spec import journal_profile
 
         args["profile"] = journal_profile(request)
+    if route_id == "xrd_peak_figure":
+        from route_support import xrd_peak_figure_parameters
+        args["xrd_chart"] = xrd_peak_figure_parameters(request)
     if route_id == "scientific_data_plot" and "native_grouped_raw_lines" in plan["route"].get("matched_triggers", []):
         from route_support import grouped_raw_request
 
