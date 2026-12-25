@@ -108,6 +108,11 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
             {"visual_feature":"flat diagrams, line art, ordinary publication schematics and modest tonal ramps",
              "entry":"scripts/reference_reconstruction.py", "parameters":["rect", "ellipse", "path", "stroke", "width_pt", "style_policy.mode=preserve"],
              "doc":"references/figure-reconstruction.md",
+             "native_labels": {
+                 "basic":"label: box_px, text, size_pt, optional font_name, bold, italic, color, rotation; one centered native text box.",
+                 "advanced":"scene_ir text: geometry.text or geometry.runs; style.font_name, font_size, font_bold, font_italic and text_alignment.",
+                 "scripts":"Use _{...} or ^{...} for actual native script runs at the label's nominal size (baseline -25000/+30000); not a second small text box. Arbitrary source baselines are not inferred or exposed by these standard labels.",
+                 "font_evidence":"Only specify a family supplied or deliberately reviewed by the author. Raster/outlined text alone does not identify it; font availability and actual rendering remain separate checks. Isolate main and script ink from nearby lines."},
              "unit_contract": {
                  "basic_objects": {"width_pt":"final_slide_pt", "size_pt":"final_slide_pt"},
                  "advanced_scene_ir": {"style.line_width":"logical_scene_px", "style.font_size":"pt"},

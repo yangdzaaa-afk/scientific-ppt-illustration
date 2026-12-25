@@ -182,12 +182,18 @@ def _text(canvas, item, box):
         raise ValueError(
             "Give a single-line label with valid native script markers and size_pt"
         )
+    family = item.get("font_name")
+    if "font_name" in item and (
+        not isinstance(family, str) or not family.strip() or family != family.strip()
+        or len(family) > 255 or any(ord(c) < 32 or ord(c) == 127 for c in family)
+    ):
+        raise ValueError("A supplied label font_name must be a nonempty font family name")
     if item.get("role") == "equation":
         text = re.sub(r"(?<![A-Za-z0-9])([A-Za-z])_([a-zA-Z0-9])(?![A-Za-z0-9])",
                       lambda m: m[1] + "_{" + m[2] + "}", text)
     shape = canvas.text(
         item["id"], text, *box, pt, _rgb(item.get("color", "203946"), "color"),
-        text_rotation=item.get("rotation", 0), italic=item.get("italic", False)
+        text_rotation=item.get("rotation", 0), italic=item.get("italic", False), font_name=family
     )
     tf = shape.text_frame
     tf.word_wrap = False
@@ -210,7 +216,7 @@ def _draw(canvas, item, region, scale, source, folder, binding=None, light_from=
         raise ValueError("Choose label, path, rect, ellipse, sphere, surface or image for schematic artwork")
     allowed = {"id", "kind", "role"}
     if kind == "label":
-        allowed.update({"box_px", "text", "size_pt", "color", "bold", "rotation", "italic"})
+        allowed.update({"box_px", "text", "size_pt", "color", "bold", "rotation", "italic", "font_name"})
     elif kind == "sphere":
         allowed.update({"box_px", "fill", "appearance"})
     elif kind == "image":
