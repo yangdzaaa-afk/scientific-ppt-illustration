@@ -3402,11 +3402,12 @@
       "tests": {
         "files": [
           "test_delivery_intent_contract.py",
+          "test_scene_leaf_label_move.py",
           "test_scene_request_brief.py",
           "test_scene_reviewed_resume.py",
           "test_scene_workflow.py"
         ],
-        "file_count": 4,
+        "file_count": 5,
         "run_request_examples": [
           {
             "test": "test_mesh_component_edit.py",
