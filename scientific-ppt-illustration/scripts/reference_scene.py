@@ -289,7 +289,7 @@ def compare_composition(a, b):
 
 
 def select_material(item, image):
-    """A visual finish never determines chemical identity or replaces authored RGB."""
+    """Select an opt-in enhancement recipe. Never use role as source-style evidence."""
     from figure_reconstruction import _box
     role = item.get("role", "")
     if item["kind"] == "sphere":
@@ -520,14 +520,17 @@ def _place(labels, bounds, geometry, region, scale):
         labels[placement.label_id]["box_px"] = [x+l, y+t, r-l, b-t]
 
 
-def prepare_scene(spec, source, size):
+def prepare_scene(spec, source, size, *, style_receipt=None):
     """Resolve opt-in layout once, without mutating the caller's authored plan."""
     from figure_reconstruction import _box, EMU_PER_MM, U
     from drawingml import finite_numbers
 
     full = [0, 0, *size]
     region = _box(spec.get("region_px", full), full)
-    report = {"materials": [], "anchors": {}, "relations": [], "risks": []}
+    if style_receipt is None:
+        from reference_style import resolve_objects
+        spec,style_receipt=resolve_objects(spec,source,size)
+    report = {**style_receipt, "anchors": {}, "relations": [], "risks": []}
     if "light_from" in spec:
         light = spec["light_from"]
         if not isinstance(light, list) or len(light) != 2:
@@ -539,13 +542,6 @@ def prepare_scene(spec, source, size):
     objects = {item["id"]: dict(item) for item in spec["objects"]}
     if len(objects) != len(spec["objects"]):
         raise ValueError("Duplicate object IDs")
-    auto = [o for o in objects.values() if o["kind"] in ("sphere", "surface") and o.get("appearance") == "auto"]
-    if auto:
-        with Image.open(source) as image:
-            for item in auto:
-                decision = select_material(item, image)
-                item["appearance"] = decision["appearance"]
-                report["materials"].append(decision)
     edges = spec.get("relations", [])
     if not isinstance(edges, list):
         raise ValueError("relations must be a list")

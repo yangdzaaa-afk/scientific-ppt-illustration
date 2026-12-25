@@ -93,9 +93,11 @@ def _metrics(items, scene, region, scale, boxes):
 def compose(spec, source, size, *, shortlist=None):
     """Score measured locations after routing, lettering, and particle placement."""
     from figure_reconstruction import EMU_PER_MM, U, _box
+    from reference_style import resolve_objects
+    spec,style_receipt=resolve_objects(spec,source,size)
     opts = spec.get("composition")
     if opts is None:
-        return prepare_scene(spec, source, size)
+        return prepare_scene(spec, source, size, style_receipt=style_receipt)
     if not isinstance(opts, dict) or set(opts) - {"movable", "select", "preview_count"}:
         raise ValueError("Use composition.movable and optional select or preview_count")
     limit = opts.get("preview_count", 1)
@@ -129,7 +131,7 @@ def compose(spec, source, size, *, shortlist=None):
         try:
             for rect in positions.values():
                 _box(rect, region)
-            objects, scene = prepare_scene(request, source, size)
+            objects, scene = prepare_scene(request, source, size, style_receipt=style_receipt)
             scale = spec["width_mm"]*EMU_PER_MM/U/region[2]
             metrics = _metrics(objects, scene, region, scale, boxes)
         except ValueError as error:

@@ -25,7 +25,7 @@ def plan_scene_reference(request, spec):
 
     request = Path(request)
     allowed = {'source','sha256','scene_ir','width_mm','region_px','review_regions',
-               'delivery_mode','require_split','embed_reference','visual_review'}
+               'delivery_mode','require_split','embed_reference','visual_review','style_policy'}
     if set(spec)-allowed or not isinstance(spec.get('source'),str) or not isinstance(spec.get('scene_ir'),dict):
         raise ValueError('Scene IR reference plan needs source, sha256 and one explicit scene_ir; do not mix legacy objects or composition')
     if spec.get('embed_reference'):
@@ -34,6 +34,8 @@ def plan_scene_reference(request, spec):
     inspected = inspect_reference(image)
     if spec.get('sha256') != inspected['sha256']:
         raise ValueError('Reference hash changed')
+    from reference_style import source_style
+    style_policy=source_style(image,spec.get('style_policy'))
     scene = spec['scene_ir']
     if scene.get('schema_version') != 1 or not isinstance(scene.get('page'),dict) or not isinstance(scene.get('objects'),list) or not scene['objects']:
         raise ValueError('Provide actual Scene IR schema_version 1, page and objects')
@@ -55,22 +57,28 @@ def plan_scene_reference(request, spec):
     faces=default_sans_faces(exact) or {}
     registry=extended_registry(fonts=faces or None)
     used=set(); identities=[]
-    def visit(nodes,depth=0):
+    def visit(nodes,depth=0,inherited=None):
         if depth>16:raise ValueError('Scene IR nesting depth exceeds budget')
         for node in nodes:
             if not isinstance(node,dict) or not isinstance(node.get('id'),str) or not isinstance(node.get('type'),str):
                 raise ValueError('Every Scene IR object needs an id and type')
             kind=node['type'];used.add(kind);identities.append(node['id'])
+            from reference_style import check_reviewed_scene_look
+            local=style_policy if inherited is None else inherited
+            check_reviewed_scene_look(node,local)
+            local_look=(node.get('metadata') or {}).get('reference_look',local['source_look'])
+            subtree={**local,'source_look':local_look,
+                     'plain_native_guard':local['plain_native_guard'] or (local['mode']=='preserve' and local_look in ('line_art','flat'))}
             if kind=='group':
                 if not isinstance(node.get('children'),list):raise ValueError('Scene IR group needs children')
-                visit(node['children'],depth+1)
+                visit(node['children'],depth+1,subtree)
             elif kind not in registry.kinds:
                 raise ValueError('Scene generator not registered: '+kind)
     visit(scene['objects'])
     if len(identities)!=len(set(identities)):raise ValueError('Duplicate Scene IR object IDs')
     if spec['delivery_mode']=='Native' and any(k.startswith('rendered_') for k in used):
         raise ValueError('Rendered Scene IR nodes require explicit Hybrid mode')
-    return {'workflow':'reference_figure_reconstruction','backend':'scene_ir',
+    return {'workflow':'reference_figure_reconstruction','backend':'scene_ir','style_policy':style_policy,
             'source':spec['source'],'source_sha256':inspected['sha256'],'region_px':region,'review_regions':regions,
             'size_px':inspected['size_px'],'width_mm':width_mm,'delivery_mode':spec['delivery_mode'],
             'selected_generator_kinds':sorted(used),'available_generator_kinds':sorted(registry.kinds),
@@ -97,6 +105,8 @@ def build_scene_reference(request, output, spec):
             if member.exists():member.rename(stage/name)
         (stage/'compiled').rmdir()
         (stage/'scene.source.json').write_text(json.dumps(spec['scene_ir'],ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        from reference_style import inspect_native_paint
+        native_paint=inspect_native_paint(figure,planned['style_policy'])
         mode=spec['delivery_mode']
         gate=validate_delivery_mode(figure,mode,require_split=bool(spec['require_split']))
         if gate['errors']:raise ValueError('Invalid scene reconstruction: '+str(gate['errors']))
@@ -116,7 +126,7 @@ def build_scene_reference(request, output, spec):
             # Stored links should resolve to the published bundle, not a deleted staging folder.
             if review.get('output_dir'):review['output_dir']='review'
             if review.get('file'):review['file']='figure.pptx'
-        report={**planned,'sha256':planned['source_sha256'],'scene_source_sha256':compiled['source_sha256'], 'registry_fonts':compiled['registry_fonts'],
+        report={**planned,'native_style_gate':native_paint,'sha256':planned['source_sha256'],'scene_source_sha256':compiled['source_sha256'], 'registry_fonts':compiled['registry_fonts'],
                 'figure_sha256':sha256(figure.read_bytes()).hexdigest(),'delivery_status':'draft_pending_visual_review',
                 'delivery_boundary':{'mode':mode,'native_objects':sum(r['type'] in ('sp','grpSp','cxnSp') for r in rows),
                                      'rendered_components':pictures,'reference_image_used':False},

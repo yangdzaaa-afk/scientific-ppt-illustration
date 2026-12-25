@@ -131,6 +131,7 @@ def surface_request(folder, host=False):
     Image.new("RGB", (500, 300), "white").save(src)
     spec = dict(
         source=src.name, sha256=describe(src.read_bytes())["sha256"], width_mm=100,
+        style_policy={"mode":"enhance","requested_change":"Add projected material shading in this blank-coordinate construction fixture"},
         visual_review=host, review_regions={"patch": [20, 80, 450, 210]},
         objects=[
             dict(kind="surface", id="patch", corners_px=[[155, 90], [445, 124], [328, 258], [36, 196]],
@@ -262,6 +263,7 @@ def transfer_request(folder):
     src = folder/"ref.png"
     Image.new("RGB", (800, 360), "white").save(src)
     spec = dict(source=src.name, sha256=describe(src.read_bytes())["sha256"], width_mm=160,
+                style_policy={"mode":"enhance","requested_change":"Add material-specific lighting to the illustrative donor and acceptor"},
                 visual_review=False, objects=[
                     dict(id="a", kind="sphere", box_px=[72, 148, 84, 84], role="metal",
                          fill="C77945", appearance="auto"),
@@ -556,7 +558,19 @@ def test_flat_reference_exact_components_still_recover_editable(tmp_path):
 
 
 def _advanced_reference_fixture(folder):
-    image=folder/'reference.png';Image.new('RGB',(400,200),'white').save(image)
+    image=folder/'reference.png';original=Image.new('RGB',(400,200),'white')
+    # A material-matching fixture needs an actual locally shaded object, not
+    # an empty sheet that implicitly authorizes glossy lighting.
+    for yy in range(52,109):
+        for xx in range(82,139):
+            if (xx-110)**2+(yy-80)**2<=28**2:
+                from math import exp, sqrt
+                u,v=(xx-110)/28,(yy-80)/28
+                z=sqrt(max(0,1-u*u-v*v))
+                shade=.56+.44*max(0,-.44*u-.55*v+.72*z)
+                highlight=90*exp(-((u+.35)**2+(v+.4)**2)/.024)
+                original.putpixel((xx,yy),tuple(min(255,round(c*shade+highlight)) for c in (190,152,123)))
+    original.save(image)
     scene={'schema_version':1,'page':{'width':400,'height':200},'objects':[
         {'id':'bead','type':'sphere_material','geometry':{'frame':{'center':[110,80],'radius':28},
          'material':{'material':'metal','base_rgb':'B88763','opacity':60},

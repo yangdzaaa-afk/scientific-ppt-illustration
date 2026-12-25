@@ -25,7 +25,9 @@ def request(folder):
                                       ("p", "proton_donor", 730, 380))]
     labels = [dict(id="condition", kind="label", anchor_id="feed", relation_field="condition", size_pt=11),
               dict(id="site-name", kind="label", anchor_id="site", text="Site", size_pt=10)]
+    # This tests an explicitly designed native gradient trail on a blank coordinate sheet.
     spec = dict(source=image.name, sha256=inspect_reference(image)["sha256"], width_mm=178, visual_review=False,
+                style_policy={"mode":"enhance","requested_change":"Add the illustrated transport and diffusion trails"},
                 objects=nodes+labels, relations=[
                     dict(id="feed", type="adsorption", source="left", target="site", step="1",
                          condition="Binding", bend=-.38, trail=dict(width_px=28)),
