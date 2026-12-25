@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Move only a standalone, saved, in-page native text box. Never reroute a leader."""
+"""Move one saved in-page label; moving an attached endpoint requires explicit consent."""
 import re
 from math import isfinite
 
@@ -7,14 +7,15 @@ from math import isfinite
 def requested_move(text, prefix):
     name=r'(?:(?:名为|名称为|语义ID为)?\s*(?:“([^“”"\r\n]{1,128})”|"([^“”"\r\n]{1,128})"))?'
     m=re.fullmatch(prefix+r'(?:原生)?标签\s*'+name+r'\s*(?:(?:向|往)([左右上下])(?:移动|平移|移)?|([左右上下])移)'
-                   r'\s*(\d{1,4}(?:\.\d{1,5})?)\s*(?:mm|毫米)\s*[。.]?\s*',text,re.I)
+                   r'\s*(\d{1,4}(?:\.\d{1,5})?)\s*(?:mm|毫米)\s*(?:[，,]?\s*(并让相连的引线同步(?:移动)?))?\s*[。.]?\s*',text,re.I)
     if not m:return None
-    page,curl,straight,direction,short,distance=m.groups()
+    page,curl,straight,direction,short,distance,follow=m.groups()
     axis={'左':(-1,0),'右':(1,0),'上':(0,-1),'下':(0,1)}[direction or short]
-    return {'slide':int(page) if page else None,'label':curl or straight,'move_mm':[k*float(distance) for k in axis]}
+    return {'slide':int(page) if page else None,'label':curl or straight,'move_mm':[k*float(distance) for k in axis],
+            **({'follow_leader':True} if follow else {})}
 
 
-def _guard_links(root,node,row,index):
+def _guard_links(root,node,row,index,*,connected_label=False):
     from edit_native import N,_identity,_metadata,META_URI,META_NS
     # Both native endpoints and timing/build targets use drawing-element IDs,
     # including noncanonical spellings like "002". Do not silently detach.
@@ -24,7 +25,7 @@ def _guard_links(root,node,row,index):
         except (ValueError,TypeError):return False
     if sum(matches(n.get('id')) for n in root.findall('.//p:cNvPr',N))!=1:
         raise ValueError('The native shape ID is ambiguous in the selected slide')
-    if any(matches(n.get('id')) for n in root.xpath('.//a:stCxn|.//a:endCxn',namespaces=N)):
+    if not connected_label and any(matches(n.get('id')) for n in root.xpath('.//a:stCxn|.//a:endCxn',namespaces=N)):
         raise ValueError('This label has an attached connector; use a reviewed connected move')
     if any(matches(v) for v in root.xpath('.//@spid')):
         raise ValueError('This label is a build/animation target; do not move it separately')
@@ -42,7 +43,10 @@ def _guard_links(root,node,row,index):
             raise ValueError('Unresolved native semantic metadata; inspect the source binding first')
         if other is node:
             role=md.get('role','label');box=md.get('source_box_px')
-            if (md.keys()-passive or not isinstance(role,str) or role not in {'label','panel_mark','equation'}
+            if connected_label and md.get('anchor_id') and md.get('source_sha256'):
+                raise ValueError('A reference anchor_id is not a native connector. With the matching saved reconstruction.json use reference_reconstruction.py refresh <pptx> <report> <changes.json> <new-directory>; move_px uses source pixels and may pin the label, not create a leader.')
+            if (md.keys()-passive or not isinstance(role,str) or role not in (
+                    {'label','panel_mark','equation'} if row['type']=='sp' else {'label','leader','connector'})
                     or 'id' in md and (not isinstance(md['id'],str) or not md['id'].strip())):
                 raise ValueError('Pinned, anchored or structured label metadata; use its source-aware editor')
             if {'source_sha256','source_box_px'} & md.keys() and not (
@@ -63,9 +67,17 @@ def _guard_links(root,node,row,index):
             elif isinstance(v,list):todo.extend((k,item) for item in v)
 
 
+def _guard_extensions(node):
+    from edit_native import N,_identity,META_URI
+    for e in node.xpath('.//*[local-name()="extLst"]/*',namespaces=N):
+        if e.get('uri')==META_URI and e.getparent().getparent() is _identity(node):continue
+        if len(e)==1 and e[0].tag=='{http://schemas.microsoft.com/office/drawing/2014/main}creationId':continue
+        raise ValueError('Unknown object extension; inspect its bindings before moving')
+
+
 def preflight_label_move(root,node,row,index,members,op):
     from lxml import etree as E
-    from edit_native import N,_edit,_parse,META_URI
+    from edit_native import N,_edit,_parse
     box=node.find('p:nvSpPr/p:cNvSpPr',N);sp=node.find('p:spPr',N);body=node.find('p:txBody',N)
     if (node.getparent().tag!='{'+N['p']+'}spTree' or box is None or box.get('txBox') not in ('true','1')
             or node.find('p:nvSpPr/p:nvPr/p:ph',N) is not None or sp is None or body is None
@@ -76,10 +88,7 @@ def preflight_label_move(root,node,row,index,members,op):
             or any(el.tag not in {'{'+N['a']+'}'+n for n in ('pPr','r','endParaRPr')} for el in para)
             or node.xpath('.//a:hlinkClick|.//a:hlinkMouseOver|.//p:custDataLst|.//a:sp3d|.//a:scene3d',namespaces=N)):
         raise ValueError('A field, link or structured text box needs a reviewed move')
-    for e in node.xpath('.//*[local-name()="extLst"]/*',namespaces=N):
-        if e.get('uri')==META_URI and e.getparent().getparent() is node.find('p:nvSpPr/p:cNvPr',N):continue
-        if len(e)==1 and e[0].tag=='{http://schemas.microsoft.com/office/drawing/2014/main}creationId':continue
-        raise ValueError('Unknown label extension; inspect its bindings before moving')
+    _guard_extensions(node)
     if any(e.get(k,'0') not in ('0','false') for e in (
             *box.findall('a:spLocks',N),*node.getparent().findall('p:nvGrpSpPr/p:cNvGrpSpPr/a:grpSpLocks',N))
            for k in ('noMove','noSelect')):
@@ -88,16 +97,22 @@ def preflight_label_move(root,node,row,index,members,op):
     if (xfrm is None or geom is None or geom.get('prst')!='rect' or sp.find('a:custGeom',N) is not None
             or xfrm.get('rot','0')!='0' or any(xfrm.get(k,'0') not in ('0','false') for k in ('flipH','flipV'))):
         raise ValueError('An unrotated rectangular text box with explicit native bounds is required')
-    _guard_links(root,node,row,index)
+    connected="move_connected" in op
+    _guard_links(root,node,row,index,connected_label=connected)
     bounds=row['bounds_emu'];sz=_parse(members['ppt/presentation.xml']).find('p:sldSz',N)
     if sz is None or not bounds or min(bounds[2:])<=0:raise ValueError('Missing positive slide/label bounds')
     w,h=int(sz.get('cx','0')),int(sz.get('cy','0'));x,y,cx,cy=bounds
     def inside(x,y):return 0<=x<=w-cx and 0<=y<=h-cy
     if not inside(x,y):raise ValueError('Label box is not fully inside the slide before moving')
     old=E.tostring(root,method='c14n');off=xfrm.find('a:off',N);prev=dict(off.attrib)
-    _edit(node,row,op)  # real low-level operation, on the source-bound in-memory slide
+    leader={}
+    if connected:
+        from named_connected_leader import preview
+        leader['connector']=preview(root,node,row,index,op)
+    else:
+        _edit(node,row,op)  # real low-level operation, on the source-bound in-memory slide
     xx,yy=int(off.get('x')),int(off.get('y'))
     if (xx,yy)==(x,y) or not inside(xx,yy):raise ValueError('Movement rounds to zero or takes the label box outside the slide')
     off.attrib.clear();off.attrib.update(prev)
     if E.tostring(root,method='c14n')!=old:raise ValueError('Editor would change more than the one label offset')
-    return {'before_bounds_emu':bounds,'after_bounds_emu':[xx,yy,cx,cy],'slide_size_emu':[w,h]}
+    return {'before_bounds_emu':bounds,'after_bounds_emu':[xx,yy,cx,cy],'slide_size_emu':[w,h],**leader}

@@ -124,6 +124,9 @@ def describe_binding(mode, plan, args, *, inspect_content):
             if 'move_mm' in parameters:
                 receipt["required_inputs"]=["saved PPTX","explicit slide and unique standalone native label","direction and distance in mm"]
                 receipt["delivery_boundary"]="Only this in-page text-box offset changes; no layout, connector, source plan or sidecar is updated."
+            if parameters.get('follow_leader'):
+                receipt["required_inputs"]=["saved PPTX","explicit slide and unique native label","direction/distance in mm","one verified two-ended native straight connector"]
+                receipt["delivery_boundary"]="Move this label and only its attached end of one native straight connector. Keep the other endpoint and both site bindings; no invented leader or layout."
         elif mode == "native_group_move":
             bound=args.get("native_group_binding")
             parameters=bound["parameters"] if bound else plan["native_group_move"]

@@ -146,7 +146,8 @@ def bind_saved_label(source,edit):
     key='name' if row['name']==name else 'semantic_id'
     if 'move_mm' in edit:
         from named_label_move import preflight_label_move
-        op={'slide':page,key:name,'move_mm':edit['move_mm']}
+        op=({'slide':page,'move_connected':[{'select':{key:name},'delta_mm':edit['move_mm']}]}
+            if edit.get('follow_leader') else {'slide':page,key:name,'move_mm':edit['move_mm']})
         target=preflight_label_move(root,node,row,idx,parts,op)
         target.update(shape_id=row['shape_id'],name=row['name'],semantic_id=row.get('semantic_id'))
         return {'operations':[op],'source_sha256':sha256(data).hexdigest(),'parameters':dict(edit),
