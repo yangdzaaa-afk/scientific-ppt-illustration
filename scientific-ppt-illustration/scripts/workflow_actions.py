@@ -1171,8 +1171,23 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         structure = load_structure(source)
         request_text = (manifest.metadata.get("request_text") if manifest is not None else None) or ""
         options = options_from_request(request_text, structure=structure)
-        scene = build_scene(structure, destination_name="crystal", **options)
+        contacts = None
+        if source.name.upper() in {"POSCAR","CONTCAR"} or source.suffix.lower() in {".poscar",".vasp"}:
+            from periodic_display_contacts import wants_contacts, request_policy, build_scene as contact_scene
+            if wants_contacts(request_text):
+                contacts=request_policy(request_text)
+                if contacts is None:
+                    raise ValueError("No distance policy or explicit connection table for the requested ball-and-stick model.")
+                if frozen[source] != structure.source_sha256:
+                    raise ValueError("Source coordinates changed after freezing.")
+        if contacts:
+            if set(options)-{"camera"}:
+                raise ValueError("Contact mode supports one cell and an optional view; it does not silently discard supercells or planes.")
+            scene, receipt=contact_scene(structure,contacts,camera=options.get("camera"))
+        else:
+            scene = build_scene(structure, destination_name="crystal", **options)
         target, report = _compile_scene_ir(scene, destination)
+        if contacts: report["display_contacts"]=receipt
         report["structure"] = {
             "source_name": structure.source_name,
             "source_format": structure.source_format,
