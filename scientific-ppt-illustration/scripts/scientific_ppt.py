@@ -291,7 +291,10 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         draw = r"(?:重绘|复原|复刻|重画|重建|重构|还原|绘制|画|做|制作|绘出|draw|reconstruct|recreate)"
         ref = r"(?:参考(?:图|这张图)|这张图|这个图|附件|附图|reference(?: image)?|attached image)"
         positive = [x for x in clauses if not re.match(negative, x, re.I)]
-        consent_to_draw = not any(re.search(negative+r".{0,12}"+draw, x, re.I) for x in clauses)
+        style_veto = re.compile(negative+r".{0,8}(?:加|引入|使用|改成|做成).{0,8}(?:立体|3d|渐变|光泽|高光|纹理|阴影|特效)",re.I)
+        consent_to_draw = not any(re.search(negative+r".{0,12}"+draw,x,re.I) and
+                                  (not style_veto.search(x) or re.search(negative+r"\s*(?:重绘|重画|重建|复原|复刻)",x))
+                                  for x in clauses)
         explicit_ref_draw = any(re.search(ref, x, re.I) and re.search(draw, x, re.I) for x in positive)
         placement = any(re.search(r"(?:插入|放到|放进|放入|置入|粘贴).{0,12}(?:图片|原图|PPT)|仅放原图|只放原图", x, re.I) for x in positive)
         inspect_only = any(re.search(r"只(?:做)?(?:检查|看|分析|核对)|仅(?:检查|核对|分析)|inspect only|read.only", x, re.I) for x in clauses)
@@ -302,7 +305,18 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         # An explicit positive redraw plus a negative inference clause can
         # incorrectly look like a local style edit to the text-only router.
         negated_coordinates = any(re.match(negative, x, re.I) and re.search(r"原子坐标|晶格参数|coordinates", x, re.I) for x in clauses)
-        candidate = route_id in raster_routes or (route_id == "localized_style_edit" and explicit_ref_draw and negated_coordinates)
+        # "Redraw this reference, don't add 3D effects" is a complete
+        # reconstruction with a style constraint, not a patch to a saved deck.
+        # Require an affirmative rebuild verb + reference in one clause, not
+        # a noun containing 画 (画布) or a request to recolor one object.
+        preserve_redraw = (any(re.search(ref,x,re.I) and
+                               re.search(r"复原|复刻|重绘|重画|重建|重构|还原|重新(?:绘制|画)|(?:照着?|按|用|根据).{0,9}(?:参考图|这张图|附件).{0,5}(?:画一[张幅]|绘制|画出)|reconstruct|recreate|redraw",x,re.I)
+                               for x in positive) and
+                           any(style_veto.search(x)
+                               or re.search(r"(?:保留|保持|沿用).{0,8}(?:原|参考).{0,6}(?:风格|样式|配色|字体|线宽)",x,re.I)
+                               for x in clauses))
+        candidate = route_id in raster_routes or (route_id == "localized_style_edit" and
+                                                   explicit_ref_draw and (negated_coordinates or preserve_redraw))
         local_only = any(re.search(r"(?:只|仅)\s*(?:修改|改动|调整|改|把.{0,16}改)", x) for x in clauses)
         if candidate and placement and (not consent_to_draw or not explicit_ref_draw) and not inspect_only:
             routed = route("只插入图片")

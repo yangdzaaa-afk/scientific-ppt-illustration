@@ -40,6 +40,30 @@ def inspect_reference(path: Path) -> dict:
     }
 
 
+def _signed_surface_handoff(request, source_sha):
+    """Guide the agent when the requested picture is explicitly a signed field."""
+    terms = ("电子云", "分子轨道", "原子轨道", "轨道波瓣", "正负等值面",
+             "orbital", "electron cloud", "signed isosurface", "phase-colored surface",
+             "phase-coloured surface")
+    text = str(request or "").casefold()
+    if "orbital shaker" in text or not any(term in text for term in terms):
+        return []
+    return [{
+        "visual_feature": "signed field / orbital lobes: bind displayed phases and view to this image",
+        "entry": "scene_ir mesh_scene (explicit finite surface vertices/faces)",
+        "doc": "references/figure-reconstruction.md#signed-surface-reference",
+        "reference_sha256": source_sha,
+        "review_in_scene_metadata": {
+            "field_source": "Supplied scalar grid/mesh or separately declared analytic model; PNG alone is not a field.",
+            "phase_display_anchors": "For each display color, bind a visible labeled lobe/region, sample location and RGB on this reference. Red is not universally positive.",
+            "view_framing": "Record screen-axis direction, roll, projected bounds, uniform scale and a front/back overlap landmark. Unknown physical camera/level stays unknown.",
+            "occlusion_edit": "If one ring can hide and reveal another part, share a camera and depth order across layers; name logical components for count-checked batch edits.",
+        },
+        "acceptance": "Compare each displayed color region separately on the real exported slide; verify an edit of one named component and the unchanged remainder.",
+    }]
+
+
+
 def reconstruction_handoff(path: Path, request: str = "") -> dict:
     """Give the calling agent evidence and concrete existing routes, not guessed science."""
     path = Path(path)
@@ -61,7 +85,9 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         "chart_plan_template": {"style_policy":{"mode":"preserve"},"source":str(path.resolve()),"sha256":inspected["sha256"],"delivery_mode":"Native","width_mm":180,"chart_figure":{"panels":[]}},
         "advanced_plan_template": {"style_policy":{"mode":"preserve"}, "source": str(path.resolve()), "sha256": inspected["sha256"],
                                    "delivery_mode": "Native", "scene_ir": {"schema_version": 1, "page": scene_page, "objects": []}},
+        "other_scientific_input_guides":{"signed_surface":"references/figure-reconstruction.md#signed-surface-reference"},
         "capability_handoffs": [
+            *_signed_surface_handoff(request, inspected["sha256"]),
             {"visual_feature":"flat diagrams, line art, ordinary publication schematics and modest tonal ramps",
              "entry":"scripts/reference_reconstruction.py", "parameters":["rect", "ellipse", "path", "stroke", "width_pt", "style_policy.mode=preserve"],
              "doc":"references/figure-reconstruction.md",
@@ -90,6 +116,11 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
              "parameters": ["projected_surface", "rows", "radii", "palette", "light_from"],
              "doc": "references/projected-surface.md",
              "boundary": "Use reviewed visible screen-space landmarks; not a CIF or inferred molecular structure."},
+            {"visual_feature": "oblique editable metal faces or tube-side profiles with one page-aligned highlight, not repeated local color bands",
+             "entry": "scripts/reference_reconstruction.py build reviewed-plan.json OUTPUT (scene_ir, closed path/svg_path)",
+             "parameters": ["style.fill.page_affine_rgb.start", "style.fill.page_affine_rgb.end", "opaque RGB stops"],
+             "doc": "references/scene-compiler.md",
+             "boundary": "Fixed 2D illustration only; does not infer optical properties or 3D flow. Transparent glass requires separate reviewed shapes."},
             {"visual_feature": "actual three-dimensional geometry or Cube field with measured coordinates",
              "entry": "scripts/rendered_scientific_3d.py", "parameters": ["supplied structure/field", "camera", "material", "Hybrid when a rendered body is authorized"],
              "doc": "references/rendered-3d.md"},
