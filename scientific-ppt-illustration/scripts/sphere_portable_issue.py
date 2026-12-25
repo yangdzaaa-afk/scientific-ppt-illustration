@@ -101,6 +101,10 @@ class Capture:
         return clone
 
     def seal(self, compiled):
+        return self._write_core(compiled, self._original_core(compiled, uuid4().hex))
+
+    def _original_core(self, compiled, issue):
+        """Derive every field except the issuance nonce from actual source compilation."""
         if not self.records:
             raise ValueError("No supported portable sphere; no alternative drawing is issued")
         pres = compiled.canvas.presentation._element
@@ -108,7 +112,7 @@ class Capture:
         top = {sid(g): g for g in objects(slide) if g.tag == P + "grpSp"}
         core = {
             "schema": NS,
-            "issue": uuid4().hex,
+            "issue": issue,
             "source_sha256": compiled.source_sha256,
             "size": dict(pres.find("p:sldSz", N).attrib),
             "order": order(slide),
@@ -132,7 +136,13 @@ class Capture:
             g = compiled.objects[key]._element
             o = {"id": sid(g), "kind": kind, "owner": key, "rows": rows, "native_sha256": xml_hash(g)}
             core["owners"].append(o)
-            attach(ident(g), "owner", A, owner_pin(o, core), core["issue"])
+        return core
+
+    def _write_core(self, compiled, core):
+        pres = compiled.canvas.presentation._element
+        for owner in core["owners"]:
+            group = compiled.objects[owner["owner"]]._element
+            attach(ident(group), "owner", A, owner_pin(owner, core), core["issue"])
         payload = raw(core)
         blob = zlib.compress(payload, 6)
         if len(payload) > MAX_RAW or len(blob) > MAX_PACKED:
@@ -144,11 +154,30 @@ class Capture:
             "issue": core["issue"],
             "source_sha256": core["source_sha256"],
             "spheres": len(self.records),
-            "owners": len(groups),
+            "owners": len(core["owners"]),
             "original_plans_raw_bytes": len(payload),
             "compressed_bytes": len(blob),
             "embedded": True,
         }
+
+
+def compile_seed_comparison(compiler, scene, presentation_xml, slide):
+    """Build an independent in-memory expected document; never write to or issue from the submitted deck."""
+    core, states = inspect(presentation_xml,slide)
+    for _, record, active, _ in states.values():
+        if raw(active) != raw(record["plan"]):
+            raise ValueError("Only the original issued sphere paint is eligible as a seed; inspect and accept subsequent edits")
+    capture=Capture()
+    compiler.registry=capture.wrap(compiler.registry)
+    expected=compiler.compile(scene)
+    derived=capture._original_core(expected,core["issue"])
+    # The nonce only aligns the creation event. All scientific plans, scalar
+    # paint inputs, owner/structure hashes, geometry, order and source identity
+    # must independently match before reproducing the expected package bytes.
+    if raw(derived)!=raw(core):
+        raise ValueError("Submitted sphere issuance does not match the actual compiler output for this source")
+    capture._write_core(expected,derived)
+    return expected, [o["owner"] for o in derived["owners"]]
 
 
 def verify_saved(path):

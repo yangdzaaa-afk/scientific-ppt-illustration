@@ -1278,6 +1278,7 @@
           "test_scene_label.py",
           "test_scene_mesh.py",
           "test_scene_mesh_visibility.py",
+          "test_scene_portable_seed.py",
           "test_scene_projected_gloss.py",
           "test_scene_projected_surface.py",
           "test_scene_request_brief.py",
@@ -1294,7 +1295,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 70,
+        "file_count": 71,
         "run_request_examples": [
           {
             "test": "test_native_cube_surface.py",
@@ -2572,7 +2573,7 @@
           "palette_apply",
           "semantic_palette"
         ],
-        "closure_size": 182
+        "closure_size": 183
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3393,7 +3394,7 @@
         "modules": [
           "scene_workflow"
         ],
-        "closure_size": 182
+        "closure_size": 183
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
