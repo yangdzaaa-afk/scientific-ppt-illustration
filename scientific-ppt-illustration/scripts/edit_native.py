@@ -114,7 +114,13 @@ def _metadata(identity):
 
 def _semantic_ids(metadata):
     """Explicit author ID and Scene IR identity, not generated names or geometry."""
-    return list(dict.fromkeys(value for value in (metadata.get("scene_id"), metadata.get("id"))
+    source = metadata.get("metadata")
+    svg_id = (source.get("source_id") if metadata.get("scene_id") and isinstance(source, dict)
+              and source.get("source_tag") else None)
+    # Authored SVG IDs survive import in the generator metadata. Repeated <use>
+    # instances intentionally have the same source_id: unique/scope guards apply.
+    return list(dict.fromkeys(value for value in (metadata.get("scene_id"), metadata.get("id"),
+                                                   "svg:"+svg_id if isinstance(svg_id,str) and svg_id.strip() else None)
                               if isinstance(value, str) and value.strip()))
 
 

@@ -26,7 +26,7 @@ SVG_NS='http://www.w3.org/2000/svg'
 XLINK_HREF='{http://www.w3.org/1999/xlink}href'
 MAX_BYTES=1000000
 _PAINT_PROPERTIES=frozenset(('fill','stroke','fill-opacity','stroke-opacity','stroke-width',
-    'stroke-linecap','stroke-linejoin','stroke-miterlimit','fill-rule','color','opacity',
+    'stroke-linecap','stroke-linejoin','stroke-miterlimit','stroke-dasharray','fill-rule','color','opacity',
     'clip-path','clip-rule','font-size','font-family','font-weight','font-style','text-anchor'))
 _COMMON=frozenset(('id','transform','style'))|_PAINT_PROPERTIES
 _GEOMETRY={
@@ -44,7 +44,7 @@ _COLORS={'black':'000000','silver':'C0C0C0','gray':'808080','white':'FFFFFF',
     'navy':'000080','blue':'0000FF','teal':'008080','aqua':'00FFFF','orange':'FFA500'}
 _DEFAULT_STYLE={'fill':'black','stroke':'none','fill-opacity':'1','stroke-opacity':'1',
     'stroke-width':'1','stroke-linecap':'butt','stroke-linejoin':'miter',
-    'stroke-miterlimit':'4','fill-rule':'nonzero','color':'black','clip-rule':'nonzero','clip-path':'none',
+    'stroke-miterlimit':'4','stroke-dasharray':'none','fill-rule':'nonzero','color':'black','clip-rule':'nonzero','clip-path':'none',
     'font-size':'14','font-family':'Arial','font-weight':'normal','font-style':'normal','text-anchor':'start'}
 
 
@@ -131,6 +131,7 @@ def _properties(node,inherited,*,text=False):
             parse_color(result[key],result['color'])
     for key in ('fill-opacity','stroke-opacity'):_alpha(result[key],key)
     if _number(result['stroke-width'],'stroke-width',unit=True)<0:raise ValueError('SVG stroke-width must be nonnegative')
+    if result['stroke-dasharray'] != 'none':raise ValueError('SVG non-solid stroke-dasharray is unsupported')
     if result['stroke-linecap'] not in ('butt','round','square'):raise ValueError('SVG unsupported stroke-linecap')
     if result['stroke-linejoin'] not in ('miter','round','bevel'):raise ValueError('SVG unsupported stroke-linejoin')
     if _number(result['stroke-miterlimit'],'stroke-miterlimit')<1:raise ValueError('SVG stroke-miterlimit must be at least one')

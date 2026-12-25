@@ -1117,11 +1117,20 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route == "scene_compile":
         # Explicit Scene IR JSON (schema_version 1, page, objects) -> editable
         # native PPTX, with the extended scientific adapters registered.
-        loaded = json.loads(source.read_text("utf-8-sig"))
+        if source.suffix.lower() == ".svg":
+            from svg_import import import_svg, MAX_BYTES
+
+            if source.stat().st_size > MAX_BYTES: raise ValueError("SVG source exceeds 1 MB limit")
+            loaded = import_svg(source.read_bytes())
+        else:
+            loaded = json.loads(source.read_text("utf-8-sig"))
         if not (isinstance(loaded, dict) and loaded.get("schema_version") == 1
                 and "objects" in loaded and "page" in loaded):
             raise ValueError("scene_compile requires Scene IR JSON (schema_version 1 with page and objects)")
         target, report = _compile_scene_ir(loaded, destination)
+        if source.suffix.lower() == ".svg":
+            report.update(source_svg_sha256=loaded["metadata"]["source_sha256"],
+                          source_boundary="Editable authored vector geometry and text, not an inferred chemical structure")
     elif route == "crystal_structure":
         from crystal_scene import build_scene, load_structure, options_from_request
 
