@@ -238,7 +238,10 @@ def _draw(canvas, item, region, scale, source, folder, binding=None, light_from=
         x, y, w, h = box
         if w != h:
             raise ValueError("Use a square box for a sphere")
-        shape = sphere(canvas, name, x+w/2, y+h/2, w/2, _rgb(item.get("fill"), "sphere"),
+        if item.get("appearance")=="flat":
+            shape=canvas.ellipse(name,x,y,w,h,_rgb(item.get("fill"),"sphere"))
+        else:
+            shape = sphere(canvas, name, x+w/2, y+h/2, w/2, _rgb(item.get("fill"), "sphere"),
                        gloss=False, appearance=item.get("appearance", "atom"), light_from=light_from)
         shape.name = name
     elif kind == "image":
@@ -301,7 +304,7 @@ def visual_risks(items):
     repeated = sum(count for count in flat.values() if count >= 12)
     if repeated:
         risks.append({"risk": "repeated_flat_ellipses", "count": repeated,
-                      "check": "Check depth, occlusion and substrate alignment. Use surface or sphere for beads."})
+                      "check": "Compare with the reference: preserve flat symbols when already flat; only reproduce depth or shading visibly present in the source."})
     for item in items:
         if item.get("kind") == "label" and item.get("role") != "equation" and re.search(
                 r"(?<!\w)[a-zA-Z]_[a-zA-Z0-9](?!\w)", item.get("text", "")):
@@ -401,7 +404,7 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_
         not isinstance(spec, dict)
         or set(spec)
         - {"source", "sha256", "width_mm", "objects", "region_px", "embed_reference",
-           "delivery_mode", "require_split", "visual_review", "review_regions", "preview_layout"}
+           "delivery_mode", "require_split", "visual_review", "review_regions", "preview_layout", "style_policy"}
         or not isinstance(spec.get("source"), str)
         or not isinstance(spec.get("objects"), list)
         or not spec["objects"]
@@ -438,8 +441,11 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_
     if width <= 0:
         raise ValueError("width_mm must be positive")
     scale = width * EMU_PER_MM / U / region[2]
+    from reference_style import resolve_objects, source_style, inspect_native_paint
+    if scene is None:
+        spec,scene=resolve_objects(spec,path,info['size_px'])
+    style=scene.get('style_policy') or source_style(path,spec.get('style_policy'))
     canvas = Canvas(region[2] * scale, region[3] * scale, portable=True)
-    scene = scene or {}
     bindings = {key: {"anchor_id": node} for key, node in scene.get("anchors", {}).items()}
     for field in scene.get("particle_fields", []):
         field_id = field["id"]
@@ -487,6 +493,7 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_
         stage.mkdir()
         target = stage / "figure.pptx"
         canvas.save(target)
+        native_paint=inspect_native_paint(target,style)
         gate = validate_delivery_mode(target, mode, require_split=spec.get("require_split", False) or bool(images))
         errors = gate["errors"]
         if errors:
@@ -520,6 +527,7 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_
                 risks = visual_risks(items) + scene.get("risks", [])
             if host_review.get("output_dir"):
                 comparison = compare_regions(BytesIO(data), stage / "review/page-1.png", region, regions)
+        if host_review is not None:native_paint=inspect_native_paint(target,style)
         layout = feedback.get("layout", {})
         if layout.get("before") and layout.get("status") != "applied":
             layout["status"] = "review"
@@ -537,6 +545,7 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_
             "review_regions": regions,
             "scene": scene,
             "scene_candidates": candidates,
+            "style_policy":style,"native_style_gate":native_paint,
             "width_mm": width,
             "figure_sha256": index["source_sha256"],
             "reference_slide": 2 if spec.get("embed_reference") else None,

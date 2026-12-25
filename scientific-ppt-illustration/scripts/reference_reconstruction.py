@@ -23,7 +23,9 @@ MODES = {"Native", "Hybrid", "Rendered"}
 def inspect_reference(path: Path) -> dict:
     path = Path(path)
     info = describe(path.read_bytes())
+    from reference_style import source_style
     return {
+        "style_policy":source_style(path),
         "source": path.name,
         **info,
         "scene_candidates": decompose(path),
@@ -42,20 +44,27 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
     """Give the calling agent evidence and concrete existing routes, not guessed science."""
     path = Path(path)
     inspected = inspect_reference(path)
+    style=inspected["style_policy"]
     w, h = inspected["size_px"]
     # Logical scene pixels are not necessarily the original image pixels.
     scale = min(1.0, 5040 / max(w, h))
     scene_page = {"width": round(w * scale, 6), "height": round(h * scale, 6)}
-    return {
+    packet = {
         **inspected,
         "reference_path": str(path.resolve()),
         "user_request": request,
         "stage": "inspect_then_agent_plan",
-        "plan_template": {"source": str(path.resolve()), "sha256": inspected["sha256"],
+        "style_policy":style,
+        "style_instruction":"Match the observed visual treatment by default. Flat fills, line art and plain paper schematics stay flat. Measured gentle shading need not be made glossy. Recreate visible lighting on the relevant objects only. Explicit enhancement is a separate requested change, never implied by a material name or by a stress-test example.",
+        "plan_template": {"style_policy":{"mode":"preserve"}, "source": str(path.resolve()), "sha256": inspected["sha256"],
                           "width_mm": 160, "delivery_mode": "Native", "objects": []},
-        "advanced_plan_template": {"source": str(path.resolve()), "sha256": inspected["sha256"],
+        "advanced_plan_template": {"style_policy":{"mode":"preserve"}, "source": str(path.resolve()), "sha256": inspected["sha256"],
                                    "delivery_mode": "Native", "scene_ir": {"schema_version": 1, "page": scene_page, "objects": []}},
         "capability_handoffs": [
+            {"visual_feature":"flat diagrams, line art, ordinary publication schematics and modest tonal ramps",
+             "entry":"scripts/reference_reconstruction.py", "parameters":["rect", "ellipse", "path", "stroke", "width_pt", "style_policy.mode=preserve"],
+             "doc":"references/figure-reconstruction.md",
+             "boundary":"Start with the simplest source-matching native paint; no unobserved shadows, glossy highlights or bevels."},
             {"visual_feature": "shaded particles, surfaces, metal/oxide roles and material light direction",
              "entry": "scripts/reference_reconstruction.py", "parameters": ["sphere", "surface", "appearance=auto", "light_from", "particle_fields"],
              "doc": "references/figure-reconstruction.md"},
@@ -86,9 +95,24 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
              "parameters": ["reconstruction.json", "semantic_id", "saved PPTX", "Scene IR"],
              "doc": "references/local-editing.md"},
         ],
-        "next_action": "Inspect the actual image visually; build an explicit object/Scene IR plan with the applicable existing tools. Preserve source hash, object roles, depth, lighting, occlusion, verified connections and editable boundaries. Compare the actual exported candidate against the reference before final delivery. The agent prepares the plan; ask the user only about unresolved scientific intent, not routine JSON syntax.",
+        "next_action": "Inspect the actual image and preserve its visual style unless enhancement was explicitly requested; build an explicit object/Scene IR plan with the applicable existing tools. Preserve source hash, object roles, depth, lighting, occlusion, verified connections and editable boundaries. Compare the actual exported candidate against the reference before final delivery. The agent prepares the plan; ask the user only about unresolved scientific intent, not routine JSON syntax.",
         "automatic_reconstruction": "Only exact separated flat primitives may be recovered without a reviewed plan; never infer a molecular or 3D structure solely from a reference image.",
     }
+    from reference_style import reviewed_enhancement_candidate
+    change=reviewed_enhancement_candidate(request)
+    if change:
+        packet['review_enhancement_request']={'mode':'enhance','requested_change':change}
+        packet['next_action']="An explicit change of finish was requested. Preserve other regions, prepare a reviewed plan for the named change, and record that change separately from matching the source. " + packet['next_action']
+    if style['plain_native_guard'] and not change:
+        # Discovery is not a checklist. Keep layout/paths/labels/re-editing
+        # active; make source-incompatible recipes discoverable but not the
+        # default instructions for a visibly flat drawing.
+        optical={'sphere','sphere_material','appearance.kind=projected_gloss','projected_surface','camera'}
+        all_routes=packet['capability_handoffs']
+        deferred=[r for r in all_routes if optical.intersection(r.get('parameters',()))]
+        packet['capability_handoffs']=[r for r in all_routes if r not in deferred]
+        packet['optional_for_changed_style_or_separate_data']=[r['entry'] for r in deferred]
+    return packet
 
 
 def _load_request(path: Path) -> dict:
@@ -272,9 +296,9 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
         sampled = feedback.get("candidate" if feedback.get("status") == "applied" else "before", [])
     result["visual_risks"] += local_risks(annotations, sampled)
     kinds = {item.get("annotation", {}).get("kind") for item in objects if isinstance(item, dict)}
-    if kinds and kinds <= {"rect", "ellipse", "path", "label"}:
+    if kinds and kinds <= {"rect", "ellipse", "path", "label"} and not stored.get("style_policy",{}).get("plain_native_guard"):
         result["quality_findings"].append(
-            "primitive-only reconstruction requires visual comparison for gradients, materials, texture and 3D"
+            "primitive-only reconstruction: compare with the source; primitives are sufficient when the source is flat. Check for missing shading only where actually visible"
         )
     if package.get("rendered_only_candidate"):
         result["quality_findings"].append("no native text or drawing objects detected")

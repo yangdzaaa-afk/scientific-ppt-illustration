@@ -66,6 +66,15 @@ python scripts/reference_reconstruction.py assess rebuilt/figure.pptx --referenc
 - 成功后目录中并列 `figure.pptx`、`reconstruction.json`、`scene.source.json`、`scene.record.json` 及必要的 `scene.sidecar.json`。保留这些文件，不能只保留最终 PPTX。改已有 PPTX 的明确图元使用 `edit_native.py` 的 `semantic_id` / `within_semantic_id`；自然语言的受支持源场景小范围修订可用 `scientific_ppt.py --brief --execute --request "把 site 的填充改成浅蓝" --source rebuilt/scene.source.json --output new`。如果已经实际手改了 PPTX，同时提供原始基线和手改副本（顺序见[场景协议](scene-compiler.md)），不要重新生成并覆盖用户原件。未支持的复杂源属性编辑必须单独明确，不声称全双向自动同步。旧对象计划使用 `refresh`，高级 Scene IR 使用自己的版本化编辑流程。
 - 比较实际 PowerPoint 预览、原图和逐区差异再验收。屏幕上看似立体的几何是明确建模的示意图，不是从 2D 图像恢复出的真实晶体或材料物理属性。
 
+## 先匹配原图风格，不自动增强
+
+- 默认 `style_policy: {"mode":"preserve"}`。线稿、平面填色、柔和的单向明暗和高光材料是不同输入。配色、线宽与已有局部光照要与原图对照；不要仅由“催化剂”“金属”“球”选出抛光与阴影。需要手动确认时，优先用现有轮廓、路径、填色、文字解决，不让用户手写 JSON。
+- 审阅者可以设置 `source_look: "line_art" | "flat" | "light_shading" | "shaded" | "mixed" | "unreviewed"`。混合 Scene IR 的对象可按 `metadata.reference_look` 标记局部处理。仅在确有原图依据时为对应区域建光泽或分层材质；高光如果原本就是离散色块，应以可编辑色块忠实复现，不改成连续 PBR 效果。没有足够证据时不要猜光学或化学身份。
+- 零散平面/线稿可由基础椭圆、矩形、路径与文字组成；“都是基础形状”本身不是失败。对精确少色、仅边缘抗锯齿的简单图或明确标为平面的风格契约，最终检查可见页原生图形是否引入额外渐变、阴影、倒角等。未被保守检测覆盖的抗锯齿、大型或复杂混合面板以及 Hybrid 图片内部不能仅靠这一检查判断；仍需与实际渲染配对比较。
+- 默认自动球体处理只采样已审阅的原图对象框：均匀面用实色，稳定的单圈轮廓测量线宽，可靠的局部一阶明暗用原生线性渐变，不擅自加投影/反射。不规则光泽、纹理或遮挡复杂时明确请求审阅源区域；可用显式 `sphere_material`、`projected_surface` 等匹配复杂参考图，而不是自动“增强”。普通 surface 会检查各已标明颗粒的局部内区，不从相邻色块的色差造高光；在颗粒内部确有不均匀着色或遮挡时，需要审阅相应材质/原生场景，不能静默压平成色点。schematic particle_fields 没有已确认局部材质时不默认加高光。
+- 若用户明确要重设计，记录例如 `style_policy: {"mode":"enhance","requested_change":"添加柔和的金属高光"}`。统一自然语言执行会将这句与本次请求的完整肯定分句核对，不让旧计划覆盖“保持原样”。如果只给一张可精确恢复的平面图、同时明确要求新光泽，入口不能把原样画回去就报完成：先产生待审阅增强计划，保留其余区域。独立 JSON 构建以调用方明确给出的契约为准。说明增加了什么，以及哪些外观是示意，不称为忠实复原。
+- 报告中 `style_policy`、`scene.materials`（基础重建）和 `native_style_gate` 区分原图匹配、独立请求的增强以及实际原生绘图效果。这些回执不是自动视觉通过。
+
 ## 重建有深度的表面
 
 可将下面的对象放入示例的 objects 数组。四角为后排左、后排右、前排右、前排左的球心。每行颜色按左到右显式给出，按行从后往前绘制，直径在前后排之间插值。角点与球心使用同一坐标系。需要衬底时按同一投影轮廓留出球半径，再沿边放置支撑结构。这里的二维位置不代表晶体坐标。
@@ -76,7 +85,7 @@ python scripts/reference_reconstruction.py assess rebuilt/figure.pptx --referenc
  "colors":[["397B96","397B96","397B96"],["397B96","397B96","397B96"],["397B96","397B96","397B96"]]}
 ~~~
 
-- 每个球有独立的径向渐变和阴影。按 face/行/列 从零开始定位。单球用 kind=sphere、正方形 box_px 和 fill。材质可设 atom、polished_surface 或 satin_surface。
+- 这个**明确选择抛光**的示例每个球有独立径向渐变和阴影；不是所有 surface 的默认结果。按 face/行/列 从零开始定位。单球用 kind=sphere、正方形 box_px 和 fill。材质可设 atom、polished_surface 或 satin_surface。
 - 路径可设 dash 为 dash、dot、dashDot 或 lgDash。用闭合轮廓和透明度渐变表现尾迹，例如填充 {"angle":0,"stops":[[0,"E38747",0],[100,"E38747",95]]}。检查箭头的起点、落点、方向和虚实是否各自符合原图。
 - 标签支持 rotation 角度和 italic。只在 role=equation 时将 E_c 一类单字母下标转为原生格式。复杂表达用 E_{cat} 等明确标注。
 - Native 是可见页原生对象。Hybrid 须显式设置 delivery_mode，并用 kind=image、asset、sha256 和 box_px 标记单独渲染的局部 PNG/JPEG，保持长宽比。不可声称图片内部可编辑。隐藏参考页只作来源留存。Rendered 整图放置另走 graphical_abstract.py。
@@ -109,7 +118,7 @@ Windows 专用入口默认请求独立 PowerPoint 保存重开，输出 review �
 }
 ~~~
 
-- 只有显式 `appearance=auto` 才为 sphere 或 surface 选择材质。优先使用 metal、oxide、atom、ion 等角色，缺少相应角色时以局部亮度分布选择光泽。保留原有 RGB。亮度跨度无法证明成分或恢复真实反射率。
+- 默认/auto 以源图局部实际着色为凭，不根据 metal、oxide、atom、ion 自动抛光。只有用户明确增强且选择相应配方时，角色才可用于挑选示意材质；亮度跨度无法证明成分或恢复真实反射率。
 - 关系支持 transport、authored_conversion、reagent_entry、product_branch、recycle、association、electron_transfer 和 proton_transfer。association 无箭头。使用独立实体作为端点。条件进入元数据，想在图上显示需另设标签。检查相反方向、电子与质子供受体角色（如 electron_donor 和 electron_acceptor）。明确给出的多个方向保留独立通道。有机化学电子对、单电子鱼钩及键级变化交给专用机理模块。
 - 路径优先选择直线，然后尝试平滑二次曲线，再尝试避障折线。主体不可穿越，背景和装饰可指定 role 为 background 或 decoration。标签可绑定实体、表面或连线，提供 box_px 时保留位置。自动放置适用于水平单行标签，使用字体度量与八方向候选。空间不足时调整主体或明确路径与位置。在 PowerPoint 手工移动对象后不会自动重算连线。
 - 从 plan 和 reconstruction.json 的 scene 查看选择、标签框与连线。先看缩略图判断主次，再按印刷尺寸核对信息密度和辨识度。composition 提供区域前景占比、相对重心与边缘变化，阈值仅用于提示。白底对比度提醒应结合实际局部背景复核。不得凭统计差异修改科学含义或宣称审美通过。

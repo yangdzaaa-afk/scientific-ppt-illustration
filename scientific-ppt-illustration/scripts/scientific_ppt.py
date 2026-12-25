@@ -429,7 +429,10 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         # A plain reference is an inspection input, not a scientific object plan.
         # Recover the narrowly supported exact flat shapes only; complex artwork
         # returns a useful next-step packet rather than a failed/shallow deck.
-        if Path(paths[0]).suffix.lower() == ".png":
+        if reference_inspection.get("review_enhancement_request"):
+            args["reference_plan_required"] = True
+            reference_inspection["automatic_limit"] = "Exact flat recovery would ignore the requested change of finish; prepare a reviewed enhancement plan."
+        elif Path(paths[0]).suffix.lower() == ".png":
             from figure_reconstruction import flat_objects
             try:
                 args["reference_spec"] = flat_objects(Path(paths[0]))
