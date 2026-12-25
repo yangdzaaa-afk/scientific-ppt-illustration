@@ -69,3 +69,9 @@ python scripts/origin_figures.py molecule ../work/esters.pptx ../work/edited.ppt
 `--keep-core` 从旧 CDX 读取共享骨架。新生成对象有锚点和足够净空时优先保留位置，空间受限时原框居中并报告 `fit_scale`。替换仅涉及指定结构及其预览，独立图注和实验数据不会自动改写。只处理有独立部件的顶层对象。复杂桥环、配位几何、未指定的手性和机理推断需要独立化学依据。
 
 [CDX 与 OLE 范围](chemdraw-ole.md) · [单对象核查](chem-scheme.md) · [Windows 实测](../assets/validation/organic-chemistry.json) · [RDKit 描绘](https://www.rdkit.org/docs/source/rdkit.Chem.rdDepictor.html) · [CoordGen](https://www.rdkit.org/docs/source/rdkit.Chem.rdCoordGen.html) · [官能团缩写](https://www.rdkit.org/docs/source/rdkit.Chem.rdAbbreviations.html) · [ACS 投稿指南](https://researcher-resources.acs.org/publish/author_guidelines?coden=joceah)
+
+## 作者原图和化学结构是不同输入
+
+已有作者 SVG 时，明确要**按原图转成可编辑图形**，例如“把这张化学机理 SVG 原样转成可编辑原生 PPT”，可把兼容的 SVG 作为统一入口唯一 source，输出新 PPTX 或场景目录，直接使用现有严格矢量编译器。原始矢量的线、面和可支持的文字仍为原生对象；如果作者将文字转曲，输出仍是可编辑轮廓而非可输入字符串。用 `svg:原始id` 精确选择原作者命名的对象；相同定义被多处 use 时须指明所在组，不能依赖第一个匹配。SVG 不包含分子拓扑、立体化学或作用机理证据时不补猜。DTD、外链、虚线等不支持的输入仍拒绝；不要关闭校验，必要时由作者导出干净的无 DTD、px 或带合法 viewBox 的本地矢量副本。
+
+若要改化学键、原子或电子移动，而非直接调整外观，使用经核对的显式 SMILES、原子/键定位、反应步骤和条件走 `organic_synthesis_route`/`organic_mechanism`。该通道可生成带可回读 CDX 的 ChemDraw 对象和 PowerPoint 原生箭头，不是每个原子都在 PowerPoint 中是独立文本。R¹/R² 这样的通式占位不能默认替换为具体取代基。对源图原样转换和化学模型再排版分别验收，也可一并交付。

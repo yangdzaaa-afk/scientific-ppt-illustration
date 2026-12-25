@@ -144,6 +144,22 @@ class ClipEngine:
             max_work_vertices=max(3,o.max_work_vertices-self.cost['work_vertices']))
 
     def fill(self,commands,matrix,rule):
+        # CAD exporters sometimes return exactly to the initial point without
+        # writing Z. For fill only this is the same contour. Keep the original
+        # stroke sequence (including cap/join behavior), and keep rejecting
+        # actually open, touching or degenerate rings in the bounded clipper.
+        closed=[]; start=end=None; drew=False
+        for cmd in commands:
+            if cmd[0]=='M':
+                if drew and start is not None and end==start:closed.append(('Z',))
+                start=end=tuple(cmd[1:3]);drew=False
+            elif cmd[0]=='Z':
+                end=start;start=None;drew=False
+            else:
+                end=tuple(cmd[-2:]);drew=True
+            closed.append(cmd)
+        if drew and start is not None and end==start:closed.append(('Z',))
+        commands=closed
         self.charge('instances',1,self.options.max_instances)
         self.charge('input_commands',len(commands),self.max_commands)
         region=fill_path(transform_commands(commands,matrix),tolerance=self.options.tolerance,

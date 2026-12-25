@@ -229,6 +229,22 @@ def execute_plan(plan: dict, *, registry=None, strict: bool = True,
     return active.execute(plan, strict=strict, retry_failed=retry_failed)
 
 
+def _authored_svg_request(request):
+    """Only an explicit conversion; do not quietly discard an additional chemistry edit."""
+    compact = "".join(request.lower().split())
+    zh = (r"(?:请)?(?:把|将)?(?:这张|这幅|此|这份)?(?:有机反应|反应|化学|催化)?"
+          r"(?:机理图?|方案|图稿|矢量图)?svg(?:矢量图|原图|文件)?(?:原样|忠实)?"
+          r"(?:转成|转换成|转换为|转为|导入为)(?:可编辑)?(?:的)?(?:原生)?(?:pptx?|powerpoint)"
+          r"(?:原生对象|原生图形)?[。.]?")
+    en = (r"(?:please )?(?:convert|import) (?:this |the )?(?:chemical |reaction )?"
+          r"svg(?: file)? (?:to|as|into) (?:an? )?(?:editable |native ){1,2}(?:pptx?|powerpoint)"
+          r"(?: shapes| deck| slide)?[.]?")
+    reference = (r"(?:请)?(?:按|根据|照着)(?:这张|这幅)?(?:参考图|矢量原图|原图)(?:原样|忠实)?"
+                 r"(?:复刻|重建|重绘|转换)(?:为|成)?可编辑(?:的)?(?:原生)?(?:pptx?|powerpoint)[。.]?")
+    return bool(re.fullmatch(zh,compact) or re.fullmatch(reference,compact)
+                or re.fullmatch(en,request.strip(),re.I))
+
+
 def plan_request(request: str, *, limit: int = 8, sources=None,
                  entity_labels=None, entity_aliases=None) -> dict:
     if not isinstance(request, str) or not request.strip():
@@ -253,6 +269,13 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
                 and routed["route"] not in {"paper_linked_revision", "word_document_revision"})):
             pending_chain = [{"request": p, "route": r} for p, r in zip(parts, stages)]
             routed = route(parts[0])
+    # A pure vector-conversion request has an authoritative drawing source. Do
+    # not route an authored reaction SVG to SMILES inference or raster tracing.
+    svg_source = (len(source_paths)==1 and source_paths[0].suffix.lower()==".svg" and not pending_chain
+                  and not chain and _authored_svg_request(request))
+    if svg_source:
+        routed=route("编译 Scene IR")
+        routed.update(query=request,source_context="provided_vector_svg")
     params = routed.get("parameters", {})
     joint_intent = (routed["route"] == "manuscript_format"
                     and params.get("journal")
