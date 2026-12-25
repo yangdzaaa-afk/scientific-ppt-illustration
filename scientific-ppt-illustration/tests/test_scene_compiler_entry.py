@@ -284,7 +284,11 @@ def test_direct_scene_cli_exposes_and_executes_extended_sphere_material(tmp_path
          'appearance': {'kind': 'native_metal', 'shadow': True}}}]}
     source, out = tmp_path/'scene.json', tmp_path/'result.pptx'
     source.write_text(json.dumps(scene))
-    main(['--scene', str(source), '--output', str(out)])
+    import subprocess
+    process = subprocess.run([sys.executable, str(ROOT/'scripts/scene_compiler.py'),
+                              '--scene', str(source), '--output', str(out)],
+                             capture_output=True, text=True, timeout=60)
+    assert process.returncode == 0, process.stderr
     from pptx import Presentation
     sphere, = Presentation(out).slides[0].shapes
     assert len(sphere.shapes) == 2

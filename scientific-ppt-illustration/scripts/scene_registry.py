@@ -22,7 +22,7 @@ geometry.  The set splits by what is available in the interpreter:
 """
 from __future__ import annotations
 
-from scene_compiler import PreparedGeometry, default_registry
+from scene_compiler import PreparedGeometry, SceneCompiler, default_registry
 
 # kind -> (module, registrar, needs_font_faces)
 _REGISTRARS = (
@@ -86,3 +86,19 @@ def extended_registry(*, fonts=None, include_font_adapters=True):
 def kinds():
     """Kinds available in the extended registry (sorted)."""
     return extended_registry().kinds
+
+
+# These adapters create native objects from embedded, finite scene data.
+# Rendered and externally supplied custom adapters are intentionally excluded:
+# an update planner must not start a renderer just to inspect an unchanged node.
+NATIVE_COMPONENT_MODULES = {row[0]: row[1] for row in _REGISTRARS}
+NATIVE_COMPONENT_MODULES['ball_stick'] = 'scene_ball_stick'
+
+
+def compiler_for_scene(source):
+    """Use the same registry/font contract as the public scene compiler."""
+    if not isinstance(source, dict) or not isinstance(source.get('metadata', {}), dict):
+        raise ValueError('scene metadata must be a JSON object')
+    family = source.get('metadata', {}).get('registry_sans_family')
+    faces = default_sans_faces(family) if family is not None else None
+    return SceneCompiler(extended_registry(fonts=faces))

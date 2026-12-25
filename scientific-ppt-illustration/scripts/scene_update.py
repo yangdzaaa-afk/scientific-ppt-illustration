@@ -21,13 +21,12 @@ from lxml import etree as E
 from audit_pptx import audit
 from edit_native import N, EMU_PER_MM, _edit, _load, _shapes, patch_pptx
 from pptx_primitives import U
-from scene_compiler import SceneCompiler
 from scene_diff import (_digest, _file_hash, _json, _scene_snapshot, _unique_pairs,
                         compare_pptx, diff_scenes, write_report)
 
 
 POLICY = 'guarded-native-update-v1'
-RUNTIME_FILES = ('scene_update.py', 'scene_diff.py', 'scene_diff_mesh.py', 'scene_compiler.py',
+RUNTIME_FILES = ('scene_update.py', 'scene_diff.py', 'scene_diff_mesh.py', 'scene_compiler.py', 'scene_registry.py',
                  'mesh_visibility.py',
                  'scene_mesh.py', 'mesh_processing.py', 'spatial_geometry.py', 'edit_native.py', 'office_zip.py', 'audit_pptx.py',
                  'scene_layout.py', 'native_connections.py', 'pptx_primitives.py',
@@ -215,8 +214,7 @@ def create_update_plan(base, revised, baseline, edited, *, expected_baseline_sha
     inputs = {'baseline': _input(baseline, expected_baseline_sha256),
               'edited': _input(edited, expected_edited_sha256)}
     scene_inputs = [_input(path, digest) for path, digest in scene_files]
-    compiler = SceneCompiler()
-    old, new = (_scene_snapshot(value, compiler) for value in (base, revised))
+    old, new = (_scene_snapshot(value) for value in (base, revised))
     accepted = None
     namespace = old['source_sha256']
     if accepted_bundle is not None:
@@ -250,6 +248,8 @@ def create_update_plan(base, revised, baseline, edited, *, expected_baseline_sha
     for identity, row in manual_by_id.items():
         if identity not in old['nodes'] or row['status'] not in ('unchanged', 'changed'):
             _refusal(refusals, identity, 'unresolved_or_extra_identity', row['status'])
+        if 'native_component_contents' in row['fields']:
+            _refusal(refusals, identity, 'generated_component_contents_changed_requires_review')
         if row['status'] != 'unchanged':
             preserved.append({'scene_id': identity, 'status': row['status'], 'fields': row['fields'],
                               'field_classification': row['field_classification'],

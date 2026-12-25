@@ -2,7 +2,7 @@
 
 适用于只剩 PNG 或 JPEG 的装置图、反应流程与标注层。先核对来源、可复用范围、尺寸和方向，再对照原图确定轮廓、箭头和文字。按作者确认的标注生成原生对象。模糊处留待核实，不按像素猜测曲线数据、化学键、比例尺或显微结构。定量图请用原始数据和现有 Origin 流程。
 
-优先在 Skill 根目录直接运行专用入口。旧 figure_reconstruction.py 保留为底层构建器。统一入口先以 `--brief --request "用户原话" --source reference.png` 获取 `reference_inspection` 和按视觉部件选择的 `capability_handoffs`；复杂裸图执行会保留待审阅计划的状态，不会伪造低质量原生重建。传入 `--source reference.png --source annotations.json`（或单独 `annotations.json`）实际调用同一 `reference_reconstruction.build`，校验源图路径、SHA，并执行已定义的材质、关系、粒子场和构图逻辑。计划由 Agent 对照原图整理；只有科研语义或范围不明时才问用户。其他高级几何可用扩展 Scene IR（`scene_compiler.py --list-kinds`）。按参考图分别标记各面板的主体、标注、图例和路径，注明共同的对照物与各自独有的结构。能看清的内容由 Agent 整理标注。歧义处保留待核实记录。
+优先在 Skill 根目录直接运行专用入口。旧 figure_reconstruction.py 保留为底层构建器。统一入口先以 `--brief --request "用户原话" --source reference.png` 获取 `reference_inspection` 和按视觉部件选择的 `capability_handoffs`；复杂裸图执行会保留待审阅计划的状态，不会伪造低质量原生重建。传入 `--source reference.png --source annotations.json`（或单独 `annotations.json`）实际调用同一 `reference_reconstruction.build`，校验源图路径、SHA，并执行已定义的材质、关系、粒子场和构图逻辑。计划由 Agent 对照原图整理；只有科研语义或范围不明时才问用户。其他高级几何直接使用下文的扩展 Scene IR 重建方案（`scene_compiler.py --list-kinds`）。按参考图分别标记各面板的主体、标注、图例和路径，注明共同的对照物与各自独有的结构。能看清的内容由 Agent 整理标注。歧义处保留待核实记录。
 
 ~~~powershell
 python scripts/reference_reconstruction.py inspect old.png
@@ -32,6 +32,35 @@ python scripts/reference_reconstruction.py assess rebuilt/figure.pptx --referenc
 - `objects` 从底层到顶层。每项的 `id` 唯一，可加 `role`。路径支持 M、L、Q、C、Z 命令，填充轮廓需闭合，箭头使用开放路径。标签支持原生上下标和可选的六位 RGB `color`。
 - 输出新目录中的 `figure.pptx` 和 `reconstruction.json`。第一页只有可编辑对象。报告保留原图指纹、像素区域、标注、形状 ID 和 PowerPoint 坐标。后续可用[局部编辑](local-editing.md)的 `semantic_id` 定位，如 `{"slide":1,"semantic_id":"site","fill_rgb":"A35A24"}`。
 - 标注文件顶层可加 `"embed_reference": true`，在第二页隐藏原图，裁切视图与第一页对齐。该选项会把完整原始图像写入 PPTX，包含裁切区域之外的信息。仅在允许随稿保留原图时使用，默认关闭。交付前在 PowerPoint 中核对文字溢出、形状层次和箭头含义。对象与原图的对应由作者标注决定。
+## 高级 Scene IR 直接接入参考图重建与再编辑
+
+当图像含多种复杂空间部件、球体、管道、晶胞或复杂自由曲线时，可在同一源图重建计划里声明 `scene_ir`，而不是退回平面对象或仅另行调用独立编译器。先看图并选择实际适配器（`python scripts/scene_compiler.py --list-kinds`），由 Agent 编排场景协议，参见[场景协议](scene-compiler.md)。下例仅演示语法，球体在参考图里的位置、半径、光照和成分需要单独审阅。
+
+~~~json
+{
+  "source": "old.png",
+  "sha256": "<inspect 输出的 sha256>",
+  "delivery_mode": "Native",
+  "scene_ir": {
+    "schema_version": 1,
+    "page": {"width": 400, "height": 200},
+    "objects": [
+      {"id":"bead","type":"sphere_material",
+       "geometry":{"frame":{"center":[110,80],"radius":28},
+                   "material":{"material":"metal","base_rgb":"B88763"},
+                   "appearance":{"kind":"native_metal","shadow":true}}},
+      {"id":"site","type":"ellipse","geometry":{"x":220,"y":65,"width":50,"height":50},
+       "style":{"fill":"DDE6EC"}}
+    ]
+  }
+}
+~~~
+
+- 这个入口验证原图哈希、区域、Scene 页面比例及对象 ID，使用实际扩展注册表；与旧 `objects` / `relations` / `composition` 请求互斥，不会将两套坐标或图元自动混合。Scene 使用自己的逻辑像素（90 px/in），比例与源图裁区一致但分辨率可不同。如显式给 `width_mm`，须匹配 Scene 页面宽度；宽度不会被静默改写。
+- `delivery_mode: Native` 不允许实际渲染子图；需要已声明的局部渲染部件则显式 Hybrid，并核对其编辑边界。两种模式皆不把原图嵌入。汇报显示实际使用的生成器、对象数、原生形状和图片、源图与场景指纹。即使门禁通过也保持待视觉审阅，不自动认定科学或审美正确。
+- 成功后目录中并列 `figure.pptx`、`reconstruction.json`、`scene.source.json`、`scene.record.json` 及必要的 `scene.sidecar.json`。保留这些文件，不能只保留最终 PPTX。改已有 PPTX 的明确图元使用 `edit_native.py` 的 `semantic_id` / `within_semantic_id`；自然语言的受支持源场景小范围修订可用 `scientific_ppt.py --brief --execute --request "把 site 的填充改成浅蓝" --source rebuilt/scene.source.json --output new`。如果已经实际手改了 PPTX，同时提供原始基线和手改副本（顺序见[场景协议](scene-compiler.md)），不要重新生成并覆盖用户原件。未支持的复杂源属性编辑必须单独明确，不声称全双向自动同步。旧对象计划使用 `refresh`，高级 Scene IR 使用自己的版本化编辑流程。
+- 比较实际 PowerPoint 预览、原图和逐区差异再验收。屏幕上看似立体的几何是明确建模的示意图，不是从 2D 图像恢复出的真实晶体或材料物理属性。
+
 ## 重建有深度的表面
 
 可将下面的对象放入示例的 objects 数组。四角为后排左、后排右、前排右、前排左的球心。每行颜色按左到右显式给出，按行从后往前绘制，直径在前后排之间插值。角点与球心使用同一坐标系。需要衬底时按同一投影轮廓留出球半径，再沿边放置支撑结构。这里的二维位置不代表晶体坐标。

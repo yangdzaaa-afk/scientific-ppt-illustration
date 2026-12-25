@@ -306,7 +306,7 @@ def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baselin
     """Create a new candidate, or raise. Never manufacture a user's manual edit."""
     from audit_pptx import audit
     from scene_baseline import accept_bundle, inspect_acceptance, plan_from_bundle, seed_bundle
-    from scene_compiler import SceneCompiler
+    from scene_registry import compiler_for_scene
     from scene_diff import analyze_regeneration, compare_pptx, diff_scenes, write_report
     from scene_resolution import apply_resolution, preview_resolution, resolve_report
     from scene_update import apply_update, create_update_plan
@@ -344,6 +344,9 @@ def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baselin
     if resolve is not None and edited is None:
         raise SceneWorkflowError("conflict resolution requires an actual edited_pptx; none was supplied")
 
+    # Compare contracts before compiling a baseline: this path never starts a
+    # raster renderer just to reject its output as non-native.
+    difference = diff_scenes(base_scene, revised)
     folder = Path(destination).expanduser().absolute()
     if folder.suffix.lower() == ".pptx":
         raise SceneWorkflowError("scene workflow produces a bundle; supply a new directory, not a .pptx path")
@@ -358,12 +361,11 @@ def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baselin
     if baseline_source:
         shutil.copyfile(baseline_source, baseline)
     else:
-        SceneCompiler(registry=_registry()).compile(base_scene).canvas.save(baseline)
+        compiler_for_scene(base_scene).compile(base_scene).canvas.save(baseline)
     errors = audit(baseline, require_native=True)["errors"]
     if errors:
         raise SceneWorkflowError("baseline failed native audit: " + json.dumps(errors)[:400])
     shutil.copyfile(edited or baseline, latest)
-    difference = diff_scenes(base_scene, revised)
     manual = compare_pptx(baseline, latest)
     workflow = {
         "diff": {"changed": difference.get("changed", []), "affected_ids": difference.get("affected_ids", [])},
@@ -469,14 +471,6 @@ def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baselin
 def _hash(path):
     from scene_diff import _file_hash
     return _file_hash(path)
-
-
-def _registry():
-    try:
-        from scene_registry import extended_registry
-        return extended_registry()
-    except Exception:  # noqa: BLE001 - the base compiler registry is sufficient
-        return None
 
 
 def main(argv=None):

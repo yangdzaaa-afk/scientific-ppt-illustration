@@ -17,7 +17,6 @@ from lxml import etree as E
 
 from audit_pptx import audit
 from edit_native import EMU_PER_MM, IDENTITY_PATHS, N, _edit, _load, _local, patch_pptx
-from scene_compiler import SceneCompiler
 from scene_diff import _digest, _file_hash, _json, _scene_snapshot, _unique_pairs, compare_pptx
 from scene_update import (_check_inputs, _input, _outputs, _publish_pair, _raw_shapes,
                           _read_json, _source_delta, _target_eligibility, _verify_preservation,
@@ -170,14 +169,14 @@ def preview_resolution(bundle_path, revised_scene, latest, *, scene_files=()):
                                    accepted_bundle=bundle.path, scene_files=scene_files)
     base = base_plan.payload
     guards = list(base['inputs'].values()) + base['scene_files']
-    old, new = (_scene_snapshot(s, SceneCompiler()) for s in (bundle.scene, revised_scene))
+    old, new = (_scene_snapshot(s) for s in (bundle.scene, revised_scene))
     source_paths = set()
     for path, digest in scene_files:
         guard = _input(path, digest)
         if guard['path'] in source_paths:
             raise ValueError('duplicate resolution source file input')
         source_paths.add(guard['path'])
-        supplied = _scene_snapshot(_read_json(path), SceneCompiler())
+        supplied = _scene_snapshot(_read_json(path))
         if supplied['source_sha256'] != new['source_sha256']:
             raise ValueError('resolution source file does not describe the revised D scene')
     manual = compare_pptx(bundle.pptx, latest, expected_source_sha256=bundle.pptx_sha256,

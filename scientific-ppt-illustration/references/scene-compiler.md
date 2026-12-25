@@ -94,6 +94,8 @@ API：`SceneCompiler(registry=None, max_nodes=2000, max_depth=16, max_shapes=500
 
 将源修订应用到已有文件时，使用 [scene-update.md](scene-update.md) 的 `create_update_plan(base,revised,baseline,edited)`，核对逐属性三方决定，再用 `apply_update(plan,new_destination)` 写入**最新手改 PPTX 的新副本**。当前只支持根级二维 `rect/ellipse/text` 的显式位置、矩形/椭圆已有纯色的 RGB 值，以及现有单段单 run 一行文本；不改变尺寸、组/嵌套结构、路径、网格、三维或任意格式。未被源修订拥有的用户属性与包内容必须通过保留核对；同属性冲突、输入或运行时哈希变化、未知身份/上下文会阻止整批 apply。journal 记录结果，`revert_update` 仅在精确哈希匹配时向另一新路径恢复保留输入的原始字节。
 
+原生扩展对象（如 `sphere_material`、空间扫掠、周期结构）可与这些受限更新对象共存；规划、差分、基线和版本验收使用同一扩展注册表与字体约束。生成器子组内部的无独立 Scene ID 图元归属其外层语义对象并整体核对 XML；已手工改变的内部图元不会被静默忽略。对复杂组件本身的源几何修改视为需要重建或人工复核，不自动降级为简单对象编辑；含外部渲染器的混合场景不进入此原生更新规划。
+
 编译新场景仍创建独立 PPTX；受限 apply 不会触发局部重新编译、重生成整页或写回源参数。其他已有文件修改按 [local-editing.md](local-editing.md) 处理，保留用户原件与未涉及内容。
 
 ## 锚点定位与依赖传播

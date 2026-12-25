@@ -553,3 +553,68 @@ def test_flat_reference_exact_components_still_recover_editable(tmp_path):
     state = run_request('用pptskill做一个这个图', sources=[img], destination=out)
     assert state['status'] == 'succeeded'
     assert len(Presentation(out/'figure.pptx').slides[0].shapes) == 2
+
+
+def _advanced_reference_fixture(folder):
+    image=folder/'reference.png';Image.new('RGB',(400,200),'white').save(image)
+    scene={'schema_version':1,'page':{'width':400,'height':200},'objects':[
+        {'id':'bead','type':'sphere_material','geometry':{'frame':{'center':[110,80],'radius':28},
+         'material':{'material':'metal','base_rgb':'B88763','opacity':60},
+         'appearance':{'kind':'native_metal','shadow':True}}},
+        {'id':'dot','type':'ellipse','geometry':{'x':220,'y':65,'width':50,'height':50},
+         'style':{'fill':'DDE6EC'},'metadata':{'role':'schematic_site'}},
+        {'id':'support','type':'rect','geometry':{'x':50,'y':140,'width':300,'height':20},'style':{'fill':'334455'}}]}
+    config=folder/'reviewed-scene.json';spec={'source':image.name,'sha256':describe(image.read_bytes())['sha256'],
+        'delivery_mode':'Native','visual_review':False,'scene_ir':scene}
+    config.write_text(json.dumps(spec));return image,config,spec
+
+
+def test_reference_scene_bridge_advanced_output_and_actual_next_edit(tmp_path):
+    from scientific_ppt import run_request
+    from edit_native import patch_pptx, read_inventory
+    image,config,spec=_advanced_reference_fixture(tmp_path)
+    before=image.read_bytes(),config.read_bytes()
+    planned=plan(config);assert planned['backend']=='scene_ir' and 'sphere_material' in planned['selected_generator_kinds']
+    out=tmp_path/'reference-build';state=run_request('按参考图重建可编辑PPT',sources=[image,config],destination=out)
+    assert state['status']=='succeeded'
+    report=state['artifacts']['result_1']['metadata']['report']
+    assert report['backend']=='scene_ir' and report['reference_image_used'] is False
+    assert report['delivery_status']=='draft_pending_visual_review'
+    assert 'sphere_material' in report['selected_generator_kinds'] and report['native_editability']['semantic_scene_objects']==3
+    assert json.loads((out/'scene.source.json').read_text())==spec['scene_ir']
+    assert (out/'scene.record.json').is_file() and (out/'figure.pptx').is_file()
+    rows=read_inventory(out/'figure.pptx')['slides'][0]['shapes'];assert all(x['type']!='pic' for x in rows)
+    edited=tmp_path/'renative.pptx';patch_pptx(out/'figure.pptx',edited,[{'slide':1,'semantic_id':'dot','fill_rgb':'CC3311'}])
+    after=read_inventory(edited)['slides'][0]['shapes'];assert next(x for x in after if x.get('semantic_id')=='dot')['fill']['rgb']=='CC3311'
+    updated=tmp_path/'update';s=run_request('把 dot 的填充改成浅蓝',sources=[out/'scene.source.json'],destination=updated)
+    assert s['status']=='succeeded'
+    assert str(next(sh for sh in Presentation(updated/'updated.pptx').slides[0].shapes if sh.name=='dot').fill.fore_color.rgb)=='A8D5E8'
+    # In a second round, edit an actual already-modified file, not a freshly
+    # rendered substitute. Preserve the unrelated prior native fill and group.
+    manual=tmp_path/'manual.pptx'
+    patch_pptx(out/'figure.pptx',manual,[{'slide':1,'semantic_id':'support','fill_rgb':'84A090'}])
+    saved_before=manual.read_bytes()
+    continued=tmp_path/'continued'
+    result=run_request('把 dot 的填充改成浅蓝',sources=[out/'scene.source.json',out/'figure.pptx',manual],destination=continued)
+    assert result['status']=='succeeded',result.get('errors')
+    saved=Presentation(continued/'updated.pptx')
+    actual={shape.name:shape for shape in saved.slides[0].shapes}
+    assert str(actual['dot'].fill.fore_color.rgb)=='A8D5E8'
+    assert str(actual['support'].fill.fore_color.rgb)=='84A090'
+    original={shape.name:shape for shape in Presentation(manual).slides[0].shapes}
+    assert actual['bead']._element.xml==original['bead']._element.xml
+    assert manual.read_bytes()==saved_before
+    assert before==(image.read_bytes(),config.read_bytes())
+
+
+@pytest.mark.parametrize('defect',['mixture','aspect','hash','rendered_native'])
+def test_reference_scene_invalid_plan_rejects_before_output(tmp_path,defect):
+    image,config,spec=_advanced_reference_fixture(tmp_path)
+    if defect=='mixture':spec['objects']=[{'id':'legacy'}]
+    elif defect=='aspect':spec['scene_ir']['page']['height']=350
+    elif defect=='hash':spec['sha256']='0'*64
+    else:spec['scene_ir']['objects'][0]['type']='rendered_scientific_3d'
+    config.write_text(json.dumps(spec))
+    out=tmp_path/'must-not-write'
+    with pytest.raises(ValueError):build(config,out)
+    assert not out.exists()

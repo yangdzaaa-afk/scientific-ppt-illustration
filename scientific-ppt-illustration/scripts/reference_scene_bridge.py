@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: MIT
+"""Source-bound reference reconstruction using the existing advanced Scene IR.
+
+An agent-reviewed scene is explicit screen-space geometry, not an automatic
+inference of atomic structure or optical materials from the reference pixels.
+"""
+from __future__ import annotations
+
+from hashlib import sha256
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from audit_pptx import validate_delivery_mode
+from edit_native import EMU_PER_MM, read_inventory
+from figure_reconstruction import _box, compare_regions
+from pptx_primitives import U
+from scene_compiler import Parameters
+
+
+def plan_scene_reference(request, spec):
+    from reference_reconstruction import inspect_reference
+    from scene_registry import extended_registry, default_sans_faces
+
+    request = Path(request)
+    allowed = {'source','sha256','scene_ir','width_mm','region_px','review_regions',
+               'delivery_mode','require_split','embed_reference','visual_review'}
+    if set(spec)-allowed or not isinstance(spec.get('source'),str) or not isinstance(spec.get('scene_ir'),dict):
+        raise ValueError('Scene IR reference plan needs source, sha256 and one explicit scene_ir; do not mix legacy objects or composition')
+    if spec.get('embed_reference'):
+        raise ValueError('A Scene IR reference workflow retains the reference as provenance, not an embedded image')
+    image = (request.parent/spec['source']).resolve(strict=True)
+    inspected = inspect_reference(image)
+    if spec.get('sha256') != inspected['sha256']:
+        raise ValueError('Reference hash changed')
+    scene = spec['scene_ir']
+    if scene.get('schema_version') != 1 or not isinstance(scene.get('page'),dict) or not isinstance(scene.get('objects'),list) or not scene['objects']:
+        raise ValueError('Provide actual Scene IR schema_version 1, page and objects')
+    params = Parameters(scene.get('parameters',{}))
+    page = tuple(params.numeric(scene['page'][key]) for key in ('width','height'))
+    if any(not 90 <= x <= 5040 for x in page):
+        raise ValueError('Scene IR page dimensions outside 90..5040 logical px')
+    full = [0,0,*inspected['size_px']]
+    region = _box(spec.get('region_px',full),full)
+    if abs(page[0]*region[3]/(page[1]*region[2])-1) > .01:
+        raise ValueError('Scene IR page aspect must match the declared reference region')
+    width_mm = page[0]*U/EMU_PER_MM
+    if 'width_mm' in spec and abs(params.numeric(spec['width_mm'])-width_mm) > .05:
+        raise ValueError('Set the Scene IR page width to the requested physical width; do not silently rescale the drawing')
+    regions=spec.get('review_regions') or (inspected['scene_candidates']['review_regions'] if region==full else {})
+    if not isinstance(regions,dict):raise ValueError('review_regions must map names to source boxes')
+    for block in regions.values():_box(block,region)
+    exact=(scene.get('metadata') or {}).get('registry_sans_family')
+    faces=default_sans_faces(exact) or {}
+    registry=extended_registry(fonts=faces or None)
+    used=set(); identities=[]
+    def visit(nodes,depth=0):
+        if depth>16:raise ValueError('Scene IR nesting depth exceeds budget')
+        for node in nodes:
+            if not isinstance(node,dict) or not isinstance(node.get('id'),str) or not isinstance(node.get('type'),str):
+                raise ValueError('Every Scene IR object needs an id and type')
+            kind=node['type'];used.add(kind);identities.append(node['id'])
+            if kind=='group':
+                if not isinstance(node.get('children'),list):raise ValueError('Scene IR group needs children')
+                visit(node['children'],depth+1)
+            elif kind not in registry.kinds:
+                raise ValueError('Scene generator not registered: '+kind)
+    visit(scene['objects'])
+    if len(identities)!=len(set(identities)):raise ValueError('Duplicate Scene IR object IDs')
+    if spec['delivery_mode']=='Native' and any(k.startswith('rendered_') for k in used):
+        raise ValueError('Rendered Scene IR nodes require explicit Hybrid mode')
+    return {'workflow':'reference_figure_reconstruction','backend':'scene_ir',
+            'source':spec['source'],'source_sha256':inspected['sha256'],'region_px':region,'review_regions':regions,
+            'size_px':inspected['size_px'],'width_mm':width_mm,'delivery_mode':spec['delivery_mode'],
+            'selected_generator_kinds':sorted(used),'available_generator_kinds':sorted(registry.kinds),
+            'scene_candidates':inspected['scene_candidates'],'object_count':len(identities),'object_ids':identities,
+            'review_required':['Compare actual image with candidate render; explicit scene is not a scientific structure inference'],
+            'next_edit':{'source':'scene.source.json','entry':'scripts/scene_workflow.py or scripts/scientific_ppt.py scene_workflow',
+                         'native_patches':'scripts/edit_native.py semantic_id or within_semantic_id'}}
+
+
+def build_scene_reference(request, output, spec):
+    from workflow_actions import _compile_scene_ir
+
+    request,output=Path(request),Path(output)
+    if output.exists() or output.is_symlink():raise FileExistsError(output)
+    planned=plan_scene_reference(request,spec)
+    source=(request.parent/spec['source']).resolve(strict=True)
+    output.parent.mkdir(parents=True,exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as folder:
+        stage=Path(folder)/'result';stage.mkdir()
+        deck,compiled=_compile_scene_ir(spec['scene_ir'],stage/'compiled')
+        figure=stage/'figure.pptx';deck.rename(figure)
+        for name in ('scene.record.json','scene.sidecar.json'):
+            member=stage/'compiled'/name
+            if member.exists():member.rename(stage/name)
+        (stage/'compiled').rmdir()
+        (stage/'scene.source.json').write_text(json.dumps(spec['scene_ir'],ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        mode=spec['delivery_mode']
+        gate=validate_delivery_mode(figure,mode,require_split=bool(spec['require_split']))
+        if gate['errors']:raise ValueError('Invalid scene reconstruction: '+str(gate['errors']))
+        # Never allow the reference bitmap itself to become a delivered object.
+        with ZipFile(figure) as z:
+            if any(sha256(z.read(name)).hexdigest()==planned['source_sha256'] for name in z.namelist() if name.startswith('ppt/media/')):
+                raise ValueError('Reference image may not be embedded as a delivered component')
+        index=read_inventory(figure)
+        rows=[r for slide in index['slides'] for r in slide['shapes']]
+        pictures=[r['name'] for r in rows if r['type']=='pic']
+        review=None;comparison=None
+        if spec.get('visual_review'):
+            from powerpoint_visual_review import review as review_powerpoint
+            review=review_powerpoint(figure,stage/'review')
+            preview=stage/'review/page-1.png'
+            if preview.is_file():comparison=compare_regions(source,preview,planned['region_px'],planned['review_regions'])
+            # Stored links should resolve to the published bundle, not a deleted staging folder.
+            if review.get('output_dir'):review['output_dir']='review'
+            if review.get('file'):review['file']='figure.pptx'
+        report={**planned,'sha256':planned['source_sha256'],'scene_source_sha256':compiled['source_sha256'], 'registry_fonts':compiled['registry_fonts'],
+                'figure_sha256':sha256(figure.read_bytes()).hexdigest(),'delivery_status':'draft_pending_visual_review',
+                'delivery_boundary':{'mode':mode,'native_objects':sum(r['type'] in ('sp','grpSp','cxnSp') for r in rows),
+                                     'rendered_components':pictures,'reference_image_used':False},
+                'rendered_components':pictures,'reference_image_used':False,
+                'native_editability':{'semantic_scene_objects':compiled['object_count'],'source_scene':'scene.source.json'},
+                'split_editable':not pictures and len(rows)>1,'powerpoint_validation':review.get('powerpoint_reopen','not_run') if review else 'not_run',
+                'powerpoint_review':review,'scene_objects':compiled['objects'],'objects':[],
+                'quality_gate':{'semantic_decomposition':'explicit_scene_ir_plan','reference_visual_comparison':'measured' if comparison else 'not_run',
+                                'region_differences':comparison,'label_feedback':{'status':'not_run'},
+                                'visual_risks':[{'risk':'review_3d_and_layout','check':'Visual likeness, material, occlusion and scientific semantics need actual reference comparison'}],
+                                'scientific_fidelity':'requires_human_review'},
+                'scene_source':'scene.source.json','scene_record':'scene.record.json',
+                'scene_sidecar':'scene.sidecar.json' if (stage/'scene.sidecar.json').exists() else None}
+        (stage/'reconstruction.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+        if sha256(source.read_bytes()).hexdigest()!=planned['source_sha256']:raise ValueError('Reference source changed during build')
+        if output.exists() or output.is_symlink():raise FileExistsError(output)
+        stage.rename(output)
+    return report
