@@ -241,3 +241,47 @@ def compile_field(field,ramp,frame,*,budget=FieldBudget()):
     da=(units/60000-angle+180)%360-180
     color_error=max(abs(v-q) for u,color in ((lo,rows[0][1]),(hi,rows[-1][1])) for v,q in zip(ramp.color(u),rgb(color)))
     return NativeFieldFill((a,b,c),(qa,qb,qc),ramp,frame,units,tuple(rows),(lo,hi),abs(da),error,worst,color_error)
+
+
+def page_affine_path_fill(stops, *, start, end, commands=None):
+    """Encode one page-anchored, opaque RGB ramp on a supported closed path.
+
+    `start` and `end` locate its 0% and 100% stations (logical page px).
+    They are not a local shape axis: clipping, translation, uniform scaling
+    and already flattened SVG transforms alter the path's *frame*, not the
+    declared page field. Other cases must be deliberately handled elsewhere.
+    """
+    x0,y0=vector(start,2,'page_affine_rgb start')
+    x1,y1=vector(end,2,'page_affine_rgb end')
+    dx,dy=x1-x0,y1-y0
+    span=hypot(dx,dy)
+    if span<1e-6:raise ColorFieldError('page_affine_rgb needs distinct finite page endpoints')
+    rows=[]
+    for stop in sequence(stops,32,'page_affine_rgb stops'):
+        if not isinstance(stop,(tuple,list)) or len(stop)!=3:
+            raise ColorFieldError('page_affine_rgb requires (position,RGB,100) stops')
+        u,color,alpha=stop
+        if number(alpha,'opacity')!=100:
+            raise ColorFieldError('page_affine_rgb is opaque only; transparent fields are not supported')
+        u=number(u,'stop position',100)
+        if not 0<=u<=100:raise ColorFieldError('page_affine_rgb stop position outside [0,100]')
+        rgb(color)  # only literal RGB, no theme tokens
+        rows.append((u/100,color))
+    ramp=ColorRamp(tuple(rows))
+    if commands is None:return None
+    path=sequence(commands,1200,'page_affine_rgb native commands')
+    opened=False
+    for cmd in path:
+        if not isinstance(cmd,(tuple,list)) or not cmd:
+            raise ColorFieldError('page_affine_rgb needs explicit closed path commands')
+        if cmd[0]=='M':
+            if opened:raise ColorFieldError('page_affine_rgb requires every subpath closed')
+            opened=True
+        elif not opened:
+            raise ColorFieldError('page_affine_rgb requires explicit closed subpaths')
+        elif cmd[0]=='Z':
+            opened=False
+    if opened or not path:raise ColorFieldError('page_affine_rgb requires every subpath closed')
+    a,b=dx/span**2,dy/span**2
+    result=compile_field((a,b,-a*x0-b*y0),ramp,native_frame(path))
+    return {'stops':list(result.drawing_stops()),'angle':result.angle}

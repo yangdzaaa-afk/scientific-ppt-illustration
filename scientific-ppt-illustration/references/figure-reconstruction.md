@@ -206,3 +206,11 @@ python scripts/reference_reconstruction.py refresh old/figure.pptx old/reconstru
 在复核计划的 `source/sha256/width_mm/delivery_mode: Native` 外用 `chart_figure.panels`，每项给唯一 `id`、`mark`、`box`（相对整页左上角的 x/y/宽/高，0..1）、`kind`（line、line_symbol、scatter、column）、`axes`（两条含单位轴名）、`colors`（每个 Y 一个 #RRGGBB），以及 `table: {csv, sha256, provenance}`。其中 csv 是原始 UTF-8 CSV 的完整文本，sha256 必须与该 UTF-8 内容一致（保留 CRLF）；provenance 只用 provided/public/synthetic，公开数据应另存其出处。首列 X，其余每列一个 Y，保留点序，必须为有限数。误差棒、缺失值、各系列不同 X、对数坐标等不在此通道支持范围，不用插值弥补。可写 `ranges: {x:[min,max,majorStep],y:[min,max,majorStep]}`（柱图 X 为类别）、`frame: "axes"|"box"`；图框不相叠。顶层 `chart_figure.style` 可指定 `body_pt/mark_pt/line_pt`（最终物理 pt）。若所有图共享相同有序命名和颜色，可以用 `shared_legend: [x,y,w,h]` 放置独立、可编辑的共用图例；它**不会**自动跟随手改的跨图配色。
 
 输出 figure.pptx 的各面板是真正的 PowerPoint 图表，每张带独立 Excel 工作簿。保存后逐行核对工作簿和图表缓存，不承诺视觉复刻与桌面验收已完成。可在 PowerPoint 中用“编辑数据”修改，按语义 ID 在已有版本上定位并移动图框，或单独调整面板字母。不是 Origin OLE；需要回 Origin 编辑时改用相应 Origin 工作流。
+
+<a id="signed-surface-reference"></a>
+### 正负等值面与轨道波瓣：把显示约定绑定到当前参考
+
+1. 区分**有数据的表示**和**参考图示意**。有 Cube/网格时，保留标量含义、单位（未知就写未知）、正负等值面及原始坐标；有独立注明的解析模型时，可以做有说明的示意。PNG 只能提供观察证据，不能反推出数值波函数、原始电子密度、等值面阈值或真实相机。
+2. 在 `scene_ir.metadata` 记录这张源图的指纹、相位显示锚点（可辨认的区域、像素位置/取样颜色、图例依据）以及模型分量与显示色的对应。别沿用上一张图的“红正蓝负”；无法由源材料确定绝对号时只称 A/B 显示区域。坐标轴朝向、倾斜、页内边界和整体等比缩放也应按本图记录，不用独立拉伸修饰几何。
+3. 留一个能暴露错误遮挡的局部对照：例如同一环面前缘挡住轴向波瓣、而后缘被它挡住。整块按照中心深度排序不足以表达这个关系。已有 `mesh_scene` 可以在同一观察坐标里对多层面片排序；需要局部深度处理时检查 `opaque_visibility` 的范围和成本。不要强求把互相穿插的绘制层合成一个物理组。给逻辑分量/材质层明确命名；可用 `batch_edit.select.within_semantic_id`、`name_prefix` 和盘点得到的 `expected` 数对同一分量作定点编辑，保留交错层次。
+4. 从真正导出的幻灯片分别检查轮廓、两种显示色、切面/环孔与前后缘。只有整体轮廓接近、红蓝交换或环孔被填补，都不能称为视觉复原成功。复测时预先保留另一张参考，用同一流程但重新读取该图的显示证据，不用训练图的像素成绩代替复测。

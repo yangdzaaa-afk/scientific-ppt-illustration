@@ -101,7 +101,8 @@ def _style_numbers(style):
             result[key] = fill[1:]
         elif isinstance(fill, dict):
             result[key] = {'stops': [[s[0], s[2]] for s in fill['stops']],
-                           'angle': fill.get('angle', 0), 'focus': fill.get('focus', [])}
+                           'angle': fill.get('angle', 0), 'focus': fill.get('focus', []),
+                           'page_fields': [fill[k] for k in ('page_linear','page_affine_rgb') if k in fill]}
     return result
 
 

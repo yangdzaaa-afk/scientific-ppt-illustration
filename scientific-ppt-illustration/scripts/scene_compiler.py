@@ -331,7 +331,7 @@ def _fill(value,parameters):
         result=(_rgb(value[0]),parameters.numeric(value[1]))
         _checked_fill(result);return result
     if not isinstance(value,dict):raise ValueError('invalid scene fill')
-    _keys(value,('stops','angle','path','focus','world','page_linear'),'gradient',('stops',))
+    _keys(value,('stops','angle','path','focus','world','page_linear','page_affine_rgb'),'gradient',('stops',))
     if not isinstance(value['stops'],list) or not 2<=len(value['stops'])<=32:
         raise ValueError('gradient requires 2..32 stops')
     result={'stops':[]}
@@ -339,6 +339,17 @@ def _fill(value,parameters):
         if not isinstance(stop,list) or len(stop)!=3:raise ValueError('invalid gradient stop')
         color=stop[1] if isinstance(stop[1],str) and stop[1] in _THEME_FILL_NAMES else _rgb(stop[1])
         result['stops'].append((parameters.numeric(stop[0]),color,parameters.numeric(stop[2])))
+    if 'page_affine_rgb' in value:
+        if set(value)!={'stops','page_affine_rgb'}:
+            raise ValueError('page_affine_rgb cannot mix with local gradient options or page_linear')
+        field=value['page_affine_rgb']
+        _keys(field,('start','end'),'page_affine_rgb',('start','end'))
+        if any(not isinstance(field[k],list) or len(field[k])!=2 for k in ('start','end')):
+            raise ValueError('page_affine_rgb needs two page points')
+        result['page_affine_rgb']={k:tuple(parameters.numeric(v) for v in field[k]) for k in ('start','end')}
+        from native_color_field import page_affine_path_fill
+        page_affine_path_fill(result['stops'],**result['page_affine_rgb'])
+        return result
     if 'page_linear' in value:
         if set(value)-{'stops','page_linear'}:
             raise ValueError('page_linear cannot be combined with shape-local gradient options')
@@ -514,6 +525,9 @@ class SceneCompiler:
                 _box(box[0],box[1],box[2]-box[0],box[3]-box[1])
                 return PreparedNode(identity,kind,PreparedGeometry(None,box),style,{},metadata,child_nodes)
             if 'children' in raw:raise ValueError('only group may contain children')
+            affine = isinstance(style['fill'],dict) and 'page_affine_rgb' in style['fill']
+            if affine and (kind not in ('path','svg_path') or raw.get('native3d')):
+                raise ValueError('page_affine_rgb requires an explicitly closed native 2D path or svg_path')
             adapter=self.registry.get(kind)
             if (any(style[key] is not None for key in ('line_cap','line_join','miter_limit'))
                     and kind not in ('rect','ellipse','path','region','svg_path')):
@@ -525,6 +539,11 @@ class SceneCompiler:
             if not isinstance(geometry.bounds,(tuple,list)) or len(geometry.bounds)!=4:raise ValueError('adapter bounds invalid')
             box=tuple(_number(x,'adapter bounds') for x in geometry.bounds)
             _box(box[0],box[1],box[2]-box[0],box[3]-box[1])
+            if affine:
+                from native_color_field import page_affine_path_fill
+                style['fill']=page_affine_path_fill(style['fill']['stops'],**style['fill']['page_affine_rgb'],
+                                                    commands=geometry.payload)
+                _checked_fill(style['fill'])
             if isinstance(style['fill'],dict) and 'page_linear' in style['fill']:
                 if kind not in ('rect','ellipse') or raw.get('native3d'):
                     raise ValueError('page_linear requires a simple native 2D rect or ellipse')
