@@ -37,7 +37,9 @@ CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；�
 
 ## 坐标和描边
 
-页面宽高和基本几何长度只接受 unitless/px，解释为 Canvas 逻辑 px（90/in），不自动按浏览器96px/in转换物理尺寸。页面每边须在90–5040之间。缺失宽或高时用对应 viewBox 尺寸；没有 viewBox 时缺省300×150。显式 width/height 覆盖源页面尺寸，来源及单位策略写入元数据。
+原 SVG 同时声明 `viewBox` 和两条物理尺寸时，根画布的 `mm`、`cm`、`in`、`pt`、`pc` 可按真实印刷尺寸导入，原始宽高和实际采用的轴写入元数据。例：`width="120mm" height="4cm" viewBox="0 0 1200 400"` 得到 120 × 40 mm 的幻灯片。没有明确 viewBox、混合物理/px 或缺少一边的物理画布不推断；百分比和内部几何的物理长度仍不支持。
+
+原有 unitless/px 继续按 Canvas 逻辑 px（90/in）处理。页面每边须在90–5040逻辑 px之间。没有物理尺寸时，缺失的宽或高可用对应 viewBox 尺寸；没有 viewBox 时缺省300×150。显式 width/height 覆盖源页面尺寸。该变更不放宽对渐变、symbol、CSS 或元数据元素的支持。
 
 viewBox 默认 xMidYMid meet，等比例居中；支持其他八种对齐及 none。根视口映射整个 PPT 页面，页外几何保留以便编辑，导出按页面边界裁切；不实现子视口裁剪，也不宣称 overflow/slice 兼容。
 
