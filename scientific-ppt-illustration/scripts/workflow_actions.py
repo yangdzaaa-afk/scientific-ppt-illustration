@@ -1223,13 +1223,12 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         }
         report["request_options"] = options
     elif route == "scene_workflow":
-        from scene_workflow import _load_json, plan_from_request, preview_only_request, run as run_scene_workflow
+        from scene_workflow import _load_json, plain_scene_ir, plan_from_request, preview_only_request, run as run_scene_workflow
 
         loaded = _load_json(source)
         request_text = (manifest.metadata.get("request_text") if manifest is not None else None) or ""
         decks = {k: source_path(k) for k in ("baseline_pptx", "edited_pptx") if args.get(k)}
-        if (isinstance(loaded, dict) and loaded.get("schema_version") == 1
-                and "objects" in loaded and "page" in loaded):
+        if plain_scene_ir(loaded):
             # Natural-language path: the source is a plain Scene IR; the finite
             # ops / acceptance / conflict decision come from the request text.
             plan = plan_from_request(request_text, loaded)

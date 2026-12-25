@@ -376,6 +376,54 @@ def test_plain_edit_does_not_move_unrequested_objects(tmp_path, suffix, accepted
     assert source.read_bytes() == original
 
 
+@pytest.mark.parametrize("control", ["保存基线", "接受为基线", "只预览，不要保存基线"])
+def test_scene_lifecycle_stage_is_not_a_separate_edit_route(tmp_path, control):
+    from scientific_ppt import plan_request
+    src = _write(tmp_path / "base.scene-ir.json", SIMPLE_SCENE)
+    request = "把 dot 的填充改成浅蓝，然后" + control
+    plan = plan_request(request, sources=[src])
+    assert plan["route"]["route"] == "scene_workflow" and not plan.get("unsupported_chain")
+    assert list(tmp_path.iterdir()) == [src]  # advisory discovery does not accept/write anything
+
+
+@pytest.mark.parametrize("extra", ["导出 PDF", "对 Word 主文进行期刊格式审校"])
+def test_scene_lifecycle_does_not_swallow_a_separate_deliverable(tmp_path, extra):
+    from scientific_ppt import plan_request
+    src = _write(tmp_path / "base.scene-ir.json", SIMPLE_SCENE)
+    original = src.read_bytes()
+    request = "把 dot 的填充改成浅蓝，然后保存基线，然后" + extra
+    plan = plan_request(request, sources=[src])
+    chain = plan["unsupported_chain"]
+    assert [s["route"] for s in chain[:2]] == ["scene_workflow", "scene_workflow"]
+    assert len(chain) == 3 and chain[2]["request"] == extra and chain[2]["route"] != "scene_workflow"
+    dst = tmp_path / "out"
+    result = run_request(request, sources=[src], destination=dst)
+    assert result["status"] == "needs_input" and not dst.exists() and src.read_bytes() == original
+
+
+@pytest.mark.parametrize("kind", ["unbound", "saved PPTX", "structured workflow", "malformed JSON"])
+def test_baseline_control_needs_plain_scene_not_an_unrelated_source(tmp_path, kind):
+    from scene_workflow import bound_control_stages
+    src = None
+    if kind == "saved PPTX":
+        src = tmp_path / "draft.pptx"; Presentation().save(src)
+    elif kind == "structured workflow":
+        src = _write(tmp_path / "workflow.json", {"scene": "scene.json", "ops": []})
+    elif kind == "malformed JSON":
+        src = tmp_path / "broken.json"; src.write_text("{")
+    assert not bound_control_stages(src, ["把 dot 的填充改成浅蓝", "保存基线"])
+
+
+def test_baseline_control_is_not_a_substring_or_a_global_save_route(tmp_path):
+    from scene_workflow import bound_control_stages
+    from scientific_ppt import plan_request
+    src = _write(tmp_path / "base.scene-ir.json", SIMPLE_SCENE)
+    parts = ["把 dot 的填充改成浅蓝", "把 label 的文字改成“保存基线”", "保存基线并导出 PDF", "把本图保存为PNG"]
+    assert not bound_control_stages(src, parts)
+    plan = plan_request("生成化学结构，然后保存基线", sources=[src])
+    assert plan["route"]["route"] != "scene_workflow"
+
+
 def test_all_objects_update_and_physical_units(tmp_path):
     src = _write(tmp_path / "base.scene-ir.json", SIMPLE_SCENE)
     out = tmp_path / "result"

@@ -120,6 +120,32 @@ def preview_only_request(request):
                for c in _clauses(request))
 
 
+def plain_scene_ir(data):
+    """The raw-scene branch accepted by the unified executor (not a workflow spec)."""
+    return isinstance(data, dict) and data.get("schema_version") == 1 and "objects" in data and "page" in data
+
+
+def bound_control_stages(source, parts):
+    """Recognize whole lifecycle stages only for a supplied plain Scene IR."""
+    if source is None or Path(source).suffix.lower() != ".json":
+        return set()
+    controls = set()
+    for i, part in enumerate(parts[1:], 1):
+        try:
+            clauses = _clauses(part)
+        except SceneWorkflowError:
+            continue
+        if clauses and all(_PREVIEW.fullmatch(c) or re.fullmatch(_ACCEPT, c, re.I) for c in clauses):
+            controls.add(i)
+    if controls:
+        try:
+            if plain_scene_ir(_load_json(source)):
+                return controls
+        except (OSError, ValueError, RecursionError):
+            pass  # No extra binding privileges for missing, oversized, or malformed input.
+    return set()
+
+
 def _named_color(text):
     """Only a single affirmative value can assign a fill."""
     value = text.strip()
