@@ -64,6 +64,7 @@ def _workflow_plan(request: str, routed: dict, sources=(), entity_labels=(), ent
     ]
     route_id = routed["route"]
     node_id = f"route_1_{route_id}"
+    support = routed["support"]
     nodes.append({
         "id": node_id,
         "action": f"route:{route_id}",
@@ -77,7 +78,11 @@ def _workflow_plan(request: str, routed: dict, sources=(), entity_labels=(), ent
             "capability_ids": list(routed.get("capability_ids", [])),
             "required_mode": routed.get("required_mode"),
             "verification": routed.get("verification"),
-            "support": routed["support"],
+            # The complete support object stays once on the route; the node
+            # keeps the fields the execution boundary actually consumes.
+            "support": {key: support[key] for key in (
+                "required_inputs", "missing_inputs", "host_boundary", "completion_claim",
+                "composition_required") if key in support},
         },
     })
     nodes.append({
@@ -157,11 +162,16 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
             and set(routed["matched_triggers"]) & {"plot_fill", "plot_style", "peak_labels"}):
         routed = route("执行谱图修改")
     capabilities = routed["matches"][:limit]
+    # ``capabilities`` already carries the ranked catalog matches; drop the
+    # identical list from the embedded route summary to avoid sending every
+    # candidate twice in one plan.
+    route_plan = {key: value for key, value in routed.items() if key != "matches"}
+    route_plan["matches_reference"] = "capabilities"
     return {
         "schema": "scientific-ppt-task-plan-v1",
         "request": request,
         "advisory": True,
-        "route": routed,
+        "route": route_plan,
         "capabilities": capabilities,
         "sources": [str(path) for path in source_paths],
         "entity_labels": labels,
@@ -326,14 +336,22 @@ def main(argv=None):
         if args.limit < 1:
             parser.error("limit must be positive")
         routed = route(args.request)
-        print(json.dumps({
+        brief = {
             "route": routed["route"], "entry": routed.get("primary"),
             "documents": routed.get("documents", []), "constraints": routed.get("constraints", []),
             "boundary": routed["support"]["host_boundary"],
             "required_inputs": routed["support"]["required_inputs"],
             "candidates": [{k: row[k] for k in ("id", "entry", "doc", "command") if k in row}
                            for row in routed["matches"][:args.limit]],
-        }, ensure_ascii=False))
+        }
+        # Parsed arguments and protected scope are what an agent needs to keep
+        # a compound edit inside the stated range; omit them when empty.
+        for key in ("parameters", "missing_inputs"):
+            value = (routed.get(key) if key == "parameters"
+                     else routed["support"].get("missing_inputs"))
+            if value:
+                brief[key] = value
+        print(json.dumps(brief, ensure_ascii=False))
         return
     if args.execute:
         if args.entity_label or args.entity_aliases:

@@ -22,6 +22,10 @@ from lxml import etree
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
+OFFICE = "{urn:schemas-microsoft-com:office:office}"
+VML = "{urn:schemas-microsoft-com:vml}"
+REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
+R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 
 _CAPTION = re.compile(
     r"^\s*(Figure|Fig\.?|Table|Scheme|Equation|Eq\.?)\s+"
@@ -31,10 +35,31 @@ _HEADING = re.compile(r"^(?:第\s*[一二三四五六七八九十百千万0-9]+\
                       r"(\d+(?:\.\d+){0,4})\.?\s+(?=[A-Z\u3400-\u9fff]))")
 _REF_ITEM = re.compile(r"^(?:\[\d+\]|\(\d+\)|\d+[.)])\s*\D")
 _AUTHOR = re.compile(r"^(?:authors?|作者(?:信息)?)\s*[:：]", re.IGNORECASE)
-_NAME = r"(?:[A-Z][\w.'-]*\s+){1,3}[A-Z][\w'-]*[\d*†¹²³]*"
+_CAP = "[A-Z\u00C0-\u00D6\u00D8-\u00DE]"
+_NAME = rf"(?:{_CAP}[\w.'-]*\s+){{1,3}}{_CAP}[\w'-]*[\d,*†‡§¶¹²³]*"
 _BYLINE = re.compile(rf"^{_NAME}(?:(?:,\s*(?:and\s+)?|\s+(?:and|&)\s+){_NAME})+$")
-_KEYWORDS = re.compile(r"^\s*(?:keywords?|关键词)\s*[:：]", re.IGNORECASE)
+_KEYWORDS = re.compile(
+    r"^\s*(?:key\s*words?|keywords?|关键词)\s*[:：—–-]", re.IGNORECASE
+)
 _ABSTRACT = re.compile(r"^\s*(?:abstract|摘要)\s*[:：]?\s*$", re.IGNORECASE)
+_CORRESPONDING = re.compile(
+    r"^[\s*†‡§¶#]*(?:correspond(?:ing authors?|ence)?\b|to whom correspondence\b)",
+    re.IGNORECASE,
+)
+_AFFILIATION = re.compile(
+    r"^(?:department of|school of|institute of|faculty of|college of|center for|"
+    r"centre for|state key laboratory|key laboratory|laboratory of|division of|"
+    r"graduate school of|university of|institute for|national laboratory)\b",
+    re.IGNORECASE,
+)
+_MARKER = re.compile(r"^[\s*†‡§¶#]*\d*[a-z]?\s*")
+_FRONT_STRIP = {
+    "abstract": r"^(?:abstract|摘要)\s*[:：]\s*",
+    "keywords": r"^(?:key\s*words?|keywords?|关键词)\s*[:：—–-]\s*",
+    "author": r"^(?:authors?|作者(?:信息)?)\s*[:：]\s*",
+    "corresponding_author": r"^[\s*†‡§¶#]*(?:corresponding authors?|correspondence)"
+                            r"\s*[:：.]?\s*",
+}
 _CAPTION_KIND = {
     "figure": "Figure", "fig": "Figure", "table": "Table",
     "scheme": "Scheme", "equation": "Equation", "eq": "Equation",
@@ -49,6 +74,16 @@ def _archive(source):
     return path, data, ZipFile(BytesIO(data))
 
 
+def _nested_textbox(node, container):
+    """Text inside a floating text box belongs to its own paragraph, not the anchor."""
+    for parent in node.iterancestors():
+        if parent is container:
+            return False
+        if parent.tag == W + "txbxContent":
+            return True
+    return False
+
+
 def _visible_text(node):
     """Return visible text, excluding deleted and moved-from revisions."""
     blocked = {W + "del", W + "moveFrom"}
@@ -59,6 +94,8 @@ def _visible_text(node):
         if any(parent.tag in blocked for parent in child.iterancestors()):
             continue
         if node.tag == W + "p" and not _visible_in(child, node):
+            continue
+        if _nested_textbox(child, node):
             continue
         if child.tag == W + "tab":
             result.append("\t")
@@ -134,6 +171,12 @@ def _properties(node, *, defaults=False, theme=None):
         for prop in props:
             if prop.tag in {W + "b", W + "i"}:
                 values[prop.tag[len(W):]] = _enabled(prop)
+            elif prop.tag in {
+                W + s for s in ("keepNext", "keepLines", "widowControl", "pageBreakBefore")
+            }:
+                values[prop.tag[len(W):]] = _enabled(prop)
+            elif prop.tag == W + "outlineLvl":
+                values["outlineLvl"] = prop.get(W + "val")
             elif prop.tag in {W + s for s in ("rFonts", "sz", "spacing", "ind", "jc")}:
                 for attr, value in prop.items():
                     values[prop.tag[len(W):] + "." + attr[len(W):]] = value
@@ -213,7 +256,11 @@ def _run_format(paragraph, base, cascade):
             "bold": any(bold), "italic": any(italic), "all_bold": bool(bold) and all(bold)}
 
 
-def _role(text, style, has_math, has_picture, standalone_math=False):
+def _affiliation(text):
+    return bool(_AFFILIATION.match(_MARKER.sub("", text, count=1)))
+
+
+def _role(text, style, has_math, has_picture, standalone_math=False, outline_level=None):
     text = text.strip()
     lower = text.casefold()
     style_name = (style.get("name") or "").casefold()
@@ -231,7 +278,9 @@ def _role(text, style, has_math, has_picture, standalone_math=False):
     ):
         if re.fullmatch(pattern, style_name) or re.match(rf"^(?:{pattern})\s*[:：]", lower):
             return role, 0.97, "front matter marker or style"
-    if re.match(r"^[*†\d\s]*(?:department of|school of|institute of|faculty of)\b", lower):
+    if _CORRESPONDING.match(text):
+        return "corresponding_author", 0.95, "correspondence marker"
+    if _affiliation(text):
         return "affiliation", 0.9, "institutional prefix"
     if _ABSTRACT.match(text):
         return "abstract_heading", 0.97, "abstract marker"
@@ -247,9 +296,13 @@ def _role(text, style, has_math, has_picture, standalone_math=False):
         return "title", 0.95, "paragraph style"
     if level := re.fullmatch(r"(?:heading|标题)\s*([1-9])", style_name or style_id):
         return f"heading{level[1]}", 0.98, "heading style"
-    if re.fullmatch(r"(?:introduction|results(?: and discussion)?|discussion|conclusions?|methods|"
-                    r"materials and methods|experimental section|author contributions|data availability"
-                    r"(?: statement)?|conflicts? of interest|supp(?:orting|lementary) information|"
+    if outline_level is not None and 0 <= int(outline_level) <= 8:
+        return f"heading{int(outline_level) + 1}", 0.90, "outline level"
+    if re.fullmatch(r"(?:introduction|background|results(?: and discussion)?|discussion|conclusions?|"
+                    r"methods(?: and materials)?|materials and methods|experimental(?: section| methods| procedures)?|"
+                    r"author contributions?|data availability(?: statement)?|conflicts? of interest|competing interests?|"
+                    r"supp(?:orting|lementary) information|supplementary materials?|"
+                    r"references|bibliography|"
                     r"引言|实验部分|结果与讨论|结论|补充材料)\s*[:：]?", lower):
         return "heading1", 0.96, "standard section name"
     if (style_name in {"reference", "references", "bibliography", "参考文献"}
@@ -264,6 +317,147 @@ def _role(text, style, has_math, has_picture, standalone_math=False):
     if lower.startswith(("acknowledg", "致谢")):
         return "acknowledgement", 0.75, "acknowledgement marker"
     return "body", 0.45, "default paragraph role"
+
+
+def _field_keyword(code):
+    stripped = code.strip()
+    if stripped.startswith("="):
+        return "FORMULA"
+    match = re.match(r"(ADDIN\s+\S+|[A-Za-z][A-Za-z0-9_.]*)", stripped)
+    return " ".join(match[1].split()).upper() if match else ""
+
+
+def _fields_report(root):
+    """List field instructions and cached values in document order."""
+    paragraphs = {p: i for i, p in enumerate(root.iter(W + "p"), 1)}
+
+    def paragraph_of(node):
+        return paragraphs.get(next(node.iterancestors(W + "p"), None))
+
+    entries, stack, serial = [], [], 0
+    for node in root.iter():
+        tag = node.tag
+        if tag == W + "fldSimple":
+            code = node.get(W + "instr", "")
+            value = "".join(t.text or "" for t in node.iter(W + "t"))
+            entries.append({
+                "_order": serial, "paragraph": paragraph_of(node),
+                "keyword": _field_keyword(code), "code": " ".join(code.split())[:160],
+                "value": value[:120],
+            })
+            serial += 1
+        elif tag == W + "fldChar":
+            action = node.get(W + "fldCharType")
+            if action == "begin":
+                stack.append({
+                    "order": serial, "paragraph": paragraph_of(node),
+                    "code": [], "value": [], "seen": False,
+                })
+                serial += 1
+            elif action == "separate" and stack:
+                stack[-1]["seen"] = True
+            elif action == "end" and stack:
+                item = stack.pop()
+                code, value = "".join(item["code"]), "".join(item["value"])
+                entries.append({
+                    "_order": item["order"], "paragraph": item["paragraph"],
+                    "keyword": _field_keyword(code), "code": " ".join(code.split())[:160],
+                    "value": value[:120],
+                })
+                if stack and stack[-1]["seen"]:
+                    stack[-1]["value"].append(value)
+        elif stack and tag == W + "instrText" and not stack[-1]["seen"]:
+            stack[-1]["code"].append(node.text or "")
+        elif stack and tag == W + "t" and stack[-1]["seen"]:
+            stack[-1]["value"].append(node.text or "")
+    entries.sort(key=lambda row: row["_order"])
+    return [
+        {key: value for key, value in row.items() if key != "_order"}
+        for row in entries
+    ]
+
+
+def _ole_kind(prog_id):
+    name = prog_id.casefold()
+    if "mathtype" in name or "equation" in name or name.startswith(("dsmt", "mteq")):
+        return "mathtype"
+    if "chemdraw" in name:
+        return "chemdraw"
+    if "origin" in name:
+        return "origin"
+    if name.startswith("excel."):
+        return "excel_sheet"
+    if name.startswith("word.document"):
+        return "word_document"
+    if name.startswith("powerpoint"):
+        return "powerpoint_slide"
+    if name.startswith("package"):
+        return "package"
+    return "ole" if name else "unknown"
+
+
+def _ole_report(root):
+    """Inventory embedded OLE objects with their programmatic identifiers."""
+    paragraphs = {p: i for i, p in enumerate(root.iter(W + "p"), 1)}
+    rows = []
+    for order, node in enumerate(root.iter(W + "object"), 1):
+        ole = node.find(".//" + OFFICE + "OLEObject")
+        prog = ole.get("ProgID", "") if ole is not None else ""
+        parent = next(node.iterancestors(W + "p"), None)
+        linked = ole is not None and (
+            ole.get("Type", "").casefold() == "link" or ole.get("Link") is not None
+        )
+        preview = (
+            any(True for _ in node.iter(VML + "imagedata"))
+            or any(True for _ in node.iter(A + "blip"))
+        )
+        rows.append({
+            "index": order, "paragraph": paragraphs.get(parent),
+            "kind": _ole_kind(prog), "prog_id": prog,
+            "linked": linked, "preview": preview,
+        })
+    return rows
+
+
+def _text_boxes_report(root):
+    """Inventory floating text boxes separately from the main text flow."""
+    rows = []
+    for order, content in enumerate(root.iter(W + "txbxContent"), 1):
+        text = "".join(t.text or "" for t in content.iter(W + "t"))
+        rows.append({"index": order, "text": text})
+    return rows
+
+
+def _document_relationships(archive):
+    part = "word/_rels/document.xml.rels"
+    if part not in archive.namelist():
+        return {}
+    root = etree.fromstring(archive.read(part))
+    return {
+        node.get("Id"): (node.get("Target", ""), node.get("TargetMode", ""))
+        for node in root.findall(REL + "Relationship")
+    }
+
+
+def _hyperlinks(root, relationships=None):
+    """List hyperlink runs with resolved external targets when available."""
+    relationships = relationships or {}
+    paragraphs = {p: i for i, p in enumerate(root.iter(W + "p"), 1)}
+    rows = []
+    for order, node in enumerate(root.iter(W + "hyperlink"), 1):
+        rid = node.get(R + "id")
+        target = relationships.get(rid, ("", ""))[0] if rid else ""
+        text = "".join(
+            item.text or ""
+            for item in node.iter(W + "t")
+            if not any(parent.tag in {W + "del", W + "moveFrom"} for parent in item.iterancestors())
+        )
+        parent = next(node.iterancestors(W + "p"), None)
+        rows.append({
+            "index": order, "paragraph": paragraphs.get(parent),
+            "text": text, "target": target, "anchor": node.get(W + "anchor") or "",
+        })
+    return rows
 
 
 def _paragraphs(root, styles, cascade, default):
@@ -291,19 +485,34 @@ def _paragraphs(root, styles, cascade, default):
                 break
             seen.add(parent)
             semantic_style = styles[parent]
-        role, confidence, basis = _role(
-            text, semantic_style, has_math, has_picture,
-            standalone_math=has_math and not plain_text.strip(),
+        ancestors = list(paragraph.iterancestors())
+        container = (
+            "text_box" if any(a.tag == W + "txbxContent" for a in ancestors)
+            else "table_cell" if any(a.tag == W + "tc" for a in ancestors)
+            else "body"
         )
+        outline = effective.get("outlineLvl")
+        outline = outline if isinstance(outline, str) and outline.isdigit() else None
+        if container == "text_box":
+            role, confidence, basis = "text_box", 0.90, "inside text box"
+        else:
+            role, confidence, basis = _role(
+                text, semantic_style, has_math, has_picture,
+                standalone_math=has_math and not plain_text.strip(),
+                outline_level=outline,
+            )
         if role == "references_heading":
             bibliography = True
+        elif role == "text_box":
+            pass
         elif bibliography and _REF_ITEM.match(text.strip()) and basis == "section numbering":
             role, confidence, basis = "reference_item", 0.95, "numbered bibliography"
         elif role.startswith("heading") or role in {"acknowledgement", "abstract_heading"}:
             bibliography = False
         elif bibliography and role == "body" and (_REF_ITEM.match(text.strip()) or _attr(props, "numPr/numId")):
             role, confidence, basis = "reference_item", 0.95, "numbered bibliography"
-        if rows and rows[-1]["role"] == "abstract_heading" and role == "body" and text.strip():
+        previous = next((row["role"] for row in reversed(rows) if row["role"] != "text_box"), None)
+        if previous == "abstract_heading" and role == "body" and text.strip():
             role, confidence, basis = "abstract", 0.88, "follows abstract heading"
         num_id = _attr(props, "numPr/numId")
         level = _attr(props, "numPr/ilvl")
@@ -321,11 +530,47 @@ def _paragraphs(root, styles, cascade, default):
             "paragraph": number, "text": text, "style_id": style_id,
             "style_name": style.get("name"), "role": role,
             "confidence": confidence, "basis": basis,
+            "container": container,
             "numbering": {"num_id": num_id, "level": level} if num_id else None,
             "objects": {"has_math": has_math, "has_picture": has_picture},
             "format": format_info, "run_format": _run_format(paragraph, effective, cascade),
         })
+    _front_matter_heuristics(rows)
     return rows
+
+
+def _front_matter_heuristics(rows):
+    """Classify a leading display paragraph and its byline when Word styles are absent."""
+    body_rows = [r for r in rows if r["container"] == "body" and r["text"].strip()]
+    if not body_rows or any(r["role"] == "title" for r in body_rows):
+        return
+    first = body_rows[0]
+    if first["role"] != "body":
+        return
+    text = first["text"].strip()
+    following_rows = [r for r in body_rows[1:] if r["role"] == "body"]
+    sizes = Counter(
+        size for r in following_rows for size in r["run_format"]["sizes_pt"]
+    )
+    body_size = sizes.most_common(1)[0][0] if sizes else None
+    first_sizes = first["run_format"]["sizes_pt"]
+    largest = max(first_sizes) if first_sizes else None
+    following = body_rows[1]["role"] if len(body_rows) > 1 else None
+    front_follows = following in {
+        "author", "affiliation", "corresponding_author", "abstract", "abstract_heading", "keywords",
+    }
+    display = (
+        largest is not None and body_size is not None
+        and largest >= body_size * 1.15 and len(text) <= 300
+    )
+    if (display and (first["run_format"]["all_bold"] or front_follows)) or (
+        front_follows and len(text) <= 250
+        and not text.endswith((".", "。", "!", "?", "！", "？"))
+        and (first["run_format"]["all_bold"] or display)
+    ):
+        first["role"], first["confidence"], first["basis"] = (
+            "title", 0.72, "leading display paragraph"
+        )
 
 
 def _tables(root, paragraphs):
@@ -368,6 +613,10 @@ def build_index(source):
         styles = _styles(archive)
         paragraphs = _paragraphs(root, styles, *_cascade(archive))
         tables = _tables(root, paragraphs)
+        fields = _fields_report(root)
+        embedded = _ole_report(root)
+        hyperlinks = _hyperlinks(root, _document_relationships(archive))
+        text_boxes = _text_boxes_report(root)
         ancillary = {}
         for story in ("footnote", "endnote", "comment"):
             part = "word/" + story + "s.xml"
@@ -379,24 +628,33 @@ def build_index(source):
                 ]
         tracked_tags = {
             W + name for name in ("fldSimple", "instrText", "ins", "del", "pPrChange", "rPrChange",
-                                  "moveFrom", "moveTo", "txbxContent", "hyperlink", "object",
+                                  "moveFrom", "moveTo", "txbxContent", "hyperlink", "object", "sdt",
                                   "bookmarkStart", "commentReference", "sectPr")
         }
         counts = Counter(etree.QName(n).localname for n in root.iter() if n.tag in tracked_tags)
     role_counts = Counter(row["role"] for row in paragraphs if row["text"].strip())
+
+    def front_text(role, text):
+        pattern = _FRONT_STRIP.get(
+            role, r"^(?:abstract|摘要|keywords?|关键词|authors?|作者(?:信息)?)\s*[:：]\s*"
+        )
+        return re.sub(pattern, "", text.strip(), flags=re.IGNORECASE)
+
     return {
         "schema": "scientific-manuscript-semantics-v1",
         "source": str(path),
         "source_sha256": hashlib.sha256(data).hexdigest(),
         "paragraphs": paragraphs,
         "front_matter": {
-            role: [re.sub(r"^(?:abstract|摘要|keywords?|关键词|authors?|作者(?:信息)?)\s*[:：]\s*",
-                          "", row["text"].strip(), flags=re.IGNORECASE)
-                   for row in paragraphs if row["role"] == role]
+            role: [front_text(role, row["text"]) for row in paragraphs if row["role"] == role]
             for role in ("title", "running_title", "subtitle", "author", "affiliation",
                          "corresponding_author", "abstract", "keywords")
         },
         "tables": tables,
+        "fields": fields,
+        "embedded_objects": embedded,
+        "hyperlinks": hyperlinks,
+        "text_boxes": text_boxes,
         "ancillary": ancillary,
         "markup_counts": dict(counts),
         "styles": list(styles.values()),
@@ -407,6 +665,10 @@ def build_index(source):
             "table_count": len(tables),
             "image_paragraph_count": sum(row["objects"]["has_picture"] for row in paragraphs),
             "equation_paragraph_count": sum(row["objects"]["has_math"] for row in paragraphs),
+            "text_box_paragraph_count": sum(row["container"] == "text_box" for row in paragraphs),
+            "field_count": len(fields),
+            "embedded_object_count": len(embedded),
+            "hyperlink_count": len(hyperlinks),
         },
     }
 

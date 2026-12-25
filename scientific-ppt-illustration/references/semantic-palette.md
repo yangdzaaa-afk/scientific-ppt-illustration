@@ -106,4 +106,13 @@ The same approved palette can be consumed by the existing drawing paths without 
 - `scripts/paper_series.py` carries the palette and bindings through a revision manifest, applies the native figure update, refreshes selected Word/SI pictures, and records source hashes.
 - `scripts/palette_assets.py` exports portable color assets and publication style metadata. PNG and PDF proof sheets are screening previews and do not certify ICC print output.
 
+## Paper-level sample palette
+
+`plan_sample_palette(spec)` plans colors keyed by the full sample identity produced by the shared material parser (`sample_identity(name, strict=True)` resolves `Cu&Ag–TiO₂/Ti` as one sample, not element fragments). Request keys: `samples` (required), optional `controls`, `existing` (previously approved identity → hex colors, preserved and extended), `aliases` (spelling → identity), `background` (default `#FFFFFF`) and `palette: "categorical"`. Requests with `samples` route through `scripts/semantic_palette.py request.json palette.json`.
+
+- Colors depend on sample identity, not list position: re-ordering samples or adding a new sample keeps earlier colors; colors freed by a renamed/removed sample are kept as `retired_colors`/reserved so later samples do not reuse them silently (`reserved` in the underlying `plan_semantic_palette` request).
+- Controls use low-chroma colors plus dashed line style, giving main samples a visual hierarchy while remaining distinguishable without hue.
+- Each series carries redundant encoding (color + marker + line style), and the result reports a `screen` block with contrast, CVD (deuteranopia/protanopia) and grayscale separation metrics. Thresholds: contrast 3:1, normal-vision color difference 12, CVD difference 8, grayscale difference 8. Values below threshold are warnings only; marker and line-style redundancy remains the fallback when a large sample set cannot meet all thresholds simultaneously.
+- `existing` colors are never regenerated; a retired color is re-adopted only when the same identity returns.
+
 A binding is always explicit. The palette planner records scientific role and confidence, but it does not decide whether a result is positive, negative, proven or hypothetical.

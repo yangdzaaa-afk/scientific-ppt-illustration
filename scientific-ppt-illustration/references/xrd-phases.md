@@ -39,8 +39,19 @@ python scripts/xrd_library.py identify peaks.json --composition AgTiCu --toleran
 
 先用 `phases` 或 `identify` 确认候选，再执行标注；不要仅凭单个峰位确认物相，也不要把未检出峰直接解释为某物种不存在。非晶载体不会给出本库的晶态衍射线。
 
+## 原始扫描自动寻峰与候选物相
+
+`origin_spectra.py identify` 直接读原始 XY 文本（升序或降序），在独立分析副本上寻峰，不改写原始数据：`find_xrd_peaks` 先估计背景（非对称最小二乘）与噪声（MAD），可选 Savitzky–Golay 平滑（`smoothing: "auto"` 自动选窗宽），按信噪比与确认阈值筛选峰，抛物线精修峰顶，给出半高宽、面积，并可检出重叠峰与肩峰（`include_shoulders`），宽峰按 `broad_fwhm` 标记低结晶度。`screen_peaks` / `identify_scan` 用 `xrd_library` 的参考线评估候选物相：`zero_shift` 仪器零点、`shift` 晶格偏移容差、`substrate` 基底峰单列、`top` 候选数，返回匹配/缺失/额外峰统计、覆盖率、择优取向提示与各候选分数；单个峰命中不会直接确证物相，未唯一确认时给出候选及依据。
+
+```powershell
+python scripts/origin_spectra.py identify scan.txt --phases Ag Ti --substrate Ti --radiation CuKa --zero-shift 0.05 --top 5 --output result.json
+python scripts/origin_spectra.py identify scan.txt --composition "Cu&Ag-TiO2/Ti" --tolerance 0.25 --shift 0.15
+```
+
+YAML/JSON 规格可用 `--spec` 传入（`phases`、`cifs`、`composition`、`substrate`、`radiation`、`tolerance`、`shift`、`zero_shift`、`top`、`range`、`smoothing`、`include_shoulders`）。`match_peaks(..., zero_shift=, apex_refine=)` 供既有 Origin 标注路径复用零点偏移与峰顶精修。
+
 ## 扩展与核验
 
 - 新增 COD 结构：把 CIF 放入本地目录，更新 `tools/build_xrd_phases.py` 中的显示名与别名后重建 `assets/xrd/phases.json`。`from_cif` 会校验空间群与展开后的位点、化学计量比和晶胞大小，失败时跳过。
 - 本机授权数据：`import_library(inputs, output, previous)` 生成新快照，按 SHA-256 去重并拒绝重复 ID；快照可放在 `libraries` 列表或 `cifs` 路径引用。
-- 核验：`tests/test_xrd_library.py` 覆盖资源来源、选相、布拉格位置、辐射换算、单/多物相标注参数与物相筛选排序。真实 Origin 验证使用合成 XRD 曲线，在原生 OPJU 上写入 Ag 与 Ag+Ti 晶面标签并重开回读。
+- 核验：`tests/test_xrd_library.py` 覆盖资源来源、选相、布拉格位置、辐射换算、单/多物相标注参数与物相筛选排序；`tests/test_spectra_analysis.py` 用已知真值的合成扫描覆盖重叠峰/肩峰/宽峰/噪声、零点与晶格偏移、基底峰单列、多相共存、择优取向、晶面标签避让与参考棒图数组。真实 Origin 验证使用合成 XRD 曲线，在原生 OPJU 上写入 Ag 与 Ag+Ti 晶面标签并重开回读。

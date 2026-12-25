@@ -239,7 +239,13 @@ def refresh(pptx, report, changes, output):
             or type(changes.get("preview_layout", True)) is not bool):
         raise ValueError("Supply a reconstruction report and target changes")
     report = deepcopy(report)
-    data = pptx.read_bytes()
+    from figure_revision import _ensure_closed
+
+    _ensure_closed([pptx])
+    try:
+        data = pptx.read_bytes()
+    except PermissionError as exc:
+        raise ValueError("The deck is open or locked; close it and retry") from exc
     digest = sha256(data).hexdigest()
     if digest != changes.get("expected_sha256", report["figure_sha256"]):
         raise ValueError("Source changed. Inspect the modified deck and bind expected_sha256 to that copy")

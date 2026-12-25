@@ -39,6 +39,8 @@ python scripts/scientific_ppt.py --execute --brief --request "替换 ChemDraw �
 - 显微图、场数据和三维渲染加 `--assemble`，用新目录接收 `figures.pptx`、`assembly.json` 和 `panels/`。便携模式使用 Office 原生图表或图像加独立标注。显微像素和三维主体仍是位图。有数据曲线时加 `--allow-host` 可调用 Origin。省略组装时，显微图和场数据按原入口准备面板，三维渲染写单独的 PNG。
 - 缺参或未绑定的动作不会报告执行成功。候选生成后仍需核对视觉效果。工作流交付只接受上游输出且哈希匹配的单文件，整套输出或待复核结果须另行验收。
 
+`--brief` 输出新增 `parameters`（按任务类型给出 `journal`、`documents`、`targets`、`entities`、`xrd`、`operations` 等已解析参数）与 `missing_inputs`（缺少的输入材料），并与 `capabilities` 去重，只保留计划实际引用的能力。`parameters.protected_scope` 记录用户声明的保护范围（如"其他地方保持不变""保留 Origin 原生联动""只读核对不要修改"），同时以 `preserve_unspecified` 标记未指定对象必须保持原样；执行时须保持该范围。否定条件（"不要修改""不要用模板"）在路由阶段过滤，不会命中被否定的动作。
+
 ## 跨图统一配色
 
 使用 `--request "跨图统一配色" --source palette-job.json --output revised-figures`。下例只改两个文件中明确匹配的铜原子，第一份排除指定对象。每份文件都要给出排除后应匹配的数量。所有文件均回读通过后才发布新目录，保留原稿。没有 `documents` 时仅写色板建议，输出应为新的 JSON 文件。

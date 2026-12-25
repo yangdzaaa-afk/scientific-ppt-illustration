@@ -84,7 +84,14 @@ _ROLE_FAMILIES = {
     "angle": "cyclic",
 }
 _MARKERS = ("circle", "square", "triangle", "diamond", "plus", "cross", "hexagon", "star")
+# Primaries never use "dash": it is reserved for caller-declared controls so a
+# control can never be confused with a main sample even in pure grayscale.
+_PRIMARY_LINES = ("solid", "dot", "dashdot")
 _LINES = ("solid", "dash", "dot", "dashdot")
+_CONTROL_LINE = "dash"
+# OKLCH chroma ceiling for a muted control color. The seed palette has only a
+# few low-chroma colors, so controls draw from them before the full pool.
+_CONTROL_CHROMA = 0.11
 _MODES = tuple(_MACHADO)
 _SCHEMA = "scientific-ppt-semantic-palette-v1"
 _ORIGIN_MARKERS = {"circle": "circle", "square": "square", "triangle": "triangle"}
@@ -337,14 +344,129 @@ def _entity_registry(entities):
 
 
 def _visual_encoding(entity, index, family):
+    """Return one joint color/marker/line encoding for a categorical entity.
+
+    ``index`` counts entities inside the same hierarchy level, so the first
+    control starts at the circle marker again.  For the first 24 primaries the
+    (marker, line_style) pair is unique; controls always use a dashed line.
+    """
+    control = entity["role"] == "control"
     continuous = entity["scale_type"] in {"sequential", "diverging", "cyclic"} or family in {"sequential", "diverging", "cyclic"}
+    if continuous:
+        marker, line_style, redundancy = "none", "solid", "color_scale"
+    else:
+        marker = _MARKERS[index % len(_MARKERS)]
+        if control:
+            line_style = _CONTROL_LINE
+        else:
+            line_style = _PRIMARY_LINES[(index + 2 * (index // len(_MARKERS))) % len(_PRIMARY_LINES)]
+        redundancy = "color_plus_marker_and_line"
     return {
-        "marker": "none" if continuous else _MARKERS[index % len(_MARKERS)],
-        "line_style": "solid" if continuous else _LINES[(index // len(_MARKERS)) % len(_LINES)],
-        "redundancy": "color_scale" if continuous else "color_plus_marker_and_line",
+        "marker": marker,
+        "line_style": line_style,
+        "redundancy": redundancy,
+        "hierarchy": "control" if control else "primary",
         "semantic_role": entity["role"],
         "scale_type": entity["scale_type"],
     }
+
+
+def _pair_objective(values):
+    """Worst-mode minimum pair distance, then the summed separation."""
+    distances = [
+        _screen_distance(first, second)
+        for position, first in enumerate(values)
+        for second in values[position + 1:]
+    ]
+    if not distances:
+        return (math.inf, 0.0)
+    return (round(min(distances), 9), round(sum(distances), 6))
+
+
+def _categorical_pool(entity, taken, background, family):
+    """Allowed seed colors for one entity, excluding colors already in use."""
+    preferred = _ROLE_FAMILIES.get(entity["role"], family)
+    base = list(_PALETTES[preferred]) if preferred in _PALETTES else list(_PALETTES[family])
+    pool = [value for value in base if value not in taken and contrast_ratio(value, background) >= 3]
+    if entity["role"] == "control":
+        muted = [value for value in pool if oklch(value)[1] <= _CONTROL_CHROMA]
+        if muted:
+            pool = muted
+    return pool
+
+
+def _assign_categorical(entities, colors, used, background, warnings):
+    """Assign categorical colors by maximin screening, then swap-refine.
+
+    Greedy maximin is deterministic but can lock a poor early choice.  A
+    deterministic coordinate ascent from every allowed first color (author
+    colors and reserved colors are never touched) recovers the worst-mode
+    CIEDE2000 separation, including grayscale and simulated color-vision
+    deficiency.
+    """
+    free = [entity for entity in entities if entity["id"] not in colors]
+    if not free:
+        return
+    # Controls choose first from the muted pool so primaries cannot consume it.
+    free.sort(key=lambda item: (item["role"] != "control", item["id"]))
+    order = [entity["id"] for entity in free]
+    by_id = {entity["id"]: entity for entity in free}
+    fixed = list(colors.values())
+
+    def greedy(first=None):
+        chosen, taken = {}, list(used)
+        for position, entity in enumerate(free):
+            pool = _categorical_pool(entity, taken, background, "categorical")
+            if not pool:
+                pool = [value for value in _PALETTES["categorical"] if value not in taken]
+            if not pool:
+                pool = list(_PALETTES["categorical"])
+            if position == 0 and first is not None and first in pool:
+                selected = first
+            else:
+                selected = max(pool, key=lambda value: _candidate_score(value, taken, background))
+            chosen[entity["id"]] = selected
+            taken.append(selected)
+        return chosen
+
+    def score(chosen):
+        return _pair_objective([*fixed, *(chosen[key] for key in order)])
+
+    def ascend(chosen):
+        best = score(chosen)
+        if len(order) < 2:
+            return chosen, best
+        limit = max(4, len(order) * len(_PALETTES["categorical"]))
+        for _ in range(limit):
+            improved = False
+            for key in order:
+                taken_others = [*used, *(value for name, value in chosen.items() if name != key)]
+                for candidate in _categorical_pool(by_id[key], taken_others, background, "categorical"):
+                    if candidate == chosen[key]:
+                        continue
+                    trial = dict(chosen)
+                    trial[key] = candidate
+                    value = score(trial)
+                    if value > best:
+                        chosen, best, improved = trial, value, True
+            if not improved:
+                break
+        return chosen, best
+
+    starts = [None, *_categorical_pool(free[0], used, background, "categorical")]
+    best_chosen, best_value = None, None
+    for first in starts:
+        chosen, value = ascend(greedy(first))
+        if best_chosen is None or value > best_value:
+            best_chosen, best_value = chosen, value
+    selected_values = list(best_chosen.values())
+    for key, value in best_chosen.items():
+        if contrast_ratio(value, background) < 3:
+            warnings.append(f"{key} has no candidate meeting the background contrast screen")
+    if len(set(selected_values)) != len(selected_values):
+        warnings.append("palette exhausted; some entities share a color")
+    colors.update(best_chosen)
+    used.extend(selected_values)
 
 
 def evaluate_palette(colors, background="#FFFFFF"):
@@ -363,12 +485,36 @@ def evaluate_palette(colors, background="#FFFFFF"):
             first_ok, second_ok = oklab(values[first]), oklab(values[second])
             ok_distance = math.sqrt(sum((a - b) ** 2 for a, b in zip(first_ok, second_ok)))
             pairs.append({"pair": [first, second], "ciede2000": distances, "oklab_distance": round(ok_distance, 5), "minimum": min(distances.values())})
+    thresholds = {
+        "minimum_background_contrast": 3,
+        "minimum_pair_ciede2000": 12,
+        "minimum_cvd_pair_ciede2000": 8,
+        "minimum_grayscale_pair_ciede2000": 8,
+    }
+    contrasts = {key: round(contrast_ratio(value, background), 3) for key, value in values.items()}
+    mode_minimums = {
+        mode: round(min((item["ciede2000"][mode] for item in pairs), default=0), 3)
+        for mode in _MODES
+    }
+    if len(values) < 2:
+        screen = {"background_contrast": all(value >= thresholds["minimum_background_contrast"] for value in contrasts.values()),
+                  "normal": True, "cvd": True, "grayscale": True}
+    else:
+        screen = {
+            "background_contrast": all(value >= thresholds["minimum_background_contrast"] for value in contrasts.values()),
+            "normal": mode_minimums["normal"] >= thresholds["minimum_pair_ciede2000"],
+            "cvd": min(mode_minimums["protan"], mode_minimums["deutan"]) >= thresholds["minimum_cvd_pair_ciede2000"],
+            "grayscale": mode_minimums["gray"] >= thresholds["minimum_grayscale_pair_ciede2000"],
+        }
     return {
-        "background_contrast": {key: round(contrast_ratio(value, background), 3) for key, value in values.items()},
+        "background_contrast": contrasts,
+        "relative_luminance": {key: round(relative_luminance(value), 4) for key, value in values.items()},
         "minimum_pair_ciede2000": round(min((item["minimum"] for item in pairs), default=0), 3),
+        "mode_minimums": mode_minimums,
+        "screen": screen,
         "pairs": pairs,
         "modes": list(_MODES),
-        "screening_thresholds": {"minimum_background_contrast": 3, "minimum_pair_ciede2000": 12},
+        "screening_thresholds": thresholds,
     }
 
 
@@ -526,7 +672,7 @@ def plan_semantic_palette(spec):
     """Plan colors and redundant encodings from explicit entity semantics."""
     if not isinstance(spec, dict):
         raise ValueError("palette request must be an object")
-    if spec.keys() - {"background", "palette", "mode", "entities", "existing", "existing_encodings", "seed"}:
+    if spec.keys() - {"background", "palette", "mode", "entities", "existing", "existing_encodings", "seed", "reserved"}:
         raise ValueError("Unknown palette request field")
     background = spec.get("background", "#FFFFFF").upper()
     _rgb(background, "background")
@@ -545,10 +691,18 @@ def plan_semantic_palette(spec):
         if family == "diverging" and any(entity["polarity"] is None for entity in entities):
             raise ValueError("Diverging entities need explicit negative, neutral or positive polarity")
     existing = spec.get("existing", {})
+    default_encodings = {}
+    if isinstance(existing, (str, Path)):
+        existing = load_palette(existing)
     if not isinstance(existing, dict):
-        raise ValueError("existing must be a color mapping")
+        raise ValueError("existing must be a color mapping or a saved palette")
+    if existing.get("schema") == _SCHEMA and isinstance(existing.get("colors"), dict):
+        # A prior round may be extended directly instead of re-keying colors.
+        previous = load_palette(existing)
+        default_encodings = dict(previous.get("encodings", {}))
+        existing = dict(previous["colors"])
     existing = {canonicalize(str(key), registry): str(value).upper() for key, value in existing.items()}
-    existing_encodings = spec.get("existing_encodings", {})
+    existing_encodings = spec.get("existing_encodings", default_encodings)
     if not isinstance(existing_encodings, dict):
         raise ValueError("existing_encodings must be a mapping")
     existing_encodings = {canonicalize(str(key), registry): value for key, value in existing_encodings.items()}
@@ -560,6 +714,10 @@ def plan_semantic_palette(spec):
         raise ValueError(f"existing contains unknown entities: {sorted(unknown)}")
     for key, value in existing.items():
         _rgb(value, key)
+    reserved = spec.get("reserved", [])
+    if not isinstance(reserved, list) or any(not isinstance(value, str) or not _HEX.fullmatch(value) for value in reserved):
+        raise ValueError("reserved must be a list of #RRGGBB colors")
+    reserved = list(dict.fromkeys(value.upper() for value in reserved))
     locked = [entity["id"] for entity in entities if entity["color_policy"] == "locked"]
     missing_locked = [identity for identity in locked if identity not in existing]
     if missing_locked:
@@ -571,75 +729,227 @@ def plan_semantic_palette(spec):
     elif family == "sequential":
         entities = sorted(entities, key=lambda item: (item["order"], item["id"]))
     else:
-        entities = sorted(entities, key=lambda item: item["id"])
+        # Main samples precede controls; the id tie-break keeps reordering stable.
+        entities = sorted(entities, key=lambda item: (item["role"] == "control", item["id"]))
     colors = dict(existing)
-    used = list(colors.values())
+    used = list(dict.fromkeys([*colors.values(), *reserved]))
     warnings = []
     continuous_scales = {}
-    for position, entity in enumerate(entities):
-        identity = entity["id"]
-        if identity in colors:
-            continue
-        preferred = family if family != "categorical" else _ROLE_FAMILIES.get(entity["role"], family)
-        pool = list(_PALETTES[preferred]) if preferred in _PALETTES else candidates
-        pool = [value for value in pool if value not in used]
-        if (entity.get("domain") is not None and entity.get("value") is not None
-                and family in {"sequential", "diverging", "cyclic"}):
-            from scalar_fields import interpolate_color
-            domain = tuple(entity["domain"])
-            center = entity.get("center") if family == "diverging" else None
-            selected = "#" + interpolate_color(entity["value"], domain, _PALETTES[family],
-                                                space="oklab", center=center)
-            continuous_scales[identity] = {
-                "domain": list(domain), "center": center, "value": entity["value"],
-                "interpolation_space": "oklab", "stops": list(_PALETTES[family]),
-            }
-        elif family in {"sequential", "diverging", "cyclic"}:
-            # Preserve the scientific ordering of a scale. Maximin selection is
-            # appropriate for categories, but it silently scrambles low/high
-            # and negative/neutral/positive positions on ordered scales.
-            base = list(_PALETTES[family])
-            target = round(position * (len(base) - 1) / max(1, len(entities) - 1))
-            selected = next((base[index] for index in sorted(range(len(base)), key=lambda index: abs(index - target)) if base[index] not in used), None)
-        else:
-            if not pool:
-                pool = [value for value in candidates if value not in used]
-            if not pool:
+    if family == "categorical":
+        _assign_categorical(entities, colors, used, background, warnings)
+    else:
+        for position, entity in enumerate(entities):
+            identity = entity["id"]
+            if identity in colors:
+                continue
+            pool = list(_PALETTES[family])
+            pool = [value for value in pool if value not in used]
+            if (entity.get("domain") is not None and entity.get("value") is not None
+                    and family in {"sequential", "diverging", "cyclic"}):
+                from scalar_fields import interpolate_color
+                domain = tuple(entity["domain"])
+                center = entity.get("center") if family == "diverging" else None
+                selected = "#" + interpolate_color(entity["value"], domain, _PALETTES[family],
+                                                    space="oklab", center=center)
+                continuous_scales[identity] = {
+                    "domain": list(domain), "center": center, "value": entity["value"],
+                    "interpolation_space": "oklab", "stops": list(_PALETTES[family]),
+                }
+            else:
+                # Preserve the scientific ordering of a scale. Maximin selection is
+                # appropriate for categories, but it silently scrambles low/high
+                # and negative/neutral/positive positions on ordered scales.
+                base = list(_PALETTES[family])
+                target = round(position * (len(base) - 1) / max(1, len(entities) - 1))
+                selected = next((base[index] for index in sorted(range(len(base)), key=lambda index: abs(index - target)) if base[index] not in used), None)
+            if selected is None:
                 warnings.append(f"palette exhausted for {identity}")
-                pool = candidates
-            selected = max(pool, key=lambda value: _candidate_score(value, used, background))
-        if selected is None:
-            warnings.append(f"palette exhausted for {identity}")
-            selected = candidates[len(colors) % len(candidates)]
-        if not math.isfinite(_candidate_score(selected, used, background)):
-            warnings.append(f"{identity} has no candidate meeting the background contrast screen")
-        colors[identity] = selected
-        used.append(selected)
+                selected = candidates[len(colors) % len(candidates)]
+            if not math.isfinite(_candidate_score(selected, used, background)):
+                warnings.append(f"{identity} has no candidate meeting the background contrast screen")
+            colors[identity] = selected
+            used.append(selected)
     metrics = evaluate_palette(colors, background)
+    thresholds = metrics["screening_thresholds"]
     for item in metrics["pairs"]:
-        if item["minimum"] < metrics["screening_thresholds"]["minimum_pair_ciede2000"]:
+        if item["ciede2000"]["normal"] < thresholds["minimum_pair_ciede2000"]:
             warnings.append(f"pair {item['pair']} needs marker or line redundancy")
+    if len(colors) > 1:
+        if metrics["mode_minimums"]["gray"] < thresholds["minimum_grayscale_pair_ciede2000"]:
+            warnings.append(
+                f"grayscale print separation {metrics['mode_minimums']['gray']} below screen "
+                f"{thresholds['minimum_grayscale_pair_ciede2000']}; rely on marker and line style"
+            )
+        for mode in ("protan", "deutan", "tritan"):
+            if metrics["mode_minimums"][mode] < thresholds["minimum_cvd_pair_ciede2000"]:
+                warnings.append(
+                    f"{mode} separation {metrics['mode_minimums'][mode]} below screen "
+                    f"{thresholds['minimum_cvd_pair_ciede2000']}; rely on marker and line style"
+                )
+    hierarchy = {
+        "primary": [entity["id"] for entity in entities if entity["role"] != "control"],
+        "control": [entity["id"] for entity in entities if entity["role"] == "control"],
+    }
+    positions = {"primary": 0, "control": 0}
+    encodings = {}
+    for entity in entities:
+        level = "control" if entity["role"] == "control" else "primary"
+        index = positions[level]
+        positions[level] += 1
+        encodings[entity["id"]] = existing_encodings.get(
+            entity["id"], _visual_encoding(entity, index, family)
+        )
     return {
         "schema": _SCHEMA,
         "background": background,
         "palette_family": family,
         "colors": colors,
-        "encodings": {
-            entity["id"]: existing_encodings.get(entity["id"], _visual_encoding(entity, index, family))
-            for index, entity in enumerate(entities)
-        },
+        "encodings": encodings,
         "entities": entities,
+        "hierarchy": hierarchy,
+        "reserved_colors": sorted(reserved),
         "metrics": metrics,
         "warnings": list(dict.fromkeys(warnings)),
         "locked_entities": locked,
         "continuous_scales": continuous_scales,
         "provenance": {
             "algorithm": "deterministic maximin CIEDE2000 screening with explicit Machado simulations",
+            "refinement": "deterministic pairwise-swap ascent on worst-mode separation" if family == "categorical" else "ordered scale positions",
             "semantic_inference": "none; roles and polarity are caller-provided",
             "palette_source": "project-owned seed palettes",
-            "ordering": "explicit entity order for sequential; explicit polarity for diverging",
+            "ordering": "explicit entity order for sequential; explicit polarity for diverging; primary samples before controls for categorical",
+            "control_encoding": "muted low-chroma color with dashed line; primaries never use dash",
         },
     }
+
+
+def sample_identity(name, *, strict=True):
+    """Resolve one full sample identity with the shared material parser.
+
+    ``Cu&Ag–TiO2/Ti`` stays the full sample identity instead of collapsing to
+    the element fragments ``Cu``, ``Ag``, ``Ti`` or ``O``.  Names the parser
+    does not recognise (for example an internal batch label) fall back to the
+    parser's typographic normalization, never to an element guess.
+    """
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("Sample names must be nonempty text")
+    from material_identity import mentions, normalize
+
+    found = list(mentions(name))
+    normalized = normalize(name)
+    if len(found) == 1 and found[0]["span"] == [0, len(normalized)]:
+        return found[0]["id"], list(found[0]["roles"])
+    if not found or not strict:
+        return normalized, []
+    raise ValueError(f"Supply one complete sample identity, not a sentence: {name!r}")
+
+
+def plan_sample_palette(spec):
+    """Plan a paper-level palette keyed by full sample identities.
+
+    ``samples`` lists the sample names as they appear in the manuscript or a
+    figure.  ``controls`` lists the subset the caller declares as controls;
+    they receive a muted low-chroma color and a dashed line while main samples
+    keep the full palette and never use a dashed line.  ``existing`` may be an
+    author color mapping or the saved result of an earlier round; colors of
+    samples that were dropped in this round stay reserved so a later round can
+    restore them unchanged.
+    """
+    fields = {"samples", "controls", "existing", "background", "palette", "aliases"}
+    if not isinstance(spec, dict) or spec.keys() - fields or "samples" not in spec:
+        raise ValueError("Supply samples and optional controls, existing, background or aliases")
+    if spec.get("palette", "categorical") != "categorical":
+        raise ValueError("Sample palettes are categorical; use plan_semantic_palette for ordered scales")
+    samples, controls = spec["samples"], spec.get("controls", [])
+    for label, values in (("samples", samples), ("controls", controls)):
+        if not isinstance(values, list) or any(not isinstance(name, str) or not name.strip() for name in values):
+            raise ValueError(f"{label} must list nonempty sample names")
+    if not samples:
+        raise ValueError("samples must list at least one sample")
+    spelled = {}
+    for name in samples:
+        identity, _ = sample_identity(name)
+        if identity in spelled:
+            raise ValueError(f"{name!r} and {spelled[identity]!r} resolve to the same sample identity {identity}")
+        spelled[identity] = name
+    control_ids = []
+    for name in controls:
+        identity, _ = sample_identity(name)
+        if identity not in spelled:
+            raise ValueError(f"control {name!r} must also be listed in samples")
+        if identity not in control_ids:
+            control_ids.append(identity)
+    aliases = spec.get("aliases", {})
+    if not isinstance(aliases, dict):
+        raise ValueError("aliases must map a sample identity to a list of names")
+    alias_map = {}
+    for key, values in aliases.items():
+        identity, _ = sample_identity(key, strict=False)
+        if identity not in spelled:
+            raise ValueError(f"aliases contains unknown sample: {key!r}")
+        if not isinstance(values, list) or any(not isinstance(alias, str) or not alias.strip() for alias in values):
+            raise ValueError("Sample aliases must be a list of nonempty names")
+        alias_map[identity] = list(values)
+
+    existing = spec.get("existing", {})
+    encodings, retired, reserved = {}, {}, []
+    if isinstance(existing, (str, Path)):
+        existing = load_palette(existing)
+    if not isinstance(existing, dict):
+        raise ValueError("existing must be a color mapping or a saved palette")
+    if existing.get("schema") == _SCHEMA:
+        previous = load_palette(existing)
+        encodings = dict(previous.get("encodings", {}))
+        existing = {}
+        for key, value in previous.get("retired_colors", {}).items():
+            identity, _ = sample_identity(key, strict=False)
+            retired[identity] = value
+        for key, value in previous["colors"].items():
+            identity, _ = sample_identity(key, strict=False)
+            if identity in spelled:
+                existing[identity] = value
+            else:
+                retired.setdefault(identity, value)
+        for identity in list(retired):
+            if identity in spelled:
+                existing[identity] = retired.pop(identity)
+        reserved = [value for value in previous.get("reserved_colors", [])
+                    if value not in {*retired.values(), *existing.values()}]
+    else:
+        mapped = {}
+        for key, value in existing.items():
+            identity, _ = sample_identity(key, strict=False)
+            if identity not in spelled:
+                raise ValueError(f"existing contains unknown sample: {key!r}")
+            mapped[identity] = value
+        existing = mapped
+    reserved.extend(retired.values())
+
+    entities = []
+    for name in samples:
+        identity, hints = sample_identity(name)
+        entity = {"id": identity, "role": "control" if identity in control_ids else "sample",
+                  "source": "material_identity", "meaning": name}
+        if identity in alias_map:
+            entity["aliases"] = alias_map[identity]
+        entities.append(entity)
+    request = {"background": spec.get("background", "#FFFFFF"), "palette": "categorical", "entities": entities}
+    if existing:
+        request["existing"] = existing
+    if encodings:
+        request["existing_encodings"] = {key: value for key, value in encodings.items() if key in spelled}
+    if reserved:
+        request["reserved"] = list(dict.fromkeys(reserved))
+    result = plan_semantic_palette(request)
+    result["sample_identities"] = {spelled[identity]: identity for identity in spelled}
+    result["sample_evidence"] = {
+        sample_identity(name)[0]: {"spelling": name, "parser_roles": sample_identity(name)[1]}
+        for name in samples
+    }
+    if retired:
+        result["retired_colors"] = retired
+    result["provenance"] = dict(result["provenance"], identity="material_identity full sample identity; element fragments are not used as keys")
+    return result
 
 
 def export_palette(result, directory, *, formats=("json", "csv", "css"),
@@ -662,8 +972,14 @@ def main(argv=None):
     if args.formats and args.export_dir is None:
         parser.error("--formats requires --export-dir")
     request = json.loads(args.request.read_text(encoding="utf-8-sig"))
+    if isinstance(request, dict) and isinstance(request.get("existing"), str):
+        candidate = (args.request.parent / request["existing"]).resolve()
+        if candidate.is_file():
+            request = dict(request, existing=str(candidate))
     if isinstance(request, dict) and request.get("schema") == _SCHEMA:
         result = load_palette(request)
+    elif isinstance(request, dict) and "samples" in request:
+        result = plan_sample_palette(request)
     else:
         result = plan_semantic_palette(request)
     if args.export_dir:

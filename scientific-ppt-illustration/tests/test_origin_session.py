@@ -83,3 +83,42 @@ def test_no_forced_exit_on_timeout(server):
         pass
     op.exit.assert_called_once()
     handle.Close.assert_called_once()
+
+
+def test_nested_session_reuses_the_outer_origin(server):
+    import origin_session as origin_sessions
+
+    op, handle, event = server
+    with origin_session() as outer:
+        with origin_session() as inner:
+            assert inner is outer is op
+            op.set_show.assert_called_once_with(False)
+            op.exit.assert_not_called()
+        # Leaving the inner block keeps the verified Origin alive for the outer.
+        op.exit.assert_not_called()
+        with origin_session() as third:
+            assert third is op
+    op.set_show.assert_called_once_with(False)
+    op.exit.assert_called_once()
+    handle.Close.assert_called_once()
+    assert event.WaitForSingleObject.call_count == 2
+    assert origin_sessions._ACTIVE_SESSIONS == {}
+
+
+def test_nested_session_refuses_changed_origin(server):
+    import origin_session as origin_sessions
+
+    op, handle, _ = server
+    original = op.lt_float.side_effect
+    with pytest.raises(RuntimeError, match="changed during nested session"):
+        with origin_session():
+            op.lt_float.side_effect = lambda v: 0 if v.startswith("run.") else 99.0
+            try:
+                with origin_session():
+                    pytest.fail("changed Origin was leased")
+            finally:
+                op.lt_float.side_effect = original
+    op.set_show.assert_called_once_with(False)
+    op.exit.assert_called_once()
+    handle.Close.assert_called_once()
+    assert origin_sessions._ACTIVE_SESSIONS == {}

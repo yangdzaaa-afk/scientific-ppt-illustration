@@ -145,3 +145,12 @@ python scripts/paper_series.py audit round-02/series.json bindings.json --previo
 ~~~
 
 各轮使用新目录。`series.json` 用于续改，`revision.json` 记录主图操作，`changes.json` 记录各文件的实际改动、来源指纹和本轮提示。Origin 内容或 ChemDraw 更换后，`pending` 跨轮保留科学复核项。仅在作者明确确认后，才在下一份请求的 `resolved` 中按编号填写确认说明。普通核查提示可独立处理，脚本不推断或改写结论。交付前按[PDF 核对](pdf-review.md)检查版位、清晰度和公式。
+
+## 定向跨文档更新的守卫
+
+- 读取前与写入前检查 `~$` 锁文件与占用：目标仍被 Word/PowerPoint 打开时拒绝输出并报明确错误，不产生半写文件。
+- `changed_parts` 按源文件与结果文件真实 zip 成员比对（含 `docProps/core.xml` 与被隔离的媒体），只报告实际变化的部件；对比未改动部件的字节即可确认"其他地方保持不变"。
+- 同一图片资源被多处引用时，仅给选中对象建立独立引用需在绑定写 `"isolate": true`，否则拒绝；替换导致宽高比变化时需重新排版，不自动拉伸；Word 中被裁剪的图片替换保留裁剪框。
+- 写入前核对最新文件指纹；陈旧 pin 或已被人工修改的文件不覆盖，保留原绑定并列入复核。
+- 暂不支持：裁剪后再改宽高比的多副本、同一 base deck 多页共用一图、按文档分别指定分辨率。
+

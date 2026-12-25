@@ -15,7 +15,7 @@ Origin 图放进 PPT 时，默认使用带源数据表的嵌入式 Origin Graph 
 
 谱图局部修改和 Origin 饼图先看[源图定位与饼图](references/origin-figures.md)。取样圈、放大窗和放大数据范围分别确认。禁止用整页 PNG 替换原有 OLE 或用移动整张图片代替图内修改。手动改过 PPT 后，先重新读取保存稿和指纹，明确要求同步时才更新图片与图注。文件占用或指纹变化时保留候选稿，禁止绕过锁强行覆盖。
 
-XRD 参考峰标注、XPS/XANES/EXAFS 曲线及填充修改用 `origin_spectra`，先定位工程和数据集；XRD 可直接按物相名或 CIF 从内置 COD 物相库生成参考晶面标签，候选物相筛选、辐射换算与科学边界见 [XRD 物相库](references/xrd-phases.md)。对数轴或断轴联动放大图用 `origin_lens` 的 `axes`。查刊用 `journal_guidelines`，50 本常用期刊可先用 `journal_library` 离线取已核对规范，复核后把规范传给 `manuscript_format`，章节、复杂表头、分节页眉页脚及目录用 [layout](references/manuscript-semantics-lint.md)。从正文、SI 自动建立 PPT 和 Origin 配色绑定用 [auto_bind_manuscript](references/paper-series.md)，保留歧义项供复核。
+XRD 参考峰标注、XPS/XANES/EXAFS 曲线及填充修改用 `origin_spectra`，先定位工程和数据集；XRD 可直接按物相名或 CIF 从内置 COD 物相库生成参考晶面标签，也可对原始扫描自动寻峰并按候选物相给出证据，候选物相筛选、辐射换算与科学边界见 [XRD 物相库](references/xrd-phases.md)。XANES 吸收边/白线与放大窗口用 `origin_spectra xanes`，EXAFS 轴标题与相位校正提示见 [Origin 图表](references/origin-figures.md)。对数轴或断轴联动放大图用 `origin_lens` 的 `axes`。查刊用 `journal_guidelines`，50 本常用期刊可先用 `journal_library` 离线取官方指南规范（规则带原文引用与快照日期），复核后把规范传给 `manuscript_format`；合规值不改写、推荐类规则不强制，章节、复杂表头、分节页眉页脚及目录用 [layout](references/manuscript-semantics-lint.md)。从正文、SI 自动建立 PPT 和 Origin 配色绑定用 [auto_bind_manuscript](references/paper-series.md)，保留歧义项供复核。
 
 优先把用户提供的数据、坐标与图稿做成可发表的图。日常绘图只检查画面、标注、排版和交付文件能否正常使用，保留原始数据，不主动开展数据审查、实验合理性评判或归档清理。用户给出批量计算构型并要求加入 SI 时，先看 [VESTA 批量组图](references/vesta-si.md)。
 
@@ -37,7 +37,7 @@ python scripts/scientific_ppt.py --brief --execute --request "用 SMILES CC(=O)N
 
 H 型池、三电极池和流动池可直接生成带中文标注的概念图。用户指定尺寸或额外部件时，提供场景配置。单个明确的 SMILES 可直接生成 ChemDraw 嵌入对象，合成路线仍须提供结构和步骤。显微图、场数据和三维构型需成稿时加 `--assemble` 并指定新目录。跨图配色、审稿回复、ChemDraw 替换及桌面软件权限见[统一执行示例](references/workflow-execution.md)。
 
-省略 --brief 可返回强触发任务路由、完整能力目录候选、组合工作流、所需文档和 Native、Hybrid、Rendered 交付边界。路由结果是建议，遇到复合任务、否定条件或首次未命中的自然语言，应继续查看 `capabilities`、`matches` 和相关分类，不得据此判断项目不支持。只有在目录、入口脚本和参考文档均未提供可复用路径时，才考虑写新的小脚本。
+省略 --brief 可返回强触发任务路由、完整能力目录候选、组合工作流、所需文档和 Native、Hybrid、Rendered 交付边界；`--brief` 同时给出 `parameters`（journal、documents、targets、entities、xrd、operations 等已解析参数）、`missing_inputs` 与 `protected_scope`/`preserve_unspecified` 保护范围，执行时须保持不变。路由结果是建议，遇到复合任务、否定条件或首次未命中的自然语言，应继续查看 `capabilities`、`matches` 和相关分类，不得据此判断项目不支持。只有在目录、入口脚本和参考文档均未提供可复用路径时，才考虑写新的小脚本。
 
 按实际步骤说明 Skill 做了什么。路由、只读清点、调用会话管理器、预览和结构校验都不能证明完成改图。报告实际执行修改的入口、对象及保留的编辑能力。若专用操作需要额外脚本，说明该部分的实现和验证范围，不能事后对图片做无关微调来声称原生修改。
 

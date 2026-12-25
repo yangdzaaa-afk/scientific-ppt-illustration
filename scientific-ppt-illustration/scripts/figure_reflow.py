@@ -33,6 +33,40 @@ def _transform(node):
     return node.find(P + props + "/" + A + "xfrm")
 
 
+def _typeface(props, family):
+    """Set only the Latin typeface so sizes, baselines and colours stay intact."""
+    latin = props.find(A + "latin")
+    if latin is None:
+        latin = etree.Element(A + "latin")
+        following = props.xpath(
+            "./a:ea|./a:cs|./a:sym|./a:hlinkClick|./a:hlinkMouseOver|./a:extLst",
+            namespaces=N,
+        )
+        props.insert(props.index(following[0]) if following else len(props), latin)
+    latin.set("typeface", family)
+
+
+def _text_runs(node):
+    """Yield every editable text run or field inside a shape, group or table cell."""
+    for body in node.iter(P + "txBody"):
+        for run in body.iter(A + "r", A + "fld"):
+            if run.findtext(A + "t", "").strip():
+                yield run
+
+
+def _unify_font(node, family):
+    """Apply one Latin family to all existing text runs without touching geometry."""
+    count = 0
+    for run in _text_runs(node):
+        props = run.find(A + "rPr")
+        if props is None:
+            props = etree.Element(A + "rPr")
+            run.insert(0, props)
+        _typeface(props, family)
+        count += 1
+    return count
+
+
 def _validate_member(row, node, root):
     box = row["bounds_emu"]
     if (
@@ -371,33 +405,29 @@ def _label(row, node, slot, index, spec):
             offset -= len(value)
         else:
             raise ValueError("Expected an editable panel letter")
-    if "label_pt" in spec or "font" in spec:
-        for run in node.findall("p:txBody/a:p/a:r", N):
+    family = spec.get("font") or spec.get("text_font")
+    if "label_pt" in spec or family:
+        for run in node.iter(A + "r", A + "fld"):
             props = run.find(A + "rPr")
             if props is None:
                 props = etree.Element(A + "rPr")
                 run.insert(0, props)
             if "label_pt" in spec:
                 props.set("sz", str(round(spec["label_pt"] * 100)))
-            if "font" in spec:
-                latin = props.find(A + "latin")
-                if latin is None:
-                    latin = etree.Element(A + "latin")
-                    following = props.xpath(
-                        "./a:ea|./a:cs|./a:sym|./a:hlinkClick|./a:hlinkMouseOver|./a:extLst",
-                        namespaces=N,
-                    )
-                    props.insert(
-                        props.index(following[0]) if following else len(props), latin
-                    )
-                latin.set("typeface", spec["font"])
+            if family:
+                _typeface(props, family)
     _set_box(_transform(node), slot)
-    return {
+    report = {
         "name": row["name"],
         "shape_id": row["shape_id"],
         "previous_mark": original,
         "mark": mark,
     }
+    if family:
+        report["font"] = family
+    if "label_pt" in spec:
+        report["label_pt"] = spec["label_pt"]
+    return report
 
 
 def _origin_text(items, package, threshold):
@@ -442,6 +472,41 @@ def _origin_text(items, package, threshold):
                 )
 
 
+def _overlaps(moving, fixed):
+    """Report fixed/moved collisions and cross-panel overlaps among moved objects.
+
+    Members of one panel (artwork plus its inset, scale bar or key) are placed as a
+    unit and may legitimately overlap. Any overlap between different panels, or
+    between a label and another panel's objects, is reported for review only.
+    """
+    collisions = []
+    for name, (x, y, right, bottom) in fixed:
+        for item in moving:
+            u, v, u_right, v_bottom = item["box"]
+            if min(right, u_right) > max(x, u) and min(bottom, v_bottom) > max(y, v):
+                collisions.append({"fixed": name, "moved": item["name"]})
+    for position, first in enumerate(moving):
+        for second in moving[position + 1 :]:
+            if first["panel"] == second["panel"]:
+                continue
+            overlap_x = min(first["box"][2], second["box"][2]) - max(
+                first["box"][0], second["box"][0]
+            )
+            overlap_y = min(first["box"][3], second["box"][3]) - max(
+                first["box"][1], second["box"][1]
+            )
+            if overlap_x > 0 and overlap_y > 0:
+                collisions.append(
+                    {
+                        "first": first["name"],
+                        "second": second["name"],
+                        "kind": "moved_overlap",
+                        "area_mm2": round(overlap_x * overlap_y / EMU / EMU, 2),
+                    }
+                )
+    return collisions
+
+
 def reflow(root, slide, size, spec, *, package=None):
     allowed = {
         "panels",
@@ -459,6 +524,7 @@ def reflow(root, slide, size, spec, *, package=None):
         "min_native_pt",
         "print_width_mm",
         "evidence_layout",
+        "text_font",
     }
     if (
         not isinstance(spec, dict)
@@ -474,6 +540,10 @@ def reflow(root, slide, size, spec, *, package=None):
         not isinstance(spec["font"], str) or not spec["font"].strip()
     ):
         raise ValueError("Specify a label font family")
+    if "text_font" in spec and (
+        not isinstance(spec["text_font"], str) or not spec["text_font"].strip()
+    ):
+        raise ValueError("Specify one Latin font family for panel text")
     working = dict(spec)
     evidence_report = None
     if "evidence_layout" in spec:
@@ -551,6 +621,7 @@ def reflow(root, slide, size, spec, *, package=None):
         blocks, items, size, working, fixed_boxes, print_scale, _layout
     )
     results = []
+    font_runs = 0
     for index, (item, (placed, slot)) in enumerate(zip(items, slots, strict=True)):
         changes = [_position(r, n, item["box"], placed) for r, n in item["members"]]
         for change in changes:
@@ -568,11 +639,20 @@ def reflow(root, slide, size, spec, *, package=None):
         estimate = projected(item, placed, print_scale)
         if estimate:
             result["print_estimate"] = estimate
+        if "text_font" in spec:
+            for _, node in item["members"]:
+                font_runs += _unify_font(node, spec["text_font"])
         if item["label"]:
             result["label"] = _label(*item["label"], slot, index, spec)
+            if "text_font" in spec and not spec.get("font"):
+                font_runs += sum(1 for _ in _text_runs(item["label"][1]))
         results.append(result)
-    # Unselected legends and inset keys may intentionally overlap. Report only.
-    collisions = []
+    owner_of = {}
+    for index, item in enumerate(items):
+        for _, node in item["members"]:
+            owner_of[node] = index
+        if item["label"]:
+            owner_of[item["label"][1]] = index
     moving_boxes = []
     for moving, moved in rows:
         if moved in used:
@@ -580,23 +660,40 @@ def reflow(root, slide, size, spec, *, package=None):
             off, ext = xf.find(A + "off"), xf.find(A + "ext")
             u, v = int(off.get("x")), int(off.get("y"))
             moving_boxes.append(
-                (moving["name"], u, v, u + int(ext.get("cx")), v + int(ext.get("cy")))
+                {
+                    "name": moving["name"],
+                    "panel": owner_of.get(moved),
+                    "box": (u, v, u + int(ext.get("cx")), v + int(ext.get("cy"))),
+                }
             )
+    fixed_rects = []
     for fixed, obj in rows:
         if obj in used or not fixed["bounds_emu"]:
             continue
         x, y, w, h = fixed["bounds_emu"]
         if x <= 0 and y <= 0 and x + w >= size[0] and y + h >= size[1]:
             continue
-        for name, u, v, right, bottom in moving_boxes:
-            if min(x + w, right) > max(x, u) and min(y + h, bottom) > max(y, v):
-                collisions.append({"fixed": fixed["name"], "moved": name})
+        fixed_rects.append((fixed["name"], (x, y, x + w, y + h)))
+    collisions = _overlaps(moving_boxes, fixed_rects)
+    warnings = []
+    if "label_pt" in spec and any(item["label"] for item in items):
+        header_mm = spec.get("label_height_mm", 4.5)
+        line_mm = spec["label_pt"] * 1.2 * 25.4 / 72
+        if line_mm > header_mm:
+            warnings.append(
+                f"label_pt {spec['label_pt']:g} needs about {line_mm:.1f} mm of line height, "
+                f"more than label_height_mm {header_mm:g}; raise label_height_mm to avoid crowding"
+            )
     result = {
         "slide": slide,
         "fields": ["reflow"],
         "columns": columns,
         "panels": results,
     }
+    if "text_font" in spec:
+        result["text_font"] = {"font": spec["text_font"], "runs": font_runs}
+    if warnings:
+        result["warnings"] = warnings
     if counts:
         result.update(flow="balanced", row_counts=counts)
     if ranking:

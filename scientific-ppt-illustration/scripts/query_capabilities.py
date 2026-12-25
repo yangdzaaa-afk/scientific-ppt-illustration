@@ -241,16 +241,122 @@ def _read_catalog_uncached(root=ROOT):
     return records
 
 
-def read_catalog(root=ROOT):
-    """Load and validate the catalog for each routing operation.
+# Catalog validation reads the JSON plus every referenced source, evidence and
+# documentation file.  Results are cached per package root and re-checked with
+# cheap os.stat fingerprints, so a warm lookup avoids reparsing the catalog
+# while any changed, deleted or relocated reference forces full validation.
+_VALIDATION_CACHE: dict[str, tuple] = {}
+_CACHE_LIMIT = 8
 
-    Validation also reads referenced evidence files, so callers must not reuse
-    a cached result after an evidence record changes.
+
+def _fingerprint(path):
+    info = os.stat(path)
+    return (info.st_mtime_ns, info.st_size, info.st_ctime_ns, info.st_ino)
+
+
+def _catalog_digest(catalog):
+    """Content digest of the catalog itself; guards against same-stat rewrites."""
+    import hashlib
+
+    return hashlib.sha256(Path(catalog).read_bytes()).hexdigest()
+
+
+def _record_paths(records, root):
+    """Absolute paths of every package file that validated these records."""
+    found, seen = [], set()
+
+    def add(relative):
+        if not isinstance(relative, str) or not relative or relative in seen:
+            return
+        seen.add(relative)
+        candidate = Path(relative)
+        found.append(Path(candidate if candidate.is_absolute() else root / candidate))
+
+    for row in records:
+        for key in ("implementation", "examples"):
+            for relative in row.get(key, ()) or ():
+                add(relative)
+        doc = row.get("doc")
+        if doc is not None:
+            add(doc)
+        proofs = []
+        if isinstance(row.get("evidence"), dict):
+            proofs.append(row["evidence"])
+        for item in row.get("additional_evidence", ()) or ():
+            if isinstance(item, dict):
+                proofs.append(item)
+        for part in row.get("subcapabilities", ()) or ():
+            if isinstance(part, dict) and isinstance(part.get("evidence"), dict):
+                proofs.append(part["evidence"])
+        for proof in proofs:
+            add(proof.get("path"))
+    return found
+
+
+def _cached_records(key, catalog):
+    entry = _VALIDATION_CACHE.get(key)
+    if not entry:
+        return None
+    catalog_stamp, files, records, _digest = entry
+    try:
+        if _fingerprint(catalog) != catalog_stamp:
+            return None
+        for path, expected in files:
+            if _fingerprint(path) != expected:
+                return None
+    except OSError:
+        return None
+    return [dict(row) for row in records]
+
+
+def _store_records(key, callback, root, catalog):
+    records = callback()
+    try:
+        files = [(path, _fingerprint(path)) for path in _record_paths(records, root)]
+        if len(_VALIDATION_CACHE) >= _CACHE_LIMIT:
+            _VALIDATION_CACHE.pop(next(iter(_VALIDATION_CACHE)))
+        _VALIDATION_CACHE[key] = (_fingerprint(catalog), files, records, _catalog_digest(catalog))
+    except OSError:
+        # A file that cannot be fingerprinted simply disables reuse of this
+        # entry; the already validated records are still returned.
+        pass
+    return [dict(row) for row in records]
+
+
+def read_catalog(root=ROOT):
+    """Load and validate the catalog, reusing a stat-checked warm result.
+
+    Validation reads the JSON and every referenced implementation, example and
+    evidence file.  A cached entry is only reused when the catalog and each of
+    those files keep the same size and timestamps; otherwise the complete
+    validation runs again.  Callers receive fresh shallow copies.
     """
-    return _read_catalog_uncached(root)
+    root = Path(root).resolve()
+    key = str(root)
+    catalog = root / "assets/capabilities.json"
+    warm = _cached_records(key, catalog)
+    if warm is not None:
+        try:
+            if _catalog_digest(catalog) != _VALIDATION_CACHE[key][3]:
+                warm = None
+        except (OSError, KeyError, IndexError):
+            warm = None
+    if warm is not None:
+        return warm
+    return _store_records(key, lambda: _read_catalog_uncached(root), root, catalog)
 
 
 def read_techniques(root=ROOT):
+    root = Path(root).resolve()
+    key = "techniques:" + str(root)
+    catalog = root / "assets/techniques.json"
+    warm = _cached_records(key, catalog)
+    if warm is not None:
+        return warm
+    return _store_records(key, lambda: _read_techniques_uncached(root), root, catalog)
+
+
+def _read_techniques_uncached(root=ROOT):
     root = Path(root).resolve()
     proofs = {}
     records = json.loads((root/'assets/techniques.json').read_text(encoding='utf-8'))['techniques']

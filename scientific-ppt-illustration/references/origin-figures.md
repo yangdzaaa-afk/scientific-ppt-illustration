@@ -308,3 +308,12 @@ python scripts/origin_figures.py projects revised.json print --formats pdf,png,t
 新导出 PDF 会在 report.json 的 text_mapping 中记录补全的字体及字符数。Origin 有时把负号和数字写成独立的 Type 3 字形。仅当整套编码都有明确的十进制字符名和字形时，补入 [ToUnicode 映射](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.3.pdf#page=359)。不覆盖已有映射。
 
 仅在文字逐字独立定位的图页，才按 [Type 3 字形自身的横向步长](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/pdfreference1.3.pdf#page=319)校正字宽。若本机已有 fontTools 和完全匹配的 Arial、Calibri 或 Times New Roman 字体，还可补全 WinAnsi 标题缺失的字宽。只取度量，不嵌入字体文件。原图矢量路径和文字位置不变。其他编码、文字轮廓、未知字体以及不同阅读器的断词方式仍可能影响搜索。旧批次首次复用时会重导对应 PDF。
+
+### XANES、EXAFS 与谱图核对
+
+以下分析函数都在私有数组副本上计算，不改写工作表或已绘制的 XY 数据；用于在 Origin 原生编辑前定位区域、核对标签。
+
+- `origin_spectra.py xanes scan.txt --question white_line --reference foil.txt --output xanes.json`（`analyze_xanes`、`xanes_zoom`）：用平滑一阶导数定位吸收边候选，划分边前/近边/边后区，找白线与特征峰；多样品或提供参考箔时给出差异区域。`question` 取 `edge_shift`、`white_line`、`feature`、`difference`、`overall`，不同科学问题选择不同的放大窗口（边位移看边位置附近、白线看主峰、差异看样品间差谱等），不会退回坐标轴几何中心或固定比例；未指定问题时按已检出特征推断并在结果中标注。
+- 放大窗口与取样圈联动由 `origin_lens.window_for_region(region, xlim=..., ylim=...)` 把主图选区换算成不压住选区的细节窗口；在 Origin 原生编辑中使用现有 `origin_lens` 请求。
+- EXAFS：`exafs_axis_titles(kind, kweight)` 生成规范轴标题，`check_exafs_label(kind, kweight, x_text=, y_text=, strict=)` 核对曲线标题里的 k 权重与单位（χ(k)、kχ(k)、k²χ(k)、k³χ(k)、FT 实部/虚部/模值、拟合曲线）。`exafs_notes(..., phase_corrected=)` 与 `exafs_wt_notes(job)` 给出相位校正状态与 WT-EXAFS 色标/归一化提示：未经相位校正的 FT 峰位不是真实键长，报告为表观距离并附约 0.3–0.5 Å 的相位偏移提醒。
+- 谱图样式修改遵循"样式改，数据不动"：`verify_unchanged(before, after, added_sheets=, added_plots=, target=)` 核对原始工作表、曲线绑定与拟合参数保持不变（XPS 的原始点、背景、包络、分峰填充/透明度/颜色、峰位标签、自旋轨道双峰标记、结合能轴反向排版均属样式层）。

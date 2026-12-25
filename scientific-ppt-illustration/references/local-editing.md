@@ -191,3 +191,9 @@ python scripts/figure_styles.py figures.pptx roles.json --reference lab.pptx --o
 columns 在此模式是每行允许的最大列数。span 占用相应列数并为宽图分配更大的面积权重。break_before 强制另起一行。可放入嵌套网格并单独指定内部列权重。外层宽度由图的宽高比决定，若需固定列权重则用 grid。重排结果中的 row_counts 记录每行外层块数。新增图稿时 [Origin 组图](origin-figures.md) 的 request.flow 使用同一规则。
 
 重排已有 Origin OLE 时，reflow 的成员报告会给出 `estimated_tick_pt`。指定 `min_tick_pt` 后让可测的数字刻度参与选栏和分行，包含与图例、标尺共同缩放的图框。建议搭配 balanced。未设下限时只报告，不影响布局。没有可用 EMF 数字时显示 null，估算方法与边界见 [Origin 组图](origin-figures.md)。
+
+## 重排报告：统一字体与重叠提示
+
+- reflow 接受 `text_font`：对该页被移动面板中的原生文字统一字体族，保留原有字号、粗斜体、颜色和基线；不处理未移动对象、图片内文字和含特殊字体回退的文本。
+- 报告中的 `warnings` 列出 `label_pt` 无法放进 `label_height_mm` 的标签（字号过大或行高不足），只提示不阻断。
+- 报告中的 `moved_overlap` 列出被移动对象之间互相重叠的外框（固定对象遮挡仍记在 `possible_overlaps`）。透明留白、前景标注或图例与曲线重叠可能是有意设计，需结合预览判断。

@@ -8,10 +8,13 @@ an agent from inspecting or combining other capabilities.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
+import os
 import re
 import sys
 import unicodedata
+from collections import OrderedDict
 from pathlib import Path
 
 from cli_runtime import configure_utf8_output
@@ -26,7 +29,19 @@ from query_capabilities import (  # noqa: E402
     route_constraints,
     route_task,
 )
-from route_support import assess_route  # noqa: E402
+from route_support import (  # noqa: E402
+    actionable_text,
+    assess_route,
+    figure_targets,
+    journal_scope,
+    request_documents,
+    sample_entities,
+)
+
+# Kept for cache guards: tests may monkeypatch these module globals to observe
+# how many times routing consults the catalog or the high-risk detector.
+_ORIGINAL_READ_CATALOG = read_catalog
+_ORIGINAL_ROUTE_TASK = route_task
 
 
 _COORDINATION_TERMS = ("桥联配体", "桥联配合物", "配位几何", "配位示意图", "配位标记",
@@ -87,7 +102,7 @@ ROUTES = (
         "documents": ("references/manuscript-semantics-lint.md",),
         "secondary": ("scripts/manuscript_semantics.py", "scripts/manuscript_review.py"),
         "verification": "review", "required_mode": "metadata_or_manual",
-        "forbid_full_slide_picture": False, "capability_ids": (), "priority": 5,
+        "forbid_full_slide_picture": False, "capability_ids": ("C126",), "priority": 5,
     },
     {
         "route": "field_panels",
@@ -611,6 +626,29 @@ def _source_task(compact):
     return None
 
 
+_MANUSCRIPT_FIGURE = re.compile(
+    r"(?<![a-z])(?:figure|fig\.?)\s*s?\d+[a-z]?|图\s*s?\d+[a-z]?", re.I)
+
+
+def _manuscript_figure_target(compact):
+    """A numbered manuscript figure/panel is located before editing its source."""
+    source, compacted = _normalise(compact)
+    return bool(_MANUSCRIPT_FIGURE.search(compacted)) and bool(
+        re.search(r"正文|si|补充材料|supportinginformation|图稿|figure", compacted))
+
+
+def _journal_blocked(compact):
+    """A refused journal instruction is not permission to apply one.
+
+    Negating only a template ("不要模板") keeps the journal rules and is left
+    to the library's own template scope flag.
+    """
+    return re.search(
+        r"不要按|不按|不要用|别用|别按|不用该|不用(?!模板)|禁止用|不得用|不采用|不要采用|"
+        r"不要参考|不参考|do not use|don't use|instead of",
+        compact, re.I) is not None
+
+
 def _local_route(query_text, matches, aliases, blocked, constraints):
     source, compact = _normalise(query_text)
     candidates = []
@@ -656,6 +694,29 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         choice = next(item for item in ROUTES if item["route"] == "paper_linked_revision")
         return _advice(query_text, [_route_summary(choice, ["auto_bind_manuscript"], 9000)],
                        constraints, matches, "全文实体证据与原生形状、Origin 列长名交叉匹配。")
+    # Journal-guided manuscript work resolved from the offline journal library:
+    # "按照 <journal> 的投稿要求整理好，正文和 SI 一起检查" is one composite
+    # plan (风格应用 + 联合检查), not an unknown request.
+    if (not comparing and not pdf and not _journal_blocked(compact)
+            and re.search(r"投稿要求|投稿规范|投稿指南|期刊(?:的)?(?:规范|要求|指南|排版|格式)", compact)
+            and re.search(r"整理|排版|检查|核对|核查|修改|统一|格式|规范|模板", compact)):
+        journal = journal_scope(query_text)
+        if journal:
+            actions = actionable_text(query_text)
+            wants_format = bool(re.search(r"整理|排版|修改|统一|格式|应用|套用|format|apply", actions))
+            wants_check = bool(re.search(r"检查|核对|核查|校对|check|lint", actions))
+            steps = []
+            if wants_format or not wants_check:
+                steps.append(("manuscript_format", "journal_manuscript_format"))
+            if wants_check:
+                steps.append(("manuscript_lint", "journal_manuscript_lint"))
+            choices = [_route_summary(next(row for row in ROUTES if row["route"] == name),
+                                      [trigger], 8200 - index)
+                       for index, (name, trigger) in enumerate(steps) if name not in blocked]
+            if choices:
+                return _advice(query_text, choices, constraints, matches,
+                               "按离线期刊库解析出的期刊、稿型和投稿阶段套用可撤销的 Word 原生样式，"
+                               "并联合检查正文与 SI 的图号、题注、单位及排版；未指定期刊的规则保持原稿。")
     if not comparing and not checking and re.search(r"检索|获取|解析|生成|查找|抽取|提取", compact) and re.search(
             r"期刊规范|期刊指南|投稿指南|作者指南|期刊排版规范|投稿规范", compact):
         choice = next(item for item in ROUTES if item["route"] == "journal_guidelines")
@@ -663,6 +724,7 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                        constraints, matches, "提取可追溯的期刊规则并复核冲突。")
     if (not comparing and not checking and "scientific_data_plot" not in blocked
             and not re.search("不改|不要|无需|禁止", compact)
+            and not _manuscript_figure_target(compact)
             and (re.search("执行晶面标注|自动标注晶面|自动匹配晶面|晶面自动标注|执行谱图修改", compact)
                  or (re.search("xrd|衍射|cif", compact)
                      and re.search("晶面|物相|参考谱|衍射谱|标准卡片|棒图", compact))
@@ -671,7 +733,12 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                      and re.search("晶面|衍射峰|基底的?峰|物相", compact))
                  or re.search("xps|xanes|exafs", compact) and re.search("线宽|填充|线型|局部样式|修改颜色|坐标范围|峰色", compact))):
         choice = next(item for item in ROUTES if item["route"] == "origin_spectra")
-        return _advice(query_text, [_route_summary(choice, ["origin_spectra"], 9000)],
+        hits = ["origin_spectra"]
+        if re.search(r"晶面|米勒|hkl", compact) and re.search(r"标注|标出|标好|标上|标记|加上|添加", compact):
+            hits.append("xrd_hkl_annotation")
+        if re.search(r"物相|参考谱|标准谱|棒图|参考衍射", compact):
+            hits.append("xrd_reference_phases")
+        return _advice(query_text, [_route_summary(choice, hits, 9000)],
                        constraints, matches,
                        "先按组成或指定物相用 xrd_library 筛选候选，再在 Origin 副本上用 phases/cifs 自动标注并复查 pending。")
     if (not comparing and not checking and not pdf and "paper_linked_revision" not in blocked
@@ -711,6 +778,38 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
             if choices:
                 return _advice(query_text, choices, constraints, matches,
                                "按首项执行，其他项需独立绑定和验收。期刊规则以已确认的规范为准。")
+    # Full-manuscript colour unification of named catalyst samples belongs to
+    # the semantic palette workflow (identity -> palette -> host bindings),
+    # not to a single-object local recolour.
+    if (not comparing and not checking and not word and not ppt and not pdf
+            and "paper_visual_consistency" not in blocked
+            and re.search(r"全文|整篇|全部|所有|跨图|跨figure|多张|几张图|这些图|同一样品", compact)
+            and re.search(r"(?:颜色|配色|色彩).{0,4}(?:统一|一致)|统一.{0,6}(?:颜色|配色|色彩)|配色统一|颜色统一", compact)
+            and not re.search(r"(?:不要|别|无需|禁止|不)(?:再)?(?:改|修改|统一|调整|换)(?:颜色|配色)|保持原(?:有)?(?:颜色|配色)", compact)):
+        item = next(row for row in ROUTES if row["route"] == "paper_visual_consistency")
+        triggers = ["full_text_color_unification"]
+        if sample_entities(query_text):
+            triggers.append("sample_entities")
+        return _advice(query_text, [_route_summary(item, triggers, 8600)], constraints, matches,
+                       "先解析并登记全文样品身份，再按语义配色生成统一方案，经确认后写入已绑定的 PPT/Origin 原生对象；未登记的实体保留候选。")
+    # Spectral magnification (XANES near-edge etc.) keeping native Origin
+    # linkage uses the editable sample-ring/detail-window Origin workflow.
+    if (not comparing and not checking and "scientific_data_plot" not in blocked
+            and re.search(r"xanes|exafs|xps|xrd|吸收谱|光谱|谱图", compact)
+            and re.search(r"放大|近边区域|吸收边区域|边前|白线|取样圈|放大窗|inset|zoom", compact)
+            and re.search(r"origin|原生|联动|可拖动|拖|大圈|小圈|保留", compact)
+            and not re.search(r"不要(?:用|打开|保留)?\s*origin|不用\s*origin|禁止联动|不要联动|不联动|无需联动|"
+                              r"不要放大|不放大|不要局部放大|只移动", compact)):
+        item = {"route": "origin_lens", "primary": "scripts/origin_lens.py",
+                "documents": ("references/origin-figures.md",),
+                "secondary": ("scripts/origin_figures.py",), "verification": "scientific",
+                "required_mode": "native_or_hybrid", "forbid_full_slide_picture": True,
+                "capability_ids": ("C017",)}
+        triggers = ["native_linked_magnification"]
+        if re.search(r"近边|吸收边|边前|xanes", compact):
+            triggers.append("near_edge_region")
+        return _advice(query_text, [_route_summary(item, triggers, 8600)], constraints, matches,
+                       "用共享 X 原始数据或现有 SPI OPJU 建取样圈与放大窗，重开核对原生联动、拖动和缩放；保留原工程、原始数据列与图页。")
     if (not comparing and not checking and "scientific_data_plot" not in blocked
             and re.search(r"小圈|小圆|取样圈|放大镜|放大窗|放大图|放大圈|大圈|联动放大", compact)
             and re.search(r"跟着变|随动|联动|动态放大|拖动.*更新|实时放大|圈动线不动|拖.*(?:大圈|放大圈).*曲线", compact)
@@ -757,6 +856,17 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         hit = _route_summary(item, ["composite_document_link"], item["priority"] * 1000 + 1)
         return _advice(query_text, [hit], constraints, matches,
                        "这是按数据域组合识别出的论文联动建议，仍需核对注册 manifest、面板绑定和宿主边界。")
+    # A numbered panel replacement without any linked document in scope is a
+    # local single-deck revision; "其他保持不变" becomes protected scope.
+    if (not comparing and not checking and "figure_local_revision" not in blocked
+            and figure_targets(query_text) and not request_documents(query_text)
+            and not any(word in source for word in ("重绘", "复刻", "参考", "附件"))
+            and re.search(r"换成|换掉|替换|更换|换图|只换|换第|换一", compact)
+            and not re.search(r"(?:不要|别|禁止|无需|不)(?:再)?(?:换|替换|修改)", compact)):
+        item = next(row for row in ROUTES if row["route"] == "figure_local_revision")
+        return _advice(query_text, [_route_summary(item, ["figure_panel_replacement"], 7000)],
+                       constraints, matches,
+                       "只在指定图版内替换目标面板并保留其他对象；替换后核对面板绑定、图内文字与来源指纹，需要时再单独同步正文和 SI。")
     for order, item in enumerate(ROUTES):
         # Document structure requests use the Word entry even when they contain
         # the broad phrase “整理图表”. Keep that phrase available for genuine
@@ -839,11 +949,52 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                    "这是组合工作流建议，不是能力限制。先查询完整能力目录，再按所有相关建议组合已有入口。未完成查询前不要手写替代脚本。")
 
 
+_ROUTE_CACHE: "OrderedDict[tuple, dict]" = OrderedDict()
+_ROUTE_CACHE_LIMIT = 48
+_CACHE_ASSETS = ("assets/capabilities.json", "assets/journals/catalog.json",
+                 "assets/xrd/phases.json", "assets/techniques.json")
+
+
+def _assets_stamp() -> tuple:
+    """Cheap freshness token for package catalogs that influence routing."""
+    stamp = []
+    for relative in _CACHE_ASSETS:
+        try:
+            info = os.stat(ROOT / relative)
+            stamp.append((info.st_mtime_ns, info.st_size))
+        except OSError:
+            stamp.append(None)
+    return tuple(stamp)
+
+
 def route(text: str) -> dict:
-    """Return an advisory plan while preserving the full catalog discovery path."""
+    """Return an advisory plan while preserving the full catalog discovery path.
+
+    Identical requests are served from a small in-process cache keyed by the
+    request and the package catalog timestamps.  Results are deep-copied so a
+    caller can adjust a plan without affecting later callers.  If tests or
+    callers replace ``read_catalog`` or ``route_task``, caching is bypassed so
+    every observation call reaches the replaced function.
+    """
     if not isinstance(text, str) or not text.strip():
         raise ValueError("query must be nonempty text")
+    cacheable = (read_catalog is _ORIGINAL_READ_CATALOG
+                 and route_task is _ORIGINAL_ROUTE_TASK)
+    key = (text, _assets_stamp()) if cacheable else None
+    if key is not None:
+        hit = _ROUTE_CACHE.get(key)
+        if hit is not None:
+            _ROUTE_CACHE.move_to_end(key)
+            return copy.deepcopy(hit)
+    result = _route_uncached(text)
+    if key is not None:
+        _ROUTE_CACHE[key] = copy.deepcopy(result)
+        while len(_ROUTE_CACHE) > _ROUTE_CACHE_LIMIT:
+            _ROUTE_CACHE.popitem(last=False)
+    return result
 
+
+def _route_uncached(text: str) -> dict:
     # Explicit attachment wording has a legacy figure_reconstruction entry that
     # remains useful for existing callers. The maintained route_task handles
     # generic high-risk reference redraws before ordinary reflow matching.

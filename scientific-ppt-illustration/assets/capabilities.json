@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "scope": "科研绘图需求与已登记工作流。分别记录实现范围、实机显示和编辑验证。",
   "recently_validated": {
     "date": "2026-12-20",
@@ -866,7 +866,14 @@
         "识别可能的物相",
         "标注 Ag 晶面",
         "Ti 基底峰",
-        "标准衍射棒图"
+        "标准衍射棒图",
+        "近边区域放大",
+        "XANES 近边放大",
+        "参考物相",
+        "保留 Origin 原生联动",
+        "原始扫描寻峰",
+        "XANES 吸收边",
+        "EXAFS 相位校正"
       ],
       "command": "python scripts/origin_figures.py projects curves.json output --formats pdf,png --width-mm 88",
       "trigger": "OriginPro、OPJU、Copy Page、正文 Figure、SI、双击编辑、数据回查、XY 轴框对齐。",
@@ -909,7 +916,8 @@
       "examples": [
         "examples/origin_curves_demo.py",
         "examples/origin_figures_demo.py",
-        "tests/test_xrd_library.py"
+        "tests/test_xrd_library.py",
+        "tests/test_spectra_analysis.py"
       ],
       "compatibility": {
         "powerpoint_macos": "not-tested",
@@ -6028,7 +6036,12 @@
         "caption figure linking",
         "离线期刊规范库",
         "期刊投稿要求",
-        "journal library"
+        "journal library",
+        "JACS 投稿要求",
+        "正文和 SI 一起检查",
+        "期刊规范检查",
+        "期刊规范库全文",
+        "期刊规范下载"
       ],
       "command": "python scripts/manuscript_visual_semantics.py article.docx visual-semantics.json",
       "trigger": "需要把论文正文、图注、SI 和已有图稿建立同源语义索引时使用。",
@@ -6062,7 +6075,9 @@
         "tests/test_extended_workflows.py",
         "tests/test_manuscript_visual_semantics.py",
         "tests/test_manuscript_format.py",
-        "tests/test_journal_library.py"
+        "tests/test_journal_library.py",
+        "tests/test_journal_semantics.py",
+        "tests/test_goal_commands_routing.py"
       ],
       "compatibility": {
         "powerpoint_windows": "PPTX structure parse only, no host visual validation",

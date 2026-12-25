@@ -27,9 +27,9 @@ python scripts/scientific_ppt.py --brief --execute --request "保护 Zotero 引�
 }
 ~~~
 
-固定值、允许集合、闭区间、上下限分别用 fixed、allowed、range、minimum、maximum。检查和修改共用同一套判断。只自动改有明确强制要求的可执行属性，同段混用 11 和 12 磅时均保留，超限字号按最近的合法值修正。建议只提示，条件、例外、冲突、禁用项和作用范围不明的条款保留复核。继承时按角色和属性覆盖。联查默认只将主稿规范用于第一份文档，第二份可用 supplement_spec 指定单独的内置规范名或 JSON 对象。
+固定值、允许集合、闭区间、上下限分别用 fixed、allowed、range、minimum、maximum，另支持 recommended（推荐值）、prohibited、conditional（需 `condition`）、exception/`except_roles` 例外和 `inherits` 角色继承；计数属性含 `words`、`characters`、`characters_with_spaces`、`references`。角色可区分 `title`、`running_title`、`heading1`、`heading2`、`subtitle`、`body`、`abstract`、`keywords`、`figure_title`、`table_title`、`Figure`、`Table`、`figure_lettering`、`table_footnote`、`reference_item`、`supplementary`。检查和修改共用同一套判断：合规值不改写（11 pt 与 12 pt 同为允许集合时，原稿 11 pt 保持不动），`should` 等推荐值只提示不强制，"no smaller than 12 pt" 是最小值而不是固定值，"no more than 250 words" 是上限，"single- or double-spaced" 是合法集合；运行标题的字体规则只作用于 running_title，不作用于正式标题。中文条款（如"不超过…词/字""小四号""1.5 倍"）按同一引擎解析。只自动改有明确强制要求的可执行属性，同段混用 11 和 12 磅时均保留，超限字号按最近的合法值修正。建议只提示，条件、例外、冲突、禁用项和作用范围不明的条款保留复核。继承时按角色和属性覆盖。联查默认只将主稿规范用于第一份文档，第二份可用 supplement_spec 指定单独的内置规范名或 JSON 对象。自由格式投稿政策（初投免排版）必须记录为政策，不得把接收后的正式版式当作初投强制要求。
 
-普通段落派生原生样式并写入 Word 格式修订。混合段落按文字片段改字体、字号、粗斜体，保留 Zotero 域及跨段结果、图片、公式、上下标、链接、显式字符样式和已有修订。混合段中的段落级属性保留并列在 `deferred`。表格内部及已有段落格式修订跳过。查看 `applied` 和 `protected`。输出前模拟撤销并比对文档 XML、原样式和其他包部件。Word 中按作者 Scientific PPT Illustration 逐条接受或拒绝。拒绝后新增的样式定义可能仍在样式列表，完整回退可用保留的原稿。
+普通段落派生原生样式并写入 Word 格式修订。混合段落按文字片段改字体、字号、粗斜体，保留 Zotero 域及跨段结果、图片、公式、上下标、链接、显式字符样式和已有修订。样式级属性支持 `keep_with_next`、`keep_together`、`widow_control`、`page_break_before`（布尔值校验）；`headingN` 样式写入 `outlineLvl` 而不覆盖用户已有直接格式，重复执行结果不变。混合段中的段落级属性保留并列在 `deferred`。表格内部及已有段落格式修订跳过。内容控件（`sdt`）与 `customXml` 内的文字按受保护对象处理。查看 `applied` 和 `protected`。输出前模拟撤销并比对文档 XML、原样式和其他包部件。Word 中按作者 Scientific PPT Illustration 逐条接受或拒绝。拒绝后新增的样式定义可能仍在样式列表，完整回退可用保留的原稿。
 
 ## 查刊和复用
 
@@ -39,7 +39,7 @@ python scripts/scientific_ppt.py --execute --request "按规范统一 Word 全�
 ```
 
 
-内置离线期刊规范库 `assets/journals/catalog.json`（50 本常用化学、材料、能源与综合期刊，`journal_library.py`）按刊名、缩写、ISSN 和中文刊名精确识别，按稿型、投稿阶段、正文或 SI 分层返回规则，并区分 required、recommended、optional、unspecified 及出版社继承。`python scripts/journal_library.py "按照 JACS 的投稿要求整理这篇论文"` 直接离线查询；`{"journal":"JACS","library":true}` 作为 `journal_guidelines` 的输入即可不联网生成可复用规范。规则记录官网来源、核对日期与版本；`method` 为 indexed 的条目只核对了官网索引，标注待复核的条目不会自动套用。更新时比较新旧目录并保留版本。
+内置离线期刊规范库 `assets/journals/catalog.json`（50 本常用化学、材料、能源与综合期刊，`journal_library.py`）按刊名、缩写、ISSN 和中文刊名精确识别，按稿型、投稿阶段、正文或 SI 分层返回规则，并区分 required、recommended、optional、prohibited、conditional、unspecified 及出版社继承。50 本刊的规则均来自官方投稿规范（`method: "full"`）：ACS 13 本为其共享与分刊规则，其余 37 本按官方指南原文提取，规则带 `quote` 原文依据、`source.documents` 官方网址与快照日期，`pending` 记录"官方未规定"或"旧快照需复核"的条款，不编造缺失项。规则按阶段分层，初投自由格式（format-free）政策单独记录；接收后（accepted/AIP/final）才要求的排版不会当作初投强制要求。正文/标题/短标题等可结构化规则可直接进入合规判断（见[合规判断](#合规判断)），其余以文字规则保留供人工核对。`python scripts/journal_library.py "按照 JACS 的投稿要求整理这篇论文"` 直接离线查询；`{"journal":"JACS","library":true}` 作为 `journal_guidelines` 的输入即可不联网生成可复用规范。`journal_library.profile()` 仅在请求明确写出刊名且该刊规范含强制正文排版规则时返回可用规范（JACS 仍返回旧 ID `jacs_article`），推荐类规则不授权自动改动。更新时用 `journal_library.py --compare 新目录.json` 比较新旧目录并保留版本。
 `search.json` 可用 `{"journal":"PLOS ONE"}`，或加 `url` 指定官方 HTTPS 指南。也可将第一条命令的输入换成指南 HTML、PDF、DOCX、TXT、Markdown。按精确刊名或 ISSN 从 OpenAlex 定位官网并寻找唯一投稿链接，遇到限流、多解或动态页面时用出版方原文。核对出处、日期、稿型、原句和 `review`。自动提取常见字体、字号和行距，空规则不能用于自动排版。确认后的规范可直接复用或通过 `extends` 继承。
 
 ## 分节、目录和复杂表头
@@ -57,6 +57,8 @@ python scripts/scientific_ppt.py --execute --request "按规范统一 Word 全�
 ~~~json
 {"layout":{"sections":[{"index":1,"page_mm":[210,297],"columns":1,"line_numbers":5}],"pagination":{"keep_captions":true,"center_figures":true,"widow_control":true}}}
 ~~~
+
+图片排版在 `layout` 中加 `figures`：`fit`（布尔，按 `max_width_ratio`/`max_height_ratio` 等比缩小到版心比例以内）、`align`（left/center/right），只处理正文顶层的内联图片，跳过浮动图、表内图、带裁剪或旋转的图片并在报告中列出；缩放后校验媒体字节与图片尺寸。示例：`{"layout":{"figures":{"fit":true,"align":"center","max_width_ratio":0.9}}}`。
 
 ## 科学上下标
 
@@ -92,7 +94,7 @@ python scripts/manuscript_semantics.py manuscript.docx semantics.json
 python scripts/manuscript_lint.py manuscript.docx --spec-name sci_manuscript
 ```
 
-`manuscript_semantics.py` 会读取段落角色、样式、编号、图片、OMML 公式、表格尺寸、表头、合并单元格和来源指纹。每个角色都保留分类依据，方便人工复核。
+`manuscript_semantics.py` 会读取段落角色、样式、编号、图片、OMML 公式、表格尺寸、表头、合并单元格和来源指纹；对缺规范样式的旧稿可依据 `outlineLvl`、文本框与文本线索识别标题、作者、单位、通讯作者和关键词，文本框内容不再进入正文 lint。结果还列出 `fields`（域代码类型）、`embedded_objects`（MathType、Origin、ChemDraw 等 OLE `kind`）、`hyperlinks`、`text_boxes` 和 `notes`（脚注/尾注）。每个角色都保留分类依据，供人工复核；无样式标题的启发式置信度约 0.72，需复核。
 
 `manuscript_lint.py` 会检查 Figure、Table、Scheme 和 Equation 的题注编号、正文引用、重复编号、跳号、单位空格和结构性英文标点。检查结果使用 `scientific-manuscript-lint-v1`，发现问题时保留 `error` 或 `warning` 级别，不修改原稿。
 

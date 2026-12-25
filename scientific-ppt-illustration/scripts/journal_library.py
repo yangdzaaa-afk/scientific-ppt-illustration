@@ -103,11 +103,31 @@ def lookup(request, *, stage=None, part=None, article_type=None, template=None, 
                 continue
             for rule in group["rules"]:
                 result["rules"].append(dict(rule,scope=scope))
-    if not any(r["scope"]=="journal" for r in result["rules"]):
-        result["pending"].append("没有适用于本次稿件类型、阶段和部分的期刊专属规则。")
+    if not any(r.get("scope")=="journal" for r in result["rules"]):
+        # Publisher-level shared rules (e.g. ACS SI and figure requirements) also cover this scope.
+        result["pending"].append("没有适用于本次稿件类型、阶段和部分的期刊专属规则；仅按出版社共享规则或通用政策给出，具体排版要求见 pending 外的原文条目。")
     if result["source"]["method"]=="indexed":
         result["pending"].append("仅核对官网索引内容，提交前须检查官网原文。")
     return copy.deepcopy(result)
+
+
+_CONSTRAINT_ROLES={"body","reference_item","title","abstract","running_title","Figure","Table",
+                   "figure_title","table_title","heading1","heading2","subtitle","supplementary","keywords"}
+_CONSTRAINT_PROPERTIES={"words","characters","characters_with_spaces","line_spacing","size_pt",
+                        "font_candidates","bold","italic","alignment"}
+_TYPOGRAPHY={"size_pt","font_candidates","line_spacing","bold","italic"}
+_UNITS={"size_pt":"pt","line_spacing":"multiple","words":"words","characters":"characters",
+        "characters_with_spaces":"characters_with_spaces","font_candidates":"font"}
+
+
+def _constraint(row,report):
+    """Carry catalog rules in the same structured shape produced by the guideline parser."""
+    row=dict(row)
+    row.setdefault("unit",_UNITS.get(row["property"]))
+    if isinstance(row.get("value"),list):
+        row.setdefault("values",list(row["value"]))
+    row.setdefault("source",report["source"]["url"])
+    return row
 
 
 def _spec(report):
@@ -116,9 +136,10 @@ def _spec(report):
     spec=dict(schema="scientific-manuscript-spec-v1",name=report["id"],roles={},constraints=[],
               policies=[],provenance=provenance)
     for row in report["rules"]:
-        if (row.get("role") in {"body","reference_item","title","abstract"}
-                and row.get("property") in {"words","line_spacing","size_pt","font_candidates"}):
-            spec["constraints"].append(row)
+        if (row.get("role") in _CONSTRAINT_ROLES and row.get("property") in _CONSTRAINT_PROPERTIES
+                and row.get("kind") in {"fixed","allowed","range","minimum","maximum"}
+                and row.get("strength") in {"required","recommended","prohibited"}):
+            spec["constraints"].append(_constraint(row,report))
         else:
             spec["policies"].append(row)
     return spec
@@ -149,12 +170,27 @@ def lint_profile(request):
 
 
 def profile(request):
-    """Authorize only reviewed, actionable typography. Keep the existing JACS profile ID."""
+    """Explicit naming of a journal with a body-typography rule authorizes its profile.
+
+    The legacy ``jacs_article`` ID is kept for JACS.  Other indexed journals now
+    resolved from downloaded official guidelines return their scoped spec only
+    when the request explicitly names the journal and the spec has a required
+    body (or manuscript) typography rule; vague requests still return None.
+    """
     report=lookup(request)
     if not report or report["template"] or report["source"]["method"]=="indexed":
         return None
+    # An explicit journal name is required (a bare alias-free phrase must not apply rules).
+    text=_normal(request)
+    names=set()
+    for alias in [report["id"],report["journal"],*_catalog()[0]["journals"][report["id"]].get("aliases",[])]:
+        if _normal(alias) and _normal(alias) in text:
+            names.add(_normal(alias))
+    if not names:
+        return None
     spec=_spec(report)
-    if not any(row["property"]!="words" and row["strength"]=="required" for row in spec["constraints"]):
+    if not any(row["role"] in {"body","manuscript"} and row["property"] in _TYPOGRAPHY
+               and row["strength"]=="required" for row in spec["constraints"]):
         return None
     if report["id"]=="jacsat":
         return "jacs_article"

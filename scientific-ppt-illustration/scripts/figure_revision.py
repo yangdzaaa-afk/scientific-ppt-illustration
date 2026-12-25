@@ -23,6 +23,30 @@ def _fields(value, required, optional=()):
         )
 
 
+def _owner_files(path):
+    """Return Office owner files (~$name) that exist beside an open document."""
+    names = {f"~${path.name}"}
+    if len(path.name) > 8:
+        # Word replaces the first two characters of long names with ~$.
+        names.add(f"~${path.name[2:]}")
+    return sorted(
+        candidate
+        for candidate in (path.parent / name for name in names)
+        if candidate.exists() or candidate.is_symlink()
+    )
+
+
+def _ensure_closed(paths):
+    """Refuse to revise sources that Word or PowerPoint currently has open."""
+    found = [owner for path in paths for owner in _owner_files(path)]
+    if found:
+        names = ", ".join(sorted({owner.name for owner in found}))
+        raise ValueError(
+            "Close the open Office document before revising "
+            f"({names}); save or discard pending edits, then retry"
+        )
+
+
 def _read_request(path):
     request = json.loads(path.read_text(encoding="utf-8-sig"))
     _fields(
@@ -269,9 +293,16 @@ def revise(config, output, *, _session_stack=None):
         path.suffix.lower() != Path(name).suffix.lower() for name, path in docs.items()
     ):
         raise ValueError("Use PPTX base/donor and matching manuscript or talk formats")
-    sources = {
-        path: digest(path.read_bytes()) for path in {base, donor, *declared, *chemical_donors.values(), *docs.values()}
-    }
+    watched = [base, donor, *declared, *chemical_donors.values(), *docs.values()]
+    _ensure_closed(watched)
+    try:
+        sources = {
+            path: digest(path.read_bytes()) for path in {*watched}
+        }
+    except PermissionError as exc:
+        raise ValueError(
+            f"{Path(exc.filename).name if exc.filename else 'A source file'} is open or locked; close it and retry"
+        ) from exc
     native_panels, pictures = [], []
     for key, row in artwork.items():
         number, _, name = key.partition("/")
@@ -431,6 +462,11 @@ def revise(config, output, *, _session_stack=None):
                 details["manuscript"] = apply(final, item["manuscript_edits"], stage / name)
                 final = stage / name
                 details["output"] = name
+            if final == source:
+                details["changed_parts"] = []
+            else:
+                # Report the exact member diff against the source, including metadata
+                # that the text editor stamps and any media part forked by isolation.
                 with ZipFile(source) as old, ZipFile(final) as new:
                     prior, current = set(old.namelist()), set(new.namelist())
                     details["changed_parts"] = sorted(
@@ -442,6 +478,7 @@ def revise(config, output, *, _session_stack=None):
                 details["panel_checks"] = checks
                 details["review"].extend(row for row in checks if row["status"] != "found")
             report["documents"][name] = details
+        _ensure_closed(watched)
         if any(
             digest(path.read_bytes()) != hash_value
             for path, hash_value in sources.items()

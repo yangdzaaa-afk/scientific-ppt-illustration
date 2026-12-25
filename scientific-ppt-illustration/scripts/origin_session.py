@@ -3,6 +3,14 @@
 
 from contextlib import contextmanager
 from pathlib import Path
+import threading
+
+# Private server leased by the active outermost session on each thread.  A
+# nested ``with origin_session()`` reuses it after re-verifying PID and
+# visibility, so composite Origin workflows start one server, not one per
+# helper call.  Cleanup still happens only at the outermost exit.
+_ACTIVE_SESSIONS: dict = {}
+_SESSION_LOCK = threading.RLock()
 
 
 def _server_pid(op):
@@ -32,6 +40,27 @@ def origin_session():
     import win32event
     import win32process
 
+    key = threading.get_ident()
+    with _SESSION_LOCK:
+        lease = _ACTIVE_SESSIONS.get(key)
+        if lease is not None:
+            if lease["op"] is not op:
+                lease = None
+            else:
+                lease["depth"] += 1
+    if lease is not None:
+        try:
+            if (not op.oext or not op.po or op.get_show()
+                    or _server_pid(op) != lease["pid"]):
+                raise RuntimeError(
+                    "Origin ownership or visibility changed during nested session"
+                )
+            yield op
+        finally:
+            with _SESSION_LOCK:
+                lease["depth"] -= 1
+        return
+
     # The external originpro wrapper creates Application lazily. Never adopt an
     # already initialized wrapper, or use ApplicationSI/attach.
     if not op.oext or bool(op.po):
@@ -51,7 +80,13 @@ def origin_session():
             op.set_show(False)
             if op.get_show():
                 raise RuntimeError("Cannot keep the private Origin server hidden")
-            yield op
+            with _SESSION_LOCK:
+                _ACTIVE_SESSIONS[key] = {"op": op, "pid": pid, "depth": 1}
+            try:
+                yield op
+            finally:
+                with _SESSION_LOCK:
+                    _ACTIVE_SESSIONS.pop(key, None)
         finally:
             if win32event.WaitForSingleObject(handle, 0) == win32event.WAIT_TIMEOUT:
                 if not op.po or _server_pid(op) != pid or op.get_show():

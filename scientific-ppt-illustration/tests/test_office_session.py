@@ -40,7 +40,54 @@ def host(monkeypatch):
     for name, module in (("win32com", package), ("win32com.client", client),
                          ("win32process", process), ("win32api", api), ("win32event", event)):
         monkeypatch.setitem(sys.modules, name, module)
-    return SimpleNamespace(app=app, handle=handle, event=event, api=api, process=process, com=com)
+    return SimpleNamespace(app=app, handle=handle, event=event, api=api, process=process, com=com,
+                           dispatch=client.DispatchEx)
+
+
+@pytest.mark.parametrize("session,image", [(sessions.powerpoint_session, "POWERPNT.EXE"),
+                                           (sessions.word_session, "WINWORD.EXE"),
+                                           (sessions.excel_session, "EXCEL.EXE")])
+def test_nested_session_on_same_thread_reuses_owned_host(host, session, image):
+    host.process.GetModuleFileNameEx.return_value = image
+    with session() as outer:
+        with session() as inner:
+            assert inner.Hwnd == outer.Hwnd == 300
+            host.dispatch.assert_called_once()
+            host.app.Quit.assert_not_called()
+        # Leaving the inner block must not close the host used by the outer block.
+        host.app.Quit.assert_not_called()
+        with session() as third:
+            assert third.Hwnd == 300
+    host.dispatch.assert_called_once()
+    host.app.Quit.assert_called_once()
+    host.com.CoInitializeEx.assert_called_once()
+    host.com.CoUninitialize.assert_called_once()
+    assert sessions._ACTIVE_HOSTS == {}
+
+
+def test_nested_session_refuses_changed_host(host):
+    with pytest.raises(RuntimeError, match="changed during nested session"):
+        with sessions.powerpoint_session():
+            host.app.Hwnd = 100
+            try:
+                with sessions.powerpoint_session():
+                    pytest.fail("changed host was leased")
+            finally:
+                host.app.Hwnd = 300
+    host.dispatch.assert_called_once()
+    host.app.Quit.assert_called_once()
+    assert sessions._ACTIVE_HOSTS == {}
+
+
+def test_session_after_outer_exit_launches_a_new_host(host):
+    with sessions.powerpoint_session():
+        pass
+    host.process.EnumProcesses.side_effect = [[10, 20], [10, 20, 30, 40]]
+    with sessions.powerpoint_session():
+        pass
+    assert host.dispatch.call_count == 2
+    assert host.app.Quit.call_count == 2
+    assert sessions._ACTIVE_HOSTS == {}
 
 
 def test_only_bound_pid_can_be_used_when_two_hosts_start(host):

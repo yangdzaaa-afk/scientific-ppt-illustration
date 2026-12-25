@@ -279,7 +279,29 @@ def _markup(root, archive):
     return {"tracked_revisions": revisions, "comments": comments}
 
 
+def _notes(archive):
+    notes = {}
+    for kind, tag in (("footnotes", "footnote"), ("endnotes", "endnote")):
+        part = f"word/{kind}.xml"
+        if part not in archive.namelist():
+            continue
+        notes[kind] = [
+            {"id": node.get(W + "id"), "text": _text(node)}
+            for node in xml(archive.read(part)).findall(W + tag)
+            if node.get(W + "type") in {None, "normal"}
+        ]
+    return notes
+
+
 def inspect(source):
+    from manuscript_semantics import (
+        _document_relationships,
+        _fields_report,
+        _hyperlinks,
+        _ole_report,
+        _text_boxes_report,
+    )
+
     _, data, archive = _archive(source)
     with archive:
         root = xml(archive.read(MAIN))
@@ -287,6 +309,11 @@ def inspect(source):
             "source_sha256": sha256(data).hexdigest(),
             **_objects(root),
             **_markup(root, archive),
+            "fields": _fields_report(root),
+            "embedded_objects": _ole_report(root),
+            "hyperlinks": _hyperlinks(root, _document_relationships(archive)),
+            "text_boxes": _text_boxes_report(root),
+            "notes": _notes(archive),
         }
 
 
@@ -969,8 +996,10 @@ def apply(source, request, output):
                 "Use a DOCX package with unique parts and no digital signature"
             )
         root = xml(archive.read(MAIN))
-        normalize = isinstance(request, dict) and request.get("normalize_scripts") is True
-        if normalize:
+        normalize = isinstance(request, dict) and request.get("normalize_scripts", False)
+        if type(normalize) is not bool:
+            raise ValueError("normalize_scripts must be a boolean")
+        if isinstance(request, dict):
             request = {k: v for k, v in request.items() if k != "normalize_scripts"}
         tracked = _edit(root, request, archive) if request or not normalize else []
         if normalize:
