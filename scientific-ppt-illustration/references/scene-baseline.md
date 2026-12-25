@@ -151,3 +151,20 @@ bundle 绑定 schema、接受 policy、分类器版本、相关实现文件 SHA�
 每个 finite 案例提供 `powerpoint-calibration.json`，列出主会话可执行的真实 render/save、inspect、accept、下一轮 plan/apply 命令及对象。selection 需要基于实际报告逐项填写；工具不因调用 render 就把整包变化自动批准。本 worker 不操作 PowerPoint。复用旧保存文件只能证明输入来源和文件级流程，本轮输出的实际显示、编辑和保存重开仍由主会话验证。
 
 将当前任务选择的解释器赋给 `$PYTHON`；生成的校准命令使用运行 benchmark 的 `sys.executable`，不固定开发机路径。若后续换用其他依赖环境，按 runtime 迁移流程重新建立证据与计划。
+
+## 原始可移植球体发行文件
+
+如果原生参考重建 bundle 的 `figure.pptx` 是启用了 `portable_spheres:true` 的**未编辑原件**，可以把它与匹配的 `scene.source.json` 作为本章 seed 的输入，不要用重编的另一个 PPTX 代替原件。核验时从源 IR 独立准备全部精确计划、几何、光照系数、原子/拥有者记录、原始基色及源哈希；只用已核验的原发行编号对齐同一次发行，最后对整个包的成员和内容作原 seed 的严格比较（保留原有 core 创建/修改时间豁免）。不读取当前外观来给旧文件补发记录。原用户文件不被写入。该核验需要能够复演实际初始几何的编译环境；跨解释器的受限改色能力不代表跨环境一定能够 seed。
+
+已换色、改几何、丢标记、错来源或不兼容的文件不能当作这个 seed。保留真正原件，然后对**实际已换色 PPTX** 执行 `inspect`，核对具体 XML 变化，逐一选择报告列出的 review token 后 `accept`。不要批量全选，也不要给同名新文件复用旧 token。核对过的继承示例：
+
+```bash
+python scripts/scene_baseline.py seed --scene original/scene.source.json --pptx original/figure.pptx --bundle seed --actor REVIEWER --reason "verified original source and deck"
+python scripts/scene_baseline.py inspect --bundle seed --candidate coloured.pptx --report colour-review.json
+# 用 colour-review.json 的 save_report.report_sha256 与你实际审核的 token 写 selection.json，再运行：
+python scripts/scene_baseline.py accept --bundle seed --candidate coloured.pptx --selection selection.json --output-bundle reviewed --actor REVIEWER --reason "reviewed the concrete Target edit"
+python scripts/scientific_ppt.py --brief --execute --request '把 FreeNote 向右移动2毫米' --source reviewed/scene.json --output moved
+python scripts/scientific_ppt.py --brief --execute --request '把第1页球体“Target”的基色改为 #547CA3' --source moved/updated.pptx --output recoloured.pptx
+```
+
+这里只举有该确切对象的独立标签；`reference_anchor_move` 的平面逻辑锚不是高级 Scene IR 的相对布局。发行拥有者及相关包上下文保守记录为需要保留的 override，`full_regeneration_allowed=false`（普通重新编译可能丢失可移植编辑记录）。seed 不会替后续改色免除审阅，移动也不表示源或科学图已获人审。仅 PPT 时不要推断一个标签是否受源布局约束。旧已审 bundle 的运行时变化仍受原 migration 守卫，非自动接受。

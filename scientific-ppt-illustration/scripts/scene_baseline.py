@@ -48,7 +48,8 @@ LIMITS = [
 def version_state():
     from scene_versions import CLASSIFIER_VERSION
     files = _runtime_hashes()
-    for name in ('scene_baseline.py', 'scene_versions.py', 'scene_resolution.py'):
+    for name in ('scene_baseline.py', 'scene_versions.py', 'scene_resolution.py',
+                 'sphere_portable.py','sphere_portable_issue.py','sphere_paint_replay.py'):
         files[name] = _file_hash(Path(__file__).with_name(name))
     return {'schema_version': SCHEMA, 'policy': POLICY, 'classifier': CLASSIFIER_VERSION,
             'runtime_sha256': files, 'dependencies': {'python': platform.python_version(),
@@ -197,14 +198,23 @@ def _core_without_dates(data):
     return E.tostring(root, method='c14n', with_comments=True)
 
 
-def _verify_seed(scene, pptx):
+def _seed_evidence(scene, pptx):
     """Only a compiler-equivalent initial state may establish the origin."""
-    compiled = compiler_for_scene(scene).compile(scene)
+    _, _, parts, comment, slides = _load(pptx)
+    compiler=compiler_for_scene(scene)
+    owners=[]
+    from sphere_portable import NS,N
+    pr=parts['ppt/presentation.xml']
+    if NS.encode("ascii") in pr and E.fromstring(pr,E.XMLParser(resolve_entities=False,no_network=True)).xpath('./p:extLst/p:ext[@uri=$uri]',namespaces=N,uri=NS):
+        if len(slides)!=1:raise ValueError("Portable sphere seed must be one issued slide")
+        from sphere_portable_issue import compile_seed_comparison
+        compiled,owners=compile_seed_comparison(compiler,scene,pr,slides[0][2])
+    else:
+        compiled=compiler.compile(scene)
     with tempfile.TemporaryDirectory(prefix='scene-seed-proof-') as folder:
         expected = Path(folder) / 'expected.pptx'
         compiled.canvas.save(expected)
         _, _, expected_parts, expected_comment, _ = _load(expected)
-    _, _, parts, comment, _ = _load(pptx)
     if set(parts) != set(expected_parts) or comment != expected_comment:
         raise ValueError('seed is not compiler-equivalent; establish a generated seed then explicitly accept changes')
     for name in parts:
@@ -213,7 +223,11 @@ def _verify_seed(scene, pptx):
             a, b = _core_without_dates(a), _core_without_dates(b)
         if a != b:
             raise ValueError('seed differs from compiler output in ' + name + '; use explicit acceptance')
-    return compiled.source_sha256
+    return compiled.source_sha256,tuple(owners)
+
+
+def _verify_seed(scene,pptx):
+    return _seed_evidence(scene,pptx)[0]
 
 
 def _load_integrity(path):
@@ -405,12 +419,24 @@ def seed_bundle(scene, pptx, destination, *, actor, reason, additional_inputs=()
     _identity_review(actor, reason)
     source = _scene_snapshot(scene)['scene']
     input_file = _input(pptx)
-    namespace = _verify_seed(source, pptx)
+    namespace,owners = _seed_evidence(source,pptx)
     comparison = _source_comparison(source, pptx, namespace)
-    if comparison['overrides']:
+    differences=comparison['overrides']
+    if owners:
+        # The ordinary compiler cannot preserve these optional native marks
+        # on full regeneration. Keep their conservative protected override
+        # and package-context records; no user/manual differences are approved.
+        if (set(differences)!=set(owners) or comparison['full_regeneration_allowed']
+                or any(v['fields']!=['unsupported_identity_properties'] or v['local_properties'] or not v['block_all_source_updates']
+                       for v in differences.values())
+                or {r['part'] for r in comparison['package_context_overrides']}!={'ppt/presentation.xml','ppt/slides/slide1.xml'}):
+            raise ValueError("Portable seed has differences beyond original compiler-issued owner marks")
+    elif differences:
         raise ValueError('seed contains source/finite property inconsistencies')
     acceptance = {'kind': 'compiler_equivalent_seed', 'selected_scope': 'exact_compiler_output',
                   'origin_sha256': input_file['sha256'], **_identity_review(actor, reason)}
+    if owners:
+        acceptance['preserved_original_issuance_owners']=sorted(owners)
     lineage = [{'revision': 0, 'event': 'seed', 'previous_entry_sha256': None,
                 'parent_bundle_sha256': None, 'scene_sha256': comparison['source_scene_sha256'],
                 'pptx_sha256': input_file['sha256'], 'acceptance_sha256': _digest(acceptance)}]
