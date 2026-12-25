@@ -94,6 +94,9 @@ def kinds():
 # an update planner must not start a renderer just to inspect an unchanged node.
 NATIVE_COMPONENT_MODULES = {row[0]: row[1] for row in _REGISTRARS}
 NATIVE_COMPONENT_MODULES['ball_stick'] = 'scene_ball_stick'
+# The mesh adapter already has a full, separate source-level comparison.
+# On a slide, it also emits anonymous native face paths under one scene ID.
+GENERATED_NATIVE_GROUP_KINDS = frozenset(NATIVE_COMPONENT_MODULES) | {'mesh_scene'}
 
 
 def compiler_for_scene(source):

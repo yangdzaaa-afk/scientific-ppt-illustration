@@ -20,7 +20,7 @@ from zipfile import ZipFile
 
 from edit_native import N, FILL_TAGS, META_URI, _identity, _load, _local, _shapes, read_inventory
 from scene_compiler import CompiledScene
-from scene_registry import NATIVE_COMPONENT_MODULES, compiler_for_scene
+from scene_registry import GENERATED_NATIVE_GROUP_KINDS, NATIVE_COMPONENT_MODULES, compiler_for_scene
 from scene_layout import resolve_layout
 from scene_diff_mesh import MESH_SCENE_COMPARISON
 from native_connections import preset_connection_sites
@@ -472,7 +472,7 @@ def _ppt_snapshot(path, expected_hash):
         for row, node in local_rows:
             by_id[row['shape_id']].append(row)
         component_roots = {node for row, node in local_rows if row['group']
-                           and row['metadata'].get('scene_type') in NATIVE_COMPONENT_MODULES
+                           and row['metadata'].get('scene_type') in GENERATED_NATIVE_GROUP_KINDS
                            and isinstance(row['metadata'].get('scene_id'), str)
                            and re.fullmatch(r'[0-9a-f]{64}', str(row['metadata'].get('source_sha256')))}
         for row, node in local_rows:

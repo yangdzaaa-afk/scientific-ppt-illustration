@@ -21,7 +21,7 @@ from pptx.opc.constants import CONTENT_TYPE as CT
 
 from audit_pptx import audit
 from edit_native import N, META_NS, META_URI, IDENTITY_PATHS, _load, _shapes
-from scene_registry import NATIVE_COMPONENT_MODULES
+from scene_registry import GENERATED_NATIVE_GROUP_KINDS
 from scene_diff import _digest, _file_hash, _json, _unique_pairs, compare_pptx, write_report
 
 
@@ -259,7 +259,7 @@ def _identity_health(root, part, side, refusals, namespace, scene_ids):
                         raise ValueError('metadata must be an object')
                     if (isinstance(metadata.get('scene_id'), str)
                             and metadata['scene_id'] in scene_ids and metadata.get('source_sha256') == namespace
-                            and metadata.get('scene_type') in NATIVE_COMPONENT_MODULES):
+                            and metadata.get('scene_type') in GENERATED_NATIVE_GROUP_KINDS):
                         owns_children = True
                 except (ValueError, TypeError) as error:
                     _refuse(refusals, 'invalid_or_ambiguous_provenance', side=side, part=part,
