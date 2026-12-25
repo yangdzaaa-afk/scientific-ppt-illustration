@@ -4,6 +4,7 @@
 No files, URLs, CSS stylesheets, external references or raster objects are
 loaded. Supported local use references expand into fresh Scene IR nodes. SVG
 unitless/px dimensions are interpreted as Canvas logical pixels (90 per inch).
+An explicit viewBox plus two absolute physical root lengths retain print size.
 Unsupported document semantics are rejected rather than silently discarded.
 """
 from __future__ import annotations
@@ -86,6 +87,28 @@ def _dimension(value,label):
         except (OverflowError,ValueError) as error:raise ValueError('SVG '+label+' must be finite numeric') from error
     if not isfinite(result) or not 90<=result<=5040:raise ValueError('SVG page dimensions must be 90..5040 logical px')
     return result
+
+
+def _viewport_page(root, viewbox, width, height):
+    """Convert declared physical page units, never interior geometry or CSS px."""
+    # Integral EMUs per unit avoid a spurious limit violation at e.g. 1422.4 mm.
+    emus_per_unit = {'mm':36000, 'cm':360000, 'in':914400, 'pt':12700, 'pc':152400}
+    fallback = viewbox[2:] if viewbox is not None else (300, 150)
+    labels = ('width', 'height')
+    raw = [root.get(k, default) for k, default in zip(labels, fallback)]
+    overrides = (width, height)
+    def physical(value):
+        if not isinstance(value, str):
+            return None
+        return re.fullmatch(r'([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)(mm|cm|in|pt|pc)', value.strip())
+    matches = [physical(v) for v in raw]
+    has_physical = any(m is not None and v is None for m, v in zip(matches, overrides))
+    if has_physical:
+        if viewbox is None or not all(matches):
+            raise ValueError('SVG physical page requires a viewBox and both physical root dimensions')
+        raw = [_number(m[1], k) * emus_per_unit[m[2]] / 10160 for m, k in zip(matches, labels)]
+    page = tuple(_dimension(o if o is not None else v, k) for k, v, o in zip(labels, raw, overrides))
+    return page, has_physical
 
 
 def _alpha(text,label):
@@ -286,7 +309,9 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
 
     Missing viewport dimensions use the corresponding viewBox size, or 300x150
     without viewBox. Explicit width/height override source dimensions. Unitless
-    and px are Canvas logical pixels; physical/relative lengths are unsupported.
+    and px are Canvas logical pixels. A viewBox plus two physical root lengths
+    (mm/cm/in/pt/pc) maps the slide to the declared print size. Relative and
+    interior physical lengths are unsupported.
     Depth includes the root SVG group. Text input accepts no encoding declaration
     or UTF-8 only; bytes retain their XML-declared encoding. Empty shapes/groups,
     external references and nonunit object opacity fail. Local use
@@ -339,9 +364,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     if root.get('version','1.1') not in ('1.0','1.1','2.0'):raise ValueError('SVG unsupported version')
     viewbox=_numbers(root.get('viewBox'),'viewBox') if 'viewBox' in root.attrib else None
     if viewbox is not None and len(viewbox)!=4:raise ValueError('SVG viewBox requires four numbers')
-    fallback=(viewbox[2],viewbox[3]) if viewbox else (300,150)
-    page=(_dimension(width if width is not None else root.get('width',fallback[0]),'width'),
-          _dimension(height if height is not None else root.get('height',fallback[1]),'height'))
+    page, physical_page = _viewport_page(root, viewbox, width, height)
     if viewbox is None:viewbox=(0,0,*page)
     matrix=multiply(parse_transform(root.get('transform','')),
                     viewport_transform(viewbox,*page,root.get('preserveAspectRatio','xMidYMid meet')))
@@ -607,6 +630,11 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
                         'rendered_error_bound':None}},
         'objects':[{'id':'svg_root','type':'group','children':children,
                     'metadata':{'source_tag':'svg','source_id':root.get('id')}}]}
+    if physical_page:
+        scene['metadata']['physical_root_dimensions'] = {
+            'width':root.get('width'), 'height':root.get('height'),
+            'applied_axes':[k for k,override in (('width',width),('height',height)) if override is None],
+            'logical_pixels_per_inch':90}
     if clip_refs:
         scene=ClipEngine(clips,clip_options,max_depth=max_depth,max_commands=max_path_commands).apply(scene,contexts)
         scene['metadata']['viewport_policy']='outermost viewport maps to the slide; local clipPath becomes native contours; off-page geometry otherwise retained'
