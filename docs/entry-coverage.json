@@ -1258,6 +1258,7 @@
           "test_raster_mechanism_route.py",
           "test_raw_micrograph.py",
           "test_reference_chart_figure.py",
+          "test_reference_label_family.py",
           "test_reference_relations.py",
           "test_reference_workflow.py",
           "test_route_discovery.py",
@@ -1288,7 +1289,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 64,
+        "file_count": 65,
         "run_request_examples": [
           {
             "test": "test_native_cube_surface.py",
@@ -3649,6 +3650,10 @@
           {
             "test": "test_direct_execution.py",
             "request": "化学式设置原生上下标"
+          },
+          {
+            "test": "test_reference_label_family.py",
+            "request": "把第1页的“energy”改为X_{B}^{−}，使用原生上下标"
           }
         ]
       }

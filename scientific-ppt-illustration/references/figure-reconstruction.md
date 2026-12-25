@@ -30,6 +30,7 @@ python scripts/reference_reconstruction.py assess rebuilt/figure.pptx --referenc
 
 - `region_px` 默认整图。`box_px` 和区域均按左、上、宽、高排列。所有坐标以完整原图左上角为原点，向右和向下为正，页面按 `width_mm` 等比缩放。此处普通 `objects` 方案的 `width_pt`、`size_pt` 使用最终页面上的磅值；不要把这一规则套到高级 `scene_ir` 的描边。
 - 使用 `advanced_plan_template.scene_ir` 时，几何和 `style.line_width` 均为**场景逻辑像素**（1 逻辑 px = 10160 EMU）；文字的 `style.font_size` 为**磅**（1 pt = 12700 EMU）。这些是组变换之前的输入。统一入口返回的 `capability_handoffs[].unit_contract` 给出这两条路径的单位和原图到当前模板的比例。对未裁剪、均匀缩放且无额外组缩放的模板，根级 `line_width = 参考线宽像素 × template_scene_px_per_reference_px`。例如比例为 1 时，原图 3 px 的线直接写 `line_width:3`，最终物理宽度才是 2.4 pt。改用其他页面、裁剪范围或组缩放时先重新确定比例，不能把源图像素直接当成磅。字形可见墨迹高度也不等于字号；上下标须在实际导出的幻灯片上比较字面大小和相对位置。
+- 普通 `kind: "label"` 可显式提供 `font_name`（如作者说明或已审阅的字体族）、`size_pt`、粗斜体、颜色、旋转与 `box_px`。省略字体保留原默认值。不要从 PNG 或已转曲的字形猜测真实字体；本机没有指定字体时宿主可替代，须看实际导出。普通 label 居中于单个原生文本框；需分别指定 run 的字体、粗细或字号时，可用高级 Scene IR 的 `geometry.runs`。常规下标 `_{...}` / 上标 `^{...}` 保持同一名义字号并用原生 baseline（−25000 / +30000），不是多个小字号文本块；这两个标准入口不表示作者任意自定义的偏移都可恢复。验收主字和脚标前应排除裁剪框里的线条或圆弧，再比较实际 PPT 导出的字形和相对位置。
 - `objects` 从底层到顶层。每项的 `id` 唯一，可加 `role`。路径支持 M、L、Q、C、Z 命令，填充轮廓需闭合，箭头使用开放路径。标签支持原生上下标和可选的六位 RGB `color`。
 - 输出新目录中的 `figure.pptx` 和 `reconstruction.json`。第一页只有可编辑对象。报告保留原图指纹、像素区域、标注、形状 ID 和 PowerPoint 坐标。后续可用[局部编辑](local-editing.md)的 `semantic_id` 定位，如 `{"slide":1,"semantic_id":"site","fill_rgb":"A35A24"}`。
 - 标注文件顶层可加 `"embed_reference": true`，在第二页隐藏原图，裁切视图与第一页对齐。该选项会把完整原始图像写入 PPTX，包含裁切区域之外的信息。仅在允许随稿保留原图时使用，默认关闭。交付前在 PowerPoint 中核对文字溢出、形状层次和箭头含义。对象与原图的对应由作者标注决定。
