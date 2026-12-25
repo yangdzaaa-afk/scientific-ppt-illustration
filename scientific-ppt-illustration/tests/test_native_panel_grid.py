@@ -216,3 +216,47 @@ def test_rendered_local_revision_changes_only_target_panel(tmp_path):
             return np.frombuffer(pix.samples,np.uint8).reshape(pix.height,pix.width,3).astype(int)
     old,new=pixels(a),pixels(b);delta=abs(old-new).max(axis=2)>2;yy,xx=np.where(delta)
     assert delta.sum()>100 and xx.min()>old.shape[1]//2 and yy.max()<old.shape[0]//2
+
+
+@pytest.mark.parametrize('dims,hint,order',[
+    ('1×2','从左到右依次为',[1,0]),('3×1','从上到下依次为',[2,0,1]),('2×2','按行阅读顺序为',[2,0,3,1])
+])
+def test_explicit_donor_filenames_override_attachment_order(tmp_path,dims,hint,order):
+    paths=[donor(tmp_path/f'source-{i}.pptx',i)for i in range(len(order))]
+    names=[paths[i].name for i in order]
+    request=f'把附件组装成{dims}论文Figure，图宽为180 mm，{hint}'+ '、'.join('“'+n+'”' for n in names)
+    brief=plan_request(request,sources=paths)['source_binding']
+    assert brief['state']=='bound_not_executed' and brief['parameters']['source_filename_order']==names
+    snap=[sha256(p.read_bytes()).hexdigest() for p in paths];dst=tmp_path/'published.pptx'
+    state=run_request(request,sources=paths,destination=dst)
+    assert state['status']=='succeeded';rep=state['artifacts']['result_1']['metadata']['report']
+    assert [r['source']for r in rep['panels']]==names and rep['panel_order']=='explicit filename order, row major'
+    charts=[s for s in Presentation(dst).slides[0].shapes if s.has_chart]
+    for j,idx in enumerate(order):
+        src=next(s for s in Presentation(paths[idx]).slides[0].shapes if s.has_chart)
+        assert _wb(src)==_wb(charts[j]) and _series(src)==_series(charts[j])
+        assert rep['panels'][j]['source_sha256']==snap[idx]
+    assert [sha256(p.read_bytes()).hexdigest() for p in paths]==snap
+
+
+@pytest.mark.parametrize('phrase',[
+    '从左到右依次为“b.pptx”','从左到右依次为“b.pptx”、“b.pptx”','从左到右依次为“c.pptx”、“a.pptx”',
+    '从左到右依次为“b.pptx”、“a.pptx”、“extra.pptx”','从上到下依次为“b.pptx”、“a.pptx”',
+    '从左到右为 b.pptx，a.pptx','按附件顺序，从左到右依次为“b.pptx”、“a.pptx”',
+    '从左到右依次为机制图、曲线图','从右到左依次为“b.pptx”、“a.pptx”','按行阅读顺序为“b.pptx”、“a.pptx”，并且再次反序',
+    'left to right: "b.pptx", "a.pptx"','左边放“b.pptx”，右边放“a.pptx”','用“b.pptx”、“a.pptx”按这个顺序'])
+def test_unverified_order_never_falls_back_to_attachment_order(tmp_path,phrase):
+    paths=[donor(tmp_path/'a.pptx',0),donor(tmp_path/'b.pptx',1)];dst=tmp_path/'none.pptx'
+    q='把两份单页PPT组装成1×2论文Figure，'+phrase
+    assert request_grid(q,paths).get('missing')
+    assert run_request(q,sources=paths,destination=dst)['status']!='succeeded' and not dst.exists()
+
+
+def test_identical_basename_is_not_a_binding_and_default_order_stays_unchanged(tmp_path):
+    a=tmp_path/'one';b=tmp_path/'two';a.mkdir();b.mkdir();paths=[donor(a/'same.pptx',0),donor(b/'same.pptx',1)]
+    q='把两份单页PPT组装成1×2论文Figure，';out=tmp_path/'default.pptx'
+    assert run_request(q+'从左到右依次为“same.pptx”、“same.pptx”',sources=paths,destination=out)['status']!='succeeded'
+    st=run_request(q+'按附件顺序',sources=paths,destination=out);assert st['status']=='succeeded'
+    charts=[s for s in Presentation(out).slides[0].shapes if s.has_chart]
+    assert [_wb(s)for s in charts]==[_wb(next(s for s in Presentation(p).slides[0].shapes if s.has_chart))for p in paths]
+    assert 'missing' not in request_grid('请把附件从左到右排成1×2论文Figure',paths)
