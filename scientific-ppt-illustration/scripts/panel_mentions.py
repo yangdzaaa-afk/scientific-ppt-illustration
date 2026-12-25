@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Update explicitly bound panel letters without rewriting scientific text."""
 
+from collections import Counter
 from copy import copy
 from io import BytesIO
 from itertools import count, groupby
@@ -9,7 +10,7 @@ import re
 
 from native_scripts import A, W
 from office_output import serialize, write, xml
-from office_text import _editable_groups, _fragment, _plain
+from office_text import WORD_PROTECTED, _editable, _editable_groups, _field_runs, _fragment, _plain
 
 
 def _slice(runs, ns, start, end, mark=None):
@@ -57,7 +58,76 @@ def _splice(runs, ns, pieces, next_id):
     paragraph[at:at + len(runs)] = out
 
 
-def _groups(archive, ns, bookmark):
+def _simple_figure_refs(root):
+    """Read, never rewrite, a narrow REF of a uniquely bookmarked Figure SEQ.
+
+    Both the bookmark geometry and the two visible caches must agree. More
+    complex Word fields, hidden material and citation switches stay opaque.
+    """
+    blocked = _field_runs(root)
+    protected = WORD_PROTECTED | {W + "txbxContent"}
+
+    def plain(run):
+        if run is None or not _editable(run, W, blocked):
+            return None
+        if any(run.find(W + "rPr/" + W + flag) is not None
+               for flag in ("vanish", "webHidden", "specVanish")):
+            return None
+        return run.findtext(W + "t")
+
+    def value(field, syntax):
+        if (field is None or field.tag != W + "fldSimple" or len(field) != 1
+                or set(field.attrib) != {W + "instr"}):
+            return None
+        match = re.fullmatch(syntax, field.get(W + "instr", "").strip(), flags=re.I)
+        text = plain(field[0])
+        return (match, text) if match and text else None
+
+    def safe_parent(node):
+        return (node.getparent() is not None and node.getparent().tag == W + "p"
+                and not any(p.tag in protected for p in node.iterancestors()))
+
+    starts = list(root.iter(W + "bookmarkStart"))
+    names = Counter((n.get(W + "name") or "").casefold() for n in starts)
+    ids = Counter(n.get(W + "id") for n in starts)
+    ends = Counter(n.get(W + "id") for n in root.iter(W + "bookmarkEnd"))
+    targets = {}
+    for start in starts:
+        name, i = (start.get(W + "name") or "").casefold(), start.get(W + "id")
+        if (not name or not (i or "").isdecimal() or names[name] != 1 or ids[i] != 1
+                or ends[i] != 1 or not safe_parent(start)):
+            continue
+        prefix = start.getnext()
+        prefix_text = plain(prefix)
+        if prefix_text not in ("Figure ", "Figure S"):
+            continue
+        seq = prefix.getnext()
+        info = value(seq, r"SEQ\s+Figure(?:\s+\\\*\s+ARABIC)?")
+        if not info or not re.fullmatch(r"[1-9][0-9]{0,5}", info[1]):
+            continue
+        end = seq.getnext()
+        if end is not None and end.tag == W + "bookmarkEnd" and end.get(W + "id") == i:
+            targets[name] = prefix_text + info[1]
+
+    refs = {}
+    for field in root.iter(W + "fldSimple"):
+        if not safe_parent(field):
+            continue
+        info = value(field, r"REF\s+([A-Za-z_][A-Za-z0-9_]{0,39})(?:\s+\\h)?")
+        if not info or not re.fullmatch(r"Figure S?[1-9][0-9]{0,5}", info[1]):
+            continue
+        left = field.getprevious()
+        if left is not None and left.tag != W + "pPr":
+            preceding = plain(left)
+            if not preceding or re.search(r"[A-Za-z0-9]$", preceding):
+                continue
+        # A syntactically ordinary but stale/missing binding is a review hit,
+        # not a second place the updater may silently ignore as it edits a duplicate.
+        refs[field] = (info[1], targets.get(info[0][1].casefold()) == info[1])
+    return refs
+
+
+def _groups(archive, ns, bookmark, *, read_ref=False):
     parts = (
         ["word/document.xml"]
         if ns == W
@@ -83,6 +153,7 @@ def _groups(archive, ns, bookmark):
         scope = selected[0]
     entries = []
     for part, root in roots.items():
+        refs = _simple_figure_refs(root) if ns == W and read_ref else {}
         for paragraph, runs in _editable_groups(root, ns):
             if ns == W and (
                 any(p.tag == W + "sdt" for p in paragraph.iterancestors())
@@ -96,7 +167,7 @@ def _groups(archive, ns, bookmark):
             if scope is None or paragraph is scope:
                 text = "".join(run.findtext(ns + "t") for run in runs)
                 if len(text) == len(_plain(text)):
-                    entries.append((part, paragraph, runs, _plain(text)))
+                    entries.append((part, paragraph, runs, _plain(text), refs.get(runs[0].getprevious())))
     return roots, entries
 
 
@@ -116,11 +187,22 @@ def _locate(groups, template, letter):
         + re.escape(phrase)
         + (r"(?![A-Za-z0-9])" if phrase[-1].isalnum() else "")
     )
-    return [
-        (i, m.start(), m.end(), m.start() + len(prefix))
-        for i, (_, _, _, text) in enumerate(groups)
-        for m in pattern.finditer(text)
-    ]
+    hits = []
+    for i, (_, _, runs, text, cached_ref) in enumerate(groups):
+        hits.extend((i, m.start(), m.end(), m.start() + len(prefix)) for m in pattern.finditer(text))
+        # Include the checked field solely as a read-only prefix. Every edit
+        # coordinate stays in the adjacent ordinary run(s); no field is spliced.
+        if (cached_ref and cached_ref[0] == prefix and re.fullmatch("[A-Za-z]", letter)
+                and (m := pattern.match(prefix + text))):
+            end = m.end() - len(prefix)
+            if not (phrase[-1].isalnum() and end == len(text) and runs[-1].getnext() is not None):
+                # Do not turn an adjacent scientific script or displaced note
+                # into a panel letter, even when the visible glyph is identical.
+                align = runs[0].find(W + "rPr/" + W + "vertAlign")
+                normal = (align is None or align.get(W + "val") == "baseline") and (
+                    runs[0].find(W + "rPr/" + W + "position") is None)
+                hits.append((i, 0, end, 0 if cached_ref[1] and normal else None))
+    return hits
 
 
 def update(source, destination, rules, old, new, order):
@@ -142,13 +224,17 @@ def update(source, destination, rules, old, new, order):
     reorder = rules.get("reorder", False)
     if reorder and (not rules.get("bookmark") or ns != W):
         raise ValueError("Reordering requires a Word caption bookmark")
+    read_ref = ns == W and not reorder and any(
+        isinstance(t, str) and re.match(r"Figure S?[1-9][0-9]{0,5}\{mark\}", t)
+        for t in rules["mentions"].values()
+    )
     with ZipFile(source) as archive:
         names = archive.namelist()
         if len(set(names)) != len(names) or any(
             n.lower().startswith("_xmlsignatures/") for n in names
         ):
             raise ValueError("Use an unsigned Office working copy with unique parts")
-        roots, groups = _groups(archive, ns, rules.get("bookmark"))
+        roots, groups = _groups(archive, ns, rules.get("bookmark"), read_ref=read_ref)
         positions = {}
         findings = []
         for key, template in rules["mentions"].items():
@@ -161,6 +247,8 @@ def update(source, destination, rules, old, new, order):
                         "reason": "missing_or_ambiguous_mention",
                     }
                 )
+            elif hits[0][3] is None:
+                findings.append({"panel": key, "matches": 1, "reason": "unverified_reference_field"})
             else:
                 positions[key] = hits[0]
         sequence = sorted(positions, key=positions.get)
@@ -195,7 +283,7 @@ def update(source, destination, rules, old, new, order):
         # not just the current paragraph; allocate once across every edited group.
         next_id = _fresh_ids(roots["word/document.xml"]) if ns == W else None
         for g, edits in pending.items():
-            part, p, runs, text = groups[g]
+            part, p, runs, text, _ = groups[g]
             out = []
             cursor = 0
             for start, end, fragments in edits:
@@ -221,9 +309,10 @@ def update(source, destination, rules, old, new, order):
         else:
             destination.write_bytes(source.read_bytes())
     with ZipFile(destination) as saved:
-        _, groups = _groups(saved, ns, rules.get("bookmark"))
+        _, groups = _groups(saved, ns, rules.get("bookmark"), read_ref=read_ref)
         for key, template in rules["mentions"].items():
-            if len(_locate(groups, template, new[key])) != 1:
+            hits = _locate(groups, template, new[key])
+            if len(hits) != 1 or hits[0][3] is None:
                 findings.append({"panel": key, "reason": "check_final_reference"})
     if findings:
         destination.write_bytes(source.read_bytes())
