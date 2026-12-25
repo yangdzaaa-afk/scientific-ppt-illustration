@@ -41,7 +41,7 @@ IDENTITY_PATHS = {
     "graphicFrame": "p:nvGraphicFramePr/p:cNvPr",
 }
 FILL_TAGS = {"noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"}
-SELECTORS = {"slide", "shape_id", "name", "semantic_id", "within", "metadata",
+SELECTORS = {"slide", "shape_id", "name", "semantic_id", "within", "within_semantic_id", "metadata",
              "text_equals", "text_contains", "role"}
 BATCH_SELECTORS = SELECTORS | {"name_prefix", "name_suffix", "name_contains", "element"}
 RGB = re.compile(r"#?[0-9a-fA-F]{6}")
@@ -110,6 +110,26 @@ def _metadata(identity):
         if isinstance(value, dict) and value.get("kind") == "sphere_material_layer":
             return {key: value[key] for key in ("kind", "role") if isinstance(value.get(key), str)}
     return {}
+
+
+def _semantic_ids(metadata):
+    """Explicit author ID and Scene IR identity, not generated names or geometry."""
+    return list(dict.fromkeys(value for value in (metadata.get("scene_id"), metadata.get("id"))
+                              if isinstance(value, str) and value.strip()))
+
+
+def _semantic_role(metadata):
+    role = metadata.get("role")
+    if isinstance(role, str) and role.strip():
+        return role
+    # SceneCompiler retains the author's role under its explicit node wrapper.
+    # Do not search arbitrary nested JSON or infer a role from color/name.
+    authored = metadata.get("metadata")
+    if metadata.get("scene_id") and isinstance(authored, dict):
+        role = authored.get("role")
+        if isinstance(role, str) and role.strip():
+            return role
+    return None
 
 
 def set_semantic_metadata(shape, metadata):
@@ -193,7 +213,11 @@ def _entries(slide):
             name = identity.get("name", "")
             yield node, parents
             if _local(node) == "grpSp":
-                yield from visit(node, parents + [{"shape_id": shape_id, "name": name}])
+                parent = {"shape_id": shape_id, "name": name}
+                identities = _semantic_ids(_metadata(identity))
+                if identities:
+                    parent["semantic_ids"] = identities
+                yield from visit(node, parents + [parent])
 
     yield from visit(tree, [])
 
@@ -227,6 +251,13 @@ def _shape_row(node, parents):
            "fill": _fill_summary(node),
            "metadata": _metadata(identity),
            "alt_text": identity.get("descr", "")}
+    identities = _semantic_ids(row["metadata"])
+    if identities:
+        row["semantic_id"] = identities[0]
+        row["semantic_ids"] = identities
+    role = _semantic_role(row["metadata"])
+    if role is not None:
+        row["semantic_role"] = role
     body = node.find("p:txBody", N)
     if body is not None and body.xpath(".//a:rPr[@baseline]", namespaces=N):
         from formula_identity_text import drawing_identity_text
@@ -274,19 +305,14 @@ class _SlideIndex:
         elif isinstance(op.get("name"), str):
             items = self.names.get(op["name"], ())
         else:
-            wanted = {}
-            if "semantic_id" in op:
-                wanted["id"] = op["semantic_id"]
-            if "role" in op:
-                wanted["role"] = op["role"]
-            if "metadata" in op:
-                wanted.update(_metadata_filter(op["metadata"]))
-            if wanted:
+            wanted = _metadata_filter(op["metadata"]) if "metadata" in op else {}
+            if wanted or "semantic_id" in op or "role" in op:
                 if not self.metadata:
                     self.metadata = {node: _metadata(_identity(node)) for node, _ in items}
-                items = [(node, parents) for node, parents in items if all(
-                    self.metadata[node].get(k) == value for k, value in wanted.items()
-                )]
+                items = [(node, parents) for node, parents in items if
+                         all(self.metadata[node].get(k) == value for k, value in wanted.items())
+                         and ("semantic_id" not in op or op["semantic_id"] in _semantic_ids(self.metadata[node]))
+                         and ("role" not in op or op["role"] == _semantic_role(self.metadata[node]))]
         for node, parents in items:
             if "text_equals" in op or "text_contains" in op:
                 if node not in self.texts:
@@ -654,16 +680,20 @@ def _select(rows, operation, slide):
     group = operation.get("within")
     if "within" in operation and (not isinstance(group, str) or not group):
         raise ValueError("within must name an enclosing group")
+    group_id = operation.get("within_semantic_id")
+    if "within_semantic_id" in operation and (not isinstance(group_id, str) or not group_id):
+        raise ValueError("within_semantic_id must identify an enclosing group")
     for key in ("text_equals", "text_contains", "role"):
         if key in operation and (not isinstance(operation[key], str) or not operation[key]):
             raise ValueError(f"{key} must be a nonempty string")
     matches = [(row, shape) for row, shape in rows
                if (not group or any(parent["name"] == group for parent in row["parent_path"]))
+               and (not group_id or any(group_id in parent.get("semantic_ids", ()) for parent in row["parent_path"]))
                and _metadata_matches(row, metadata)
                and ("text_equals" not in operation or row.get("text") == operation["text_equals"])
                and ("text_contains" not in operation or operation["text_contains"] in (row.get("text") or ""))
-               and ("role" not in operation or row["metadata"].get("role") == operation["role"])
-               and all((row["metadata"].get("id") if key == "semantic_id" else row[key]) == value
+               and ("role" not in operation or _semantic_role(row["metadata"]) == operation["role"])
+               and all((value in _semantic_ids(row["metadata"]) if key == "semantic_id" else row[key] == value)
                        for key, value in selectors.items())]
     if len(matches) != 1:
         raise ValueError(f"Selectors must match one shape on slide {slide}; found {len(matches)}")
@@ -684,7 +714,7 @@ def _select_many(rows, selector, slide, expected):
         raise ValueError("style_batch selector contains an unsupported field")
     if type(expected) is not int or expected < 1:
         raise ValueError("style_batch requires a positive expected count")
-    for key in ("name", "name_prefix", "name_suffix", "name_contains", "within",
+    for key in ("name", "name_prefix", "name_suffix", "name_contains", "within", "within_semantic_id",
                 "semantic_id", "text_equals", "text_contains", "role", "element"):
         if key in selector and (not isinstance(selector[key], str) or not selector[key].strip()):
             raise ValueError(f"{key} must be nonempty text")
@@ -708,7 +738,9 @@ def _select_many(rows, selector, slide, expected):
             continue
         if "within" in selector and selector["within"] not in parents:
             continue
-        if "semantic_id" in selector and row["metadata"].get("id") != selector["semantic_id"]:
+        if "within_semantic_id" in selector and not any(selector["within_semantic_id"] in parent.get("semantic_ids", ()) for parent in row["parent_path"]):
+            continue
+        if "semantic_id" in selector and selector["semantic_id"] not in _semantic_ids(row["metadata"]):
             continue
         if metadata and not _metadata_matches(row, metadata):
             continue
@@ -716,7 +748,7 @@ def _select_many(rows, selector, slide, expected):
             continue
         if "text_contains" in selector and selector["text_contains"] not in (row.get("text") or ""):
             continue
-        if "role" in selector and row["metadata"].get("role") != selector["role"]:
+        if "role" in selector and _semantic_role(row["metadata"]) != selector["role"]:
             continue
         if element and (
             row["type"] != "sp"

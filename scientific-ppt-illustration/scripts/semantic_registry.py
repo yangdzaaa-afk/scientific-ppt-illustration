@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 from cli_runtime import configure_utf8_output
-from edit_native import _metadata_filter, _metadata_matches, read_inventory
+from edit_native import _metadata_filter, _metadata_matches, _semantic_ids, _semantic_role, read_inventory
 
 
 def build_index(source, *, include_unbound=False):
@@ -34,6 +34,8 @@ def build_index(source, *, include_unbound=False):
                 "name": shape["name"],
                 "parent_path": [item["name"] for item in shape.get("parent_path", [])],
                 "metadata": metadata,
+                **({"semantic_id": shape["semantic_id"], "semantic_ids": shape["semantic_ids"]} if "semantic_id" in shape else {}),
+                **({"semantic_role": shape["semantic_role"]} if "semantic_role" in shape else {}),
                 "text": shape.get("text"),
                 "type": shape.get("type"),
             })
@@ -75,7 +77,7 @@ def load_index(index, *, source=None, allow_stale=False):
     return payload
 
 
-def query_index(payload, *, slide=None, metadata=None, role=None):
+def query_index(payload, *, slide=None, metadata=None, role=None, semantic_id=None):
     """Return explicit semantic objects from a persisted index."""
     if not isinstance(payload, dict) or not isinstance(payload.get("semantic_objects"), list):
         raise ValueError("Invalid semantic index payload")
@@ -89,7 +91,9 @@ def query_index(payload, *, slide=None, metadata=None, role=None):
         values = item.get("metadata") or {}
         if not _metadata_matches({"metadata": values}, metadata):
             continue
-        if role is not None and values.get("role") != role:
+        if role is not None and _semantic_role(values) != role:
+            continue
+        if semantic_id is not None and semantic_id not in _semantic_ids(values):
             continue
         result.append(item)
     return result
@@ -103,24 +107,21 @@ def main(argv=None):
     parser.add_argument("--output", type=Path)
     parser.add_argument("--index", type=Path, help="read an existing semantic index")
     parser.add_argument("--query-role")
+    parser.add_argument("--query-id", help="stable authored ID or Scene IR identity")
     parser.add_argument("--query-slide", type=int)
     parser.add_argument("--query-metadata", type=json.loads)
     parser.add_argument("--allow-stale", action="store_true")
     args = parser.parse_args(argv)
     if args.index:
         result = load_index(args.index, source=args.pptx, allow_stale=args.allow_stale)
-        if args.query_role is not None or args.query_slide is not None or args.query_metadata is not None:
-            result = {
-                "schema": "scientific-ppt-semantic-query-v1",
-                "source_sha256": result["source_sha256"],
-                "objects": query_index(
-                    result, slide=args.query_slide, metadata=args.query_metadata, role=args.query_role
-                ),
-            }
     else:
         if args.pptx is None:
             parser.error("pptx is required when --index is not supplied")
         result = build_index(args.pptx, include_unbound=args.include_unbound)
+    if any(v is not None for v in (args.query_role,args.query_id,args.query_slide,args.query_metadata)):
+        result = {"schema": "scientific-ppt-semantic-query-v1", "source_sha256": result["source_sha256"],
+                  "objects": query_index(result, slide=args.query_slide, metadata=args.query_metadata,
+                                         role=args.query_role, semantic_id=args.query_id)}
     payload = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
