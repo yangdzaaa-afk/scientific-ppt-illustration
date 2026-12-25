@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Conservative automatic bindings between authored PPT objects and entities."""
-from scientific_entities import canonicalize, extend_registry, find_entities
+from material_identity import alias_index, mentions
+from scientific_entities import canonicalize, extend_registry
 
 
 def _candidate_text(row):
@@ -28,6 +29,7 @@ def plan_bindings(inventory, palette, *, slide=None):
         if isinstance(values, list) and all(isinstance(value, str) for value in values):
             aliases[entity["id"]] = values
     entity_registry = extend_registry(aliases) if aliases else None
+    names = alias_index(aliases)
     bindings, review, pending = [], [], []
     pages = [slide] if slide is not None else sorted(inventory)
     for page in pages:
@@ -36,7 +38,7 @@ def plan_bindings(inventory, palette, *, slide=None):
             if not isinstance(row, dict):
                 continue
             text = _candidate_text(row)
-            found = set(find_entities(text, entity_registry))
+            found = {item["id"] for item in mentions(text, names)}
             metadata = row.get("metadata")
             explicit_id = metadata.get("id") if isinstance(metadata, dict) else None
             if isinstance(explicit_id, str) and explicit_id.strip():

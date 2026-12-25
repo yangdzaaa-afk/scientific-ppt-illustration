@@ -273,6 +273,41 @@ def test_series_registers_and_versions_semantic_palette(tmp_path, calls):
     ]["colors"]["Cold"] == "#0072B2"
 
 
+def test_native_rounds_keep_aliases_and_manual_overrides(tmp_path, calls):
+    from pptx.dml.color import RGBColor
+
+    seed(tmp_path)
+    deck = Presentation(tmp_path / "fig.pptx")
+    for shape, name in zip(list(deck.slides[0].shapes)[::2], ["Batch A", "Ag foil"]):
+        shape.text = name
+        shape.fill.solid()
+        shape.fill.fore_color.rgb = RGBColor.from_string("AABBCC")
+    deck.save(tmp_path / "fig.pptx")
+    doc = Document(tmp_path / "article.docx")
+    doc.add_paragraph("We tested Cu&Ag–TiO₂/Ti, Ag foil and Cu foil.")
+    doc.save(tmp_path / "article.docx")
+    manifest = tmp_path / "with-samples.json"
+    register(tmp_path / "cfg.json", manifest)
+    explicit = [{"entity": "Cu foil", "select": {"names": ["Warm"]},
+                 "fields": ["fill_rgb"], "expected": 1}]
+    changes = {"auto_bind_manuscript": True, "sample_aliases": {"Cu&Ag-TiO2/Ti": ["Batch A"]},
+               "palette_bindings": explicit}
+    first = tmp_path / "one"
+    report = step(manifest, save(tmp_path / "auto.json", changes), first)
+    assert report["manuscript_bindings"]["palette_bindings"][0]["entity"] == "Cu&Ag-TiO2/Ti"
+    colors = report["semantic_palette"]["after"]["colors"]
+    assert set(colors) == {"Cu foil", "Cu&Ag-TiO2/Ti"}
+    second = tmp_path / "two"
+    r2 = step(first / "series.json", save(tmp_path / "again.json", {"auto_bind_manuscript": True}), second)
+    assert not r2["semantic_palette"]["operations"]
+    assert r2["semantic_palette"]["after"]["colors"] == colors
+    state = json.loads((second / "series.json").read_text("utf8"))
+    assert state["sample_aliases"] == changes["sample_aliases"]
+    assert state["explicit_palette_bindings"] == explicit
+    deck = Presentation(second / state["base"])
+    assert "#" + str(deck.slides[0].shapes[2].fill.fore_color.rgb) == colors["Cu foil"]
+
+
 def test_manual_rename_and_changed_reference(tmp_path, calls):
     manifest = seed(tmp_path)
     patch_pptx(

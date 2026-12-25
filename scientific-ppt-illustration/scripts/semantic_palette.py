@@ -14,6 +14,7 @@ import argparse
 import json
 import math
 import re
+from functools import lru_cache
 from pathlib import Path
 
 from scientific_entities import aliases_for, canonicalize, extend_registry
@@ -46,6 +47,10 @@ _PALETTES = {
     "categorical": (
         "#0072B2", "#D55E00", "#009E73", "#CC79A7",
         "#E69F00", "#56B4E9", "#F0E442", "#332288",
+        "#732352", "#8C5412", "#6C7961", "#009299",
+        "#B74563", "#7259AE", "#355F34", "#495463",
+        "#FDB0A3", "#73DBBD", "#BACBFF", "#C7EA8B",
+        "#F59EDF", "#DDB67E", "#C8C8C8", "#7F96BE",
     ),
     "sequential": (
         "#F7FBFF", "#DEEBF7", "#C6DBEF", "#9ECAE1",
@@ -75,7 +80,7 @@ _ROLE_FAMILIES = {
     "difference": "diverging",
     "residual": "diverging",
     "shap": "diverging",
-    "phase": "cyclic",
+    "phase": "categorical",
     "angle": "cyclic",
 }
 _MARKERS = ("circle", "square", "triangle", "diamond", "plus", "cross", "hexagon", "star")
@@ -235,16 +240,18 @@ def _palette_family(spec):
     return requested
 
 
+@lru_cache(maxsize=2048)
+def _screen_distance(candidate, other):
+    return min(ciede2000(simulate_color(candidate, mode), simulate_color(other, mode))
+               for mode in _MODES)
+
+
 def _candidate_score(candidate, used, background):
     if contrast_ratio(candidate, background) < 3:
         return -math.inf
     if not used:
         return contrast_ratio(candidate, background)
-    values = []
-    for mode in _MODES:
-        screened = simulate_color(candidate, mode)
-        values.extend(ciede2000(screened, simulate_color(other, mode)) for other in used)
-    return min(values) + 0.2 * contrast_ratio(candidate, background)
+    return min(_screen_distance(candidate, other) for other in used) + 0.2 * contrast_ratio(candidate, background)
 
 
 def _validate_entities(entities):
@@ -593,7 +600,6 @@ def plan_semantic_palette(spec):
             # and negative/neutral/positive positions on ordered scales.
             base = list(_PALETTES[family])
             target = round(position * (len(base) - 1) / max(1, len(entities) - 1))
-            ordered = [value for value in base if value not in used]
             selected = next((base[index] for index in sorted(range(len(base)), key=lambda index: abs(index - target)) if base[index] not in used), None)
         else:
             if not pool:

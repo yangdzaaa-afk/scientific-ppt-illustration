@@ -8,7 +8,7 @@ from pathlib import Path
 from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 
-from scientific_entities import REGISTRY, canonicalize, find_entities
+from material_identity import mentions
 
 _W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 _A = "http://schemas.openxmlformats.org/drawingml/2006/main"
@@ -57,12 +57,16 @@ def _ppt_text(path):
         for number, (slide_id, name) in enumerate(ordered, 1):
             root = ET.fromstring(package.read(name))
             result.append({"slide": number, "slide_id": slide_id,
-                           "text": "".join(node.text or "" for node in root.iter(f"{{{_A}}}t"))})
+                           "text": " | ".join("".join(node.text or "" for node in paragraph.iter(f"{{{_A}}}t"))
+                                               for paragraph in root.iter(f"{{{_A}}}p"))})
     return result
 
 
 def _entities(text):
-    return find_entities(text, REGISTRY)
+    found = {}
+    for item in mentions(text):
+        found.setdefault(item["id"], []).append(item["text"])
+    return found
 
 
 def _roles(text):
