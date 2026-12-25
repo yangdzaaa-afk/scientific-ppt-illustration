@@ -81,7 +81,7 @@ def plan_scene_reference(request, spec):
 
 
 def build_scene_reference(request, output, spec):
-    from workflow_actions import _compile_scene_ir
+    from scene_delivery import compile_scene_ir
 
     request,output=Path(request),Path(output)
     if output.exists() or output.is_symlink():raise FileExistsError(output)
@@ -90,7 +90,7 @@ def build_scene_reference(request, output, spec):
     output.parent.mkdir(parents=True,exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as folder:
         stage=Path(folder)/'result';stage.mkdir()
-        deck,compiled=_compile_scene_ir(spec['scene_ir'],stage/'compiled')
+        deck,compiled=compile_scene_ir(spec['scene_ir'],stage/'compiled')
         figure=stage/'figure.pptx';deck.rename(figure)
         for name in ('scene.record.json','scene.sidecar.json'):
             member=stage/'compiled'/name
