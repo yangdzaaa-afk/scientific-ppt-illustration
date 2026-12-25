@@ -32,6 +32,10 @@ python scripts/reference_reconstruction.py assess rebuilt/figure.pptx --referenc
 - `objects` 从底层到顶层。每项的 `id` 唯一，可加 `role`。路径支持 M、L、Q、C、Z 命令，填充轮廓需闭合，箭头使用开放路径。标签支持原生上下标和可选的六位 RGB `color`。
 - 输出新目录中的 `figure.pptx` 和 `reconstruction.json`。第一页只有可编辑对象。报告保留原图指纹、像素区域、标注、形状 ID 和 PowerPoint 坐标。后续可用[局部编辑](local-editing.md)的 `semantic_id` 定位，如 `{"slide":1,"semantic_id":"site","fill_rgb":"A35A24"}`。
 - 标注文件顶层可加 `"embed_reference": true`，在第二页隐藏原图，裁切视图与第一页对齐。该选项会把完整原始图像写入 PPTX，包含裁切区域之外的信息。仅在允许随稿保留原图时使用，默认关闭。交付前在 PowerPoint 中核对文字溢出、形状层次和箭头含义。对象与原图的对应由作者标注决定。
+## 风格保真，而非默认美化
+
+简单原生实色对象、论文线稿和普通科研示意是合理交付。参考图是扁平轮廓时保持平面层次、线宽、填充和留白；已有适度材质时匹配相应程度。只有观察到明显光照/反光或用户明确要求增强时才选择球材质、高光、阴影和投影适配器。复杂压力测试只是能力上限；不应将其材质参数复制到不同风格的参考图。不得用定量色差替代科学含义和风格忠实度的审阅。
+
 ## 高级 Scene IR 直接接入参考图重建与再编辑
 
 当图像含多种复杂空间部件、球体、管道、晶胞或复杂自由曲线时，可在同一源图重建计划里声明 `scene_ir`，而不是退回平面对象或仅另行调用独立编译器。先看图并选择实际适配器（`python scripts/scene_compiler.py --list-kinds`），由 Agent 编排场景协议，参见[场景协议](scene-compiler.md)。下例仅演示语法，球体在参考图里的位置、半径、光照和成分需要单独审阅。
@@ -109,6 +113,12 @@ Windows 专用入口默认请求独立 PowerPoint 保存重开，输出 review �
 - 关系支持 transport、authored_conversion、reagent_entry、product_branch、recycle、association、electron_transfer 和 proton_transfer。association 无箭头。使用独立实体作为端点。条件进入元数据，想在图上显示需另设标签。检查相反方向、电子与质子供受体角色（如 electron_donor 和 electron_acceptor）。明确给出的多个方向保留独立通道。有机化学电子对、单电子鱼钩及键级变化交给专用机理模块。
 - 路径优先选择直线，然后尝试平滑二次曲线，再尝试避障折线。主体不可穿越，背景和装饰可指定 role 为 background 或 decoration。标签可绑定实体、表面或连线，提供 box_px 时保留位置。自动放置适用于水平单行标签，使用字体度量与八方向候选。空间不足时调整主体或明确路径与位置。在 PowerPoint 手工移动对象后不会自动重算连线。
 - 从 plan 和 reconstruction.json 的 scene 查看选择、标签框与连线。先看缩略图判断主次，再按印刷尺寸核对信息密度和辨识度。composition 提供区域前景占比、相对重心与边缘变化，阈值仅用于提示。白底对比度提醒应结合实际局部背景复核。不得凭统计差异修改科学含义或宣称审美通过。
+
+## 怎样读面板与圆弧候选
+
+`scene_candidates.review_regions` 是用于对照预览的区域，不是已识别的文章分图。窄长实线只有在大多与两侧内容分离且连续时才建议作为分隔线；晶胞棱、坐标轴和相连杆件可产生同样的投影。空白带单独不足以断言两面板，只有两侧都有独立图框/坐标或矩形图块的几何证据才作为默认分区。近外缘的细公共轴可与正文分开判断。证据不足时，`partition_status=whole_body_for_review` 保留整图核对。候选含义并未丢失：`cut_hypotheses` 中 `used` 为本次用于核对的切线，`review_only` 给出位置与未采用原因。没有框线的多个稀疏原理图、共享注释、复杂小图或穿过页边的主图仍可能误判；由 Agent 看原图并用显式 `review_regions` 覆盖，不能直接把自动区域数写成样品组数。
+
+保留 `round_candidates` 的原有含义：仅孤立的彩色连通区域，可能把同色球与连杆误合、漏掉灰球。新增 `circular_arc_hints.candidates` 只报告可见轮廓证据：在有界低分辨率图上沿局部对比度法向投票，再核对周向支持的方向和八分区。适用于部分连接、被遮挡或低饱和标记，但不是通用圆检测器。手工复核不同候选是否指向同一物体，不相加计数；不要从圆弧颜色、候选数或构图推断元素、真实位点数、坐标或配位。太小或过密纹理会返回明确的未评估状态。
 
 ## 参考图中的圆形标志与粒子场
 
