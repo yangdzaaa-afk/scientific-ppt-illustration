@@ -102,6 +102,7 @@ def source_fields(route, source):
 def _missing_parameters(action, execution):
     route = action.removeprefix("route:")
     args = execution if isinstance(execution, Mapping) else {}
+    if (args.get('raw_micrograph') or {}).get('missing'):return [args['raw_micrograph']['missing']]
     if (args.get('native_panel_grid') or {}).get('missing'):
         return [args['native_panel_grid']['missing']]
     if args.get("source_role_issue"):
@@ -171,7 +172,7 @@ def _missing_parameters(action, execution):
         fields.append("Origin overlay plot specification JSON (columns, axes and output mapping)")
     if route == "figure_print" and args.get("source_artifact") == "result_1":
         fields = ["supported upstream PPTX output"] if args.get("missing_pptx_destination") else []
-    if route == "microscopy" and args.get("scale_intent") == "apply":
+    if route == "microscopy" and args.get("scale_intent") == "apply" and not args.get("bound_scale_edit"):
         fields.append("spec")
     if route in {"origin_spectra", "origin_lens"} and args.get("raw"):
         # Raw table + request-derived plan: the frozen raw file is the source,
@@ -918,6 +919,20 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             run(source, destination)
             target = destination / "fields.json"
             report = {"files": sorted(p.name for p in destination.iterdir()), "visual_validation": "not_run"}
+        elif args.get('bound_scale_edit'):
+            from raw_micrograph import revise_bar,revision_request
+            if revision_request(manifest.metadata['request_text'])!=args['bound_scale_edit']:
+                raise ValueError('Scale edit does not match the frozen request')
+            target=destination;scale_only=True
+            report=revise_bar(source,target,args['bound_scale_edit'],frozen[source])
+        elif args.get('raw_micrograph'):
+            from raw_micrograph import build as build_raw,raw_plan
+            calibration=source_path('spec') if args.get('spec') else None
+            current=raw_plan(manifest.metadata['request_text'],source,calibration)
+            if current!=args['raw_micrograph'] or not current or current.get('missing') or current['source_sha256']!=frozen[source]:
+                raise ValueError('Raw input/calibration does not match the frozen source plan')
+            report=build_raw(source,destination,current)
+            target=destination/'microscopy.pptx'
         elif source.suffix.lower() == ".pptx":
             # A deck is handled by micrograph_scale: a calibration spec JSON
             # binds native scale bars into a new PPTX; without one, only the
@@ -1441,6 +1456,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         metadata.update(bundle=False, review_required=True)
     if route in {"field_panels", "microscopy"} and not assembled and not scale_only:
         metadata.update(bundle=True, status="prepared", completion_claim="panel_preparation_only")
+    if args.get("raw_micrograph"):
+        metadata.update(bundle=True,status="assembled",completion_claim="source_bound_hybrid_micrograph_review_pending",review_required=True)
     return {output_id: Artifact(output_id, path=str(target.resolve()), metadata=metadata)}
 
 

@@ -2,6 +2,22 @@
 
 运行 `python scripts/origin_figures.py micro job.json new_folder`。只做拼图选 image。定量分析与派生图像需要用户明确指定。沿用已有环境的 Pillow、NumPy、SciPy 与 python-pptx。
 
+## 直接从原始 SEM/TEM 文件生成图版
+
+允许保留真实微图作图片（Hybrid）时，可直接传入 `.tif/.tiff/.png/.jpg`，不用先把像素写成 JSON：
+
+```bash
+python scripts/scientific_ppt.py --brief --execute --request "保留显微原图为图片，添加500 nm比例尺和 ROI [180,150,280,220] 区域框及局部放大图，生成PPT" --source micrograph.tif --output figure_bundle
+python scripts/scientific_ppt.py --brief --execute --request "把显微图总览的比例尺改为 0.25 µm" --source figure_bundle/microscopy.pptx --output edited.pptx
+```
+
+- 输出 `microscopy.pptx`、`measurements.json`、`source-display.png`。保留原始源文件字节与 SHA-256；PPT 只嵌入同尺寸、解码像素相同的显示 PNG，区域放大为同一张真实图片的原生裁剪；标尺、标签、ROI 框和可选署名是独立原生对象。原有烧录文字或标尺不删除、不挪作新物理校准；新标尺放图外。照片内部不是矢量，也不自动分割、计数、拟合粒径或据像素推断物种。
+- 现可直接识别单帧、正向、8 位透明度不变的 L/不透明调色板/RGB 微图。16 位原始强度、多帧堆栈、ICC 颜色变换、异方像素、台倾修正和非线性空间畸变需要审阅过的显示/标定方案，不静默转 8 位或推回真实三维表面长度。
+- Zeiss TIFF 的 CZ_SEM tag 34118 必须给出已标定的 `AP_PIXEL_SIZE`、`DP_PIXEL_SIZE` 状态和正确 `DP_IMAGE_STORE`，同时与两个轴上的真实视场宽高核对（记录舍入容差 0.5%）。这是仪器声明的图像平面标定，不是实验室外部溯源认证。**300 DPI、标称放大倍数或图像宽度本身不是物理像素间距。**
+- 其他仪器若已知可靠标定，可以明确给出“1 px = 2 nm”/“2 nm/px”，或传入第二个源校准 JSON，例如 `{"source_sha256":"<原图的实际SHA256>","pixel_size":2,"unit":"nm","calibration_source":"已复核的标样记录"}`。外部图片可另加单行 `attribution` 署名/许可/来源链接，它会保留在页脚。输入校准与元数据冲突、缺物理标定或要求凭图猜尺度时，不产出物理标尺。只做像素 ROI 时可明确说“不要比例尺”。
+- ROI 的 `[左,上,宽,高]` 是原始像素，左上为零。审核前不要让系统挑“看起来像颗粒”的区域。放大裁剪采用 PowerPoint 可表示的边界，记录实际与目标像素范围；用真实嵌入图的 SHA、图框宽和可见像素宽核验标尺/标签。总览和局部的标尺可以有不同的合适长度。
+- 对本入口的已绑定面板，以上“总览/原图/放大图”的定向长度修改同时更新标尺宽和文字，并验证其他面板、图像、裁剪和原件不变。已有不一致的手动缩放/文字、丢失标定或长度放不下时拒绝写出。更换 ROI 时从原图用新的像素框重建一份，不要单独挪框后声称原来的放大视图仍联动。已有第三方 PPT 的图片请用[已存在图框的标尺核对流程](micrograph-scale.md)。
+
 ## 原图与局部放大
 
 ```json
@@ -85,3 +101,5 @@ step 为每像素长度，unit 为单位。沿用可靠的等距标定，可指�
 - 运行 `micro job.json prepared` 后用 `build prepared/request.json profiles.opju` 独立出图。用 `build prepared/compose.json figure_folder` 将 microscopy.pptx 第一页与 Origin 剖面组合，默认 16∶9，可通过 layout 覆盖排版参数。profiles.csv 保存每条剖面的独立距离和信号列，measurements.json 记录采样方式及结果。手动移动剖面线不改变数据，调整路径需重新生成。
 
 灰度 TIFF 可用原位深分析。某些显微镜输出的 RGB 图在所选区域内三通道完全相同，透明度为全不透明时可直接读取同一灰度值。实际彩色图、透明区域或解码后位深下降的定量输入需改用仪器导出的无损单通道文件。
+
+公开验收例：[Temple 等（2018），University of Leeds，FeRh 图形化岛数据集](https://doi.org/10.5518/453)，两个 SEM TIFF 的[逐文件 CC BY 4.0 许可与下载页](https://archive.researchdata.leeds.ac.uk/430/)。`4_20071703.tif` 与 `4_200717_3_0_45_se205.tif` 的仪器标定分别是 8.488 与 1.946 nm/px；不要跨视场复用。原图烧录的 1 µm/100 nm 刻度中心跨度分别约 118/51 源像素，可独立交叉核对；这些数值仅针对这两个具体数据文件，不是通用仪器系数。仓库测试用合成标样，不把任何生成纹理当实验结果。
