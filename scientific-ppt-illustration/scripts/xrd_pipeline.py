@@ -16,7 +16,7 @@ from typing import Any, Iterable, Mapping
 SAMPLE_FORMATS = (".csv", ".tsv", ".txt", ".xy", ".dat", ".xlsx")
 
 
-def _read_scan(path: Path, columns: tuple[int, int] = (0, 1)) -> tuple[list[float], list[float]]:
+def _read_scan(path: Path, columns: tuple[int, int] = (0, 1), *, with_header=False):
     path = Path(path)
     if path.suffix.lower() in {".opju", ".opj"}:
         raise ValueError("Raw-scan input must be a numeric table, not an OPJU project. "
@@ -30,7 +30,8 @@ def _read_scan(path: Path, columns: tuple[int, int] = (0, 1)) -> tuple[list[floa
 
     check_twotheta(table["header"][columns[0]])
     cols = table["columns"]
-    return list(cols[columns[0]]), list(cols[columns[1]])
+    xy = list(cols[columns[0]]), list(cols[columns[1]])
+    return (*xy, [table["header"][i] for i in columns]) if with_header else xy
 
 
 def _write_csv(path: Path, xs, ys, header=("2theta", "Intensity")):
@@ -56,7 +57,7 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
     output = Path(output)
     if output.suffix.lower() != ".opju" or output.exists() or output.is_symlink():
         raise ValueError("Supply a new OPJU output path")
-    x, y = _read_scan(scan)
+    x, y, headers = _read_scan(scan, with_header=True)
 
     spec: dict[str, Any] = {}
     if composition:
@@ -85,6 +86,9 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
     if not selected:
         if not candidates:
             raise ValueError("No candidate phase found for the scan; supply phases or composition explicitly")
+        if annotate:
+            raise ValueError("No supported phase for automatic hkl labels. Review candidate and unassigned peaks; "
+                             "request reference sticks only or supply explicitly reviewed phases.")
         best = max(candidates, key=lambda c: float(c.get("score") or 0))
         selected = [best.get("name") or best.get("phase") or best.get("id")]
         fallback = True
@@ -110,12 +114,12 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
         workdir = Path(tempfile.mkdtemp(prefix="spi-xrd-"))
     try:
         csv_path = workdir / (scan.stem + "_plotdata.csv")
-        _write_csv(csv_path, x, y)
+        _write_csv(csv_path, x, y, headers)
         plot_spec = origin_plot or {
             "journal": {"width": 85},
             "figures": [{"panels": [{
                 "id": "xrd", "title": scan.stem + " XRD", "source": str(csv_path),
-                "x": {"label": "2θ (degree)", "unit": "degree"}, "y": {"label": "Intensity (a.u.)"}}]}],
+                "axes": ["2θ (°)", headers[1] if headers[1] not in ("Y", "Y1") else "Intensity (unit not supplied)"]}]}],
         }
         plot_file = workdir / (output.stem + "_plot.json")
         plot_file.write_text(json.dumps(plot_spec, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -167,6 +171,7 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
         "radiation": radiation if radiation is not None else "CuKa",
         "radiation_source": "explicit" if radiation is not None else "default_assumption",
         "screening_range_deg": scan_result.get("span"),
+        "source_columns": headers,
         "selected_phases": selected,
         "plotted_phases": final_phases,
         "plotted_phase_fallback": fallback,
@@ -182,6 +187,130 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
                          if keep_dir is not None else
                          {"kept": False, "note": "intermediates lived in a private temp dir; pass keep_intermediate=<new dir> to keep them"}),
     }
+
+
+def portable_peak_figure(scan, output, spec, expected_sha256):
+    """One measured trace and provisional, point-bound hkl labels; never an Origin OLE."""
+    from hashlib import sha256
+    from tempfile import TemporaryDirectory
+    import numpy as np
+    from pptx import Presentation
+    from pptx.enum.chart import XL_DATA_LABEL_POSITION
+    from pptx.util import Pt
+    from cli_runtime import publish_new_directory
+    from origin_spectra import identify_scan
+    from xrd_library import select, radiation
+    from origin_algorithms import compute_nice_linear_step
+    from route_support import _read_raw_table
+    from spectral_inputs import check_twotheta
+    from pptx_primitives import Canvas, U
+    from panel_delivery import _chart
+    from reference_chart_figure import verify_chart_tables
+    from edit_native import set_semantic_metadata
+    import re
+
+    scan, out = Path(scan), Path(output)
+    if out.exists() or out.is_symlink() or out.suffix:
+        raise ValueError("Supply a new output directory, not a PPTX to overwrite")
+    if scan.suffix.lower() not in {".csv", ".tsv", ".txt", ".xy", ".dat"}:
+        raise ValueError("Supply a two-column delimited scan with a 2theta/degree header and named intensity")
+    if sha256(scan.read_bytes()).hexdigest() != expected_sha256:
+        raise ValueError("Frozen scan changed")
+    table = _read_raw_table(scan)
+    names, cols = table["header"], table["columns"]
+    if len(cols) != 2 or table["rows"] > 20000 or names[0].casefold() == "x":
+        raise ValueError("Specify one 2theta/degree and one intensity column (up to 20,000 measured rows)")
+    check_twotheta(names[0])
+    if not (re.search(r"intens|counts?|cps|强度|计数", names[1], re.I) or names[1].strip() == "I"):
+        raise ValueError("Second column must explicitly identify measured intensity/counts, not another coordinate")
+    candidates, unknown = select({"phases": spec["phases"]})
+    if unknown or not candidates or len(candidates) > 12:
+        raise ValueError("Select 1–12 identified library phases, not an unbounded material search")
+    x, y = cols
+    if not 0 < min(x) < max(x) < 180:
+        raise ValueError("2theta must be within (0, 180) degrees")
+    found = identify_scan(x, y, spec)
+    offered = {}
+    for candidate in found["candidates"]:
+        for m in candidate["matched"]:
+            k = m["observed_index"]
+            if k is not None:
+                offered.setdefault(k, []).append((candidate, m))
+    labels = []
+    for i, peak in sorted(enumerate(found["peaks"]), key=lambda p: -p[1]["height"]):
+        matches = offered.get(i, [])
+        if len(matches) != 1 or len(labels) >= 8:
+            continue
+        c, m = matches[0]
+        if (c["status"] != "supported" or m["shared_with"] or not peak["confirmed"]
+                or m["observed_shoulder"] or m["observed_overlap"] or m["substrate_overlap"]):
+            continue
+        if abs(peak["angle"] - m["observed"]) > .001:
+            raise ValueError("Candidate match index is not bound to the measured peak")
+        idx = peak["row"] - 1  # one-based data row, excluding header
+        if x[idx] != peak["sample_angle"] or y[idx] != peak["raw_height"]:
+            raise ValueError("Peak label does not index the unchanged source row")
+        if any(abs(x[idx] - lab["source_angle_deg"]) < .05 * (max(x)-min(x)) for lab in labels):
+            continue  # close pairs stay in the full report; no overlapping slide labels
+        label = (c["name"] + " " if len(candidates)>1 else "") + m["hkl"]
+        labels.append({"data_index": idx, "source_angle_deg": x[idx], "source_intensity": y[idx],
+                       "fitted_apex_deg": peak["angle"], "phase": c["id"], "hkl": m["hkl"], "text": label})
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out.parent) as tmp:
+        stage = Path(tmp)/"figure"; stage.mkdir()
+        cv = Canvas(940, 600, portable=True)
+        title = "XRD | " + (scan.stem if len(scan.stem) < 56 else scan.stem[:52] + "…")
+        cv.text("Sample", title, 45, 14, 855, 45, size=25, bold=True, font_name="Arial")
+        status = ("Candidate hkl (not phase confirmation)" if labels else
+                  "No unambiguous supported labels; source trace retained")
+        refs = ", ".join(f'{p["name"]} [{p["id"]}]' for p in candidates)
+        if len(refs) > 70:
+            refs = f"{len(candidates)} candidates (see xrd-report.json)"
+        cv.text("Assignment status", status + "  |  " + refs, 45, 66, 855, 32, size=14, font_name="Arial")
+        chart_id = "measured_xrd"
+        panel = {"id": chart_id, "kind": "line", "axes": ["2θ (°)", names[1]], "colors":["#205491"]}
+        data = np.column_stack(cols)
+        shape = _chart(cv, panel, names, data, 940, 600)
+        set_semantic_metadata(shape, {"id": chart_id, "role": "quantitative_chart",
+                                      "source_file": scan.name, "source_sha256": expected_sha256,
+                                      "candidate_phase_ids": [p["id"] for p in candidates]})
+        shape.left,shape.top = round(40*U),round(105*U)
+        shape.width,shape.height = round(850*U),round(455*U)
+        chart = shape.chart
+        for axis, bounds in ((chart.category_axis, (min(x), max(x))),
+                             (chart.value_axis, (min(y), max(y) + .18*(max(y)-min(y))))):
+            a, b = bounds
+            step = compute_nice_linear_step(a, b, 8)
+            if step:
+                axis.minimum_scale, axis.maximum_scale = math.floor(a/step)*step, math.ceil(b/step)*step
+                axis.major_unit = step
+        curve = chart.series[0]
+        curve.format.line.width = Pt(1.2)
+        for item in labels:
+            label = curve.points[item["data_index"]].data_label
+            label.text_frame.text = item["text"]
+            label.text_frame.paragraphs[0].font.size = Pt(11)
+            label.position = XL_DATA_LABEL_POSITION.ABOVE
+        deck = stage/"figure.pptx"; cv.save(deck)
+        checked = verify_chart_tables(deck, [(panel, names, data)])
+        reopened = next(s.chart for s in Presentation(deck).slides[0].shapes if s.has_chart)
+        native = reopened.series[0]._element.xpath("./c:dLbls/c:dLbl")
+        got = {int(d.xpath("./c:idx")[0].get("val")): "".join(t.text or "" for t in d.xpath("./c:tx/c:rich//a:t")) for d in native}
+        if got != {p["data_index"]:p["text"] for p in labels}:
+            raise ValueError("Native data-label text/index is not bound to the supplied curve")
+        report = {"source": scan.name, "source_sha256": expected_sha256, "source_columns": names,
+                  "source_rows": len(x), "figure_sha256": sha256(deck.read_bytes()).hexdigest(),
+                  "backend":"native_pptx_xy_chart", "source_order_preserved":True, "workbook_readback":checked,
+                  "radiation_components_angstrom": radiation(spec), "library_sources":[{"id":p["id"], "name":p["name"],
+                  "source":p["source"], "cif_sha256":p["sha256"]} for p in candidates],
+                  "labels":labels, "screening":found, "review_required":True,
+                  "label_scope":"Unambiguous, supported measured peaks only, strongest first with slide spacing. All peaks, shoulders and unassigned signals remain in the report and raw chart. No phase fractions or automatic phase confirmation.",
+                  "host_started":False, "origin_ole":False, "visual_validation":"not_run"}
+        (stage/"xrd-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False), "utf8")
+        if sha256(scan.read_bytes()).hexdigest() != expected_sha256:
+            raise ValueError("Source changed during build")
+        publish_new_directory(stage, out)
+    return report
 
 
 def _single_graph_name(path: Path) -> str:

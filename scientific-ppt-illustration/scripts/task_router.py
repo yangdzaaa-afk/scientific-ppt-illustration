@@ -39,6 +39,7 @@ from route_support import (  # noqa: E402
     ordered_origin_group_palette,
     origin_group_build_intent,
     xanes_report_parameters,
+    xrd_peak_figure_intent,
     request_documents,
     sample_entities,
 )
@@ -953,6 +954,13 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         return _advice(query_text, [_route_summary(item, ["native_grouped_raw_lines"], 8700)],
                        constraints, matches, "明确要求新建原生折线组：共用 X 表加已知纵轴，可直接构建 "
                        "group_curves=require。格式、列角色或其他操作不明时停在待补充，而不是逐线着色。")
+    if "xrd_peak_figure" not in blocked and xrd_peak_figure_intent(query_text):
+        item = {"route": "xrd_peak_figure", "primary": "scripts/xrd_pipeline.py",
+                "documents": ("references/xrd-phases.md",), "secondary": ("scripts/origin_spectra.py",),
+                "verification": "scientific", "required_mode": "native_or_hybrid",
+                "forbid_full_slide_picture": True, "capability_ids": ("C017",)}
+        return _advice(query_text, [_route_summary(item, ["editable_xrd_hkl_chart"], 8700)],
+                       constraints, matches, "保留实测数据、显式候选相与辐射；从数值寻峰并生成可编辑的原生 PPT 曲线。")
     if "xanes_report" not in blocked and xanes_report_parameters(query_text) is not None:
         item = {"route": "xanes_report", "primary": "scripts/origin_spectra.py",
                 "documents": ("references/origin-figures.md",), "secondary": (),

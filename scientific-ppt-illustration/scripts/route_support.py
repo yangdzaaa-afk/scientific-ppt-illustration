@@ -32,6 +32,12 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "host_boundary": "单图页原生曲线颜色/线宽/符号/图例位置/坐标范围与标题；保存重开读回并比对工作表数据哈希，原工程保留。",
         "evidence_level": "existing host-verified edits; group palette API contract plus native host gate", "missing_defaults": ["OPJU", "patch JSON", "new OPJU path"],
     },
+    "xrd_peak_figure": {
+        "implementation_status": "partial", "required_inputs": ["one measured 2theta/intensity table", "candidate phases, radiation", "new output directory"],
+        "produces": ["native PowerPoint XY chart with point-bound candidate hkl, complete observed-peak/phase screening report"],
+        "execution": "xrd_pipeline.portable_peak_figure", "host_boundary": "原生 PPT 图表含工作簿；不是 Origin OLE，不确认物相或定量。",
+        "evidence_level": "point/workbook and label bindings", "missing_defaults": ["raw scan, candidate names and radiation"],
+    },
     "xanes_report": {
         "implementation_status": "partial", "required_inputs": ["one two-column energy/absorption table with a known energy unit"],
         "produces": ["source-bound edge/white-line analysis and a recommended window, not an Origin or PowerPoint file"],
@@ -1173,11 +1179,31 @@ def _xrd_element_set() -> frozenset[str]:
     return frozenset(element for row in load() for element in row.get("elements", []))
 
 
+# The numeric backend already supports Kα1 + Kα2. Do not silently map an
+# explicit doublet to the conventional weighted single wavelength.
+_DOUBLET = re.compile(
+    r"(?<![A-Za-z])(?P<element>Cu|Co|Mo)\s*K\s*(?:α|alpha|a)\s*"
+    r"(?:1\s*[/+、和与及&]\s*(?:(?P=element)\s*)?(?:K\s*)?(?:α|alpha|a)\s*2"
+    r"|[- ]*(?:双线|双重线|doublet))(?![A-Za-z0-9])", re.I)
+
+
 def _radiation_key(text: str) -> str | float | None:
     """Use explicit numeric wavelengths in Å or nm; never substitute Cu for an invalid declaration."""
     from xrd_library import SOURCES, wavelength
 
     text = unicodedata.normalize("NFKC", text)
+    doubles = list(_DOUBLET.finditer(text))
+    if doubles:
+        rest = _DOUBLET.sub(" ", text)
+        if (len(doubles) != 1 or _RADIATION.search(rest) or
+                re.search(r"λ|波长|wavelength|强度比|权重|ratio|(?:α|alpha)\s*[12]|"
+                          r"(?:排除|不用|不要|不使用|禁用|去除|剥离|strip)\s*$", rest, re.I)
+                or re.search(r"(?:排除|不用|不要|不使用|禁用|去除|剥离|strip)\s*$", text[:doubles[0].start()], re.I)
+                or re.match(r"\s*[(（]?\s*[0-9.]+\s*[:/]\s*[0-9.]+", text[doubles[0].end():])):
+            raise ValueError("Specify one supported K-alpha doublet; do not silently override components or their ratio")
+        return doubles[0]["element"].capitalize() + "Ka-doublet"
+    if re.search(r"(?:双重?线|doublet|(?:K?α|Kalpha)1\s*[/+]\s*(?:K?α|Kalpha)?2)", text, re.I):
+        raise ValueError("Specify one supported radiation doublet, e.g. Cu Kα 双线")
     values = []
     for tag in re.finditer(r"λ|波长|wavelength", text, re.I):
         value = re.match(r"\s*(?:(?:为|是|[:=])\s*)?([0-9]*\.?[0-9]+)\s*(angstroms?|Å|埃|nm)(?![A-Za-z])",
@@ -1192,6 +1218,8 @@ def _radiation_key(text: str) -> str | float | None:
         if key not in SOURCES:
             raise ValueError(f"内置 XRD 物相库只支持 Cu/Co/Mo 的 Kα 辐射，收到 {match[0]!r}")
         keys.append(key)
+    if re.search(r"(?<![A-Za-z])(?:K\s*)?(?:α|alpha)\s*[12]", _RADIATION.sub(" ", text), re.I):
+        raise ValueError("Unbound K-alpha component; specify one wavelength or an explicit Kα1/Kα2 doublet")
     if not values and not keys and re.search(r"同步辐射|synchrotron", text, re.I):
         raise ValueError("Supply the synchrotron wavelength in Å or nm; the Cu default does not apply")
     all_values = values + [SOURCES[key] for key in keys]
@@ -1254,7 +1282,7 @@ def _parse_sample_body(body: str) -> dict[str, Any]:
 def _xrd_formula_elements(text: str) -> list[str]:
     """Element symbols mentioned in free text as formula tokens (radiation removed)."""
     known = _xrd_element_set()
-    cleaned = _RADIATION.sub(" ", str(text))
+    cleaned = _RADIATION.sub(" ", _DOUBLET.sub(" ", str(text)))
     cleaned = re.sub(
         r"(?<![A-Za-z])(?:xrd|xps|xanes|exafs|xrf|xas|sem|tem|eds|origin(?:pro)?|opju?|csv|tsv|pptx?|"
         r"excel|spi|figure|fig)(?![A-Za-z])",
@@ -1939,6 +1967,55 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
         result["parameters"] = parameters
     result["support"] = support
     return result
+
+
+def xrd_peak_figure_intent(request):
+    s = re.sub(r"\s+", "", unicodedata.normalize("NFKC", request)).casefold()
+    s = re.sub(r"(?:不启动|不使用|不用|无需|不打开)origin(?:pro)?", "", s)
+    return ("xrd" in s and not re.search(r"origin|opju|只读|只查|只看", s)
+            and re.search(r"可编辑(?:的)?(?:pptx?|powerpoint)|原生(?:的)?(?:pptx?|powerpoint)|(?:pptx?|powerpoint)原生", s)
+            and re.search(r"晶面|hkl", s))
+
+
+def xrd_peak_figure_parameters(request):
+    """Build a bounded portable chart only when all requested work is bound."""
+    from xrd_library import select
+    text = unicodedata.normalize("NFKC", request).strip()
+    guidance = ("例如：从 XRD 数据自动寻峰，标注晶面，做成可编辑 PPT，候选物相为 Fe，使用 Cu Kα 双线。"
+                "只按已知辐射筛选候选，不拟合、定量或构建 Origin 工程。")
+    clauses = [v.strip() for v in re.split(r"[,，;；。]", text) if v.strip()]
+    phases, rad = [], None
+    for clause in clauses:
+        q = re.fullmatch(r"(?:候选物相|候选相|样品|物相)\s*(?:是|为|[:=])\s*(.+)", clause, re.I)
+        if q:
+            names = [v.strip() for v in re.split(r"[、和与及]", q[1])]
+            for name in names:
+                rows, unknown = select({"phases": [name]})
+                if unknown or not rows:
+                    return {"missing": f"未知候选物相 {name!r}。" + guidance}
+                phases.extend(r["id"] for r in rows)
+            continue
+        rad_part = re.sub(r"^(?:使用|采用|用|辐射为|辐射[:=])\s*", "", clause, flags=re.I)
+        if (_DOUBLET.fullmatch(rad_part) or _RADIATION.fullmatch(rad_part)
+                or re.fullmatch(r"(?:λ|波长|wavelength)\s*[:=]?\s*[.0-9]+\s*(?:Å|埃|nm|angstroms?)", rad_part, re.I)):
+            try:
+                new = _radiation_key(rad_part)
+            except ValueError as e:
+                return {"missing": str(e)}
+            if rad is not None and rad != new:
+                return {"missing": "检测到冲突的辐射条件。"}
+            rad = new
+            continue
+        rest = re.sub(r"\s+", "", clause.casefold())
+        words = (r"不启动origin|不使用origin|不用origin|无需origin|不打开origin|"
+                 r"自动寻峰|自动标注|原始数据|寻峰|作图|绘图|曲线|图表|谱图|"
+                 r"可编辑|原生|powerpoint|pptx?|xrd|hkl|标注|晶面|从|请|帮我|把|用|这份|数据|"
+                 r"并|做成|生成|绘制|画成|画出|制作|的|图")
+        if re.sub(words, "", rest):
+            return {"missing": "有未绑定的操作或参数，未写入图稿。" + guidance}
+    if not phases or rad is None:
+        return {"missing": "需要明确的候选物相和辐射条件。" + guidance}
+    return {"phases": list(dict.fromkeys(phases)), "radiation": rad}
 
 
 def xanes_report_parameters(request):

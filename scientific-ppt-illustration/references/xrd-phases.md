@@ -1,12 +1,12 @@
 # XRD 物相库、参考谱与晶面标注
 
-内置物相库 `assets/xrd/phases.json`（schema `spi-powder-1`，版本 `2026-12-25.2`，2026-12-25 核验，236 个物相，约 0.95 MB）保存开放晶体结构的最小表示：分数坐标、晶胞、空间群、声明化学式、d–I–hkl 线表、COD 编号、来源 URL、CC0-1.0 许可与 CIF 的 SHA-256。线表统一按 Cu Kα₁ 缓存；其他辐射按所选波长用晶胞与位点重新计算。
+内置物相库 `assets/xrd/phases.json`（schema `spi-powder-1`，版本 `2026-12-26.1`，2026-12-26 核验，237 个物相，约 0.95 MB）保存开放晶体结构的最小表示：分数坐标、晶胞、空间群、声明化学式、d–I–hkl 线表、COD 编号、来源 URL、CC0-1.0 许可与 CIF 的 SHA-256。线表统一按 Cu Kα₁ 缓存；其他辐射按所选波长用晶胞与位点重新计算。
 
 数据来自 Crystallography Open Database（COD）公开发表的结构。每条记录标明为 `simulation`：衍射线由 pymatgen 依据已发表晶体结构计算，**不是 ICDD PDF 卡片**，不提供也不推断 PDF 编号。来源、文献与许可保留在 `source` 与 `citation` 字段中，完整结构可由同一 COD 编号复核。用户自有的标准卡片、授权 PDF 数据或实验参考谱通过 `import_library` 以 `licensed-card`、`experimental-reference` 或 `calculated-reference` 导入本机快照，必须带引用说明；不得打包分发无再分发权限的数据。
 
 ## 覆盖范围
 
-下列清单与 `assets/xrd/phases.json` 逐条对应：反引号内是记录的 `name` 字段（可直接放进 `phases` 检索），族标题括号内是该族物相数，合计 236（由 `tests/test_xrd_phase_coverage.py` 校验清单与数据库一致）。
+下列清单与 `assets/xrd/phases.json` 逐条对应：反引号内是记录的 `name` 字段（可直接放进 `phases` 检索），族标题括号内是该族物相数，合计 237（由 `tests/test_xrd_phase_coverage.py` 校验清单与数据库一致）。
 
 - **单质与碳（金属、类金属、碳）**（51）：`Ag`、`Al`、`Au`、`Ba`、`Bi`、`C (graphite)`、`Ca`、`Cd`、`Ce`、`Co`、`Cr`、`Cu`、`Fe`、`Ga`、`Gd`、`Ge`、`Hf`、`Hg`、`In`、`Ir`、`K`、`La`、`Li`、`Mg`、`Mn (α)`、`Mo`、`Na`、`Nb`、`Nd`、`Ni`、`Os`、`Pb`、`Pd`、`Pt`、`Re`、`Rh`、`Ru`、`Sb`、`Sc`、`Se`、`Si`、`Sn (β)`、`Sr`、`Ta`、`Te`、`Ti`、`V`、`W`、`Y`、`Zn`、`Zr`
 - **氧化物**（53）：`Ag2O`、`AgO`、`Al2O3 (corundum)`、`Bi2O3`、`Bi2WO6 (russellite)`、`BiOBr`、`BiOCl`、`CaO`、`CeO2`、`Co3O4`、`CoO`、`Cr2O3 (eskolaite)`、`Cu2O`、`CuO`、`Er2O3`、`Fe2O3 (hematite)`、`Fe3O4 (magnetite)`、`Ga2O3 (β)`、`Gd2O3`、`HfO2`、`In2O3`、`IrO2`、`La2O3`、`MgO`、`Mn2O3 (bixbyite)`、`Mn3O4 (hausmannite)`、`MnO (manganosite)`、`MnO2 (pyrolusite)`、`MnO2 (ramsdellite)`、`MoO2`、`MoO3`、`Nb2O5 (ζ)`、`Nd2O3`、`NiO`、`PbO (litharge)`、`PbO2 (plattnerite)`、`RuO2`、`SiO2 (α-quartz)`、`Sm2O3`、`SnO (romarchite)`、`SnO2 (cassiterite)`、`Ta2O5 (β)`、`TiO2 (anatase)`、`TiO2 (brookite)`、`TiO2 (rutile)`、`V2O3`、`V2O5`、`WO2`、`WO3 (monoclinic)`、`Y2O3`、`ZnO`、`ZrO2 (baddeleyite)`、`ZrO2 (tetragonal)`
@@ -15,7 +15,7 @@
 - **钙钛矿、铌酸盐与钽酸盐**（15）：`BaTiO3`、`BaZrO3`、`BiFeO3`、`KNbO3`、`KTaO3`、`LaAlO3`、`LaCrO3`、`LaFeO3`、`LaMnO3`、`LaNiO3`、`LiNbO3`、`MgTiO3 (geikielite)`、`NaTaO3`、`SrTiO3`、`SrZrO3`
 - **硫化物、硒化物与碲化物**（26）：`Ag2S (acanthite)`、`Ag2Se (naumannite)`、`CdS (greenockite)`、`CdSe (cadmoselite)`、`Co9S8 (cobalt pentlandite)`、`CoS (jaipurite)`、`CoS2 (cattierite)`、`CuFeS2 (chalcopyrite)`、`CuS (covellite)`、`FeS (troilite)`、`FeS2 (marcasite)`、`FeS2 (pyrite)`、`MoS2`、`MoSe2`、`MoTe2`、`NiS (millerite)`、`NiS2 (vaesite)`、`PbS (galena)`、`PbSe (clausthalite)`、`SnS (herzenbergite)`、`SnS2 (berndtite)`、`WS2`、`WSe2`、`ZnS (sphalerite)`、`ZnS (wurtzite)`、`ZnSe (stilleite)`
 - **磷化物**（9）：`Co2P`、`CoP`、`Cu3P`、`Fe2P`、`FeP`、`MoP`、`Ni2P`、`Ni5P4`、`WP`
-- **氮化物、碳化物与硼化物**（20）：`AlN`、`BN (h-BN)`、`Cr3C2`、`Fe3C (cementite)`、`Fe4N`、`GaN`、`Mo2C`、`Mo2N`、`MoN (δ)`、`NbC`、`Ni3N`、`Si3N4 (β)`、`SiC (3C)`、`TaC`、`TiB2`、`TiC`、`TiN`、`VC`、`WC`、`ZrB2`
+- **氮化物、碳化物与硼化物**（21）：`AlN`、`BN (h-BN)`、`Cr3C2`、`Fe3C (cementite)`、`Fe4N`、`GaN`、`LaB6`、`Mo2C`、`Mo2N`、`MoN (δ)`、`NbC`、`Ni3N`、`Si3N4 (β)`、`SiC (3C)`、`TaC`、`TiB2`、`TiC`、`TiN`、`VC`、`WC`、`ZrB2`
 - **盐类、碱金属化合物与磷酸盐**（22）：`BaSO4 (barite)`、`Ca5(PO4)3OH (hydroxyapatite)`、`CaCO3 (calcite)`、`CaF2 (fluorite)`、`CaSO4 (anhydrite)`、`KCl`、`KNO3 (niter)`、`Li2CO3 (zabuyelite)`、`Li2O`、`LiCl`、`LiF`、`LiFePO4`、`MgCO3 (magnesite)`、`Na2CO3 (natrite)`、`Na2O`、`Na2SO4 (thenardite)`、`NaCl`、`NaF (villiaumite)`、`NaHCO3 (nahcolite)`、`NaNO3 (nitratine)`、`SrCO3 (strontianite)`、`ZnCO3 (smithsonite)`
 - **合金与金属间化合物**（24）：`Ag3Sn`、`CoPt (L10)`、`Cu3Au (L12)`、`Cu3Pd (L12)`、`Cu3Sn`、`Cu5Zn8 (γ-brass)`、`Cu6Sn5 (monoclinic)`、`CuAu (L10)`、`CuBi`、`CuNi`、`CuPd (B2)`、`CuPd (fcc)`、`FeNi (L10)`、`FeNi3 (L12)`、`FeSi`、`FeSi2 (β)`、`Ni3Ti`、`NiAl`、`NiPt (L10)`、`NiTi (martensite, B19')`、`Ti2Ni`、`Ti3Al (α2)`、`TiAl (γ)`、`ZnCu (β-brass)`
 
@@ -31,6 +31,14 @@ python scripts/xrd_library.py identify peaks.json --composition AgTiCu --toleran
 ```
 
 `radiation` 可用 `CuKa`、`CuKa1`、`CuKa2`、`CoKa`、`MoKa` 或 0.05–5 Å 的波长，`CuKa-doublet` 等后缀输出双线。`peaks.json` 为 `[{"angle": 38.146, "intensity": 100}, ...]`。定位和强度仅供检索；最终判断还必须对照样品组成、全部实验峰、非晶相和实验条件。
+
+## 从实测扫描直接生成带候选晶面标注的可编辑 PPT
+
+`python scripts/scientific_ppt.py --brief --execute --request "从 XRD 数据自动寻峰，标注晶面，做成可编辑 PPT，候选物相为 Fe，使用 Cu Kα 双线。" --source scan.csv --output new_xrd_bundle`
+
+新目录中的 `figure.pptx` 是原生 XY 图表，嵌入原始行序的工作簿；`xrd-report.json` 记录源哈希、辐射、COD 数据来源、全部寻峰结果、候选及未解释的信号。输入需要两列（2θ 度、带名称的强度）；不从图片描点，不忽略附加列。只对受支持且无归属冲突的强峰添加绑定实测点的候选 hkl；显示间距限制不删除数据。命名物相是给出候选范围，不等于确认纯相；不确定时保留曲线并报告原因。这不是 Origin OLE，无需启动 Office。LaB₆ 可用 `LaB6` 或“六硼化镧”，采用 COD 1000055 的公开结构计算参考线，不是认证峰表。双线使用库的 Kα₁/Kα₂ 及 2:1 模型；自定义波长比、指定强度比或不同仪器模型不能静默替代。
+
+仅按组成自动筛选时，若没有受支持物相，Origin 流程不会以最高分候选冒充已定峰位写入 hkl 标签；可要求只画参考棒或另行指定经过审核的物相。
 
 ## 在 Origin 原生工程中标注
 
