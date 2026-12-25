@@ -500,6 +500,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             else:
                 try:raw_micro=raw_plan(request,source_paths[0],source_paths[1] if len(source_paths)==2 else None)
                 except (ValueError,OSError,TypeError) as error:raw_micro={'missing':str(error)}
+    from route_support import pdf_type_parameters
+    pdf_type=(pdf_type_parameters(request) if routed["route"]=="publication_pdf_review" and not chain and not pending_chain else None)
     capabilities = routed["matches"][:limit]
     # ``capabilities`` already carries the ranked catalog matches; drop the
     # identical list from the embedded route summary to avoid sending every
@@ -523,6 +525,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"contact_policy":contact_policy} if contact_policy else {}),
         **({"reference_anchor_move":anchor_edit} if anchor_edit else {}),
         **({"saved_panel_order":panel_order} if panel_order else {}),
+        **({"pdf_type_review":pdf_type} if pdf_type else {}),
         **({"native_panel_grid":native_grid} if native_grid else {}),
         **({"native_panel_edit":panel_edit} if panel_edit else {}),
         **({"optical_liquid_edit":liquid_edit} if liquid_edit else {}),
@@ -555,6 +558,17 @@ def _source_args(plan):
         args["source"] = paths[0]
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
+    if plan.get('pdf_type_review'):
+        ed=plan['pdf_type_review']
+        if ed.get('issue'):return {'source_role_issue':ed['issue']}
+        if not paths:return {'source_role_issue':'Attach one final PDF to measure; no PPTX or raster estimate is substituted'}
+        if len(paths)!=1 or Path(paths[0]).suffix.lower()!='.pdf':
+            return {'source_role_issue':'Supply exactly one final PDF. Select the original separate Word/PDF workflow for a manuscript comparison'}
+        from paper_pdf_review import type_source
+        try:
+            args.update(pdf_type_review=ed,pdf_type_binding=type_source(paths[0],plan['workflow']['artifacts']['source_1']['sha256']))
+        except (OSError,ValueError) as error:args['source_role_issue']=str(error)
+        return args
     if plan.get("saved_panel_order"):
         from saved_panel_order import bind
         if plan.get('source_role_issue'):
@@ -706,6 +720,10 @@ def _describe_source(plan, args=None):
             if mode == "scene_request":
                 routed["parameters"] = binding.get("parameters", {})
                 support["host_boundary"] = "Source and requested intent only; execution needs a new directory and remains guarded."
+            if mode=="pdf_type_review":
+                routed["parameters"]=binding.get("parameters",{})
+                routed["documents"]=["references/pdf-review.md"]
+                support["host_boundary"]=binding["delivery_boundary"]
             if mode=="saved_panel_order":
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/local-editing.md"]
@@ -1023,10 +1041,16 @@ def _brief_result(state):
     if artifact and artifact.get("path"):
         meta = dict(artifact["metadata"])
         report = meta.get("report")
-        if isinstance(report, dict) and len(json.dumps(report, ensure_ascii=False)) > 1600:
+        # An optional final-PDF handoff must not evict the already useful
+        # panel order and source evidence from a previously compact brief.
+        sized=({k:v for k,v in report.items() if k!="print_type_review"}
+               if isinstance(report,dict) and report.get("mode")=="native_publication_grid" else report)
+        if isinstance(report, dict) and len(json.dumps(sized, ensure_ascii=False)) > 1600:
             summary = {k: report[k] for k in (
                 "slides", "molecules", "backend", "visual_validation", "editability", "review_required"
             ) if k in report}
+            if report.get("mode")=="native_publication_grid" and report.get("print_type_review"):
+                summary["print_type_review"]=report["print_type_review"]
             if report.get("workflow")=="reference_anchor_move":
                 summary.update({k:report[k] for k in ("updated_pptx","updated_report","delta_source_px","original_raster_checked")})
             summary["details"] = "omit --brief for the complete report"
@@ -1062,7 +1086,8 @@ def main(argv=None):
         if args.limit < 1:
             parser.error("limit must be positive")
         from reference_anchor_move import requested as anchor_request
-        routed = None if args.source or anchor_request(args.request) else route(args.request)
+        from route_support import pdf_type_parameters
+        routed = None if args.source or anchor_request(args.request) or pdf_type_parameters(args.request) else route(args.request)
         source_plan = None
         if routed is None or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)

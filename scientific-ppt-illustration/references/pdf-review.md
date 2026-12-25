@@ -2,6 +2,8 @@
 
 先从 Word 导出论文 PDF，在 PDF 阅读器核对原页。脚本只需按任务加载现有 PyMuPDF，Word 对照复用论文对象解析器。确认目标期刊的印刷要求后按需给出阈值。下面的 6 pt 和 300 ppi 仅为示例。
 
+给最终 PDF 可以直接说 `检查这份最终 Figure PDF，列出低于 6 pt 的可提取文字，不修改文件`（阈值由作者选，不默认 6 pt）。`--brief` 只确认 PDF 指纹、页数和阈值，`--brief --execute` 才在标准输出列出报告，不必给 `--output`。实际页宽高以本 PDF 为准；随后在 Word 或印刷时再次缩放，需重新检查最终稿。所有页中**严格小于**指定值的可提取片段才计入，阈值比较使用 PDF 解析器的点数值而非一位小数的版式统计。返回字体名是这个 PDF 中解析出的字体，不证明源 PPT 字体已安装或未被替代；截图、转曲文字、遮挡和科学上下标是否适合，仍需看实际版面。
+
 ~~~powershell
 python scripts/paper_pdf_review.py main.pdf --word main.docx --min-pt 6 --min-ppi 300 --output main-review.json
 python scripts/paper_pdf_review.py main.pdf --extract parts --page 2 --page 5 --output parts-review.json

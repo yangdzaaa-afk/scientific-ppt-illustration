@@ -133,6 +133,12 @@ def require_one_slide(p):
     if len(prs.slides)!=1:raise ValueError(f'{p.name} has {len(prs.slides)} slides. Supply a reviewed per-slide plan: no slide will be silently chosen')
 
 
+def print_type_handoff(width_mm):
+    return {"status":"not_measured_no_final_pdf","page_width_mm":width_mm,"threshold":None,
+            "next_step":"Export at the intended final width, then attach that PDF. 检查这份最终 Figure PDF，列出低于 <自选数值> pt 的可提取文字，不修改文件。",
+            "boundary":"Grid geometry, native font sizes, and chart-frame scale do not measure printed ticks, legends or script glyphs; no default journal threshold."}
+
+
 def build_grid(paths,target,grid,frozen):
     from pptx import Presentation
     from figure_panels import assemble,slide_size,PT
@@ -195,5 +201,6 @@ def build_grid(paths,target,grid,frozen):
                 {'id':i['id'],'label':i['label'] if grid['labels'] else None,'source':p.name,'source_sha256':frozen[p],
                  'art_box_mm':i['page_box_mm'],'label_box_mm':labels[i['id']] if grid['labels'] else None,
                  'native_objects':i['native_objects'],'charts':i['chart_evidence']} for i,p in zip(panels,paths,strict=True)]}
+        if 'width_mm' in grid:report['print_type_review']=print_type_handoff(w)
         os.link(temp,target)
     return report

@@ -6,6 +6,7 @@ import json
 
 
 def source_mode(plan):
+    if plan.get("pdf_type_review"):return "pdf_type_review"
     if plan.get("saved_panel_order"):return "saved_panel_order"
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
@@ -44,6 +45,7 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
+    "pdf_type_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive point-size threshold"]),
     "saved_panel_order": ("edit_native.patch_pptx","new .pptx",["one saved native PPTX","explicit slide, complete ordered panel identities and companion labels","one existing row or column; retain current sizes"]),
     "reference_anchor_move": ("reference_update.refresh","new directory",["exact saved flat native PPTX and its matching reconstruction.json","page, unique label, physical displacement and explicit logical-anchor intent; original reference raster optional"]),
     "scene_request": ("scene_workflow.run","new directory",["original Scene IR JSON", "finite edit or explicit lifecycle instruction"]),
@@ -92,7 +94,12 @@ def describe_binding(mode, plan, args, *, inspect_content):
     # These existing source validators are also used by the actual builders.
     # Do not run the solver/mesh extractor, compile scenes, or open a desktop.
     try:
-        if mode=="saved_panel_order":
+        if mode=="pdf_type_review":
+            parameters=plan['pdf_type_review']
+            receipt.update(args.get('pdf_type_binding',{}))
+            if args.get('source_role_issue') and (plan['sources'] or parameters.get('issue')):receipt['input_issue']=args['source_role_issue']
+            receipt['delivery_boundary']="Read-only; existing extractable PDF spans at actual page size, not source-PPT font declarations or OCR. Smaller scripts may be intentional. No readability certification."
+        elif mode=="saved_panel_order":
             bound=args.get('panel_order_binding',{})
             parameters=bound.get('parameters',plan['saved_panel_order'])
             receipt.update({k:v for k,v in bound.items() if k!='parameters'})
@@ -170,7 +177,8 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 receipt["input_issue"]=args["source_role_issue"]
             receipt["delivery_boundary"]="RGB-only changes in a new saved deck; original alpha, geometry and z-order retained; no redraw."
         elif mode == "native_panel_grid":
-            from native_panel_grid import require_one_slide
+            from native_panel_grid import require_one_slide,print_type_handoff
+            if "width_mm" in plan["native_panel_grid"]:receipt["print_type_review"]=print_type_handoff(plan["native_panel_grid"]["width_mm"])
             parameters = {k:v for k,v in plan["native_panel_grid"].items() if k != "missing"}
             if inspect_content and not receipt["missing_inputs"]:
                 for item in plan["sources"]:
