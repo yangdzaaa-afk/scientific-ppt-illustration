@@ -198,3 +198,11 @@ python scripts/reference_reconstruction.py refresh old/figure.pptx old/reconstru
 1. 在隔离的 PowerPoint 副本中导出原预览，然后临时隐藏自动标签、未指定 bend 的箭头及对应尾迹，提取底图的实际前景。
 2. 检查标注和轨迹覆盖范围，局部重排受影响的对象。复用同一会话再导出一次，验证目标可见、遮挡消失且影响区域外像素相同。箭头按路径、线宽、末端切向三角形及抗锯齿边缘检查。曲线围住的其他内容仍受保护。
 3. 核对 `quality_gate.label_feedback.layout` 的 before、after、changed 及 status。无法验证时保留原稿并提示检查。手工固定的标签、明确曲率及方向不应由自动修复改变。全幅纹理、渐变、低对比度或有意遮挡仍需人工判断。
+
+### 平面定量组图：原始数据 → 可改数据的 PowerPoint 原生图表
+
+有曲线或柱图的参考图仅用于观察版式，不能从像素反推定量数据。代理将用户提供的原始表（或已注明的公开/合成原始表）绑定到图框，走同一参考图构建入口：传参考图、复核计划、一个新的输出目录。例如 `scientific_ppt.py --brief --execute --request "按参考图重建可编辑PPT" --source reference.png --source reviewed-plan.json --output result`。助手准备计划，不用让用户抄 JSON。无原始数据则说明缺项。不要用渐变或投影替换平面图。
+
+在复核计划的 `source/sha256/width_mm/delivery_mode: Native` 外用 `chart_figure.panels`，每项给唯一 `id`、`mark`、`box`（相对整页左上角的 x/y/宽/高，0..1）、`kind`（line、line_symbol、scatter、column）、`axes`（两条含单位轴名）、`colors`（每个 Y 一个 #RRGGBB），以及 `table: {csv, sha256, provenance}`。其中 csv 是原始 UTF-8 CSV 的完整文本，sha256 必须与该 UTF-8 内容一致（保留 CRLF）；provenance 只用 provided/public/synthetic，公开数据应另存其出处。首列 X，其余每列一个 Y，保留点序，必须为有限数。误差棒、缺失值、各系列不同 X、对数坐标等不在此通道支持范围，不用插值弥补。可写 `ranges: {x:[min,max,majorStep],y:[min,max,majorStep]}`（柱图 X 为类别）、`frame: "axes"|"box"`；图框不相叠。顶层 `chart_figure.style` 可指定 `body_pt/mark_pt/line_pt`（最终物理 pt）。若所有图共享相同有序命名和颜色，可以用 `shared_legend: [x,y,w,h]` 放置独立、可编辑的共用图例；它**不会**自动跟随手改的跨图配色。
+
+输出 figure.pptx 的各面板是真正的 PowerPoint 图表，每张带独立 Excel 工作簿。保存后逐行核对工作簿和图表缓存，不承诺视觉复刻与桌面验收已完成。可在 PowerPoint 中用“编辑数据”修改，按语义 ID 在已有版本上定位并移动图框，或单独调整面板字母。不是 Origin OLE；需要回 Origin 编辑时改用相应 Origin 工作流。
