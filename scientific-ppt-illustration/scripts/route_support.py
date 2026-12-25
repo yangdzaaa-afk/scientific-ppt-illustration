@@ -32,6 +32,12 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "host_boundary": "单图页原生曲线颜色/线宽/符号/图例位置/坐标范围与标题；保存重开读回并比对工作表数据哈希，原工程保留。",
         "evidence_level": "existing host-verified edits; group palette API contract plus native host gate", "missing_defaults": ["OPJU", "patch JSON", "new OPJU path"],
     },
+    "xanes_report": {
+        "implementation_status": "partial", "required_inputs": ["one two-column energy/absorption table with a known energy unit"],
+        "produces": ["source-bound edge/white-line analysis and a recommended window, not an Origin or PowerPoint file"],
+        "execution": "origin_spectra.raw_xanes_report", "host_boundary": "只读数值分析，不启动桌面宿主，不从位图估数。",
+        "evidence_level": "numerical report", "missing_defaults": ["energy/absorption table"],
+    },
     "origin_spectra": {
         "implementation_status": "partial", "required_inputs": ["OPJU", "JSON", "--allow-host", "new OPJU"],
         "produces": ["native spectrum and readback"], "execution": "origin_spectra.edit",
@@ -995,8 +1001,9 @@ def _table_from_rows(path: Path, rows: list[list[Any]]) -> dict[str, Any]:
     header: list[str] | None = None
     if start == 1:
         names = [str(value).strip().lstrip("#").strip() if value is not None else "" for value in cleaned[0][:ncol]]
-        if len(cleaned[0]) == ncol or all(names):
-            header = [name or ("X" if i == 0 else f"Y{i}") for i, name in enumerate(names)]
+        if len(cleaned[0]) != ncol:
+            raise ValueError(f"{path.name}: header and data column counts differ; no spectral series may be silently dropped")
+        header = [name or ("X" if i == 0 else f"Y{i}") for i, name in enumerate(names)]
     if header is None:
         header = ["X"] + [f"Y{i}" for i in range(1, ncol)]
 
@@ -1923,6 +1930,31 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
         result["parameters"] = parameters
     result["support"] = support
     return result
+
+
+def xanes_report_parameters(request):
+    """Accept an analysis-only request; never satisfy extra edits with a report."""
+    text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", request).casefold())
+    edge = bool(re.search(r"吸收边|边位|边能", text))
+    white = "白线" in text
+    if edge == white or "xanes" not in text or not re.search(r"分析|核对|检查|计算|报告|看看|算一下|在哪|是多少", text):
+        return None
+    # Only an explicitly declared column unit overrides the conventional
+    # implicit eV of the lower-level API. A requested window is not a unit.
+    units = re.findall(r"(?:第一列|首列|横轴|能量轴)(?:的?单位)?(?:为|是|:|=)?(kev|ev)", text)
+    if len(units) > 1:
+        return None
+    text = re.sub(r"(?:第一列|首列|横轴|能量轴)(?:的?单位)?(?:为|是|:|=)?(?:kev|ev)", "", text)
+    absorb = r"(?:第二列|纵轴)(?:为|是|:|=)(?:吸收信号|吸收系数|吸光度|μt|mu\*t)"
+    stated_absorption = bool(re.search(absorb, text))
+    text = re.sub(absorb, "", text)
+    # Recommending a window is a report, unlike moving/creating an inset.
+    text = re.sub(r"(?:和|及|并)?(?:推荐|建议)(?:局部)?放大(?:范围|区间|窗口)", "", text)
+    words = r"不修改原始数据|不改原数据|只读|原始数据|分析报告|给我|帮我|这份|这个|这条|数据表|数据|谱图|光谱|吸收边|边位置|边能量|边位|边能|白线|半高宽|宽度|位置|在哪里|在哪儿|在哪|是多少|看看|算一下|报告|计算|核对|分析|检查|请|吗|只|仅|的|并|输出|给出|生成|xanes|不画图|不绘图|不(?:启动|打开|使用)origin"
+    if re.sub(r"[，,。.;；:：?？]+", "", re.sub(words, "", text)):
+        return None
+    return {"energy_unit": units[0] if units else None, "declared_absorption": stated_absorption,
+            "question": "white_line" if white else "edge_shift"}
 
 
 def ordered_origin_group_palette(request: str):

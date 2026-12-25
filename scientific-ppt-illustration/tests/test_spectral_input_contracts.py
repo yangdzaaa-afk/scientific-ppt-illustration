@@ -90,6 +90,10 @@ def test_reference_roles_invariant_to_units_order_and_file_layout(tmp_path, monk
         assert state["status"] == "succeeded"
         report = state["artifacts"]["result_1"]["metadata"]["report"]
         mapping = report["mapping"]
+        if separate:
+            from hashlib import sha256
+            assert mapping["reference_data"] == str(foilfile.resolve())
+            assert mapping["reference_sha256"] == sha256(foilfile.read_bytes()).hexdigest()
         assert mapping["reference_series"] == mapping["edge_shift_reference"] == "Ag foil"
         assert report["sample_names"] == ["Ag","Sample B"]
         assert set(mapping["driving_pair"]) == {"Ag", "Sample B"}

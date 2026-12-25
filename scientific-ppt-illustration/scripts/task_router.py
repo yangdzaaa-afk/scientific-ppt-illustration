@@ -38,6 +38,7 @@ from route_support import (  # noqa: E402
     origin_decks_parameters,
     ordered_origin_group_palette,
     origin_group_build_intent,
+    xanes_report_parameters,
     request_documents,
     sample_entities,
 )
@@ -952,6 +953,13 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         return _advice(query_text, [_route_summary(item, ["native_grouped_raw_lines"], 8700)],
                        constraints, matches, "明确要求新建原生折线组：共用 X 表加已知纵轴，可直接构建 "
                        "group_curves=require。格式、列角色或其他操作不明时停在待补充，而不是逐线着色。")
+    if "xanes_report" not in blocked and xanes_report_parameters(query_text) is not None:
+        item = {"route": "xanes_report", "primary": "scripts/origin_spectra.py",
+                "documents": ("references/origin-figures.md",), "secondary": (),
+                "verification": "scientific", "required_mode": "metadata_or_manual",
+                "forbid_full_slide_picture": True, "capability_ids": ("C017",)}
+        return _advice(query_text, [_route_summary(item, ["read_only_raw_xanes"], 8700)],
+                       constraints, matches, "从两列实测能量/吸收数据只读分析吸收边或白线、推荐局部窗口，不生成图稿或工程。")
     spectra = re.search(r"xanes|exafs|吸收谱|吸收边", compact)
     no_zoom = bool(re.search(r"(?:不要|不需要|不|别|无需|禁止)(?:局部)?(?:放大|zoom)", compact))
     relevant_overlay = (spectra and re.search(r"参考|比较|对比|foil|标准样|叠|同一|reference|overlay", compact)

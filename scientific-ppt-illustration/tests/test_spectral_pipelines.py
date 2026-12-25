@@ -259,6 +259,9 @@ def test_unified_entry_raw_whitespace_xy_needs_no_json(tmp_path, monkeypatch):
     assert rep["mapping"]["question"] == "white_line"
     lo, hi = rep["region"][:2]
     assert lo < 8996.0 < hi
+    from hashlib import sha256
+    assert rep["mapping"]["data"] == str(raw.resolve())
+    assert rep["mapping"]["source_sha256"] == sha256(raw.read_bytes()).hexdigest()
     assert seen["source"] != raw.resolve() and not seen["source"].exists()
     assert seen["header"] == ["X", "Y1"] and seen["window"][2] == pytest.approx(28.0)
     assert sorted(p.name for p in tmp_path.iterdir()) == sorted([raw.name, out.name])
