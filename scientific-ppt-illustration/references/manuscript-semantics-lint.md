@@ -38,6 +38,8 @@ python scripts/scientific_ppt.py --execute --request "检索期刊规范并生�
 python scripts/scientific_ppt.py --execute --request "按规范统一 Word 全文排版" --source article.docx --source journal.json --output revised.docx
 ```
 
+
+内置离线期刊规范库 `assets/journals/catalog.json`（50 本常用化学、材料、能源与综合期刊，`journal_library.py`）按刊名、缩写、ISSN 和中文刊名精确识别，按稿型、投稿阶段、正文或 SI 分层返回规则，并区分 required、recommended、optional、unspecified 及出版社继承。`python scripts/journal_library.py "按照 JACS 的投稿要求整理这篇论文"` 直接离线查询；`{"journal":"JACS","library":true}` 作为 `journal_guidelines` 的输入即可不联网生成可复用规范。规则记录官网来源、核对日期与版本；`method` 为 indexed 的条目只核对了官网索引，标注待复核的条目不会自动套用。更新时比较新旧目录并保留版本。
 `search.json` 可用 `{"journal":"PLOS ONE"}`，或加 `url` 指定官方 HTTPS 指南。也可将第一条命令的输入换成指南 HTML、PDF、DOCX、TXT、Markdown。按精确刊名或 ISSN 从 OpenAlex 定位官网并寻找唯一投稿链接，遇到限流、多解或动态页面时用出版方原文。核对出处、日期、稿型、原句和 `review`。自动提取常见字体、字号和行距，空规则不能用于自动排版。确认后的规范可直接复用或通过 `extends` 继承。
 
 ## 分节、目录和复杂表头

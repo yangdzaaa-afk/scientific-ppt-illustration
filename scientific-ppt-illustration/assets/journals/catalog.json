@@ -1,0 +1,2153 @@
+{
+  "version": "2026-12-25.1",
+  "checked": "2026-12-25",
+  "publishers": {
+    "ACS": {
+      "groups": [
+        {
+          "type": "*",
+          "stage": "initial",
+          "part": "both",
+          "rules": [
+            {
+              "text": "Fast Format 允许任意完整的参考文献样式，须含所引文献题名。",
+              "strength": "optional"
+            },
+            {
+              "text": "将补充材料另存为独立文件。",
+              "strength": "required"
+            }
+          ]
+        },
+        {
+          "type": "*",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "single_column_art",
+              "property": "width_pt",
+              "kind": "maximum",
+              "value": 240,
+              "strength": "required"
+            },
+            {
+              "role": "double_column_art",
+              "property": "width_pt",
+              "kind": "range",
+              "value": [
+                300,
+                504
+              ],
+              "strength": "required"
+            },
+            {
+              "role": "art_with_caption",
+              "property": "height_pt",
+              "kind": "maximum",
+              "value": 660,
+              "strength": "required"
+            },
+            {
+              "role": "art_lettering",
+              "property": "size_pt",
+              "kind": "minimum",
+              "value": 4.5,
+              "strength": "recommended"
+            },
+            {
+              "role": "art_line",
+              "property": "width_pt",
+              "kind": "minimum",
+              "value": 0.5,
+              "strength": "recommended"
+            },
+            {
+              "role": "monochrome_line_art",
+              "property": "dpi",
+              "kind": "minimum",
+              "value": 1200,
+              "strength": "recommended"
+            },
+            {
+              "role": "grayscale_art",
+              "property": "dpi",
+              "kind": "minimum",
+              "value": 600,
+              "strength": "recommended"
+            },
+            {
+              "role": "color_art",
+              "property": "dpi",
+              "kind": "minimum",
+              "value": 300,
+              "strength": "recommended"
+            },
+            {
+              "text": "图中文字优先使用 Helvetica 或 Arial。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ]
+    },
+    "Wiley": {
+      "source": {
+        "url": "https://authors.wiley.com/asset/photos/electronic_artwork_guidelines.pdf",
+        "method": "full",
+        "sha256": "28c6683f74b88aafc56985ee4634117fd890baf4776cd5e34e6105cfcb641d39"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "text": "同行评议阶段优先保证图像清晰可读。",
+              "strength": "recommended"
+            },
+            {
+              "role": "line_art",
+              "property": "dpi",
+              "kind": "minimum",
+              "value": 600,
+              "strength": "recommended"
+            },
+            {
+              "role": "image",
+              "property": "dpi",
+              "kind": "minimum",
+              "value": 300,
+              "strength": "recommended"
+            }
+          ]
+        }
+      ]
+    },
+    "Elsevier": {
+      "source": {
+        "url": "https://www.elsevier.com/about/policies-and-standards/author/artwork-and-media-instructions/artwork-types",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "halftone_art",
+              "property": "dpi",
+              "kind": "minimum",
+              "value": 300,
+              "strength": "recommended"
+            },
+            {
+              "role": "combination_art",
+              "property": "dpi",
+              "kind": "minimum",
+              "value": 500,
+              "strength": "recommended"
+            },
+            {
+              "role": "line_art",
+              "property": "dpi",
+              "kind": "minimum",
+              "value": 1000,
+              "strength": "recommended"
+            },
+            {
+              "role": "fine_line_art",
+              "property": "dpi",
+              "kind": "minimum",
+              "value": 1200,
+              "strength": "recommended"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "journals": {
+    "15214095": {
+      "name": "Advanced Materials",
+      "aliases": [
+        "Adv Mater"
+      ],
+      "publisher": "Wiley",
+      "source": {
+        "url": "https://advanced.onlinelibrary.wiley.com/hub/journal/15214095/author-guidelines",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "initial",
+          "part": "main",
+          "rules": [
+            {
+              "text": "允许自由格式初投。",
+              "strength": "optional"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "16136829": {
+      "name": "Small",
+      "aliases": [],
+      "publisher": "Wiley",
+      "source": {
+        "url": "https://onlinelibrary.wiley.com/page/journal/16136829/homepage/author-guidelines?tabActivePane=EditorialPolicies",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "initial",
+          "part": "main",
+          "rules": [
+            {
+              "text": "允许自由格式初投。",
+              "strength": "optional"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "16146840": {
+      "name": "Advanced Energy Materials",
+      "aliases": [
+        "Adv Energy Mater"
+      ],
+      "publisher": "Wiley",
+      "source": {
+        "url": "https://advanced.onlinelibrary.wiley.com/hub/journal/16146840/author-guidelines",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "initial",
+          "part": "main",
+          "rules": [
+            {
+              "text": "允许自由格式初投。",
+              "strength": "optional"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "16163028": {
+      "name": "Advanced Functional Materials",
+      "aliases": [
+        "Adv Funct Mater"
+      ],
+      "publisher": "Wiley",
+      "source": {
+        "url": "https://advanced.onlinelibrary.wiley.com/hub/journal/16163028/author-guidelines",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "initial",
+          "part": "main",
+          "rules": [
+            {
+              "text": "允许自由格式初投。",
+              "strength": "optional"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "21983844": {
+      "name": "Advanced Science",
+      "aliases": [
+        "Adv Sci"
+      ],
+      "publisher": "Wiley",
+      "source": {
+        "url": "https://advanced.onlinelibrary.wiley.com/hub/journal/21983844/author-guidelines",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "initial",
+          "part": "main",
+          "rules": [
+            {
+              "text": "允许自由格式初投。",
+              "strength": "optional"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "23669608": {
+      "name": "Small Methods",
+      "aliases": [],
+      "publisher": "Wiley",
+      "source": {
+        "url": "https://onlinelibrary.wiley.com/page/journal/23669608/homepage/author-guidelines",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "initial",
+          "part": "main",
+          "rules": [
+            {
+              "text": "允许自由格式初投。",
+              "strength": "optional"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "jacsat": {
+      "name": "Journal of the American Chemical Society",
+      "aliases": [
+        "JACS",
+        "J Am Chem Soc",
+        "美国化学会志"
+      ],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat",
+        "method": "full",
+        "sha256": "e52d9289268146e568e2bc5b7f4a63701bdf8344d3bc884a366ea36422dcb624"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "text": "可选用官方模板。",
+              "strength": "optional"
+            },
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 250,
+              "strength": "recommended"
+            }
+          ]
+        },
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "text": "正文使用 Times，保留 Symbol 符号。",
+              "strength": "required"
+            },
+            {
+              "role": "body",
+              "property": "line_spacing",
+              "kind": "allowed",
+              "value": [
+                1.5,
+                2
+              ],
+              "strength": "required"
+            }
+          ],
+          "template": false
+        },
+        {
+          "type": "Communication",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "manuscript",
+              "property": "words",
+              "kind": "maximum",
+              "value": 2200,
+              "strength": "required"
+            },
+            {
+              "text": "字数包括摘要、正文和图表题注与脚注，参考文献另计。",
+              "strength": "required"
+            }
+          ]
+        },
+        {
+          "type": "Perspective",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "manuscript",
+              "property": "words",
+              "kind": "maximum",
+              "value": 9000,
+              "strength": "recommended"
+            },
+            {
+              "text": "字数包括摘要、正文与图注。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "accacs": {
+      "name": "ACS Catalysis",
+      "aliases": [
+        "ACS Catal"
+      ],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=accacs",
+        "method": "full",
+        "sha256": "55489e3c3e153cdfaa22d0b39bc748d2671392c77043433761e51a0d429c266f"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 300,
+              "strength": "recommended"
+            }
+          ]
+        },
+        {
+          "type": "Letter",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "manuscript",
+              "property": "words",
+              "kind": "maximum",
+              "value": 2000,
+              "strength": "required"
+            },
+            {
+              "text": "建议摘要少于 100 词。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "aelccp": {
+      "name": "ACS Energy Letters",
+      "aliases": [
+        "ACS Energy Lett"
+      ],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=aelccp",
+        "method": "full",
+        "sha256": "0931899260b713cb14a846b0405f8db331038b658c8f56f6090ba1bc3d4b5415"
+      },
+      "groups": [
+        {
+          "type": "Letter",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "manuscript",
+              "property": "words",
+              "kind": "maximum",
+              "value": 2500,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "recommended"
+            }
+          ]
+        },
+        {
+          "type": "Energy Express",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "sentences",
+              "kind": "maximum",
+              "value": 2,
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "conflicts": [
+        "Letter 摘要同时出现不超过 150 词和少于 150 词两种表述。恰好 150 词时需复核。"
+      ],
+      "default_type": "Letter"
+    },
+    "nalefd": {
+      "name": "Nano Letters",
+      "aliases": [
+        "Nano Lett"
+      ],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=nalefd",
+        "method": "full",
+        "sha256": "8e8fc284ba61f25ea25a1a55fbd39eb623b8ee0a00a9a9d730bed136a187bb64"
+      },
+      "groups": [
+        {
+          "type": "Letter",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "role": "manuscript",
+              "property": "words",
+              "kind": "range",
+              "value": [
+                1500,
+                4000
+              ],
+              "strength": "recommended"
+            },
+            {
+              "role": "figures_including_schemes",
+              "property": "count",
+              "kind": "range",
+              "value": [
+                3,
+                6
+              ],
+              "strength": "recommended"
+            }
+          ]
+        },
+        {
+          "type": "Minireview",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "manuscript",
+              "property": "words",
+              "kind": "range",
+              "value": [
+                3000,
+                6000
+              ],
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Letter"
+    },
+    "ancac3": {
+      "name": "ACS Nano",
+      "aliases": [],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=ancac3",
+        "method": "full",
+        "sha256": "f33ba67cd08047e82f18a92fe091c27ca37a06c7894b7acddf5c5e623553f8bc"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 250,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "references",
+              "kind": "maximum",
+              "value": 0,
+              "strength": "required"
+            }
+          ]
+        },
+        {
+          "type": "Review",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 250,
+              "strength": "required"
+            }
+          ]
+        },
+        {
+          "type": "Perspective",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "text": "摘要约 120 词。",
+              "strength": "recommended"
+            },
+            {
+              "text": "添加目录图。",
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "chreay": {
+      "name": "Chemical Reviews",
+      "aliases": [
+        "Chem Rev"
+      ],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=chreay",
+        "method": "full",
+        "sha256": "73de62a0f5f3f0bcef4c14ce33fea306d390302d6556a5af33a3b9851650de7c"
+      },
+      "groups": [
+        {
+          "type": "Review",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "range",
+              "value": [
+                100,
+                200
+              ],
+              "strength": "recommended"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "recommended"
+            },
+            {
+              "text": "摘要置于题名和作者信息后。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Review"
+    },
+    "achre4": {
+      "name": "Accounts of Chemical Research",
+      "aliases": [
+        "Acc Chem Res"
+      ],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=achre4",
+        "method": "full",
+        "sha256": "24e4bc7942217bc6176b9790e031a3244d09410e62f48efb4d7c99067ed854b2"
+      },
+      "groups": [
+        {
+          "type": "Account",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "manuscript",
+              "property": "words",
+              "kind": "maximum",
+              "value": 5000,
+              "strength": "required"
+            },
+            {
+              "text": "字数含作者、作者简介、表格与图注，另计 Conspectus。",
+              "strength": "required"
+            },
+            {
+              "role": "conspectus",
+              "property": "words",
+              "kind": "range",
+              "value": [
+                400,
+                500
+              ],
+              "strength": "recommended"
+            },
+            {
+              "text": "Conspectus 配一幅图。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Account"
+    },
+    "langd5": {
+      "name": "Langmuir",
+      "aliases": [],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=langd5",
+        "method": "full",
+        "sha256": "ddbb54366a4a77843695c5683933720de798f276b74a56119dab0625116fd054"
+      },
+      "groups": [
+        {
+          "type": "Perspective",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "text": "正文约 4000 词，摘要约 120 词，约 4 个图表。",
+              "strength": "recommended"
+            }
+          ]
+        },
+        {
+          "type": "Review",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "text": "摘要约 300 词，配目录图和作者简介。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "jpclcd": {
+      "name": "The Journal of Physical Chemistry Letters",
+      "aliases": [
+        "Journal of Physical Chemistry Letters",
+        "J Phys Chem Lett",
+        "JPCL"
+      ],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=jpclcd",
+        "method": "full",
+        "sha256": "58fda1df3b660f7e389e21bf0351cf98c26f41973e12f0df3b815b5e3cf65a74"
+      },
+      "groups": [
+        {
+          "type": "Letter",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "role": "manuscript",
+              "property": "words",
+              "kind": "range",
+              "value": [
+                1500,
+                4000
+              ],
+              "strength": "recommended"
+            },
+            {
+              "role": "display_items",
+              "property": "count",
+              "kind": "range",
+              "value": [
+                3,
+                5
+              ],
+              "strength": "recommended"
+            }
+          ]
+        },
+        {
+          "type": "Perspective",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "text": "添加目录图。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Letter"
+    },
+    "cmatex": {
+      "name": "Chemistry of Materials",
+      "aliases": [
+        "Chem Mater"
+      ],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=cmatex",
+        "method": "full",
+        "sha256": "f27ff0f2d33a160ca89b6b24acf1ac774c20f7b7d4a0295ffd90cac6dfef20b3"
+      },
+      "groups": [
+        {
+          "type": "Review",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "text": "双倍行距约 50 页，计入表格、图和参考文献。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "aamick": {
+      "name": "ACS Applied Materials & Interfaces",
+      "aliases": [
+        "ACS Appl Mater Interfaces",
+        "ACS AMI"
+      ],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=aamick",
+        "method": "full",
+        "sha256": "37d73764bdc658fa1393f251bf4338074ca5f2332963c351eb98690f710b9ff7"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 300,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "orlef7": {
+      "name": "Organic Letters",
+      "aliases": [
+        "Org Lett"
+      ],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=orlef7",
+        "method": "full",
+        "sha256": "1df836febd89f07db57bf25b3303d0bb9827ba0b47e7b8600aac2a3839fbd322"
+      },
+      "groups": [
+        {
+          "type": "Letter",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 75,
+              "strength": "required"
+            },
+            {
+              "role": "manuscript",
+              "property": "words",
+              "kind": "maximum",
+              "value": 2200,
+              "strength": "required"
+            },
+            {
+              "role": "title",
+              "property": "words",
+              "kind": "maximum",
+              "value": 20,
+              "strength": "required"
+            },
+            {
+              "text": "提供目录图。",
+              "strength": "required"
+            },
+            {
+              "text": "篇幅计入标题、摘要、正文、图表标题及脚注。单栏及双栏图按每厘米高度 20 及 50 词折算。",
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Letter"
+    },
+    "joceah": {
+      "name": "The Journal of Organic Chemistry",
+      "aliases": [
+        "J Org Chem",
+        "Journal of Organic Chemistry",
+        "JOC"
+      ],
+      "publisher": "ACS",
+      "source": {
+        "url": "https://researcher-resources.acs.org/publish/author_guidelines?coden=joceah",
+        "method": "full",
+        "sha256": "60af95ed12a196b4eb804fbff81dcd2da0dfbf5456867a1867f9881331c58e96"
+      },
+      "groups": [
+        {
+          "type": "Note",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "manuscript",
+              "property": "words",
+              "kind": "maximum",
+              "value": 3000,
+              "strength": "required"
+            },
+            {
+              "text": "包括摘要、引言、结果与讨论。图按每英寸高度单栏 50 词、双栏 100 词折算。",
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "nature": {
+      "name": "Nature",
+      "aliases": [
+        "自然杂志"
+      ],
+      "publisher": "Nature Portfolio",
+      "source": {
+        "url": "https://www.nature.com/nature/for-authors/formatting-guide",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "body",
+              "property": "line_spacing",
+              "kind": "fixed",
+              "value": 2,
+              "strength": "recommended"
+            },
+            {
+              "text": "采用英语及 Oxford 拼写。",
+              "strength": "recommended"
+            }
+          ]
+        },
+        {
+          "type": "Article",
+          "stage": "initial",
+          "part": "main",
+          "rules": [
+            {
+              "role": "title",
+              "property": "characters_with_spaces",
+              "kind": "maximum",
+              "value": 75,
+              "strength": "required"
+            },
+            {
+              "text": "标题以两行为限。",
+              "strength": "required"
+            },
+            {
+              "text": "标题避免使用术语。",
+              "strength": "recommended"
+            }
+          ],
+          "url": "https://www.nature.com/nature/for-authors/initial-submission"
+        },
+        {
+          "type": "Article",
+          "stage": "final",
+          "part": "main",
+          "rules": [
+            {
+              "text": "段首不缩进，节末不插入分页符。",
+              "strength": "required"
+            }
+          ],
+          "url": "https://www.nature.com/nature/for-authors/final-submission"
+        }
+      ],
+      "default_type": "Article"
+    },
+    "ncomms": {
+      "name": "Nature Communications",
+      "aliases": [
+        "Nat Commun",
+        "Nat Communic",
+        "自然通讯"
+      ],
+      "publisher": "Nature Portfolio",
+      "source": {
+        "url": "https://www.nature.com/ncomms/submit/how-to-submit",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "body",
+              "property": "line_spacing",
+              "kind": "fixed",
+              "value": 2,
+              "strength": "recommended"
+            },
+            {
+              "role": "page",
+              "property": "columns",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "recommended"
+            },
+            {
+              "text": "正文避免两端对齐。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "nchem": {
+      "name": "Nature Chemistry",
+      "aliases": [
+        "Nat Chem"
+      ],
+      "publisher": "Nature Portfolio",
+      "source": {
+        "url": "https://www.nature.com/nchem/content",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "references",
+              "kind": "maximum",
+              "value": 0,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "natcatal": {
+      "name": "Nature Catalysis",
+      "aliases": [
+        "Nat Catal"
+      ],
+      "publisher": "Nature Portfolio",
+      "source": {
+        "url": "https://www.nature.com/natcatal/content",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "references",
+              "kind": "maximum",
+              "value": 0,
+              "strength": "required"
+            },
+            {
+              "role": "display_items",
+              "property": "count",
+              "kind": "maximum",
+              "value": 8,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "nmat": {
+      "name": "Nature Materials",
+      "aliases": [
+        "Nat Mater"
+      ],
+      "publisher": "Nature Portfolio",
+      "source": {
+        "url": "https://www.nature.com/nmat/content",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "references",
+              "kind": "maximum",
+              "value": 0,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "nenergy": {
+      "name": "Nature Energy",
+      "aliases": [
+        "Nat Energy"
+      ],
+      "publisher": "Nature Portfolio",
+      "source": {
+        "url": "https://www.nature.com/nenergy/content",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "references",
+              "kind": "maximum",
+              "value": 0,
+              "strength": "required"
+            }
+          ]
+        },
+        {
+          "type": "Analysis",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "range",
+              "value": [
+                100,
+                150
+              ],
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "references",
+              "kind": "maximum",
+              "value": 0,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "sciadv": {
+      "name": "Science Advances",
+      "aliases": [
+        "Sci Adv"
+      ],
+      "publisher": "AAAS",
+      "source": {
+        "url": "https://www.science.org/content/page/science-advances-information-authors",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Research Article",
+          "stage": "initial",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "recommended"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "recommended"
+            },
+            {
+              "text": "摘要面向普通读者。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Research Article"
+    },
+    "science": {
+      "name": "Science",
+      "aliases": [
+        "科学杂志"
+      ],
+      "publisher": "AAAS",
+      "source": {
+        "url": "https://www.science.org/content/page/instructions-preparing-initial-manuscript",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Research Article",
+          "stage": "initial",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 125,
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Research Article"
+    },
+    "pnas": {
+      "name": "Proceedings of the National Academy of Sciences",
+      "aliases": [
+        "PNAS",
+        "美国科学院院刊"
+      ],
+      "publisher": "National Academy of Sciences",
+      "source": {
+        "url": "https://www.pnas.org/pb-assets/authors/PNAS-template-main-1764608845890.tex",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Research Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 250,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            }
+          ],
+          "template": true
+        }
+      ],
+      "pending": [
+        "核对官网主模板外的稿件。当前依据是 TeX 模板。"
+      ],
+      "default_type": "Research Article"
+    },
+    "nsr": {
+      "name": "National Science Review",
+      "aliases": [
+        "NSR",
+        "国家科学评论"
+      ],
+      "publisher": "Oxford University Press",
+      "source": {
+        "url": "https://academic.oup.com/nsr/pages/Manuscript_Instructions",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Research Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Research Article"
+    },
+    "angew": {
+      "name": "Angewandte Chemie International Edition",
+      "aliases": [
+        "Angew Chem Int Ed",
+        "Angewandte Chemie",
+        "Angew",
+        "德国应用化学"
+      ],
+      "publisher": "Wiley",
+      "source": {
+        "url": "https://onlinelibrary.wiley.com/page/journal/15213773/homepage/notice-to-authors",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Communication",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "text": "一般约 2500 词。",
+              "strength": "recommended"
+            }
+          ]
+        },
+        {
+          "type": "Research Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "text": "一般约 5000 词。",
+              "strength": "recommended"
+            }
+          ]
+        },
+        {
+          "type": "Minireview",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "manuscript",
+              "property": "words",
+              "kind": "maximum",
+              "value": 5000,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Communication"
+    },
+    "joule": {
+      "name": "Joule",
+      "aliases": [],
+      "publisher": "Cell Press",
+      "source": {
+        "url": "https://www.cell.com/joule/information-for-authors/revise-manuscript",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "revision",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            },
+            {
+              "text": "Summary 概述研究背景或目的。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "pending": [
+        "仅核对修回稿 Summary。初投规则另查。"
+      ],
+      "default_type": "Article"
+    },
+    "chem": {
+      "name": "Chem",
+      "aliases": [],
+      "publisher": "Cell Press",
+      "source": {
+        "url": "https://www.cell.com/chem/information-for-authors/revise-manuscript",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "revision",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            },
+            {
+              "text": "Summary 概述研究背景或目的。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "pending": [
+        "仅核对修回稿 Summary。初投规则另查。"
+      ],
+      "default_type": "Article"
+    },
+    "chem-catalysis": {
+      "name": "Chem Catalysis",
+      "aliases": [
+        "Chem Catal"
+      ],
+      "publisher": "Cell Press",
+      "source": {
+        "url": "https://www.cell.com/chem-catalysis/information-for-authors/revise-manuscript",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "revision",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            },
+            {
+              "text": "Summary 概述研究背景或目的。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "pending": [
+        "仅核对修回稿 Summary。初投规则另查。"
+      ],
+      "default_type": "Article"
+    },
+    "matter": {
+      "name": "Matter",
+      "aliases": [],
+      "publisher": "Cell Press",
+      "source": {
+        "url": "https://www.cell.com/matter/information-for-authors/revise-manuscript",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "revision",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            },
+            {
+              "text": "Summary 概述研究背景或目的。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "pending": [
+        "仅核对修回稿 Summary。初投规则另查。"
+      ],
+      "default_type": "Article"
+    },
+    "cell-reports-physical-science": {
+      "name": "Cell Reports Physical Science",
+      "aliases": [
+        "Cell Rep Phys Sci",
+        "CRPS"
+      ],
+      "publisher": "Cell Press",
+      "source": {
+        "url": "https://www.cell.com/cell-reports-physical-science/information-for-authors/revise-manuscript",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "revision",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 150,
+              "strength": "required"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            },
+            {
+              "text": "Summary 概述研究背景或目的。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "pending": [
+        "仅核对修回稿 Summary。初投规则另查。"
+      ],
+      "default_type": "Article"
+    },
+    "energy-and-environmental-science": {
+      "name": "Energy & Environmental Science",
+      "aliases": [
+        "Energy Environ Sci",
+        "E&ES"
+      ],
+      "publisher": "Royal Society of Chemistry",
+      "source": {
+        "url": "https://www.rsc.org/publishing/publish-with-us/publish-a-journal-article/energy-and-environmental-science",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "range",
+              "value": [
+                50,
+                250
+              ],
+              "strength": "recommended"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "chemical-science": {
+      "name": "Chemical Science",
+      "aliases": [
+        "Chem Sci"
+      ],
+      "publisher": "Royal Society of Chemistry",
+      "source": {
+        "url": "https://www.rsc.org/publishing/publish-with-us/publish-a-journal-article/chemical-science",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "range",
+              "value": [
+                50,
+                250
+              ],
+              "strength": "recommended"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            },
+            {
+              "text": "按顺序以数字引用参考文献。",
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "chem-soc-rev": {
+      "name": "Chemical Society Reviews",
+      "aliases": [
+        "Chem Soc Rev"
+      ],
+      "publisher": "Royal Society of Chemistry",
+      "source": {
+        "url": "https://www.rsc.org/publishing/publish-with-us/publish-a-journal-article/chem-soc-rev",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "range",
+              "value": [
+                50,
+                250
+              ],
+              "strength": "recommended"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Review"
+    },
+    "journal-of-materials-chemistry-a": {
+      "name": "Journal of Materials Chemistry A",
+      "aliases": [
+        "J Mater Chem A"
+      ],
+      "publisher": "Royal Society of Chemistry",
+      "source": {
+        "url": "https://www.rsc.org/publishing/publish-with-us/publish-a-journal-article/journal-of-materials-chemistry-a",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "range",
+              "value": [
+                50,
+                250
+              ],
+              "strength": "recommended"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "green-chemistry": {
+      "name": "Green Chemistry",
+      "aliases": [
+        "Green Chem"
+      ],
+      "publisher": "Royal Society of Chemistry",
+      "source": {
+        "url": "https://www.rsc.org/publishing/publish-with-us/publish-a-journal-article/green-chemistry",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "text": "须有 Green Foundation 框。",
+              "strength": "required"
+            },
+            {
+              "role": "green_foundation_three_answers",
+              "property": "words",
+              "kind": "maximum",
+              "value": 140,
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "catalysis-science-and-technology": {
+      "name": "Catalysis Science & Technology",
+      "aliases": [
+        "Catal Sci Technol"
+      ],
+      "publisher": "Royal Society of Chemistry",
+      "source": {
+        "url": "https://www.rsc.org/publishing/publish-with-us/publish-a-journal-article/catalysis-science-and-technology",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "*",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "range",
+              "value": [
+                50,
+                250
+              ],
+              "strength": "recommended"
+            },
+            {
+              "role": "abstract",
+              "property": "paragraphs",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "applied-catalysis-b-environment-and-energy": {
+      "name": "Applied Catalysis B: Environment and Energy",
+      "aliases": [
+        "Appl Catal B",
+        "Applied Catalysis B"
+      ],
+      "publisher": "Elsevier",
+      "source": {
+        "url": "https://www.sciencedirect.com/journal/applied-catalysis-b-environment-and-energy/publish/guide-for-authors",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 200,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "chemical-engineering-journal": {
+      "name": "Chemical Engineering Journal",
+      "aliases": [
+        "Chem Eng J",
+        "CEJ"
+      ],
+      "publisher": "Elsevier",
+      "source": {
+        "url": "https://www.sciencedirect.com/journal/chemical-engineering-journal/publish/guide-for-authors",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 250,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "journal-of-energy-chemistry": {
+      "name": "Journal of Energy Chemistry",
+      "aliases": [
+        "J Energy Chem"
+      ],
+      "publisher": "Elsevier",
+      "source": {
+        "url": "https://www.sciencedirect.com/journal/journal-of-energy-chemistry/publish/guide-for-authors",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "keywords",
+              "property": "count",
+              "kind": "range",
+              "value": [
+                3,
+                7
+              ],
+              "strength": "required"
+            },
+            {
+              "text": "摘要后列出关键词，采用美式拼写。",
+              "strength": "recommended"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "nano-energy": {
+      "name": "Nano Energy",
+      "aliases": [],
+      "publisher": "Elsevier",
+      "source": {
+        "url": "https://www.sciencedirect.com/journal/nano-energy/publish/guide-for-authors",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 250,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "energy-storage-materials": {
+      "name": "Energy Storage Materials",
+      "aliases": [
+        "Energy Storage Mater"
+      ],
+      "publisher": "Elsevier",
+      "source": {
+        "url": "https://www.sciencedirect.com/journal/energy-storage-materials/publish/guide-for-authors",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 250,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "materials-today": {
+      "name": "Materials Today",
+      "aliases": [
+        "Mater Today"
+      ],
+      "publisher": "Elsevier",
+      "source": {
+        "url": "https://www.sciencedirect.com/journal/materials-today/publish/guide-for-authors",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "word_document",
+              "property": "columns",
+              "kind": "fixed",
+              "value": 1,
+              "strength": "required"
+            },
+            {
+              "text": "提交可编辑源文件，PDF 不被视为源文件。",
+              "strength": "required"
+            },
+            {
+              "text": "表格须附表题。",
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "electrochimica-acta": {
+      "name": "Electrochimica Acta",
+      "aliases": [
+        "Electrochim Acta"
+      ],
+      "publisher": "Elsevier",
+      "source": {
+        "url": "https://www.sciencedirect.com/journal/electrochimica-acta/publish/guide-for-authors",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 250,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "journal-of-catalysis": {
+      "name": "Journal of Catalysis",
+      "aliases": [
+        "J Catal"
+      ],
+      "publisher": "Elsevier",
+      "source": {
+        "url": "https://www.sciencedirect.com/journal/journal-of-catalysis/publish/guide-for-authors",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "role": "abstract",
+              "property": "words",
+              "kind": "maximum",
+              "value": 250,
+              "strength": "required"
+            }
+          ]
+        }
+      ],
+      "default_type": "Article"
+    },
+    "science-bulletin": {
+      "name": "Science Bulletin",
+      "aliases": [
+        "Sci Bull",
+        "科学通报英文版"
+      ],
+      "publisher": "Elsevier",
+      "source": {
+        "url": "https://www.sciencedirect.com/journal/science-bulletin/publish/guide-for-authors",
+        "method": "indexed"
+      },
+      "groups": [
+        {
+          "type": "Article",
+          "stage": "submission",
+          "part": "main",
+          "rules": [
+            {
+              "text": "本刊专属规则待官网复核，目前仅采用出版社通用图稿建议。",
+              "strength": "unspecified"
+            }
+          ]
+        }
+      ],
+      "pending": [
+        "只读取到官网指南的介绍，尚待核实文章和摘要要求。"
+      ],
+      "default_type": "Article"
+    }
+  }
+}

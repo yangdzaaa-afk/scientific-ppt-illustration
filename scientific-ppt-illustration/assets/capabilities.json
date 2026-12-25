@@ -6010,7 +6010,10 @@
         "正文与 SI 图号联查",
         "正文图注联动",
         "manuscript visual semantics",
-        "caption figure linking"
+        "caption figure linking",
+        "离线期刊规范库",
+        "期刊投稿要求",
+        "journal library"
       ],
       "command": "python scripts/manuscript_visual_semantics.py article.docx visual-semantics.json",
       "trigger": "需要把论文正文、图注、SI 和已有图稿建立同源语义索引时使用。",
@@ -6025,7 +6028,9 @@
         "scripts/journal_guidelines.py",
         "references/manuscript-semantics-lint.md",
         "scripts/paper_series.py",
-        "references/manuscript-visual-semantics.md"
+        "references/manuscript-visual-semantics.md",
+        "scripts/journal_library.py",
+        "assets/journals/catalog.json"
       ],
       "parameters": [
         "manuscript DOCX、optional supporting DOCX、optional figure PPTX",
@@ -6041,7 +6046,8 @@
       "examples": [
         "tests/test_extended_workflows.py",
         "tests/test_manuscript_visual_semantics.py",
-        "tests/test_manuscript_format.py"
+        "tests/test_manuscript_format.py",
+        "tests/test_journal_library.py"
       ],
       "compatibility": {
         "powerpoint_windows": "PPTX structure parse only, no host visual validation",
