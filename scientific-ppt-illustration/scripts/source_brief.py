@@ -9,6 +9,8 @@ def source_mode(plan):
     route = plan["route"]["route"]
     if route == "scene_workflow" and plan["sources"] and Path(plan["sources"][0]).suffix.lower() == ".json":
         return "scene_request"
+    if plan.get("native_shape_fill"):
+        return "native_shape_fill"
     if plan.get("native_label_edit"):
         return "native_label_edit"
 
@@ -39,6 +41,8 @@ def source_mode(plan):
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
     "scene_request": ("scene_workflow.run","new directory",["original Scene IR JSON", "finite edit or explicit lifecycle instruction"]),
+    "native_shape_fill": ("edit_native.patch_pptx","new .pptx",
+                          ["existing PPTX","explicit slide and unique shape name or semantic ID","six-digit fill RGB"]),
     "native_label_edit": ("edit_native.patch_pptx","new .pptx",
                           ["saved native PPTX","explicit slide and unique label","literal replacement or explicit native script markup"]),
 
@@ -87,6 +91,14 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 return None
             parameters = binding.pop("parameters")
             receipt.update(binding)
+        elif mode == "native_shape_fill":
+            bound=args.get("native_shape_fill_binding")
+            parameters=bound["parameters"] if bound else plan["native_shape_fill"]
+            if bound:
+                receipt.update({k:bound[k] for k in ("source_sha256","targets","target_count")})
+            elif args.get("source_role_issue") and parameters.get("slide") and parameters.get("shape"):
+                receipt["input_issue"]=args["source_role_issue"]
+            receipt["delivery_boundary"]="Existing shape fill RGB only; preserve opacity, stroke, geometry, group and connections. No redraw or material inference."
         elif mode == "native_label_edit":
             bound=args.get("native_label_binding")
             parameters=bound["parameters"] if bound else plan["native_label_edit"]

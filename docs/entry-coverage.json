@@ -7,7 +7,7 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 308,
+    "script_files": 309,
     "handler_closure_scripts": 244,
     "uncatalogued_scripts": 95,
     "capabilities_total": 130,
@@ -1239,6 +1239,7 @@
           "test_named_arrow_edit.py",
           "test_named_group_move.py",
           "test_named_label_edit.py",
+          "test_named_shape_fill.py",
           "test_native_panel_grid.py",
           "test_office_output.py",
           "test_office_zip.py",
@@ -1287,7 +1288,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 63,
+        "file_count": 64,
         "run_request_examples": [
           {
             "test": "test_native_cube_surface.py",
@@ -7208,7 +7209,8 @@
         "scripts/optical_liquid_edit.py",
         "scripts/named_arrow_edit.py",
         "scripts/named_label_edit.py",
-        "scripts/named_group_move.py"
+        "scripts/named_group_move.py",
+        "scripts/named_shape_fill.py"
       ],
       "implementation_missing": [],
       "routes_declared": [
