@@ -217,8 +217,15 @@ def draw(panels, target):
             pic.crop_left, pic.crop_top = x0 / w, y0 / h
             pic.crop_right, pic.crop_bottom = (w - x0 - pw) / w, (h - y0 - ph) / h
         shapes.append(pic)
+        raw_bound=panel.get("raw_micrograph")
+        length=None
         if "roi" in panel:
             u, v, r, s = panel["roi"]
+            if raw_bound:
+                # Match the inset's real DrawingML crop grid, not an
+                # unrepresentable infinitely precise crop fraction.
+                l,t,rr,bb=(round(z*100000)/100000 for z in (u/w,v/h,(w-u-r)/w,(h-v-s)/h))
+                u,v,r,s=l*w,t*h,(1-l-rr)*w,(1-t-bb)*h
             shapes.append(
                 paint(
                     c.rect(
@@ -268,7 +275,7 @@ def draw(panels, target):
                 k * order for k in (0.5, 1, 2, 5) if k * order <= base / 4 * (1 + 1e-12)
             )
             length = positive(panel.get("bar", auto))
-            pixels = length * scale / panel["step"]
+            pixels = (pic.width/U)*length/(panel["step"]*w*(1-pic.crop_left-pic.crop_right)) if raw_bound else length*scale/panel["step"]
             if pixels > min(220, pw * scale) + 1e-6:
                 raise ValueError("Scale bar too long, choose a smaller length")
             shapes.extend(
@@ -276,7 +283,7 @@ def draw(panels, target):
                     c.rect("Calibrated bar", left + 9, top + 486, pixels, 4, "182B37"),
                     c.text(
                         "Calibration",
-                        f"{length:.6g} {panel['unit']}",
+                        (f"{length:.12g}" if raw_bound else f"{length:.6g}")+f" {panel['unit']}",
                         left + pixels + 12,
                         top + 470,
                         214,
@@ -303,7 +310,12 @@ def draw(panels, target):
                     c.text("Maximum", f"{hi:.4g}", left + 380, top + 482, 75, 26, 11),
                 ]
             )
-        c.group(name, shapes)
+        group=c.group(name,shapes)
+        if raw_bound:
+            from raw_micrograph import bind_group
+            bind_group(group,panel,length)
+            if index==0 and raw_bound.get('attribution'):
+                c.text("Micrograph source credit",raw_bound['attribution'],12,rows*528-16,columns*width-24,14,7,"253C49")
     c.save(target)
 
 

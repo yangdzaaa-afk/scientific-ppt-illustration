@@ -427,6 +427,23 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         routed=route("图文摘要" if native_grid else "局部样式修改")
         routed['query']=request
         routed['source_context']='native_panel_grid' if native_grid else 'scoped_panel_edit'
+    raw_micro=None;raw_scale_edit=None
+    if not pending_chain and len(source_paths)==1 and source_paths[0].suffix.lower()=='.pptx':
+        from raw_micrograph import revision_request
+        raw_scale_edit=revision_request(request)
+        if raw_scale_edit:
+            routed=route("显微图比例尺");routed['query']=request;routed['source_context']='bound_micrograph_edit'
+    if not pending_chain and source_paths and source_paths[0].suffix.lower() in {'.tif','.tiff','.png','.jpg','.jpeg'}:
+        from raw_micrograph import raw_plan,raw_intent
+        if raw_intent(request,source_paths[0]):
+            routed=route("显微图比例尺")
+            routed['query']=request;routed['source_context']='raw_microscopy'
+            reference_inspection=None
+            if len(source_paths)>2 or (len(source_paths)==2 and source_paths[1].suffix.lower()!='.json'):
+                source_role_issue='Use one original micrograph and optionally one source-bound calibration/attribution JSON'
+            else:
+                try:raw_micro=raw_plan(request,source_paths[0],source_paths[1] if len(source_paths)==2 else None)
+                except (ValueError,OSError,TypeError) as error:raw_micro={'missing':str(error)}
     capabilities = routed["matches"][:limit]
     # ``capabilities`` already carries the ranked catalog matches; drop the
     # identical list from the embedded route summary to avoid sending every
@@ -449,6 +466,8 @@ def plan_request(request: str, *, limit: int = 8, sources=None,
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
         **({"native_panel_grid":native_grid} if native_grid else {}),
         **({"native_panel_edit":panel_edit} if panel_edit else {}),
+        **({"bound_scale_edit":raw_scale_edit} if raw_scale_edit else {}),
+        **({"raw_micrograph":raw_micro} if raw_micro else {}),
         **({"source_role_issue": source_role_issue} if source_role_issue else {}),
         "executor": {
             "module": "scripts.workflow_actions",
@@ -516,6 +535,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     from workflow_actions import _READ_ONLY, _OPTIONAL_SOURCES, _is_patch, source_fields
 
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
+    if plan.get("bound_scale_edit"):args["bound_scale_edit"]=plan["bound_scale_edit"]
+    if plan.get("raw_micrograph"):args["raw_micrograph"]=plan["raw_micrograph"]
     if plan.get("native_panel_grid"):
         args['native_panel_grid']=plan['native_panel_grid']
         extras=tuple('panel_'+str(i+1) for i in range(1,len(paths)))
@@ -639,7 +660,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if route_id == "origin_spectra" and args.get("spec") and not args.get("source"):
         # A spectra spec JSON carries its own path; expose it as the frozen source.
         args["source"] = args.pop("spec")
-    if assemble:
+    if assemble and not args.get("raw_micrograph") and not args.get("bound_scale_edit"):
         args["assemble"] = True
     if renderer is not None:
         if route_id != "vesta_batch_si" or renderer not in ("direct", "powerpoint"):

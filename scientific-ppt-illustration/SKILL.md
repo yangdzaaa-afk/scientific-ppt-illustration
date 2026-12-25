@@ -102,6 +102,8 @@ python scripts/figure_task_contract.py validate figure_contract.json --require-o
 PowerPoint 预览和目标物理尺寸预览，并分别标记 `structural`、`host_visual`
 和 `print_scale` 状态。
 
+显微原图不做“矢量真值”重建。要从 SEM/TEM TIFF、PNG 或 JPEG 做文章 panel 时，若用户同意保留原图，使用[原始图像→可编辑比例尺和 ROI](references/visual-micro.md)；无可信物理标定不画物理标尺，不凭外观报粒子数/真实立体尺寸。
+
 ## 任务路由
 
 ### 主入口与强触发词

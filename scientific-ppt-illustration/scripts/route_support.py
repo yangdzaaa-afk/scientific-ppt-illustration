@@ -139,7 +139,8 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
                             "or a PPTX source with an optional scale spec JSON (step/unit/bar/sha256) and a new PPTX path"],
         "produces": ["measurements and configured microscopy panels", "with --assemble, figures.pptx and panels/",
                      "bound native scale bars in a new PPTX (micrograph_scale apply)",
-                     "embedded micrograph inventory only (micrograph_scale inspect, no spec)"],
+                     "embedded micrograph inventory only (micrograph_scale inspect, no spec)",
+                     "raw microscope photo + physical bar/ROI: source-bound Hybrid microscopy.pptx and measurements.json"],
         "host_boundary": "pixels remain raster, verify calibration and presentation separately; a PPTX source uses "
                          "micrograph_scale (native bars/labels/inset frames bound to the calibrated embedded image, no PowerPoint needed)",
         "execution": "visual_micro.run or panel_delivery.build; micrograph_scale.run when the source is a PPTX",
