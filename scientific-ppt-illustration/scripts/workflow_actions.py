@@ -58,7 +58,7 @@ _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
     "graphical_abstract", "image_placement", "native_scene", "experimental_device_scene",
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
     "word_document_revision", "scientific_text_formatting", "chemdraw_revision", "manuscript_format",
-    "journal_guidelines", "template_style", "figure_contract",
+    "journal_guidelines", "template_style", "figure_contract", "scene_compile", "crystal_structure",
 }
 
 
@@ -481,6 +481,56 @@ def _device_recipe(kind):
                                          "leader": True,
                                          "extent": [138, 46], "size": 22, "bold": True})
     return {"slides": [slide]}
+
+
+def _compile_scene_ir(scene, destination, *, title=None):
+    """Compile a Scene IR dict to one editable PPTX via the extended registry.
+
+    Returns ``(path, report)``.  ``destination`` may be a ``.pptx`` file or a
+    new directory (which also receives record/record-sidecar JSON files).
+    """
+    from scene_compiler import SceneCompiler
+    from scene_registry import extended_registry
+
+    single = destination.suffix.lower() == ".pptx"
+    registry = extended_registry()
+    compiled = SceneCompiler(registry=registry).compile(scene)
+    report = {
+        "mode": "scene_ir",
+        "objects": {key: shape.name for key, shape in compiled.objects.items()},
+        "object_count": len(compiled.objects),
+        "source_sha256": compiled.source_sha256,
+        "generator_kinds": sorted(registry.kinds),
+    }
+    if compiled.sidecar_records:
+        report["sidecar_required"] = True
+        report["sidecar_object_count"] = len(compiled.sidecar_records)
+    if single:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=destination.parent) as folder:
+            candidate = Path(folder) / "scene.pptx"
+            compiled.canvas.save(candidate, overwrite=True)
+            os.link(candidate, destination)
+        target = destination
+        if compiled.sidecar_records:
+            (destination.with_suffix(".sidecar.json")).write_text(
+                json.dumps({"schema": "spi-scene-sidecar-1", "source_sha256": compiled.source_sha256,
+                            "records": compiled.sidecar_payload()}, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8")
+    else:
+        destination.mkdir(parents=True, exist_ok=False)
+        compiled.canvas.save(destination / "scenes.pptx", overwrite=True)
+        (destination / "scene.record.json").write_text(
+            json.dumps(compiled.record(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        if compiled.sidecar_records:
+            (destination / "scene.sidecar.json").write_text(
+                json.dumps({"schema": "spi-scene-sidecar-1", "source_sha256": compiled.source_sha256,
+                            "records": compiled.sidecar_payload()}, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8")
+        target = destination / "scenes.pptx"
+    if title:
+        report["title"] = title
+    return target, report
 
 
 def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
@@ -998,18 +1048,57 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         single = destination.suffix.lower() == ".pptx"
         destination.parent.mkdir(parents=True, exist_ok=True)
         report = {"visual_validation": "not_run"}
-        with TemporaryDirectory(dir=destination.parent) as folder:
-            config = source
-            if source is None:
-                device = args["device"]
-                recipe = _device_recipe(device)
-                config = Path(folder) / "scene.json"
-                config.write_text(json.dumps(recipe), encoding="utf-8")
-                report["conceptual_template"] = device
-            target = run(config, Path(folder) / "deck" if single else destination)
-            if single:
-                os.link(target, destination)
-                target = destination
+        # A JSON scene may be the compact component recipe (visual_scenes) or
+        # the executable Scene IR (scene_compiler).  The Scene IR is recognised
+        # by its own schema; both compile to editable native PowerPoint objects
+        # and neither starts a host.
+        scene_ir = None
+        if source is not None and source.suffix.lower() == ".json":
+            loaded = json.loads(source.read_text("utf-8-sig"))
+            if isinstance(loaded, dict) and loaded.get("schema_version") == 1 and "objects" in loaded and "page" in loaded:
+                scene_ir = loaded
+        if scene_ir is not None:
+            target, report = _compile_scene_ir(scene_ir, destination)
+        else:
+            with TemporaryDirectory(dir=destination.parent) as folder:
+                config = source
+                if source is None:
+                    device = args["device"]
+                    recipe = _device_recipe(device)
+                    config = Path(folder) / "scene.json"
+                    config.write_text(json.dumps(recipe), encoding="utf-8")
+                    report["conceptual_template"] = device
+                target = run(config, Path(folder) / "deck" if single else destination)
+                if single:
+                    os.link(target, destination)
+                    target = destination
+    elif route == "scene_compile":
+        # Explicit Scene IR JSON (schema_version 1, page, objects) -> editable
+        # native PPTX, with the extended scientific adapters registered.
+        loaded = json.loads(source.read_text("utf-8-sig"))
+        if not (isinstance(loaded, dict) and loaded.get("schema_version") == 1
+                and "objects" in loaded and "page" in loaded):
+            raise ValueError("scene_compile requires Scene IR JSON (schema_version 1 with page and objects)")
+        target, report = _compile_scene_ir(loaded, destination)
+    elif route == "crystal_structure":
+        from crystal_scene import build_scene, load_structure, options_from_request
+
+        if source is None:
+            raise ValueError("crystal_structure requires a CIF or POSCAR/VASP source file")
+        structure = load_structure(source)
+        request_text = (manifest.metadata.get("request_text") if manifest is not None else None) or ""
+        options = options_from_request(request_text)
+        scene = build_scene(structure, destination_name="crystal", **options)
+        target, report = _compile_scene_ir(scene, destination)
+        report["structure"] = {
+            "source_name": structure.source_name,
+            "source_format": structure.source_format,
+            "source_sha256": structure.source_sha256,
+            "site_count": len(structure.sites),
+            "elements": sorted({site.element for site in structure.sites}),
+            "symmetry": structure.symmetry[:120],
+        }
+        report["request_options"] = options
     elif route == "reference_figure_reconstruction":
         from figure_reconstruction import reconstruct
 

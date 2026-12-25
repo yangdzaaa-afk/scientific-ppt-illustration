@@ -76,14 +76,48 @@ def _same(s):
     return n.tag==tag and dict(n.attrib)==attrs and etree._Element.text.__get__(n)==t and etree._Element.tail.__get__(n)==tail and tuple(n)==tuple(c[0] for c in children) and all(_same(c) for c in children)
 
 
-def emit_periodic_scene(canvas,name,plan):
-    """Exact replay before mutation, one native group, whole old slide protected."""
+def compact_record(structure,limit=15000):
+    """A record small enough for 16 KiB native metadata, or None if not needed.
+
+    High-symmetry CIFs expand to hundreds of symmetry aliases inside
+    ``source_details``; the full record can exceed the per-object metadata
+    limit.  The compact form keeps every scientific field (lattice, sites,
+    source text and SHA, symmetry, provenance) and replaces only
+    ``source_details`` with a protocol tag plus the SHA-256 of the full
+    details, so the omission is itself verifiable.  It is re-sealed under the
+    record integrity hash and still round-trips through
+    ``PeriodicStructure.from_record``.  Returns ``(record, sidecar)`` where
+    ``sidecar`` is the unmodified full record to be written next to the deck;
+    returns ``(None, None)`` when the full record already fits.
+    """
+    full=structure.record()
+    if len(canonical(full).encode('utf-8'))<=limit:return None,None
+    details=structure.source_details
+    compact=dict(full)
+    compact['source_details']=canonical({'omitted':'source_details','protocol':(json.loads(details) or {}).get('protocol',None),
+        'source_details_sha256':sha256(details.encode('utf-8')).hexdigest(),
+        'note':'full source_details preserved in the deck sidecar; this record keeps lattice, sites, source text/SHA and symmetry'})
+    compact.pop('integrity_sha256')
+    compact['integrity_sha256']=sha256(canonical(compact).encode('utf-8')).hexdigest()
+    PeriodicStructure.from_record(compact)  # re-seal must validate exactly
+    return compact,full
+
+
+def emit_periodic_scene(canvas,name,plan,*,sidecar=False):
+    """Exact replay before mutation, one native group, whole old slide protected.
+
+    ``sidecar=True`` returns ``(group, full_record_or_None)``: for records that
+    exceed the 16 KiB metadata limit the in-object record is the compact,
+    re-sealed form and the caller must write ``full_record`` to the sidecar.
+    """
     from pptx_primitives import Canvas
     from edit_native import set_semantic_metadata
     if not isinstance(canvas,Canvas) or type(name) is not str or not name.strip() or len(name)>60:raise ValueError('Canvas and bounded component name required')
     if type(plan) is not PeriodicScene or prepare_periodic_scene(plan.structure,dict(plan.colors),plan.supercell,plan.camera,
             planes=plan.planes,slices=plan.slices,style=plan.style,budget=plan.budget)!=plan:raise ValueError('periodic scene differs from deterministic source replay')
     if any(s.name==name for s in canvas.slide.shapes):raise ValueError('periodic component name exists')
+    embedded,full_record=compact_record(plan.structure)
+    record=embedded if embedded is not None else plan.structure.record()
     root=canvas.slide._element;state=_snapshot(root)
     try:
         group=emit_crystal(canvas,name,plan.crystal)
@@ -95,14 +129,19 @@ def emit_periodic_scene(canvas,name,plan):
                 set_semantic_metadata(shape,{'role':match[0],'periodic_site':site.identity,'source_sha256':plan.structure.source_sha256,
                     'source_site':asdict(site),'cell':atom.cell,'display_fractional':atom.fractional,'world':atom.world,
                     'pbc':plan.structure.pbc,'unit':plan.structure.unit,'glyph':'site marker, not a fully occupied atom or inferred bond'})
-        set_semantic_metadata(group,{'role':'periodic_structure','periodic_protocol':1,'plan_sha256':plan.sha256,
-            'periodic_structure':plan.structure.record(),'representative_shifts':plan.representative_shifts,
+        metadata={'role':'periodic_structure','periodic_protocol':1,'plan_sha256':plan.sha256,
+            'periodic_structure':record,'representative_shifts':plan.representative_shifts,
             'display_supercell':asdict(plan.supercell),'camera':asdict(plan.camera),'shape_count':plan.shape_count,
-            'path_commands':plan.path_commands,'meaning':'half-open source site replicas; occupancy retained, point-glyph X-ray display; no symmetry/bond inference'})
+            'path_commands':plan.path_commands,'meaning':'half-open source site replicas; occupancy retained, point-glyph X-ray display; no symmetry/bond inference'}
+        if full_record is not None:
+            metadata['record_form']='compact'
+            metadata['source_details_sidecar_required']=True
+            metadata['source_details_sha256']=json.loads(record['source_details'])['source_details_sha256']
+        set_semantic_metadata(group,metadata)
         parent=group._element.getparent();index=parent.index(group._element);parent.remove(group._element)
         unchanged=_same(state);parent.insert(index,group._element)
         if not unchanged:raise ValueError('prior whole slide mutated')
-        return group
+        return (group,full_record) if sidecar else group
     except BaseException:_restore(state);raise
 
 
@@ -141,6 +180,11 @@ def register_periodic_structure_scene(registry,PreparedGeometry,*,budget=Crystal
         effective=CrystalBudget(**{**asdict(budget),'max_shapes':max(1,min(budget.max_shapes,context.max_shapes)),
             'max_commands':max(1,min(budget.max_commands,context.max_path_commands))})
         p=prepare_periodic_scene(structure,g['colors'],supercell,Camera(**camera),planes=planes,slices=slices,style=CrystalStyle(**style),budget=effective)
-        return PreparedGeometry(p,p.bounds,p.path_commands,p.shape_count)
+        # The compact re-sealed record used inside metadata is derived here so
+        # the compiler can write the full record to a sidecar when needed.
+        embedded,full=compact_record(p.structure)
+        geometry=PreparedGeometry(p,p.bounds,p.path_commands,p.shape_count,
+            sidecar_records=(('periodic_structure',full),) if full is not None else ())
+        return geometry
     def emit(canvas,identity,payload,style):return emit_periodic_scene(canvas,identity,payload)
     return registry.register(kind,prepare,emit)

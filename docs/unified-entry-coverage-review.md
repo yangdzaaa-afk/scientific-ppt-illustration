@@ -1,10 +1,18 @@
 # 统一入口覆盖审计（review P1）
 
-**结论**：`scientific_ppt.py` 的 43 条声明路由 + 5 条内联路由 + 1 条 `route_task` 顶层路由（共 49 条）全部在 `workflow_actions` 可执行，且每条在 `_route_handoff` 都有派发分支；`scientific_ppt_illustration` 只是建议回退，不可执行。能力侧 130 条里 25 条被 `ROUTES.capability_ids` 声明（加内联/建议摘要关联共 26 条），其余 105 条既无专属路由，也不可能被 `_catalog_fallback` 选中。WS11 审计时最大的真实缺口不在"路由是否通"，而在四处：① `origin_figures.py analyze` 的整套分析派生链（XPS 分峰、DRT、SHAP、PCA、自由能、DOS/能带、operando、SISSO、EIS 拟合…）无法经 `run_request` 执行，XPS 分峰请求还会被送进 `scientific_data_plot` 后以 `KeyError: 'figures'` 失败；② 投稿整页导出/印刷（`figure_print`）没有路由；③ 显微比例尺/放大绑定（`micrograph_scale.py`）只有 CLI，且 `microscopy` 路由会把 PPTX 当 JSON 读而报错；④ `powerpoint_motion`、`template_profile`、`paper_visual`、`origin_decks`、`document_audit` 等已实现能力只能直接跑脚本。
+**结论**：`scientific_ppt.py` 的 45 条声明路由 + 5 条内联路由 + 1 条 `route_task` 顶层路由（共 51 条）全部在 `workflow_actions` 可执行，且每条在 `_route_handoff` 都有派发分支；`scientific_ppt_illustration` 只是建议回退，不可执行。能力侧 130 条里 28 条被 `ROUTES.capability_ids` 声明（含内联/建议摘要关联共 29 条）；A 档 29、B 档 56（导入闭包内的间接可达，不等于功能执行，逐条证据见 `docs/indirect-capability-verification.md`）。
 
 > **WS12 接线（2026-12-25）**：①–④ 中的 ①②③ 与 `powerpoint_motion` 已接入统一入口并通过测试（`tests/test_entry_gaps_wired.py`）。① `_ORIGIN` 分支识别 `{"jobs": [...]}` 分析配置：`origin_analysis.analyze` → `origin_figures.build`（派生表保留在产出目录 `analysis/`，`index.json` 的 `source_base="analysis"`），`origin_curve_analysis` 词表扩到分峰/DRT/Arrhenius/火山图/Rietveld/Tauc/operando/PCA/SISSO/自由能/DOS/能带/EIS 拟合等（`capability_ids` 内联建议新增 `C121`）；② 新增声明路由 `figure_print`（`C075`，宿主）：PPTX 整页按 mm 宽度与 300/600 dpi 导出 PDF/PNG/TIFF，`run_request` 从请求文本解析 width_mm/dpi/formats/slides，可选 spec JSON 覆盖；③ `microscopy` 在源为 `.pptx` 时改走 `micrograph_scale.run`（给了 spec 写新 PPTX，未给只读清点；配置 JSON 仍走 `visual_micro.run`），比例尺请求在 `_local_route` 中先于目录回退命中 `microscopy`；④ 新增声明路由 `powerpoint_motion`（`C092`，宿主）：`powerpoint_motion.apply` 输出新 PPTX。`template_profile`、`paper_visual`、`origin_decks`、`document_audit` 仍为直接脚本（见 P1-3/P1-4/P2-3）。
 
 > **WS14 接线（2026-12-25）**：WS11 指出的剩余四类缺口已全部接入统一入口并通过测试（`tests/test_entry_gaps_round2.py`，含 3 项真实宿主实测：PowerPoint `reuse-master`、PowerPoint 原生文本几何探针、Origin `origin_batch`）。新增 9 条声明路由：`template_style`（C102）、`paper_visual`（C123）、`origin_decks`（C017）、`origin_batch`（C017）、`document_audit`（C118）、`manuscript_review`（C126）、`origin_delivery`（C017）、`figure_contract`（C130）、`iteration_preview`（C129）；一致性修复：`vesta_batch_si` 的 primary 改为实际执行的 `vesta_si.py`（`vesta_plan.py` 列 secondary）、`reference_figure_reconstruction` 声明 `capability_ids=(C041, C128)`、`research_talk` 声明 `C120`，6 条 primary 未编目路由补 `capability_ids`（`document_comparison`→C118、`entity_provenance`→C125、`native_scene`→C113、`review_response_mapping`→C126、`word_document_revision`→C016+C126、`publication_pdf_review` 原有 C075）。声明路由 34→43、可执行 40→49、A 档 22→26、B 档 63→59、primary 不在闭包 1→0、primary 未被能力收录 6→11（5 条新路由的 primary 尚未写进 `capabilities.json` 的 implementation，属目录缺口）。行为变化：C128 进入声明能力后，`_catalog_fallback` 会把 C128 目录命中升级为 `reference_figure_reconstruction` 建议（例：`给扩散路径画出渐隐的尾迹`）；`reference_figure_reconstruction` 的顶层 `route()` 在高风险管理路径仍返回 `primary=scripts/reference_reconstruction.py`（C128 CLI），`run_request` 实际执行 `figure_reconstruction.reconstruct`。`paper_pdf_regions`（P3）仍保留直接 CLI。
+> **WS16 Scene Compiler 贯通（2026-12-25，对应 d6911e70 评审 P0）**：评测指出 63 项间接能力中大量高级绘图算法只被导入、从未执行，根因是 `scene_compiler.py`（Scene IR 编译）没有统一入口、`_device_recipe` 仍用固定配方。本轮新增两条声明路由并统一执行链：
+> - `scene_compile`（`scripts/scene_compiler.py`，C077+C109）：Scene IR JSON（`schema_version:1` + `page` + `objects`）→ 可编辑原生 PPTX；`scripts/scene_registry.py` 把 13 个既有科学适配器（periodic_structure、material、sphere_material、curved_sweep、hollow_revolution、hollow_surface、spatial_sweep、planar_shadows、shadow_feather、cylinder_bonds、label_scene、curve_arrow_scene、variable_arrow_scene）注册成 26 种可用生成器；`default_registry()` 仍保持不加载可选渲染器。
+> - `crystal_structure`（`scripts/crystal_scene.py`，C070）：CIF/POSCAR → `periodic_structure` Scene IR（VESTA 元素配色、晶胞棱/原子点阵/晶轴标号/Miller 面），声明的对称操作经 `periodic_symmetry.expand_cif` 显式展开；超胞、晶面 (hkl)、相机角度只取请求中明确写出的值。
+> - 高对称 CIF 展开后 `PeriodicStructure.record()` 超 16 KiB 对象元数据上限（NaCl Fm-3m 192 个对称操作的 `site_aliases` 占 49 KB）：`scene_periodic_structure.compact_record` 把 `source_details` 换成带协议标签和 SHA-256 的摘要并重新封签，`from_record` 仍可回读；完整记录写入 `*.sidecar.json`（单文件输出）或 `scene.sidecar.json`（目录输出）。低对称结构保持原样完整记录。
+> - `scene_compiler` 现在**合并**适配器已写的语义元数据（此前编译器写 `scene_id` 时会覆盖 group 上的 `periodic_structure` 记录）；`PreparedGeometry.sidecar_records` 把被摘要化的完整记录传回编译器并以 `CompiledScene.sidecar_records` 暴露。
+> - 自然语言跨领域误判修复：晶体请求（CIF/POSCAR/晶胞/晶轴/配位多面体/VESTA 风格）不再被 `reference_figure_reconstruction`（「原生 PPT 对象」）或 `origin_spectra`（「晶面标注」）抢走；「箭头改为渐变曲线」不再命中 `plot_fill`（「曲线+渐变」仅在无箭头语境时作填充）；XANES 近边放大请求里出现「参考/差异/foil」时也走 `origin_lens`（不再强制要求 Origin/联动字样）。「批量 VESTA 构型加入 SI」仍走 `vesta_batch_si`。
+> - 声明路由 43→45、可执行 49→51、A 档 26→29（+C070、C077、C109）、B 档 59→56、`capabilities.json` 的 C070/C109 implementation 收录 `crystal_scene.py`/`scene_registry.py`；测试见 `tests/test_scene_compiler_entry.py`（21 项）。
+> - 探针（`tools/indirect_capability_probe.py`）新增 `scene_ir`/`scene_mesh`/`scene_sweep`/`crystal` 场景并把 20+ 条能力切到新路由；`--assemble-from` 可从多次运行的结果目录拼装 63 条报告（环境 guard 会中断少量 worker）。报告已重生成：executed 61 / imported_only 0 / not_reached 2，功能证据 yes 45 / partial 11 / no 7（C024、C043、C048、C071、C087、C101、C129）。
 
 > **WS13 间接能力逐项验证（2026-12-25）**：`docs/entry-coverage.json` 的 B 档（导入闭包内但无路由引用）共 59 条（快照 4934008 的 63 条减去被 WS14 提升为 A 档的 C102/C120/C129/C130）。`tools/indirect_capability_probe.py` 为每条构造一个真实 `run_request` 任务，在独立子进程里用 `sys.monitoring` 记录能力实现模块的函数是否真正被进入；逐项判定、特征模块分析、未执行原因见 `docs/indirect-capability-verification.md` 与 `tools/indirect_capability_probe.py --check`。结论（63 条全部 `run_status=succeeded`）：executed 40 / imported_only 17 / not_reached 6；功能证据人工复核 yes 17 / partial 13 / no 33（no 表示只调到共用底座或辅助函数）。未达成的典型是 native3d 系列（仅导入）、Scene IR 系、advanced_drawingml 系、C027 多层材质等——这些是「导入闭包 ≠ 功能执行」的证据，仅靠路由可达不能宣称能力可用。
 
@@ -38,33 +46,33 @@
 | 能力总数（capabilities.json） | 130 |
 | 规划中（planned）能力数 | 9 |
 | 实现文件缺失数（能力 implementation 列表） | 0 |
-| 声明路由数（task_router.ROUTES） | 43 |
+| 声明路由数（task_router.ROUTES） | 45 |
 | 内联路由数（_local_route/_route_uncached） | 5 |
 | route_task 顶层路由数 | 1 |
 | 仅建议回退（不可执行）路由数 | 1 |
-| 可执行路由总数 | 49 |
-| run_request 可接受的路由数 | 49 |
+| 可执行路由总数 | 51 |
+| run_request 可接受的路由数 | 51 |
 | 有派发分支但不可执行的路由数 | 0 |
 | 可执行但缺派发分支的路由数 | 0 |
 | primary 脚本缺失的路由数 | 0 |
 | primary 不在执行链迁移闭包内的路由数 | 0 |
 | primary 未被任何能力 implementation 收录的路由数 | 11 |
-| 被声明路由 capability_ids 引用的能力数 | 25 |
-| 被任意路由（含内联/建议）引用的能力数 | 26 |
-| 未被声明路由引用的能力数 | 105 |
-| 档位 A（路由可达）能力数 | 26 |
-| 档位 B（经执行链间接导入）能力数 | 59 |
+| 被声明路由 capability_ids 引用的能力数 | 28 |
+| 被任意路由（含内联/建议）引用的能力数 | 29 |
+| 未被声明路由引用的能力数 | 102 |
+| 档位 A（路由可达）能力数 | 29 |
+| 档位 B（经执行链间接导入）能力数 | 56 |
 | 档位 C（仅直接脚本）能力数 | 11 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
-| 路由执行链传递导入闭包脚本数 | 218 |
-| scripts 目录 Python 文件数 | 285 |
+| 路由执行链传递导入闭包脚本数 | 221 |
+| scripts 目录 Python 文件数 | 287 |
 | 未被任何能力 implementation 收录的脚本数 | 82 |
-| science 类未被声明路由引用的能力数 | 11 |
+| science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->
 
 （本表由 `tools/entry_coverage_audit.py` 生成；`tests/test_entry_coverage_report.py::test_report_snapshot_matches_recomputed_audit` 逐行复算比对。）
 
-读法：49 = 43 声明 + 5 内联 + 1 `route_task`；另有 1 条仅建议回退 `scientific_ppt_illustration`，不计入可执行。可执行 / 接受 / 有派发分支都是 49（无缺口）。A 档 26 = 25 条声明引用 + `C121`（origin_curve_analysis 的内联建议）；`C128` 已于 WS14 进入声明引用。B 档 59 是"模块可被导入"的粗粒度间接，不等于功能被执行：`docs/indirect-capability-verification.md` 逐条构造 `run_request` 任务实测，63 条里只有 17 条功能证据为 yes。
+读法：51 = 45 声明 + 5 内联 + 1 `route_task`；另有 1 条仅建议回退 `scientific_ppt_illustration`，不计入可执行。可执行 / 接受 / 有派发分支都是 51（无缺口）。A 档 29 = 28 条声明引用 + `C121`（origin_curve_analysis 的内联建议）；WS16 新增 `scene_compile`（C077+C109）与 `crystal_structure`（C070）。B 档 56 是"模块可被导入"的粗粒度间接，不等于功能被执行：`docs/indirect-capability-verification.md`（快照 4934008 的 63 条）逐条构造 `run_request` 任务实测。WS16 把 Scene IR 编译路由 `scene_compile`/`crystal_structure` 接入后按新场景复跑：executed 61 / imported_only 0 / not_reached 2（C043、C071），功能证据 yes 45 / partial 11 / no 7——较 WS13 的 yes 17 明显提升，剩余 no 仍是未走 Scene IR 的路径（纹理、过程图、部分辅助）。
 
 ## 3. 路由覆盖总表
 
@@ -73,6 +81,7 @@
 | 路由 | 主脚本（route() 声明） | 来源 | run_request：方式；空参数时缺失输入 | 派发分支（行: 执行模块） | 测试文件 / run_request 常量例 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `coordination_diagram` | `scripts/organic_biomolecules.py:render_biomolecules` | ROUTES | 原生/文件；source, destination | L798: check_chemdraw, chemdraw_ole, organic_biomolecules, organic_synthesis, pptx_primitives | 1 / 2 |  |
+| `crystal_structure` | `scripts/crystal_scene.py` | ROUTES | 原生/文件；source, destination | L1083: crystal_scene, scene_compiler, scene_registry | 1 / 1 | 新增（WS16/P0）：CIF/POSCAR → periodic_structure Scene IR（VESTA 配色、晶胞棱/原子/晶轴/Miller 面），由 SceneCompiler 编译成可编辑原生 PPTX；高对称 CIF 记录超 16 KiB 时写 `*.sidecar.json`；capability_ids=C070 |
 | `document_audit` | `scripts/document_audit.py` | ROUTES | 只读；source | L1075: document_audit | 2 / 1 | 新增（WS14）：C118 合并 series+bindings 与 Word/PPT 版本审计，不改文档 |
 | `document_comparison` | `scripts/presentation_compare.py` | ROUTES | 只读；source, revised | L927: manuscript_objects, presentation_compare | 3 / 2 | primary 未被能力收录；capability_ids=C118（WS14） |
 | `entity_provenance` | `scripts/scientific_entity_graph.py` | ROUTES | 只读；source | L511: entity_source_scanner | 4 / 0 | primary 未被能力收录；capability_ids=C125（WS14） |
@@ -106,6 +115,7 @@
 | `powerpoint_motion` | `scripts/powerpoint_motion.py` | ROUTES | 宿主；source, changes, destination, allow_host | L551: powerpoint_motion | 2 / 2 | 新增（WS12）：C092 原生运动路径时间线；PowerPoint 宿主 |
 | `publication_pdf_review` | `scripts/paper_pdf_review.py` | ROUTES | 只读；source；可选 word | L936: paper_pdf_review | 3 / 0 | primary 未被能力收录 |
 | `reference_figure_reconstruction` | `scripts/figure_reconstruction.py` | ROUTES | 原生/文件；source, destination | L1013: figure_reconstruction | 7 / 4 | WS14：capability_ids=C041+C128；`run_request` 执行 figure_reconstruction.reconstruct；高风险管理路径 entry 仍为 reference_reconstruction.py（C128 CLI，列 secondary） |
+| `scene_compile` | `scripts/scene_compiler.py` | ROUTES | 原生/文件；source, destination | L1075: scene_compiler, scene_registry | 42 / 3 | 新增（WS16/P0）：Scene IR JSON → 可编辑原生 PPTX；扩展注册表 26 种（含 periodic_structure、material、sphere_material、curved_sweep、hollow_revolution、spatial_sweep、planar_shadows、shadow_feather、cylinder_bonds、label_scene、curve_arrow_scene、variable_arrow_scene）；capability_ids=C077+C109 |
 | `rendered_3d_scene` | `scripts/rendered_scientific_3d.py:render_scientific_3d_png` | ROUTES | 原生/文件；source, destination | L499,911: panel_delivery, rendered_scientific_3d | 4 / 0 |  |
 | `research_talk` | `scripts/research_talk.py` | ROUTES | 宿主；source, destination, allow_host | L542: research_talk | 2 / 0 | WS14：capability_ids=C120 |
 | `review_response_mapping` | `scripts/manuscript_objects.py` | ROUTES | 只读；source, revised, request | L636: manuscript_objects | 10 / 0 | primary 未被能力收录；capability_ids=C126（WS14） |
@@ -125,10 +135,10 @@
 
 **观察**
 
-1. **无孤儿分支、无可执行缺口**：49 条可执行路由全部落在派发分支里；`_FILE_ROUTES ∪ _READ_ONLY` 恰好等于"路由层能产生的可执行 route id"，`route_support.ROUTE_SUPPORT` 的键为 49 + `scientific_ppt_illustration`。
+1. **无孤儿分支、无可执行缺口**：51 条可执行路由全部落在派发分支里；`_FILE_ROUTES ∪ _READ_ONLY` 恰好等于"路由层能产生的可执行 route id"，`route_support.ROUTE_SUPPORT` 的键对应 51 条可执行路由 + `scientific_ppt_illustration`。
 2. **`vesta_batch_si` 的 primary**（WS14 已修）：primary 改为实际执行的 `scripts/vesta_si.py`，`vesta_plan.py`（生成 job 的独立 CLI）列 secondary；审计的"primary 不在执行链"计数 1→0。
 3. **`reference_figure_reconstruction`**（WS14 部分统一）：ROUTES 声明的 primary 为 `scripts/figure_reconstruction.py`，capability_ids=(C041, C128)，secondary 列出 `scripts/reference_reconstruction.py`；但走高风险 top 路径时 `route()` 的 entry 仍是 `reference_reconstruction.py`（C128 CLI），`run_request` 实际执行 `figure_reconstruction.reconstruct` —— 这一点仍是计划层与执行层的已知差异（改它会破坏 `test_query_capabilities.py` 与 `test_reference_workflow.py` 的既有断言）。
-4. **11 条路由的 primary 未被任何能力收录**（WS14 已给其中 6 条补 capability_ids，但 `capabilities.json` 的 implementation 未改，故审计计数 6→11）：原 6 条（`document_comparison`→C118、`entity_provenance`→C125、`native_scene`→C113、`review_response_mapping`/`word_document_revision`→C126、`publication_pdf_review` 已有 C075）+ WS14 新 5 条路由的 primary（`paper_visual.py`、`origin_decks.py`、`origin_delivery.py`、`document_audit.py`、`manuscript_review.py`）。要降只能改 `assets/capabilities.json` 的 implementation，属目录缺口。
+4. **11 条路由的 primary 未被任何能力收录**（WS14 已给其中 6 条补 capability_ids，但 `capabilities.json` 的 implementation 未改，故审计计数 6→12；WS16 把 `crystal_scene.py` 写入 C070、`scene_registry.py` 写入 C109，计数 12→11）：原 6 条（`document_comparison`→C118、`entity_provenance`→C125、`native_scene`→C113、`review_response_mapping`/`word_document_revision`→C126、`publication_pdf_review` 已有 C075）+ WS14 新 5 条路由的 primary（`paper_visual.py`、`origin_decks.py`、`origin_delivery.py`、`document_audit.py`、`manuscript_review.py`）。要降只能改 `assets/capabilities.json` 的 implementation，属目录缺口。
 5. **`research_talk` 已声明 C120**（WS14 修复）；`_catalog_fallback` 现可用 C120 反查。
 6. **工作区新增（WS9，未提交）**：`origin_curve_style`（内联、宿主）；`origin_lens` / `origin_spectra` 的 raw 模式（直接给 CSV 等原始谱图时不需要 spec，`route_support.raw_spectra_plan`）。本表"空参数缺失输入"仍按无 raw 的默认路径显示。
 7. **测试**：40 条可执行路由都至少被 1 个测试文件提及；多数另有常量 `run_request("…")` 例，没有常量例的路由清单见 `docs/entry-coverage.json` 的 `summary.routes_without_run_request_example`（多为宿主路由或通过参数化/变量请求测试）。
