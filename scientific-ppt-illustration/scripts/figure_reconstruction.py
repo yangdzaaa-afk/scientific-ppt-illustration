@@ -366,10 +366,47 @@ def visual_risks(items):
     return risks
 
 
-def compare_regions(source, preview, region, regions=None):
+def _visible_tone(source_rgb, preview_rgb, background):
+    """Use one source-defined mask on both already registered native-resolution crops."""
+    from PIL import ImageChops, ImageStat
+
+    bg=tuple(bytes.fromhex(background))
+    delta=ImageChops.difference(source_rgb,Image.new("RGB",source_rgb.size,bg))
+    r,g,b=delta.split()
+    # Fixed display-code tolerance treats near-paper antialiasing as background.
+    mask=ImageChops.lighter(ImageChops.lighter(r,g),b).point([0]*13+[255]*243)
+    measured=mask.histogram()[255]
+    total=source_rgb.width*source_rgb.height
+    observation={"status":"observed" if measured else "no_source_pixels_above_threshold",
+                 "mask":"source max-channel distance from declared background > 12; same source pixels in preview",
+                 "background_rgb":background,"region_pixels":total,"sample_pixels":measured,
+                 "excluded_pixels":total-measured}
+    if measured:
+        before=ImageStat.Stat(source_rgb,mask).mean
+        after=ImageStat.Stat(preview_rgb,mask).mean
+        observation.update(source_mean_rgb=[round(c,2) for c in before],
+                           preview_mean_rgb=[round(c,2) for c in after],
+                           preview_minus_source_mean_rgb=[round(b-a,2) for a,b in zip(before,after)])
+    return observation
+
+
+def compare_regions(source, preview, region, regions=None, *, tone_regions=None):
     """Locate missing or displaced visual mass on aligned images. No automatic acceptance."""
     from PIL import ImageChops, ImageStat
     from reference_scene import compare_composition
+    if tone_regions is not None:
+        if not isinstance(tone_regions,dict) or not 1<=len(tone_regions)<=64 or not regions:
+            raise ValueError("Select 1..64 existing named review regions with explicit background RGB")
+        if any(k not in regions or not isinstance(v,str) or not re.fullmatch(r"[0-9a-fA-F]{6}",v)
+               for k,v in tone_regions.items()):
+            raise ValueError("Unknown tone review region or invalid six-digit background RGB")
+        x0,y0=region[:2];work=0
+        for key in tone_regions:
+            l,t,w,h=_box(regions[key],region)
+            cols=round(l-x0+w)-round(l-x0);rows=round(t-y0+h)-round(t-y0)
+            if cols<1 or rows<1:raise ValueError("Requested tone region has no registered pixels")
+            work+=cols*rows
+            if work>16_777_216:raise ValueError("Selected tone regions exceed the 16,777,216 registered-pixel budget")
     with Image.open(source) as ref, Image.open(preview) as png:
         x, y, w, h = region
         _box(region, [0, 0, *ref.size])
@@ -397,6 +434,8 @@ def compare_regions(source, preview, region, regions=None):
                      "source_luma_sd": round(contrast, 2), "preview_luma_sd": round(actual, 2),
                      "composition": compare_composition(a, b),
                      "possible_detail_loss": contrast >= 10 and actual < .5 * contrast})
+        if tone_regions and key in tone_regions:
+            rows[-1]["visible_tone"]=_visible_tone(a,b,tone_regions[key].upper())
     return sorted(rows, key=lambda row: -row["mean_abs_rgb_0_255"])
 
 
