@@ -2,7 +2,7 @@
 
 需要从结构化场景组合已有绘图能力时，使用 `scripts/scene_compiler.py`。同一编译器将 JSON 转成新的原生 PPTX，支持矩形、椭圆、M/L/C/Q/Z 路径、文字、嵌套组，以及矩形/椭圆的有限原生三维格式。`region` 适配器接入多边形布尔、孔洞、偏移和描边转轮廓，详见 [scene-regions.md](scene-regions.md)；`mesh_scene` 适配器接入有界的显式顶点、面、层与相机，详见 [scene-mesh.md](scene-mesh.md)。它是现有 Canvas 的适配层，不替换几何、材质和文件引擎。
 
-曲线填充/描边面积与布尔预检使用独立的 [path-regions.md](path-regions.md) 管线；它接到 `PolygonRegion` / `Canvas.path()`，尚未把曲线输入或 SVG clipPath 自动注册为 `region`。显式网格层可选择 [mesh-processing.md](mesh-processing.md) 的清理、受控减面与共面合并，保留来源和处理报告；省略 `processing` 时使用原输入。
+曲线填充/描边面积与布尔预检使用独立的 [path-regions.md](path-regions.md) 管线；它接到 `PolygonRegion` / `Canvas.path()`，尚未把曲线输入或 SVG clipPath 自动注册为 `region`。 Scene IR 的 `region` 另有 `op: "curve"`（`commands` + `tolerance`）：用 `path_geometry.flatten_path` 把闭合 M/L/C/Q/Z 曲线展平为多边形边界；`path` 节点的 `ribbon`（`width`/`tip_width`/`samples`）与 `smooth`（`tolerance`/`count`）经 `path_algorithms.variable_width_outline`/`simplify_polyline`/`resample_polyline` 生成闭合变宽轮廓。显式网格层可选择 [mesh-processing.md](mesh-processing.md) 的清理、受控减面与共面合并，保留来源和处理报告；省略 `processing` 时使用原输入。
 
 ## 统一入口中的 Scene IR 与晶体结构
 
@@ -10,10 +10,20 @@
 
 - `scene_compile`（主脚本 `scripts/scene_compiler.py`，C077+C109）：source 为含 `schema_version:1`、`page`、`objects` 的 Scene IR JSON，destination 为新的 `.pptx` 或新目录。派发经 `scripts/scene_registry.py` 的 `extended_registry()`，在默认注册表（内置 `rect`/`ellipse`/`path`/`text`/`group` 与默认已含的 `mesh_scene`/`svg_path`/`region`/`rendered_*`/`ball_stick`）之外再注册 15 个可选科学适配器，`extended_registry().kinds` 共 28 种 `type`：`periodic_structure`、`material`、`sphere_material`、`curved_sweep`、`hollow_revolution`、`hollow_surface`、`spatial_sweep`、`planar_shadows`、`shadow_feather`、`cylinder_bonds`、`label_scene`、`curve_arrow_scene`、`variable_arrow_scene`、`visual_region`、`process_graph`；文字/箭头类适配器需要可解析的 sans 字体，缺失时该类型拒绝而不是静默丢字。`default_registry()` 仍保持最小集合，不加载可选渲染器。
 - `crystal_structure`（主脚本 `scripts/crystal_scene.py`，C070）：source 为 `.cif` / `.poscar` / `.vasp` / `POSCAR`；声明的对称操作经 `periodic_symmetry.expand_cif` 显式展开后组装 `periodic_structure` 对象（VESTA 元素配色、晶胞棱与原子点阵、晶轴标号、Miller 截面）。超胞计数（`2×2×2`）、晶面 `(hkl)` 与方位角/仰角只取请求中明确写出的值，不猜测。
+- `scene_workflow`（主脚本 `scripts/scene_workflow.py`，C047+C077+C079）：一条路由把独立场景 CLI（`scene_diff` / `scene_update` / `scene_baseline` / `scene_versions` / `scene_resolution`）串成一轮。source 为场景工作流 JSON，destination 为新的输出目录：
+  ```json
+  {"scene": "base.scene-ir.json",
+   "ops": [{"op": "fill", "id": "dot", "rgb": "CC3344"}, {"op": "move", "id": "card", "dx": 12, "dy": -8}],
+   "accept": {"actor": "reviewer", "reason": "Reviewed finite update"},
+   "resolve": {"actor": "reviewer", "reason": "Explicit conflict", "choices": [{"property": "fill_rgb", "choice": "take_source"}]}}
+  ```
+  步骤：编译基线 → 模拟一次文件级手工编辑（移动一个根级 2D 对象 20 px）→ `diff_scenes`/`compare_pptx` 三方差异 → `create_update_plan` + `apply_update`（guarded 轮次：ops 与手工编辑属性不同）→ `analyze_regeneration`；带 `accept` 时用 `seed_bundle` → `inspect_acceptance` → `accept_bundle` 生成 `accepted-1`。带 `resolve` 时 ops 与手工编辑同属性（冲突），走 `preview_resolution` → `resolve_report`（逐项 keep_local/take_source）→ `apply_resolution` → inspect/accept。输出 `result.json` 记录 steps 与每步结论；不启动 Office。手工编辑是文件级模拟（非 PowerPoint 保存），真实保存重开仍需单独验收。
 
 ### 超大结构记录与侧车
 
 `periodic_structure` 的群组元数据携带完整 `PeriodicStructure.record()`，但单个 PowerPoint 对象元数据上限为 16 KiB。高对称 CIF 展开后对称操作别名（`source_details.site_aliases`）可达数十 KB（如 Fm-3m 的 NaCl 约 49 KB）。此时 `scene_periodic_structure.compact_record` 把 `source_details` 换成带 `protocol` 与 `source_details_sha256` 的摘要并重新封签（`from_record` 仍能回读，晶格、位点、源文本与源 SHA 不变），完整记录写入侧车：单文件输出为同名 `*.sidecar.json`，目录输出为 `scene.sidecar.json`（schema `spi-scene-sidecar-1`）。低对称结构（记录 ≤ 15000 字节）保持原样完整记录，不产生侧车。
+
+场景级 `theme`（如 `{"accent1":"00585B","accent2":"E877A4","lt1":"FFFFFF"}`）调用 `pptx_primitives.Canvas.apply_theme` 写主题 `clrScheme`；填充/描边/渐变 stop 可直接引用主题槽名（`dk1`/`lt1`/`accent1`…`bg2`）生成 `schemeClr`，保持主题相对。渐变可写 `world`（`center`/`radius`/`scale`/`rotation`，编译为 DrawingML 圆形 path gradient 的 `fillToRect` 焦点），与 `angle` 线性渐变并存。`sphere_material` 的 `appearance:{"kind":"native_metal"}` 调用 `projected_illustration.native_metal_sphere`（零挤出倒角球 + 独立 `contact_shadow` 接触阴影椭圆）。
 
 `SceneCompiler` 在适配器已写语义元数据时做**合并**写入（保留 `periodic_structure` 记录等字段，再追加 `scene_id`/`scene_type`/`source_sha256`），而不是覆盖。
 

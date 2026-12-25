@@ -61,6 +61,22 @@ def _expression(geometry,context):
         return {'join':option(raw,'join',('round','mitre','bevel'),'round'),
                 'quad_segs':int(quad),'mitre_limit':mitre}
 
+    def _curve(commands,context,label):
+        sizes={'M':2,'L':2,'C':6,'Q':4,'Z':0}
+        if not isinstance(commands,list) or not commands or len(commands)>20000:
+            raise ValueError(label+' must be a bounded nonempty command array')
+        result=[]
+        for command in commands:
+            if (not isinstance(command,list) or not command or not isinstance(command[0],str)
+                    or command[0] not in sizes or len(command)!=sizes[command[0]]+1):
+                raise ValueError(label+' supports only M/L/C/Q/Z commands')
+            row=[command[0]]
+            for index in range(1,len(command),2):
+                row.extend(_bounded(value,context,label+' coordinate') for value in command[index:index+2])
+            result.append(tuple(row))
+        if result[0][0]!='M':raise ValueError(label+' must begin with M')
+        return tuple(result)
+
     def visit(raw,depth):
         nonlocal nodes
         nodes+=1
@@ -91,6 +107,11 @@ def _expression(geometry,context):
             if width<=0:raise ValueError('region stroke width must be positive')
             return (op,points(raw['points'],'stroke points'),width,
                     {'cap':option(raw,'cap',('round','flat','square'),'round'),**buffer_options(raw)})
+        if op=='curve':
+            _keys(raw,('op','commands','tolerance'),('op','commands','tolerance'),op)
+            tolerance=_bounded(raw['tolerance'],context,'tolerance')
+            if tolerance<=0:raise ValueError('region curve tolerance must be positive')
+            return (op,_curve(raw['commands'],context,'region curve'),tolerance)
         raise ValueError('unsupported region op: '+op)
 
     return visit(geometry,1)
@@ -102,6 +123,21 @@ def _evaluate(expression):
     def visit(node):
         op=node[0]
         if op=='polygon':result=planar.PolygonRegion(node[1],node[2],max_vertices=MAX_VERTICES)
+        elif op=='curve':
+            try:
+                from path_geometry import flatten_path
+            except ImportError as error:
+                raise ImportError('region curve requires path_geometry') from error
+            flattened=flatten_path(node[1],tolerance=node[2],max_points=20000,max_subdivisions=20000)
+            shells=[]
+            for subpath in flattened.subpaths:
+                if not subpath.closed:
+                    raise ValueError('region curve requires explicitly closed subpaths')
+                points=tuple(subpath.points)
+                if points and points[0]==points[-1]:points=points[:-1]
+                if len(set(points))<3:raise ValueError('region curve subpath is degenerate')
+                shells.append((points,()))
+            result=planar.PolygonRegion.from_polygons(tuple(shells),max_vertices=MAX_VERTICES)
         elif op=='offset':result=planar.offset(visit(node[1]),node[2],**node[3],max_vertices=MAX_VERTICES)
         elif op=='stroke':result=planar.stroke_to_region(node[1],node[2],**node[3],max_vertices=MAX_VERTICES)
         else:result=getattr(planar,op)(visit(node[1]),visit(node[2]),max_vertices=MAX_VERTICES)

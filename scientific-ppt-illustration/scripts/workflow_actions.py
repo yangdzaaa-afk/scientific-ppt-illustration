@@ -59,6 +59,7 @@ _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
     "word_document_revision", "scientific_text_formatting", "chemdraw_revision", "manuscript_format",
     "journal_guidelines", "template_style", "figure_contract", "scene_compile", "crystal_structure",
+    "scene_workflow",
 }
 
 
@@ -1099,6 +1100,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             "symmetry": structure.symmetry[:120],
         }
         report["request_options"] = options
+    elif route == "scene_workflow":
+        from scene_workflow import run as run_scene_workflow
+
+        result_path, report = run_scene_workflow(source, destination)
+        target = result_path
     elif route == "reference_figure_reconstruction":
         from figure_reconstruction import reconstruct
 
@@ -1253,10 +1259,13 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     if route == "origin_decks" and mode == "review":
         # A read-back report of the embedded panels, not a deliverable bundle.
         metadata.update(bundle=False, review_required=True)
-    if route in {"origin_batch", "iteration_preview"}:
+    if route in {"origin_batch", "iteration_preview", "scene_workflow"}:
         metadata.update(bundle=True, review_required=True)
     if route == "figure_contract":
         metadata.update(review_required=True, completion_claim="contract_frozen_review_pending")
+    if route == "scene_workflow":
+        metadata.update(host_started=False,
+                        completion_claim="scene_workflow_round_complete_review_pending")
     if scale_only:
         # micrograph_scale writes one new PPTX (or only inspects without a spec).
         metadata.update(bundle=False, review_required=True)

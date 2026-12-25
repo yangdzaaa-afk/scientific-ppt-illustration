@@ -46,8 +46,12 @@ def _validate(spec):
         if not identity or identity in seen:
             raise ValueError("Path label ids must be unique and nonempty")
         seen.add(identity)
-        text = row.get("text")
-        if not isinstance(text, str) or not text.strip() or any(ord(char) < 32 for char in text):
+        ribbon = row.get("ribbon")
+        text = row.get("text", "")
+        if ribbon is not None:
+            if not isinstance(text, str) or any(ord(char) < 32 for char in text):
+                raise ValueError(f"{identity}.text must be printable text")
+        elif not isinstance(text, str) or not text.strip() or any(ord(char) < 32 for char in text):
             raise ValueError(f"{identity}.text must be printable text")
         points = row.get("points")
         if not isinstance(points, list) or not 2 <= len(points) <= 64:
@@ -68,6 +72,45 @@ def _validate(spec):
         font = row.get("font", "Arial")
         if not isinstance(font, str) or not font.strip() or any(ord(char) < 32 for char in font):
             raise ValueError(f"{identity}.font must be printable text")
+        smooth = row.get("smooth")
+        if smooth is not None:
+            if not isinstance(smooth, dict) or set(smooth) - {"count", "tolerance"}:
+                raise ValueError(f"{identity}.smooth accepts count and tolerance")
+            count = smooth.get("count")
+            if count is not None and (isinstance(count, bool) or not isinstance(count, int)
+                                      or not 2 <= count <= 1000):
+                raise ValueError(f"{identity}.smooth.count must be an integer in [2, 1000]")
+            tolerance = _number(smooth.get("tolerance", 0.4), f"{identity}.smooth.tolerance")
+            if tolerance < 0:
+                raise ValueError(f"{identity}.smooth.tolerance must be nonnegative")
+            from path_algorithms import resample_polyline, simplify_polyline
+            points = [list(point) for point in
+                      simplify_polyline(resample_polyline(points, count=count or 40),
+                                        tolerance=tolerance)]
+        ribbon = row.get("ribbon")
+        if ribbon is not None:
+            if not isinstance(ribbon, dict) or set(ribbon) - {"width", "tip_width", "head_width"}:
+                raise ValueError(f"{identity}.ribbon accepts width, tip_width and head_width")
+            width = _number(ribbon.get("width", 12), f"{identity}.ribbon.width")
+            tip = _number(ribbon.get("tip_width", 0), f"{identity}.ribbon.tip_width")
+            head = _number(ribbon.get("head_width", width), f"{identity}.ribbon.head_width")
+            if width <= 0 or tip < 0 or head <= 0:
+                raise ValueError(f"{identity}.ribbon widths must be positive")
+            from path_algorithms import variable_width_outline
+            samples = row.get("ribbon", {}).get("samples")
+            if samples is not None and (isinstance(samples, bool) or not isinstance(samples, int)
+                                        or not 2 <= samples <= 1000):
+                raise ValueError(f"{identity}.ribbon.samples must be an integer in [2, 1000]")
+            bounds = [0.0, 0.0, float(page[0]), float(page[1])]
+            outline = variable_width_outline(
+                [tuple(point) for point in points], (lambda t: width + (tip - width) * t),
+                samples=samples)
+            for command in outline:
+                for index in range(1, len(command), 2):
+                    x, y = command[index], command[index + 1]
+                    if not bounds[0] <= x <= bounds[2] or not bounds[1] <= y <= bounds[3]:
+                        raise ValueError(f"{identity}.ribbon leaves the page")
+            prepared.append({"id": identity, "ribbon": outline, "fill": "354F66"})
         prepared.append({
             "id": identity,
             "text": text,
@@ -174,14 +217,18 @@ def build(config, output):
 
     canvas = Canvas(*page, portable=True)
     for row in labels:
-        _draw(canvas, row)
+        if "ribbon" in row:
+            canvas.path(f"{row['id']} / ribbon", row["ribbon"], row["fill"])
+        else:
+            _draw(canvas, row)
     drawn = perf_counter()
     canvas.save(output)
     saved = perf_counter()
     return {
         "output": str(output),
         "labels": len(labels),
-        "characters": sum(len(row["text"]) for row in labels),
+        "characters": sum(len(row.get("text", "")) for row in labels),
+        "ribbons": sum(1 for row in labels if "ribbon" in row),
         "timing_ms": {
             "validate": round((validated - started) * 1000, 3),
             "draw": round((drawn - validated) * 1000, 3),

@@ -182,6 +182,7 @@ eferences/semantic-palette.md |
 | 原生球棍图 | `scripts/scene_ball_stick.py`、`scripts/cylinder_bonds.py` | `references/ball-stick-scene.md` |
 | 可执行 Scene IR（`schema_version:1` + `page` + `objects`）→ 原生 PPTX；`scene_compile` 路由经扩展注册表 28 种生成器 | `scripts/scene_compiler.py`、`scripts/scene_registry.py` | `references/scene-compiler.md` |
 | CIF/POSCAR 晶胞、配位多面体、晶轴与 Miller 面（VESTA 配色）；`crystal_structure` 路由 | `scripts/crystal_scene.py`、`scripts/periodic_structure.py` | `references/scene-compiler.md`、`references/periodic-solids.md` |
+| 场景工作流：编译→模拟手工编辑→三方差异→有限更新（guarded）或显式 B/A/C/D 冲突解析→逐项接受生成基线 bundle；`scene_workflow` 路由 | `scripts/scene_workflow.py`、`scripts/scene_update.py`、`scripts/scene_resolution.py`、`scripts/scene_baseline.py` | `references/scene-compiler.md`、`references/scene-baseline.md`、`references/scene-resolution.md` |
 | VTK 分子、晶体、吸附、Cube | `scripts/rendered_structure.py`、`scripts/rendered_structures.py`、`scripts/rendered_fields.py` | `references/rendered-3d.md` |
 | 其他几何或材料插图 | `scripts/query_capabilities.py --query "关键词"` | 只读查询结果指向的文档 |
 | 记录语义色板、联合分析和代表性工作流的端到端耗时与源代码 Token 估计 | `docs/benchmarks/workflow_measure.py` | `references/performance-benchmark.md` |

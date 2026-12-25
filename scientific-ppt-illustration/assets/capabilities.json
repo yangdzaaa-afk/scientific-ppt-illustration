@@ -2457,7 +2457,8 @@
         "scripts/scene_resolution.py",
         "references/scene-baseline.md",
         "references/scene-versions.md",
-        "references/scene-resolution.md"
+        "references/scene-resolution.md",
+        "scripts/scene_workflow.py"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"
@@ -3840,7 +3841,8 @@
         "references/planar-shadows.md",
         "scripts/scene_ball_stick.py",
         "references/ball-stick-scene.md",
-        "references/r11-integrated-figures.md"
+        "references/r11-integrated-figures.md",
+        "scripts/scene_workflow.py"
       ],
       "parameters": [
         "Scene schema_version=1; page, parameters, objects; unique semantic IDs; nested translation and positive uniform scale; inherited fill/stroke/text styles.",
@@ -3945,7 +3947,8 @@
         "scripts/scene_baseline.py",
         "scripts/scene_versions.py",
         "references/scene-baseline.md",
-        "references/scene-versions.md"
+        "references/scene-versions.md",
+        "scripts/scene_workflow.py"
       ],
       "parameters": [
         "以实现函数签名及关联参考文档为准；不得从提案示例推定API"

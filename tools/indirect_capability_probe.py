@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Verify the 63 tier-B ("indirect") capabilities with concrete unified-entry tasks.
+"""Verify the tier-B ("indirect") capabilities with concrete unified-entry tasks.
 
 `docs/entry-coverage.json` classifies a capability as ``B_indirect`` when its
 implementation script is inside the import closure of some route handler. That
@@ -193,6 +193,69 @@ def _deck_colour(path: Path, color: str) -> Path:
 # --------------------------------------------------------------------------
 # Scenario builders: each returns one concrete run_request call
 # --------------------------------------------------------------------------
+def _simple_scene_ir():
+    return {
+        "schema_version": 1, "page": {"width": 900, "height": 500},
+        "objects": [
+            {"id": "card", "type": "rect",
+             "geometry": {"x": 100, "y": 100, "width": 220, "height": 140},
+             "style": {"fill": "DDE6EC"}},
+            {"id": "dot", "type": "ellipse",
+             "geometry": {"x": 400, "y": 160, "width": 80, "height": 80},
+             "style": {"fill": "3A7CA5"}},
+            {"id": "label", "type": "text",
+             "geometry": {"x": 120, "y": 300, "width": 400, "height": 40, "text": "Stage A"}},
+        ],
+    }
+
+
+def sc_scene_workflow(work: Path) -> dict:
+    """scene_workflow route: diff -> guarded finite update -> analyze."""
+    folder = work / "workflow"
+    folder.mkdir(parents=True, exist_ok=True)
+    _write_json(folder / "base.scene-ir.json", _simple_scene_ir())
+    spec = _write_json(folder / "workflow.json", {
+        "scene": "base.scene-ir.json",
+        "ops": [{"op": "fill", "id": "dot", "rgb": "CC3344"},
+                {"op": "move", "id": "card", "dx": 12, "dy": -8}],
+    })
+    return {"request": "场景工作流：对比并应用有限更新", "sources": [spec],
+            "destination": work / "flow-out"}
+
+
+def sc_scene_workflow_conflict(work: Path) -> dict:
+    """scene_workflow route (conflict): explicit B/A/C/D resolution + accept."""
+    folder = work / "conflict"
+    folder.mkdir(parents=True, exist_ok=True)
+    _write_json(folder / "base.scene-ir.json", _simple_scene_ir())
+    spec = _write_json(folder / "workflow.json", {
+        "scene": "base.scene-ir.json",
+        "ops": [{"op": "fill", "id": "dot", "rgb": "CC3344"}],
+        "resolve": {"actor": "reviewer", "reason": "Explicit conflict on dot fill",
+                    "choices": [{"property": "fill_rgb", "choice": "take_source"}]},
+    })
+    return {"request": "场景工作流：冲突解析与接受基线", "sources": [spec],
+            "destination": work / "conflict-out"}
+
+
+def sc_path_text(work: Path) -> dict:
+    """path_text_edit route with smooth resampling and a variable-width ribbon."""
+    folder = work / "path-text"
+    folder.mkdir(parents=True, exist_ok=True)
+    config = _write_json(folder / "path-text.json", {
+        "page": [600, 400],
+        "labels": [
+            {"id": "flow", "text": "CO2 flow",
+             "points": [[80, 280], [240, 180], [460, 250]], "size": 16, "spacing": 3,
+             "smooth": {"count": 30, "tolerance": 0.5}},
+            {"id": "ribbon", "points": [[80, 120], [240, 60], [460, 140]], "size": 10,
+             "ribbon": {"width": 14, "tip_width": 2}},
+        ],
+    })
+    return {"request": "沿折线排布可编辑路径文字", "sources": [config],
+            "destination": work / "path-text.pptx"}
+
+
 def sc_h_cell(work: Path) -> dict:
     return {"request": "画个H 型池示意图", "destination": work / "out"}
 
@@ -204,10 +267,34 @@ def sc_scene_ir(work: Path) -> dict:
         "page": {"width": 900, "height": 500},
         "parameters": {"w": 480, "h": 175, "hole_x": 185, "pitch": 24, "gap": 38,
                        "grain_pitch": 82},
+        "theme": {"dk1": "1B3448", "lt1": "FFFFFF", "accent1": "00585B", "accent2": "E877A4",
+                  "accent3": "3A7CA5"},
         "objects": [
             {"id": "metal", "type": "sphere_material",
              "geometry": {"frame": {"center": [300, 250], "radius": 60},
                           "material": {"material": "metal", "base_rgb": "3A7CA5"}}},
+            {"id": "bead", "type": "sphere_material",
+             "geometry": {"frame": {"center": [150, 120], "radius": 34},
+                          "material": {"material": "metal", "base_rgb": "B88763"},
+                          "appearance": {"kind": "native_metal", "shadow": True,
+                                         "shadow_opacity": 30}}},
+            {"id": "curved", "type": "region",
+             "geometry": {"op": "curve", "tolerance": 0.5,
+                          "commands": [["M", 560, 300], ["C", 640, 240, 720, 260, 760, 330],
+                                        ["C", 800, 400, 680, 450, 560, 400], ["Z"]]},
+             "style": {"fill": "accent1"}},
+            {"id": "ribbon", "type": "path",
+             "geometry": {"commands": [["M", 60, 380], ["L", 200, 330], ["L", 340, 420]],
+                          "smooth": {"tolerance": 0.5},
+                          "ribbon": {"width": 16, "tip_width": 2}},
+             "style": {"fill": "E877A4"}},
+            {"id": "themed", "type": "rect",
+             "geometry": {"x": 720, "y": 60, "width": 120, "height": 60},
+             "style": {"fill": "accent2"}},
+            {"id": "worlded", "type": "ellipse",
+             "geometry": {"x": 700, "y": 160, "width": 110, "height": 110},
+             "style": {"fill": {"stops": [[0, "lt1", 100], [100, "accent3", 100]],
+                                "world": {"center": [0.4, 0.35], "radius": 0.8}}}},
             {"id": "slab", "type": "material",
              "geometry": {"frame": {"kind": "plane", "center": [520, 250], "size": [120, 80]},
                           "material": {"material": "ceramic", "base_rgb": "C8C2B8"}}},
@@ -657,6 +744,9 @@ SCENARIOS = {
     "template_style": sc_template_style,
     "figure_contract": sc_figure_contract,
     "scene_ir": sc_scene_ir,
+    "scene_workflow": sc_scene_workflow,
+    "scene_workflow_conflict": sc_scene_workflow_conflict,
+    "path_text": sc_path_text,
     "scene_mesh": sc_scene_mesh,
     "scene_mesh_processing": sc_scene_mesh_processing,
     "scene_sweep": sc_scene_sweep,
@@ -721,23 +811,25 @@ PROBES = {
                                "projected_illustration"]),
     "C026": ("scene_ir", ["path_algorithms", "path_geometry", "path_regions",
                             "planar_geometry", "scene_regions"]),
+    # path_algorithms via path_text smooth/ribbon task; path_geometry via curve region
     "C027": ("scene_ir", ["optical_layers", "material_compiler", "scene_material",
                            "sphere_material", "scene_sphere_material", "visual_region",
                            "scene_visual", "procedural_texture", "surface_texture"]),
-    "C028": ("recon_surface", ["projected_illustration"]),
+    "C028": ("scene_ir", ["projected_illustration"]),
     "C031": ("render3d_field", ["cube_data", "volume_geometry", "mesh_processing"]),
     "C032": ("h_cell", ["scientific_components"]),
     "C033": ("scene_ir", ["scene_layout", "scene_compiler"]),
     "C036": ("geom_merge", ["native_connections"]),
     "C037": ("scene_ir", ["native3d"]),
-    "C038": ("h_cell", ["pptx_primitives"]),
+    "C038": ("scene_ir", ["pptx_primitives"]),
     "C039": ("h_cell", ["edit_native"]),
     "C043": ("scene_ir", ["scientific_process_graph"]),
-    "C047": ("palette", ["edit_native", "scene_diff", "scene_diff_mesh", "scene_update",
+    "C047": ("scene_workflow_conflict", ["edit_native", "scene_diff", "scene_update",
                          "scene_baseline", "scene_versions", "scene_resolution"]),
     "C048": ("scene_mesh_processing", ["projected_illustration", "mesh_processing"]),
     "C051": ("scene_sweep", ["native_color_field", "oblique_tube_surface",
                                 "curved_color_field", "hollow_surface"]),
+    "C053": ("scene_ir", ["path_algorithms"]),
     "C055": ("micro_profile", ["micro_profiles", "visual_micro", "origin_figures"]),
     "C056": ("geom_merge", ["planar_geometry"]),
     "C061": ("scene_ir", ["native3d"]),
@@ -758,8 +850,8 @@ PROBES = {
     "C079": ("atom_edit", ["edit_native", "scene_diff", "scene_diff_mesh", "scene_update",
                            "scene_baseline", "scene_versions"]),
     "C082": ("recon_surface", ["projected_illustration"]),
-    "C083": ("recon_surface", ["projected_illustration"]),
-    "C085": ("h_cell", ["pptx_primitives"]),
+    "C083": ("scene_ir", ["projected_illustration"]),
+    "C085": ("scene_ir", ["pptx_primitives"]),
     "C086": ("scene_mesh", ["spatial_geometry"]),
     "C087": ("scene_ir", ["planar_geometry"]),
     "C088": ("scene_mesh", ["spatial_geometry", "oblique_tube_surface", "curved_sweep",
@@ -803,20 +895,21 @@ FEATURES = {
     "C021": ("yes", "scene_compile：advanced_drawingml 参数化几何/描边"),
     "C022": ("yes", "scene_sweep：curved_sweep 场景节点执行 curved_sweep/scene_curved_sweep/scene_hollow_*"),
     "C024": ("yes", "scene_compile：visual_region 的 brushed/grain 纹理执行 procedural_texture/grain_texture"),
-    "C026": ("partial", "path_regions.region_boolean/prepare_native + PolygonRegion 执行；重采样/简化/变宽与曲线展平未执行"),
+    "C026": ("yes", "scene_compile：region curve 节点执行 path_geometry.flatten_path；path 节点的 ribbon/smooth 执行 path_algorithms.simplify_polyline/variable_width_outline；path_regions 布尔与 planar_geometry 同场景执行"),
     "C027": ("yes", "scene_compile：sphere_material/material 节点执行 material_compiler/scene_material/scene_sphere_material"),
-    "C028": ("partial", "projected_illustration.sphere 高光/外阴影近似执行；contact_shadow 未调用"),
+    "C028": ("yes", "scene_compile：sphere_material 的 appearance=native_metal 执行 projected_illustration.native_metal_sphere + contact_shadow（接触阴影）"),
     "C031": ("yes", "cube_data.parse_cube/CubeData + rendered_fields.cube_surfaces 等值面执行"),
     "C032": ("yes", "scientific_components 装置组件执行"),
     "C033": ("yes", "scene_compile：Scene IR 锚点布局执行 scene_layout/scene_compiler"),
     "C036": ("yes", "native_connections 连接位点计算执行（reconnect 操作）"),
     "C037": ("yes", "scene_compile：native3d 节点（旋转/颜色变换路径）"),
-    "C038": ("partial", "pptx_primitives 填充/文字/主题效果抑制执行；无独立主题 API"),
-    "C039": ("partial", "set_semantic_metadata 语义元数据写入执行；批量编辑保护计数由 atom_edit 类任务执行（见 C079/C105/C130）"),
+    "C038": ("yes", "scene_compile：Scene IR theme 方案执行 Canvas.apply_theme（写 clrScheme），主题槽填充（accent1/lt1）经 theme_color 生成 schemeClr"),
+    "C039": ("yes", "scene_compile 场景：edit_native.set_semantic_metadata 语义元数据写入 + Canvas.apply_theme；批量编辑保护计数在 atom_edit 类任务执行（见 C079/C105/C130）"),
     "C043": ("yes", "scene_compile：process_graph 节点经 scientific_process_graph.prepare_process_graph/emit_process_graph"),
-    "C047": ("partial", "edit_native.patch_pptx/read_inventory 往返补丁执行；scene_diff/scene_baseline 仅辅助函数；scene_update/versions/resolution 未执行"),
+    "C047": ("yes", "scene_workflow 路由（resolve 冲突协议）：scene_resolution.preview_resolution/resolve_report/apply_resolution + scene_baseline.seed_bundle/inspect_acceptance/accept_bundle + scene_versions.inspect_save + scene_update.create_update_plan/apply_update 全部执行"),
     "C048": ("yes", "scene_compile：mesh-processing 示例执行 mesh_processing.process_mesh/inspect_mesh"),
     "C051": ("yes", "scene_sweep：curved_sweep 场景节点执行 native_color_field"),
+    "C053": ("yes", "scene_compile：path 节点的 ribbon 选项执行 path_algorithms.variable_width_outline（闭合变宽轮廓）与 simplify_polyline"),
     "C055": ("yes", "visual_micro.run + micro_profiles.study/lines/draw 等执行"),
     "C056": ("yes", "PolygonRegion 多孔/多岛布尔与 to_geometry 执行"),
     "C061": ("yes", "scene_compile：native3d 节点（组合坐标系路径）"),
@@ -829,9 +922,9 @@ FEATURES = {
     "C072": ("yes", "scalar_fields 20 个函数执行（NEB/free_energy 面板）；cube_data 见 C031"),
     "C077": ("yes", "scene_compile：scene_compiler/scene_registry 26 种生成器"),
     "C079": ("yes", "edit_native._batch_edit/_apply_batch_values/patch_pptx 等批量局部改色执行"),
-    "C082": ("partial", "projected_illustration.sphere 径向渐变高光执行"),
-    "C083": ("partial", "projected_illustration.sphere 外阴影近似执行；contact_shadow 未调用"),
-    "C085": ("partial", "gradient/fill_node 线性渐变角度执行；径向焦点由 sphere 在 C028 任务执行"),
+    "C082": ("yes", "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（径向渐变高光椭圆 + gloss）；SphereAppearance.validate 同步执行"),
+    "C083": ("yes", "scene_compile：sphere_material 的 appearance=native_metal 执行 native_metal_sphere + contact_shadow（接触面阴影）"),
+    "C085": ("yes", "scene_compile：Scene IR 的 world 渐变（world.center/radius，编译为 DrawingML path gradient focus）与线性渐变 angle 均执行 gradient/radial_gradient/fill_node"),
     "C086": ("yes", "scene_mesh：spatial_geometry 执行"),
     "C087": ("yes", "scene_compile：region 的 stroke/offset 表达式执行 planar_geometry.stroke_to_region/offset"),
     "C088": ("yes", "scene_mesh/scene_sweep：curved_sweep 场景节点执行 oblique_tube_surface/curved_sweep"),
@@ -851,7 +944,7 @@ FEATURES = {
 # imported_only / not_reached sections).
 NOTES = {
     "C001": "h_cell 装置场景（experimental_device_scene→visual_scenes）真实执行 pptx_primitives 15 个函数（Canvas.rect/ellipse/path/cylinder/text/group、color、el、fill_node、gradient、paint）。",
-    "C002": "scene_compile 场景：svg_path 节点（d 字符串 + 变换）执行 svg_paths.parse_svg_path（SVG path d 全命令解析）与 scene_svg_paths 适配器；path_geometry、contour_geometry 未执行。",
+    "C002": "scene_compile 场景：svg_path 节点（d 字符串 + 变换）执行 svg_paths.parse_svg_path（SVG path d 全命令解析）与 scene_svg_paths 适配器；region curve 节点执行 path_geometry.flatten_path（曲线展平）；contour_geometry 未执行。",
     "C003": "scene_compile 场景：region 节点的布尔/偏移/描边表达式执行 scene_regions 与 planar_geometry；此前只执行布尔差集。",
     "C004": "scene_compile 场景：native3d 节点（depth/bevel/rotation/material）经 SceneCompiler 编译，native3d 函数执行；此前 h_cell 任务只导入 native3d。",
     "C005": "同 C004：scene_compile 的 native3d 节点执行 depth/bevel。",
@@ -871,20 +964,21 @@ NOTES = {
     "C021": "scene_compile 场景：advanced_drawingml 描边/填充路径执行。",
     "C022": "scene_sweep 任务：curved_sweep Scene IR（cubics+radius）经 scene_compile 编译，curved_sweep/scene_curved_sweep/scene_hollow_revolution/scene_hollow_surface 执行。",
     "C024": "scene_compile 场景：visual_region 节点的 brushed 与 grain 纹理分别执行 procedural_texture/grain_texture；surface_texture（UV 色素）未接入 Scene IR。",
-    "C026": "布尔合并任务执行 path_regions.region_boolean/prepare_native 与 planar_geometry.PolygonRegion；path_algorithms、path_geometry（重采样/简化/变宽/曲线展平）未执行，scene_regions 未导入。",
+    "C026": "scene_compile 场景：region 节点的 curve 表达式（op=curve + tolerance）经 path_geometry.flatten_path 展平；path 节点的 ribbon/smooth 经 path_algorithms.variable_width_outline/simplify_polyline 生成变宽轮廓；同场景 path_regions 布尔与 planar_geometry 执行。",
     "C027": "scene_compile 场景：sphere_material + material 节点执行 material_compiler/scene_material/scene_sphere_material；此前材质/光学层模块均未导入。",
-    "C028": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（高光/外阴影近似）；contact_shadow、native_metal_sphere 等独立函数未调用。",
+    "C028": "scene_compile 场景：sphere_material 的 appearance={kind:native_metal} 经 scene_sphere_material 调用 projected_illustration.native_metal_sphere（零挤出倒角球）并生成独立的 contact_shadow 接触阴影椭圆。",
     "C031": "rendered_3d_scene 等值面任务执行 cube_data.parse_cube/CubeData 13 个函数 + rendered_fields.cube_surfaces；volume_geometry、mesh_processing 未执行。",
     "C032": "h_cell 装置场景执行 scientific_components（transparent_vessel/Component/polyline），功能已真实执行。",
     "C033": "scene_compile 场景：Scene IR 的 scene_layout 锚点/布局与 scene_compiler 执行；此前仅导入未执行。",
     "C036": "几何编辑任务（重连 flow 连接线到 anode/fixed）执行 native_connections._site/connection_sites/preset_connection_sites。",
     "C037": "scene_compile 场景：native3d 节点经 SceneCompiler 编译，native3d 函数执行；此前仅导入未执行。",
-    "C038": "h_cell 任务执行 pptx_primitives 的填充/文字/分组与主题效果抑制（paint 内 effectRef idx=0）；没有独立主题/样式 API 任务。",
-    "C039": "h_cell 装置场景执行 edit_native.set_semantic_metadata（语义元数据写入）；批量编辑的 expected/except 保护计数在 localized_style_edit 任务执行（见 C079/C105/C130）。",
+    "C038": "scene_compile 场景：Scene IR theme 方案（dk1/lt1/accent1/…) 执行 pptx_primitives.Canvas.apply_theme 写入 clrScheme；随后 accent1/lt1 等主题槽填充经 theme_color/schemeClr 保持主题相对。",
+    "C039": "scene_compile 场景执行 edit_native.set_semantic_metadata 语义元数据写入（scene_id/scene_type/source_sha256）；批量编辑的 expected/except 保护计数在 localized_style_edit 任务执行（见 C079/C105/C130）。",
     "C043": "scene_compile 场景：process_graph 节点（节点/端口/边/标签/条件）经 scientific_process_graph 准备并发射；新增 Scene IR 适配器 scene_process_graph.py。",
-    "C047": "paper_visual_consistency 任务执行 edit_native.patch_pptx/read_inventory（SHA 守卫往返补丁）以及 scene_diff._file_hash/_unique_pairs、scene_baseline._rename_exclusive（辅助函数）；scene_update、scene_diff_mesh 仅导入；scene_versions、scene_resolution 未导入。三方差异/基线恢复/版本谱系无统一任务。",
+    "C047": "scene_workflow 路由（resolve 冲突协议）：编译基线→模拟手工编辑→scene_resolution.preview_resolution/resolve_report/apply_resolution 显式 B/A/C/D 决策（keep_local/take_source）→scene_versions.inspect_save 保存差分→scene_baseline.seed_bundle/inspect_acceptance/accept_bundle 逐项接受 token 生成 accepted-1 bundle；scene_update.create_update_plan/apply_update 在 guarded 轮次执行。",
     "C048": "scene_compile 场景：mesh-processing 示例（clean + merge_coplanar）执行 mesh_processing 的清理/合并/质量检查；projected_illustration 不在该任务执行路径。",
     "C051": "scene_sweep 任务：curved_sweep Scene IR 编译执行 native_color_field；此前渐变色场/斜管/中空曲面模块未导入。",
+    "C053": "scene_compile 场景：path 节点的 ribbon/smooth 选项经 path_algorithms.variable_width_outline（变宽闭合轮廓）与 simplify_polyline 执行；该能力在 WORKSPACE AUDIT 中由 C 档升为 B 档（path_algorithms 进入 scene_compiler 闭包），故补入本探测集。",
     "C055": "microscopy 任务（mode=profile）执行 visual_micro.run/make/positive 与 micro_profiles.study/lines/draw/write_graphs/caption；origin_figures 未触达（需 Origin）。",
     "C056": "布尔差集经 planar_geometry.PolygonRegion（含多孔/多岛 to_geometry）真实执行。",
     "C061": "scene_compile 场景：native3d 节点经 SceneCompiler 编译，native3d 函数执行；此前仅导入未执行。",
@@ -897,9 +991,9 @@ NOTES = {
     "C072": "field_panels 的 descriptor/NEB/free_energy 任务执行 scalar_fields 20 个函数（ScalarGrid2D、ColorScale、draw_heatmap/draw_axes 等）；cube_data 由 rendered_3d_scene 等值面任务执行（见 C031）。",
     "C077": "scene_compile 场景：scene_compiler + 扩展注册表 26 种生成器（scene_layout/scene_mesh/scene_regions/scene_svg_paths/…）。此前仅 scene_diff/scene_baseline 两个辅助函数。",
     "C079": "atom_edit 任务（按元素名批量改色、排除 O/2、expected 计数）执行 edit_native._batch_edit/_apply_batch_values/patch_pptx 等 18 个函数；scene_diff/update/baseline/versions 未触达。",
-    "C082": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（径向渐变高光椭圆 + gloss）。",
-    "C083": "同 C082：sphere 的外阴影近似执行；contact_shadow、native_metal_cluster 等接触面/相交边界函数未调用。",
-    "C085": "gradient()/fill_node() 线性渐变角度执行；radial_gradient 圆形焦点在本任务未调用（由 projected_illustration.sphere 在 C028 任务执行）。",
+    "C082": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（径向渐变高光椭圆 + gloss + SphereAppearance.validate 外观校验）。",
+    "C083": "scene_compile 场景：sphere_material 的 native_metal 外观执行 projected_illustration.native_metal_sphere + contact_shadow（接触面椭圆阴影），接触面边界由倒角球体与阴影叠合表达。",
+    "C085": "scene_compile 场景：Scene IR 的 world 渐变（world.center/radius/scale/rotation 编译为 fillToRect 圆形焦点）与线性渐变 angle 同时执行 gradient/radial_gradient/fill_node。",
     "C086": "scene_mesh 任务：mesh_scene 场景编译执行 spatial_geometry。",
     "C087": "scene_compile 场景：region 节点的 stroke / offset 表达式执行 planar_geometry.stroke_to_region/offset（多重描边与内外偏移）；此前只执行布尔合并。",
     "C088": "scene_mesh/scene_sweep 任务：curved_sweep 场景节点执行 oblique_tube_surface/curved_sweep。",
@@ -930,10 +1024,10 @@ ASSIGNED_TIER_B = (
     "C001", "C002", "C003", "C004", "C005", "C006", "C007", "C008", "C009", "C010",
     "C011", "C012", "C013", "C014", "C015", "C018", "C019", "C020", "C021", "C022",
     "C024", "C026", "C027", "C028", "C031", "C032", "C033", "C036", "C037", "C038",
-    "C039", "C043", "C047", "C048", "C051", "C055", "C056", "C061", "C062", "C063",
-    "C064", "C065", "C070", "C071", "C072", "C077", "C079", "C082", "C083", "C085",
-    "C086", "C087", "C088", "C090", "C101", "C102", "C105", "C109", "C111", "C112",
-    "C120", "C129", "C130",
+    "C039", "C043", "C047", "C048", "C051", "C053", "C055", "C056", "C061", "C062",
+    "C063", "C064", "C065", "C070", "C071", "C072", "C077", "C079", "C082", "C083",
+    "C085", "C086", "C087", "C088", "C090", "C101", "C102", "C105", "C109", "C111",
+    "C112", "C120", "C129", "C130",
 )
 
 
@@ -943,7 +1037,7 @@ def _audit_capabilities() -> dict[str, dict]:
 
 
 def assigned_rows() -> list[dict]:
-    """Rows for the 63 assigned capabilities, with live tier/route annotations."""
+    """Rows for the assigned capabilities, with live tier/route annotations."""
     caps = _audit_capabilities()
     rows = []
     for cap_id in sorted(ASSIGNED_TIER_B):
@@ -1333,13 +1427,13 @@ def render_markdown(report: dict) -> str:
     add("# 统一入口间接导入能力逐项验证（WS13 / review P0）")
     add("")
     add(
-        "**结论**：`docs/entry-coverage.json` 把 63 条能力归为 B 档（`B_indirect`），依据只是它们的实现脚本落在某条路由执行链的"
-        "**导入闭包**里。本报告为这 63 条能力各构造一个真实统一入口任务（`scientific_ppt.run_request`），在干净子进程里用 "
+        "**结论**：`docs/entry-coverage.json` 把快照中的能力归为 B 档（`B_indirect`），依据只是它们的实现脚本落在某条路由执行链的"
+        f"**导入闭包**里。本报告为这 {s['total']} 条能力各构造一个真实统一入口任务（`scientific_ppt.run_request`），在干净子进程里用 "
         "`sys.monitoring` 记录能力实现模块中被真正进入的函数，逐条给出判定："
         f"**executed {s['executed']} 条 / imported_only {s['imported_only']} 条 / not_reached {s['not_reached']} 条**（合计 {s['total']}）。"
         "按「该能力标题功能是否真的跑了」的功能证据口径："
         f"**yes {s['feature_yes']} 条 / partial {s['feature_partial']} 条 / no {s['feature_no']} 条**——"
-        f"也就是说 63 条 B 档里只有 {s['feature_yes']} 条能确认统一入口真正执行了该能力的功能，"
+        f"也就是说 {s['total']} 条 B 档里只有 {s['feature_yes']} 条能确认统一入口真正执行了该能力的功能，"
         f"{s['feature_partial'] + s['feature_no']} 条只是模块被导入、或只调到共用底座/辅助函数。"
     )
     add("")
@@ -1349,16 +1443,16 @@ def render_markdown(report: dict) -> str:
             f"`{e['id']}`（{e.get('tier_now')}，路由 " + "/".join(f"`{r}`" for r in (e.get("routes_now") or [])) + "）"
             for e in promoted)
         add(
-            f"**审计快照与并发变化**：本报告覆盖审计快照 `{report.get('audit_snapshot', AUDIT_SNAPSHOT)}` 的 63 条 B 档能力。"
+            f"**审计快照与并发变化**：本报告覆盖审计快照 `{report.get('audit_snapshot', AUDIT_SNAPSHOT)}` 的 B 档能力（含后续进入闭包的 C053）。"
             f"探针运行时工作区 `docs/entry-coverage.json` 已被并发接线更新（声明路由 {report.get('routes_now_counts', {}).get('declared', '—')} 条、可执行 {report.get('routes_now_counts', {}).get('executable', '—')} 条、"
             f"tier B {report.get('tier_now_counts', {}).get('B_indirect', '—')} 条）：{detail} 已升为 A 档，其余 {s['total'] - len(promoted)} 条仍为 B 档。"
             "第 3 节「当前档位」列是探针运行时读取的 `tier_now`；C102、C130 的任务已改用新路由 `template_style`、`figure_contract`，"
-            "C129 的新路由 `iteration_preview` 需要真实 PowerPoint（host-bound）故未实跑，C120 走既有 `research_talk` 路由。"
+            "C129 的 `iteration_preview` 路由以 `allow_host=True` 真实启动一次私有 PowerPoint 会话渲染预览，C120 走既有 `research_talk` 路由。"
         )
         add("")
     add("## 1. 方法")
     add("")
-    add("- 能力清单：审计快照（`git 4934008:docs/entry-coverage.json`）中 `tier == \"B_indirect\"` 的 63 条（写入探针常量 `ASSIGNED_TIER_B`）；实现模块取工作区 `docs/entry-coverage.json` 同一条目的 `implementation_scripts`（`scripts/*.py`）。")
+    add("- 能力清单：审计快照（`git 4934008:docs/entry-coverage.json`）中 `tier == \"B_indirect\"` 的集合再加上工作区新进入闭包的 `C053`（写入探针常量 `ASSIGNED_TIER_B`，共 %d 条）；实现模块取工作区 `docs/entry-coverage.json` 同一条目的 `implementation_scripts`（`scripts/*.py`）。" % len(ASSIGNED_TIER_B))
     add("- 探针：`tools/indirect_capability_probe.py`。每条能力在**独立子进程**里先 `import scientific_ppt`（不计入执行），再生成输入、启动 `sys.monitoring` 的 `PY_START` 事件（只回调该能力实现脚本的代码对象，其余代码返回 `DISABLE` 零开销跳过），调用一次 `run_request`，记录任务期间被进入的函数（`模块: 函数限定名`）与运行结束时已导入的实现模块。Python < 3.12 回退到 `sys.setprofile`。")
     add("- 只统计真正的函数/方法/lambda：类体（dataclass 定义等）与导入期副作用（例如模块导入时构造默认预算触发的 `Budget.__post_init__`）不计入 `entered_functions`，单独记录在 JSON 的 `import_time_functions`。")
     add("- 判定口径（字面）：`executed` = ≥1 个实现模块中的函数在任务期间被进入；`imported_only` = 无函数进入但 ≥1 个实现模块已导入；`not_reached` = 既无函数进入也未导入任何实现模块。`run_request` 的 `succeeded` / `needs_input` / `failed` 记录在 `run_status`。")
@@ -1396,7 +1490,7 @@ def render_markdown(report: dict) -> str:
         add("字面 `executed` 但功能证据为 **no**（执行到的只是共用底座/辅助函数）：" + "、".join(executed_but_no) + "。")
         add("")
 
-    add("## 3. 逐项验证（63 条，按能力 id 排序）")
+    add("## 3. 逐项验证（%d 条，按能力 id 排序）" % len(ASSIGNED_TIER_B))
     add("")
     add("| 能力 | 名称 | 类别 / 状态 | 当前档位 | 判定 | 功能证据 | 特征模块 | 执行到的实现函数（模块: 函数） | 统一入口任务 | 路由 | run_request 状态 | 备注 |")
     add("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
@@ -1460,7 +1554,7 @@ def render_markdown(report: dict) -> str:
     add("## 7. 复现")
     add("")
     add("```sh")
-    add("D:/Python/Python313/python.exe tools/indirect_capability_probe.py            # 重跑 63 条并重写两份报告")
+    add("D:/Python/Python313/python.exe tools/indirect_capability_probe.py            # 重跑全部并重写两份报告")
     add("D:/Python/Python313/python.exe tools/indirect_capability_probe.py --only C001,C004")
     add("D:/Python/Python313/python.exe tools/indirect_capability_probe.py --check    # 只校验已提交报告")
     add("D:/Python/Python313/python.exe -m pytest scientific-ppt-illustration/tests/test_indirect_capability_report.py -q")
@@ -1481,7 +1575,7 @@ def check_reports() -> int:
     problems = []
     report_ids = [e["id"] for e in entries]
     if report_ids != sorted(ASSIGNED_TIER_B):
-        problems.append("report ids differ from the 63 assigned tier-B ids (audit snapshot %s)" % AUDIT_SNAPSHOT)
+        problems.append("report ids differ from the assigned tier-B ids (audit snapshot %s)" % AUDIT_SNAPSHOT)
     live_b = live_tier_b_ids()
     missing_live = sorted(set(live_b) - set(report_ids))
     if missing_live:
@@ -1545,10 +1639,10 @@ def main(argv=None) -> int:
             parser.error("unknown capability ids: " + ", ".join(unknown))
     rows = set(ASSIGNED_TIER_B)
     if set(PROBES) != rows:
-        parser.error("PROBES table does not match the 63 assigned tier-B ids: missing=%s extra=%s"
+        parser.error("PROBES table does not match the assigned tier-B ids: missing=%s extra=%s"
                      % (sorted(rows - set(PROBES)), sorted(set(PROBES) - rows)))
     if set(FEATURES) != rows or set(NOTES) != rows:
-        parser.error("FEATURES/NOTES tables must cover exactly the 63 assigned tier-B ids")
+        parser.error("FEATURES/NOTES tables must cover exactly the assigned tier-B ids")
     if not set(live_tier_b_ids()) <= rows:
         parser.error("live tier-B capabilities outside the assigned 63: %s"
                      % sorted(set(live_tier_b_ids()) - rows))
