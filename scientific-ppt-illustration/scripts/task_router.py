@@ -150,6 +150,23 @@ ROUTES = (
         "priority": 6,
     },
     {
+        "route": "scene_workflow",
+        "patterns": ("场景工作流", "场景系列工作流", "scene workflow", "scene_workflow",
+                     "有限更新", "接受基线", "版本谱系", "冲突解析", "三方差异",
+                     "scenediff", "scene diff", "场景差异"),
+        "primary": "scripts/scene_workflow.py",
+        "documents": ("references/scene-compiler.md", "references/scene-update.md",
+                      "references/scene-baseline.md", "references/scene-resolution.md"),
+        "secondary": ("scripts/scene_update.py", "scripts/scene_baseline.py",
+                      "scripts/scene_versions.py", "scripts/scene_resolution.py",
+                      "scripts/scene_diff.py"),
+        "verification": "review",
+        "required_mode": "native",
+        "forbid_full_slide_picture": True,
+        "capability_ids": ("C047", "C077", "C079"),
+        "priority": 7,
+    },
+    {
         "route": "crystal_structure",
         "patterns": ("晶胞", "晶体结构", "配位多面体", "cif", "poscar", "vesta 风格", "vesta风格",
                      "晶轴", "晶体学", "周期结构", "周期晶胞", "millermiller", "miller 面"),
@@ -1130,6 +1147,22 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                        "crystal_structure 由 crystal_scene 读取 CIF/POSCAR（声明的对称操作经 periodic_symmetry 显式展开），"
                        "按 VESTA 元素配色组装 periodic_structure Scene IR，再由 SceneCompiler 编译成可编辑原生 PPT：晶胞棱、原子点阵、"
                        "晶轴标号与 Miller 截面。超胞计数、晶面 (hkl) 与相机角度只取请求中明确写出的值；展开后超过 16 KiB 的完整结构记录写入侧车。")
+    # Scene series round (scene_workflow): diff -> guarded finite update ->
+    # saved-file inspection/accept, or explicit B/A/C/D conflict resolution.
+    # This must win over the generic "场景" catalog match that otherwise
+    # lands on reference_figure_reconstruction.
+    if (not comparing
+            and re.search(r"场景工作流|场景系列工作流|scene\s*workflow|scene_workflow|有限更新|接受基线|版本谱系|冲突解析|三方差异|scene\s*diff|场景差异", compact)
+            and not re.search(r"(?:不要|别|禁止|无需|不用)[^，,。；;]{0,8}(?:更新|接受|解析|对比)", compact)):
+        item = next(row for row in ROUTES if row["route"] == "scene_workflow")
+        hits = [hit for hit in ("场景工作流", "场景系列工作流", "scene workflow", "有限更新", "接受基线",
+                                "版本谱系", "冲突解析", "三方差异", "scene diff", "场景差异") if _present(hit, source, compact)] or ["scene_workflow"]
+        return _advice(query_text, [_route_summary(item, hits, 8800)], constraints, matches,
+                       "scene_workflow 读取一个场景工作流 JSON（scene / ops / accept / resolve），"
+                       "把 scene_compile、scene_diff、scene_update、scene_baseline、scene_versions、scene_resolution 串成一轮："
+                       "编译基线→模拟手工编辑→三方差异与保留分析→受 guards 约束的有限更新（ops 与手工编辑不同属性时）"
+                       "或显式 B/A/C/D 冲突解析（resolve 时由 preview/resolve/apply 逐项选择 keep_local/take_source）；"
+                       "accept 时再 inspect 保存差分并逐项接受 token 生成 accepted-1 bundle。不启动 Office。")
     if (not comparing and not checking and "scientific_data_plot" not in blocked
             and not re.search("不改|不要|无需|禁止", compact)
             and not _manuscript_figure_target(compact)

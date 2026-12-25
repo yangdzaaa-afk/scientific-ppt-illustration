@@ -172,10 +172,54 @@ def _prepare_rect(geometry,context):
 
 
 def _prepare_path(geometry,context):
-    _keys(geometry,('commands',),'path geometry',('commands',))
+    _keys(geometry,('commands','ribbon','smooth'),'path geometry',('commands',))
     commands=geometry['commands']
     if not isinstance(commands,list) or not commands or len(commands)>20000:
         raise ValueError('path commands must be a bounded nonempty array')
+    ribbon=geometry.get('ribbon')
+    smooth=geometry.get('smooth')
+    if ribbon is not None or smooth is not None:
+        # An open M/L centerline can be resampled/simplified or expanded into
+        # a closed variable-width band by path_algorithms (polyline helpers).
+        if not isinstance(commands,list) or not commands or any(
+                isinstance(row,list) is False or not row or row[0] not in 'MLCQZ' for row in commands):
+            raise ValueError('path centerline must be M/L/C/Q/Z commands')
+        if any(row[0] not in ('M','L') for row in commands):
+            raise ValueError('path ribbon/smooth centerline accepts M/L commands only')
+        points=[]
+        for row in commands:
+            if row[0]=='M':
+                if points:raise ValueError('path centerline must be one open polyline')
+            for index in range(1,len(row),2):
+                points.append(context.point(*row[index:index+2]))
+        if len(points)<2:raise ValueError('path centerline requires at least two points')
+        from path_algorithms import simplify_polyline, variable_width_outline
+        if smooth is not None:
+            if not isinstance(smooth,dict) or set(smooth)-{'tolerance','count'}:
+                raise ValueError('path smooth accepts tolerance and count')
+            tolerance=context.numeric(smooth.get('tolerance',0.5))
+            if tolerance<0:raise ValueError('path smooth tolerance must be nonnegative')
+            count=smooth.get('count')
+            if count is not None:
+                if isinstance(count,bool) or not isinstance(count,int) or not 2<=count<=1000:
+                    raise ValueError('path smooth count must be an integer in [2, 1000]')
+                from path_algorithms import resample_polyline
+                points=list(resample_polyline(points,count=count))
+            points=list(simplify_polyline(points,tolerance=tolerance))
+        if ribbon is not None:
+            if not isinstance(ribbon,dict) or set(ribbon)-{'width','tip_width','samples'}:
+                raise ValueError('path ribbon accepts width, tip_width and samples')
+            width=context.numeric(ribbon.get('width',12))
+            tip=context.numeric(ribbon.get('tip_width',0))
+            samples=ribbon.get('samples')
+            if samples is not None and (isinstance(samples,bool) or not isinstance(samples,int) or not 2<=samples<=1000):
+                raise ValueError('path ribbon samples must be an integer in [2, 1000]')
+            if width<=0 or tip<0:raise ValueError('path ribbon widths must be positive')
+            commands=[[row[0],*row[1:]] for row in variable_width_outline(points,(lambda t: width+(tip-width)*t),samples=samples)]
+        else:
+            commands=[['M',*points[0]],*[['L',*p] for p in points[1:]]]
+        geometry={**geometry,'commands':commands}
+        commands=geometry['commands']
     result=[];points=[];sizes={'M':2,'L':2,'C':6,'Q':4,'Z':0}
     for command in commands:
         if (not isinstance(command,list) or not command or not isinstance(command[0],str)
@@ -275,25 +319,43 @@ def default_registry():
     return registry
 
 
+_THEME_FILL_NAMES=frozenset(('dk1','lt1','dk2','lt2','accent1','accent2','accent3','accent4',
+                             'accent5','accent6','hlink','folHlink','tx1','bg1','tx2','bg2'))
+
 def _fill(value,parameters):
     if value is None:return None
-    if isinstance(value,str):return _rgb(value)
+    if isinstance(value,str):
+        return value if value in _THEME_FILL_NAMES else _rgb(value)
     if isinstance(value,list) and len(value)==2:
         result=(_rgb(value[0]),parameters.numeric(value[1]))
         _checked_fill(result);return result
     if not isinstance(value,dict):raise ValueError('invalid scene fill')
-    _keys(value,('stops','angle','path','focus'),'gradient',('stops',))
+    _keys(value,('stops','angle','path','focus','world'),'gradient',('stops',))
     if not isinstance(value['stops'],list) or not 2<=len(value['stops'])<=32:
         raise ValueError('gradient requires 2..32 stops')
     result={'stops':[]}
     for stop in value['stops']:
         if not isinstance(stop,list) or len(stop)!=3:raise ValueError('invalid gradient stop')
-        result['stops'].append((parameters.numeric(stop[0]),_rgb(stop[1]),parameters.numeric(stop[2])))
+        color=stop[1] if isinstance(stop[1],str) and stop[1] in _THEME_FILL_NAMES else _rgb(stop[1])
+        result['stops'].append((parameters.numeric(stop[0]),color,parameters.numeric(stop[2])))
     if 'angle' in value:result['angle']=parameters.numeric(value['angle'])
     if 'path' in value:result['path']=value['path']
     if 'focus' in value:
         if not isinstance(value['focus'],list) or len(value['focus'])!=2:raise ValueError('invalid gradient focus')
         result['focus']=tuple(parameters.numeric(x) for x in value['focus'])
+    if 'world' in value:
+        world=value['world']
+        if not isinstance(world,dict) or set(world)-{'center','radius','scale','rotation'} or 'center' not in world:
+            raise ValueError('world gradient needs center and optional radius/scale/rotation')
+        center=world['center']
+        if not isinstance(center,list) or len(center)!=2:raise ValueError('invalid world gradient center')
+        result['world']={'center':tuple(parameters.numeric(x) for x in center),
+                         'radius':parameters.numeric(world.get('radius',1.0)),
+                         'scale':tuple(parameters.numeric(x) for x in world.get('scale',(1.0,1.0))),
+                         'rotation':parameters.numeric(world.get('rotation',0.0))}
+        result['path']='circle'; result['focus']=result['world']['center']
+    if isinstance(result.get('stroke'),str) and result['stroke'] in _THEME_FILL_NAMES:
+        pass
     _checked_fill(result);return result
 
 
@@ -355,7 +417,7 @@ class SceneCompiler:
         except (ValueError,TypeError,RecursionError) as error:raise ValueError('scene must be finite JSON data') from error
         if len(encoded.encode())>2000000:raise ValueError('scene exceeds 2 MB input budget')
         scene=json.loads(encoded)
-        _keys(scene,('schema_version','page','parameters','objects','style','metadata','connections'),'scene',('schema_version','page','objects'))
+        _keys(scene,('schema_version','page','parameters','objects','style','metadata','connections','theme'),'scene',('schema_version','page','objects'))
         if type(scene['schema_version']) is not int or scene['schema_version']!=1:raise ValueError('unsupported scene schema')
         if not isinstance(scene.get('metadata',{}),dict):raise ValueError('scene metadata must be a JSON object')
         parameters=Parameters(scene.get('parameters',{}))
@@ -540,11 +602,25 @@ class SceneCompiler:
                            'source_site':source_site,'target_site':target_site,
                            'kind':raw.get('kind','straight'),'color':_rgb(raw.get('color','526976')),
                            'width_pt':width,'tail':raw.get('tail','triangle'),'metadata':metadata})
+        theme=scene.get('theme')
+        if theme is not None:
+            from pptx_primitives import THEME_SLOTS
+            if not isinstance(theme,dict) or not theme:
+                raise ValueError('scene theme must be a nonempty slot map')
+            if set(theme)-(THEME_SLOTS|{'tx1','bg1','tx2','bg2'}):
+                raise ValueError('scene theme contains an unknown color slot')
+            for slot,value in theme.items():
+                if value is not None:
+                    _rgb(value)
         return scene,parameters,page,nodes,hashlib.sha256(encoded.encode()).hexdigest(),layout,tuple(result)
 
     def compile(self,scene):
         scene,parameters,page,nodes,digest,layout,connections=self._prepare(scene)
         canvas=Canvas(*page);objects={};sidecar=[]
+        if scene.get('theme'):
+            theme_slots={slot:value for slot,value in scene['theme'].items() if value is not None}
+            if theme_slots:
+                canvas.apply_theme(theme_slots)
         def collect(node):
             for kind,record in getattr(node.geometry,'sidecar_records',()):
                 sidecar.append((kind,node.identity,record))

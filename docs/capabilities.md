@@ -420,6 +420,7 @@ Modules with a Python main guard. See source and references for arguments. The l
 - [scripts/scene_resolution.py](../scientific-ppt-illustration/scripts/scene_resolution.py)
 - [scripts/scene_update.py](../scientific-ppt-illustration/scripts/scene_update.py)
 - [scripts/scene_versions.py](../scientific-ppt-illustration/scripts/scene_versions.py)
+- [scripts/scene_workflow.py](../scientific-ppt-illustration/scripts/scene_workflow.py)
 - [scripts/scientific_entity_graph.py](../scientific-ppt-illustration/scripts/scientific_entity_graph.py)
 - [scripts/scientific_ppt.py](../scientific-ppt-illustration/scripts/scientific_ppt.py)
 - [scripts/semantic_palette.py](../scientific-ppt-illustration/scripts/semantic_palette.py)

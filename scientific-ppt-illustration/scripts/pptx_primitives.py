@@ -26,6 +26,11 @@ def el(tag, **attrs):
     for k,v in attrs.items(): node.set(k,str(v))
     return node
 
+THEME_SLOTS = frozenset(('dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3',
+                          'accent4', 'accent5', 'accent6', 'hlink', 'folHlink'))
+_THEME_ALIASES = frozenset(('tx1', 'bg1', 'tx2', 'bg2'))
+_THEME_NAMES = THEME_SLOTS | _THEME_ALIASES
+
 def color(hex_color, alpha=100):
     h=hex_color.lstrip('#')
     if len(h)!=6 or not 0<=alpha<=100: raise ValueError('RGB 或 alpha 不合法')
@@ -34,25 +39,76 @@ def color(hex_color, alpha=100):
     if alpha!=100: node.append(el('alpha',val=round(alpha*1000)))
     return node
 
-def gradient(stops,angle=0):
-    """stops: (位置百分比, RGB, 不透明度百分比)。"""
-    return {'stops':stops,'angle':angle}
+def theme_color(slot, alpha=100, *, lum_mod=None, lum_off=None):
+    """Theme-relative color reference (``accent1``, ``tx1`` ...).
 
-def radial_gradient(stops,focus=(.35,.28)):
+    The color stays bound to the presentation theme, so changing the theme
+    scheme later recolors every shape that uses the slot.  Optional
+    ``lum_mod``/``lum_off`` (0-100 percent) are native DrawingML transforms.
+    """
+    if not isinstance(slot, str) or not 0<=alpha<=100:
+        raise ValueError('主题色槽或 alpha 不合法')
+    alias = {'tx1': 'dk1', 'bg1': 'lt1', 'tx2': 'dk2', 'bg2': 'lt2'}.get(slot, slot)
+    if alias not in THEME_SLOTS and slot not in THEME_SLOTS:
+        raise ValueError(f'未知主题色槽: {slot!r}')
+    node = el('schemeClr', val=slot if slot in ('tx1', 'bg1', 'tx2', 'bg2') else alias)
+    if lum_mod is not None:
+        finite_numbers((lum_mod,), 'lum_mod')
+        if not 0 <= lum_mod <= 100:
+            raise ValueError('lum_mod 需在 0–100 百分比内')
+        node.append(el('lumMod', val=round(lum_mod*1000)))
+    if lum_off is not None:
+        finite_numbers((lum_off,), 'lum_off')
+        if not 0 <= lum_off <= 100:
+            raise ValueError('lum_off 需在 0–100 百分比内')
+        node.append(el('lumOff', val=round(lum_off*1000)))
+    if alpha != 100:
+        node.append(el('alpha', val=round(alpha*1000)))
+    return node
+
+def gradient(stops, angle=0):
+    """stops: (位置百分比, RGB, 不透明度百分比)。"""
+    return {'stops': stops, 'angle': angle}
+
+def radial_gradient(stops, focus=(.35, .28)):
     """Native circular path gradient, with a normalized editable focus point."""
     finite_numbers(focus, '径向渐变中心')
     if len(focus)!=2 or any(not 0<=value<=1 for value in focus):
         raise ValueError('径向渐变中心需为 0–1 的二维坐标')
-    return {'stops':stops,'path':'circle','focus':focus}
+    return {'stops': stops, 'path': 'circle', 'focus': focus}
+
+def world_gradient(stops, *, center=(.5, .5), radius=1.0, scale=(1.0, 1.0),
+                   rotation=0.0):
+    """A gradient defined in an explicit normalized coordinate space.
+
+    Unlike a bare ``angle`` the gradient carries the coordinate transform it
+    was authored in: ``center`` is the gradient origin in page-relative page
+    units (0-1), ``radius`` the reach (in page units), ``scale`` a directional
+    stretch and ``rotation`` a clockwise rotation in degrees.  The helper
+    compiles the transform into one native DrawingML path gradient so the
+    result stays a single editable shape; the full world-gradient engine is
+    deliberately not claimed.
+    """
+    finite_numbers((*center, radius, *scale, rotation), 'world 渐变')
+    if len(center) != 2 or len(scale) != 2 or radius <= 0 or min(scale) <= 0:
+        raise ValueError('world 渐变 center/scale 需二维且 radius 为正')
+    if any(not 0 <= v <= 1 for v in center):
+        raise ValueError('world 渐变 center 需在 0–1 内')
+    return {'stops': stops, 'path': 'circle', 'focus': tuple(center),
+            'world': {'center': tuple(center), 'radius': radius,
+                      'scale': tuple(scale), 'rotation': rotation}}
 
 def fill_node(fill):
     if fill is None: return el('noFill')
-    if isinstance(fill,dict):
+    if isinstance(fill, dict):
         f=el('gradFill',rotWithShape='1'); gs=el('gsLst'); f.append(gs)
         stops=sorted(fill['stops'],key=lambda x:x[0])
         if len(stops)<2 or any(not 0<=s[0]<=100 for s in stops): raise ValueError('渐变需至少两站且位于0–100')
-        for pos,h,alpha in stops:
-            s=el('gs',pos=round(pos*1000)); s.append(color(h,alpha)); gs.append(s)
+        for stop in stops:
+            pos, h, alpha = stop[0], stop[1], stop[2]
+            s=el('gs',pos=round(pos*1000))
+            s.append(theme_color(h, alpha) if isinstance(h, str) and h in _THEME_NAMES else color(h, alpha))
+            gs.append(s)
         if fill.get('path')=='circle':
             path=el('path',path='circle'); x,y=fill['focus']
             path.append(el('fillToRect',l=round(x*100000),t=round(y*100000),
@@ -61,6 +117,8 @@ def fill_node(fill):
         else:
             f.append(el('lin',ang=round(fill.get('angle',0)%360*60000),scaled='0'))
         return f
+    if isinstance(fill, str) and fill in _THEME_NAMES:
+        f = el('solidFill'); f.append(theme_color(fill)); return f
     f=el('solidFill'); f.append(color(*(fill if isinstance(fill,tuple) else (fill,100)))); return f
 
 def paint(shape,fill,stroke=None,width=1):
@@ -226,6 +284,47 @@ class Canvas:
         group=self.slide.shapes.add_group_shape(ordered); group.name=name
         tree.insert(positions[0],group._element)
         return group
+
+    def apply_theme(self, scheme, *, name='scientific-theme'):
+        """Bind the presentation's theme color scheme to named RGB slots.
+
+        ``scheme`` maps any of THEME_SLOTS (plus the tx1/bg1/tx2/bg2 aliases)
+        to a six-digit RGB string.  Shapes drawn afterwards with
+        ``theme_color('accent1')`` or a slot name as fill stay theme-relative
+        and recolor together when the scheme changes.
+        """
+        if not isinstance(scheme, dict) or not scheme:
+            raise ValueError('主题方案需为槽位到 RGB 的对象')
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError('主题名称需为非空文本')
+        from lxml import etree as _E
+        from pptx.opc.constants import RELATIONSHIP_TYPE as _RT
+        theme_part = self.slide.slide_layout.slide_master.part.part_related_by(_RT.THEME)
+        tree = _E.fromstring(theme_part.blob)
+        ns = {'a': A}
+        scheme_node = tree.find('a:themeElements/a:clrScheme', ns)
+        if scheme_node is None:
+            raise ValueError('演示文稿缺少主题 clrScheme')
+        scheme_node.set('name', name)
+        alias = {'tx1': 'dk1', 'bg1': 'lt1', 'tx2': 'dk2', 'bg2': 'lt2'}
+        for slot, value in scheme.items():
+            if slot not in THEME_SLOTS and slot not in alias:
+                raise ValueError(f'未知主题色槽: {slot!r}')
+            target = alias.get(slot, slot)
+            h = str(value).lstrip('#')
+            if len(h) != 6:
+                raise ValueError(f'{slot} 需为六位 RGB')
+            int(h, 16)
+            node = scheme_node.find(f"a:{target}", ns)
+            if node is None:
+                node = _E.SubElement(scheme_node, f"{{{A}}}{target}")
+            for child in list(node):
+                node.remove(child)
+            srgb = _E.SubElement(node, f"{{{A}}}srgbClr")
+            srgb.set('val', h.upper())
+        theme_part.blob = _E.tostring(tree, xml_declaration=True, encoding='UTF-8', standalone=True)
+        self._theme_name = name
+        return {'name': name, 'slots': sorted(alias.get(s, s) for s in scheme)}
 
     def save(self,path,overwrite=False):
         """Save to a new file unless replacing an output was explicitly requested."""

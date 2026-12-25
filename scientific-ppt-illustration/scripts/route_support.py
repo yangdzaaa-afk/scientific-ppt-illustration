@@ -499,6 +499,21 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "evidence_level": "periodic structure tests and crystal_structure route e2e",
         "missing_defaults": ["CIF/POSCAR file", "output directory"],
     },
+    "scene_workflow": {
+        "implementation_status": "implemented",
+        "required_inputs": ["scene workflow JSON (scene / ops / accept / resolve)",
+                            "new output directory"],
+        "produces": ["baseline.pptx and latest-edited.pptx", "update.plan.json / updated.pptx + journal",
+                     "analyze.json", "resolution.preview/plan/journal or acceptance.preview.json",
+                     "accepted-0 and accepted-1 bundles when accept/resolve is requested"],
+        "host_boundary": "pure Python PPTX build and file-level manual edit simulation; no Office host is started. "
+                         "The simulated move is a file-level edit, not a PowerPoint save; a real saved-file roundtrip "
+                         "still needs a separate PowerPoint review.",
+        "execution": "scene_workflow.run -> SceneCompiler + scene_diff + scene_update + scene_baseline/scene_versions "
+                     "(guarded) or scene_resolution (conflict)",
+        "evidence_level": "scene workflow round e2e tests",
+        "missing_defaults": ["scene workflow JSON", "output directory"],
+    },
     "scientific_ppt_illustration": {
         "implementation_status": "advisory",
         "required_inputs": ["task-specific source files", "explicit output and verification level"],

@@ -2,8 +2,9 @@
 """Consistency checks for the WS13 indirect-capability verification report.
 
 The committed report ``docs/indirect-capability-verification.json`` (and its
-Chinese companion ``.md``) records, for the 63 capabilities that the audit
-snapshot ``4934008`` classified as ``B_indirect``, one concrete unified-entry
+Chinese companion ``.md``) records, for the capabilities that the audit
+snapshot ``4934008`` classified as ``B_indirect`` (plus C053, promoted to B
+when path_algorithms entered the handler closure), one concrete unified-entry
 task each and whether functions of the capability's own implementation
 modules really ran.  These tests only read the committed files (no probe is
 re-run), so they stay fast and offline.
@@ -11,7 +12,7 @@ re-run), so they stay fast and offline.
 Tier drift: the working tree's ``docs/entry-coverage.json`` may promote some of
 the 63 to ``A_route`` when new routes wire them (at the time of writing
 C102/C120/C129/C130 are A_route and the live B tier has 59 ids).  The report
-therefore keeps covering the 63 assigned ids and annotates each with
+therefore keeps covering the assigned ids and annotates each with
 ``tier_now``; the test requires every capability still classified
 ``B_indirect`` by the live audit to be covered, and every report row's
 ``tier_now`` to be a valid audit tier, without freezing the live tier.
@@ -80,18 +81,18 @@ def md_rows_by_id():
     return parsed
 
 
-def test_assigned_ids_are_the_63_snapshot_tier_b_capabilities():
-    # The 63 assigned ids are the tier-B set of docs/entry-coverage.json at the
-    # audit snapshot; the committed baseline (git 4934008) is the reference.
-    assert len(probe.ASSIGNED_TIER_B) == 63
+def test_assigned_ids_are_the_snapshot_tier_b_capabilities():
+    # The assigned ids are the tier-B set of docs/entry-coverage.json at the
+    # audit snapshot (git 4934008) plus C053, which entered the handler closure.
+    assert len(probe.ASSIGNED_TIER_B) == 64
     assert list(probe.ASSIGNED_TIER_B) == sorted(set(probe.ASSIGNED_TIER_B))
     head_audit = probe.AUDIT_SNAPSHOT
     assert head_audit == "4934008"
     # Every assigned id must still exist in the live audit as a capability.
     caps = audit_caps()
     assert set(probe.ASSIGNED_TIER_B) <= set(caps)
-    # The live B tier can only shrink relative to the assigned set (new routes
-    # promote capabilities); it must never introduce a B capability outside it.
+    # The live B tier is covered by the assigned set; a capability promoted
+    # into B by a new closure member (C053) must be in ASSIGNED_TIER_B.
     assert set(live_tier_b()) <= set(probe.ASSIGNED_TIER_B)
 
 
@@ -99,7 +100,7 @@ def test_report_json_covers_exactly_the_tier_b_capabilities():
     entries = rows()
     ids = [entry["id"] for entry in entries]
     assert ids == sorted(probe.ASSIGNED_TIER_B)
-    assert len(ids) == len(set(ids)) == 63
+    assert len(ids) == len(set(ids)) == 64
     # Every capability still classified B_indirect by the live audit is covered.
     assert set(live_tier_b()) <= set(ids)
     data = report()
@@ -147,7 +148,7 @@ def test_summary_counts_match_rows():
         assert summary[verdict] == sum(1 for e in entries if e["verdict"] == verdict)
     for level in FEATURE_LEVELS:
         assert summary["feature_" + level] == sum(1 for e in entries if e["feature_evidence"] == level)
-    assert summary["total"] == len(entries) == 63
+    assert summary["total"] == len(entries) == 64
     assert summary["executed"] + summary["imported_only"] + summary["not_reached"] == summary["total"]
     assert summary["feature_yes"] + summary["feature_partial"] + summary["feature_no"] == summary["total"]
     assert summary["characteristic_executed"] == sum(1 for e in entries if e["characteristic_executed"])
@@ -174,7 +175,7 @@ def test_markdown_has_one_row_per_capability_matching_json():
     parsed = md_rows_by_id()
     entries = {entry["id"]: entry for entry in rows()}
     assert set(parsed) == set(entries)
-    assert len(parsed) == 63
+    assert len(parsed) == 64
     for cap_id, entry in entries.items():
         row = parsed[cap_id]
         assert row["判定"] == entry["verdict"], cap_id
@@ -207,7 +208,7 @@ def test_not_reached_and_imported_only_sections_list_matching_ids():
     assert f"：{sum(1 for e in entries if e['verdict'] == 'not_reached')} 条" in section5.splitlines()[0]
 
 
-def test_probe_tables_cover_the_63_ids_and_reference_known_scenarios_and_modules():
+def test_probe_tables_cover_the_assigned_ids_and_reference_known_scenarios_and_modules():
     ids = set(probe.ASSIGNED_TIER_B)
     assert set(probe.PROBES) == ids
     assert set(probe.FEATURES) == ids

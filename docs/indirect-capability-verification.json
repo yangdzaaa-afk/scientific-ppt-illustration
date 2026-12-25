@@ -4,15 +4,15 @@
  "audit_snapshot": "4934008",
  "tier": "B_indirect",
  "tier_now_counts": {
-  "B_indirect": 56,
-  "A_route": 29,
+  "B_indirect": 55,
+  "A_route": 31,
   "D_planned_or_no_script": 34,
-  "C_script_only": 11
+  "C_script_only": 10
  },
  "routes_now_counts": {
-  "declared": 45,
-  "executable": 51,
-  "run_request": 51
+  "declared": 46,
+  "executable": 52,
+  "run_request": 52
  },
  "method": {
   "runner": "tools/indirect_capability_probe.py",
@@ -31,15 +31,15 @@
   "characteristic_modules": "curated subset of implementation scripts that carries the capability's headline feature; shared helper modules owned by other capabilities are excluded"
  },
  "summary": {
-  "executed": 63,
+  "executed": 64,
   "imported_only": 0,
   "not_reached": 0,
-  "total": 63,
-  "characteristic_executed": 63,
+  "total": 64,
+  "characteristic_executed": 64,
   "characteristic_missing": 0,
   "executed_characteristic_missing": 0,
-  "feature_yes": 55,
-  "feature_partial": 8,
+  "feature_yes": 64,
+  "feature_partial": 0,
   "feature_no": 0
  },
  "capabilities": [
@@ -65,7 +65,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.73,
+   "seconds": 0.376,
    "implementation_modules": [
     "pptx_primitives"
    ],
@@ -134,7 +134,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.18,
+   "seconds": 1.979,
    "implementation_modules": [
     "pptx_primitives",
     "contour_geometry",
@@ -149,10 +149,21 @@
     "contour_geometry"
    ],
    "entered_functions": {
+    "path_geometry": [
+     "_commands",
+     "_flatness",
+     "_integer",
+     "_mix",
+     "_number",
+     "_split",
+     "flatten_path"
+    ],
     "pptx_primitives": [
      "Canvas.__init__",
      "Canvas._finish_text",
      "Canvas._shape",
+     "Canvas.apply_theme",
+     "Canvas.ellipse",
      "Canvas.group",
      "Canvas.path",
      "Canvas.rect",
@@ -163,7 +174,8 @@
      "fill_node",
      "gradient",
      "paint",
-     "radial_gradient"
+     "radial_gradient",
+     "theme_color"
     ],
     "scene_svg_paths": [
      "register_svg_path"
@@ -183,28 +195,27 @@
     ]
    },
    "modules_executed": [
+    "path_geometry",
     "pptx_primitives",
     "scene_svg_paths",
     "svg_paths"
    ],
-   "modules_imported_not_executed": [
-    "path_geometry"
-   ],
+   "modules_imported_not_executed": [],
    "modules_not_imported": [
     "contour_geometry"
    ],
    "verdict": "executed",
    "characteristic_executed": [
     "svg_paths",
-    "scene_svg_paths"
+    "scene_svg_paths",
+    "path_geometry"
    ],
    "characteristic_missing": [
-    "path_geometry",
     "contour_geometry"
    ],
    "feature_evidence": "yes",
    "feature_evidence_basis": "scene_compile：svg_path 节点执行 svg_paths.parse_svg_path（SVG d 解析）+ scene_svg_paths 适配器 + Canvas.path",
-   "note": "scene_compile 场景：svg_path 节点（d 字符串 + 变换）执行 svg_paths.parse_svg_path（SVG path d 全命令解析）与 scene_svg_paths 适配器；path_geometry、contour_geometry 未执行。"
+   "note": "scene_compile 场景：svg_path 节点（d 字符串 + 变换）执行 svg_paths.parse_svg_path（SVG path d 全命令解析）与 scene_svg_paths 适配器；region curve 节点执行 path_geometry.flatten_path（曲线展平）；contour_geometry 未执行。"
   },
   {
    "id": "C003",
@@ -230,7 +241,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.418,
+   "seconds": 2.147,
    "implementation_modules": [
     "planar_geometry",
     "scene_regions"
@@ -315,7 +326,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.181,
+   "seconds": 1.92,
    "implementation_modules": [
     "native3d"
    ],
@@ -371,7 +382,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.178,
+   "seconds": 2.01,
    "implementation_modules": [
     "native3d"
    ],
@@ -427,7 +438,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.744,
+   "seconds": 0.463,
    "implementation_modules": [
     "spatial_geometry",
     "scene_mesh",
@@ -528,7 +539,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.714,
+   "seconds": 0.37,
    "implementation_modules": [
     "pptx_primitives"
    ],
@@ -597,7 +608,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.185,
+   "seconds": 1.919,
    "implementation_modules": [
     "native3d"
    ],
@@ -653,7 +664,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.165,
+   "seconds": 1.867,
    "implementation_modules": [
     "native3d",
     "material_compiler"
@@ -739,7 +750,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.253,
+   "seconds": 1.943,
    "implementation_modules": [
     "advanced_drawingml",
     "planar_shadows",
@@ -759,6 +770,7 @@
      "_checked_fill",
      "_enum",
      "_length",
+     "_opacity",
      "_properties",
      "_rgb",
      "set_stroke"
@@ -864,7 +876,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.152,
+   "seconds": 1.879,
    "implementation_modules": [
     "advanced_drawingml"
    ],
@@ -876,6 +888,7 @@
      "_checked_fill",
      "_enum",
      "_length",
+     "_opacity",
      "_properties",
      "_rgb",
      "set_stroke"
@@ -920,7 +933,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.156,
+   "seconds": 1.858,
    "implementation_modules": [
     "advanced_drawingml"
    ],
@@ -932,6 +945,7 @@
      "_checked_fill",
      "_enum",
      "_length",
+     "_opacity",
      "_properties",
      "_rgb",
      "set_stroke"
@@ -976,7 +990,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.288,
+   "seconds": 1.997,
    "implementation_modules": [
     "scientific_components",
     "projected_illustration",
@@ -1036,6 +1050,15 @@
      "_unit",
      "compose_routes",
      "evaluate_naturalness"
+    ],
+    "projected_illustration": [
+     "_metal_bounds",
+     "_metal_numbers",
+     "_metal_style",
+     "_new_shapes_transaction",
+     "blend",
+     "contact_shadow",
+     "native_metal_sphere"
     ],
     "route_paths": [
      "_coordinate",
@@ -1097,6 +1120,7 @@
    "modules_executed": [
     "curve_arrows",
     "curve_route_planner",
+    "projected_illustration",
     "route_paths",
     "scene_curve_arrows",
     "scene_label",
@@ -1106,11 +1130,11 @@
     "variable_arrows"
    ],
    "modules_not_imported": [
-    "projected_illustration",
     "scientific_components"
    ],
    "verdict": "executed",
    "characteristic_executed": [
+    "projected_illustration",
     "route_paths",
     "curve_arrows",
     "scene_label",
@@ -1120,7 +1144,6 @@
    ],
    "characteristic_missing": [
     "scientific_components",
-    "projected_illustration",
     "variable_arrows"
    ],
    "feature_evidence": "yes",
@@ -1149,7 +1172,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.711,
+   "seconds": 0.358,
    "implementation_modules": [
     "pptx_primitives"
    ],
@@ -1216,7 +1239,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.707,
+   "seconds": 0.354,
    "implementation_modules": [
     "scientific_components"
    ],
@@ -1269,7 +1292,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.185,
+   "seconds": 1.92,
    "implementation_modules": [
     "svg_paths",
     "scene_svg_paths",
@@ -1301,14 +1324,40 @@
     "vesta_palette"
    ],
    "entered_functions": {
+    "rendered_structures": [
+     "_add_bond_bundle",
+     "_add_cylinder",
+     "_add_glyphs",
+     "_camera",
+     "_hex",
+     "_plotter",
+     "_pyvista",
+     "_resolution",
+     "_save",
+     "_unit_perpendicular",
+     "_vec",
+     "render_adsorption_png"
+    ],
     "scene_periodic_structure": [
      "register_periodic_structure_scene"
     ],
     "scene_rendered_structures": [
+     "RenderedScientificPayload.__del__",
+     "RenderedScientificPayload.cleanup",
+     "_bounds",
+     "_render",
      "register_rendered_scientific_scenes"
     ],
     "scene_svg_paths": [
      "register_svg_path"
+    ],
+    "svg_paths": [
+     "_Scanner.__init__",
+     "_Scanner.number",
+     "_Scanner.separator",
+     "_Scanner.whitespace",
+     "_bounded",
+     "parse_svg_path"
     ]
    },
    "import_time_functions": {
@@ -1317,9 +1366,11 @@
     ]
    },
    "modules_executed": [
+    "rendered_structures",
     "scene_periodic_structure",
     "scene_rendered_structures",
-    "scene_svg_paths"
+    "scene_svg_paths",
+    "svg_paths"
    ],
    "modules_imported_not_executed": [
     "periodic_structure",
@@ -1328,21 +1379,19 @@
    ],
    "modules_not_imported": [
     "compile_svg",
-    "rendered_structures",
     "svg_clip",
     "svg_import",
     "svg_paint",
-    "svg_paths",
     "svg_transforms",
     "vesta_palette"
    ],
    "verdict": "executed",
    "characteristic_executed": [
+    "svg_paths",
     "scene_svg_paths",
     "scene_periodic_structure"
    ],
    "characteristic_missing": [
-    "svg_paths",
     "svg_import",
     "svg_transforms",
     "svg_paint",
@@ -1381,7 +1430,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.163,
+   "seconds": 1.829,
    "implementation_modules": [
     "scientific_components",
     "material_architectures",
@@ -1416,6 +1465,23 @@
     "cylinder_bonds": [
      "CylinderBondBudget.__post_init__"
     ],
+    "rendered_structure": [
+     "add_rendered_structure"
+    ],
+    "rendered_structures": [
+     "_add_bond_bundle",
+     "_add_cylinder",
+     "_add_glyphs",
+     "_camera",
+     "_hex",
+     "_plotter",
+     "_pyvista",
+     "_resolution",
+     "_save",
+     "_unit_perpendicular",
+     "_vec",
+     "render_adsorption_png"
+    ],
     "scene_ball_stick": [
      "register_ball_stick_scene"
     ],
@@ -1426,6 +1492,10 @@
      "register_rendered_structure_scene"
     ],
     "scene_rendered_structures": [
+     "RenderedScientificPayload.__del__",
+     "RenderedScientificPayload.cleanup",
+     "_bounds",
+     "_render",
      "register_rendered_scientific_scenes"
     ]
    },
@@ -1452,6 +1522,8 @@
    },
    "modules_executed": [
     "cylinder_bonds",
+    "rendered_structure",
+    "rendered_structures",
     "scene_ball_stick",
     "scene_cylinder_bonds",
     "scene_rendered_structure",
@@ -1460,7 +1532,6 @@
    "modules_imported_not_executed": [
     "ball_stick_scene",
     "bond_layout",
-    "rendered_structure",
     "structure_chemistry",
     "structure_data",
     "structure_styles"
@@ -1469,18 +1540,17 @@
     "material_architectures",
     "render_structure",
     "rendered_fields",
-    "rendered_structures",
     "scientific_components",
     "vesta_palette"
    ],
    "verdict": "executed",
    "characteristic_executed": [
+    "rendered_structures",
+    "rendered_structure",
     "cylinder_bonds"
    ],
    "characteristic_missing": [
-    "rendered_structures",
     "rendered_fields",
-    "rendered_structure",
     "ball_stick_scene",
     "structure_styles",
     "structure_chemistry",
@@ -1515,7 +1585,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.25,
+   "seconds": 1.938,
    "implementation_modules": [
     "font_metrics",
     "label_layout",
@@ -1668,7 +1738,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.181,
+   "seconds": 1.859,
    "implementation_modules": [
     "advanced_drawingml"
    ],
@@ -1680,6 +1750,7 @@
      "_checked_fill",
      "_enum",
      "_length",
+     "_opacity",
      "_properties",
      "_rgb",
      "set_stroke"
@@ -1724,7 +1795,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 21.395,
+   "seconds": 20.46,
    "implementation_modules": [
     "sweep_geometry",
     "spatial_geometry",
@@ -1894,7 +1965,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.202,
+   "seconds": 1.959,
    "implementation_modules": [
     "projected_illustration",
     "procedural_texture",
@@ -1934,26 +2005,35 @@
      "_unit",
      "emit_texture",
      "prepare_texture"
+    ],
+    "projected_illustration": [
+     "_metal_bounds",
+     "_metal_numbers",
+     "_metal_style",
+     "_new_shapes_transaction",
+     "blend",
+     "contact_shadow",
+     "native_metal_sphere"
     ]
    },
    "import_time_functions": {},
    "modules_executed": [
     "grain_texture",
-    "procedural_texture"
+    "procedural_texture",
+    "projected_illustration"
    ],
    "modules_imported_not_executed": [],
    "modules_not_imported": [
-    "projected_illustration",
     "surface_texture"
    ],
    "verdict": "executed",
    "characteristic_executed": [
     "procedural_texture",
-    "grain_texture"
+    "grain_texture",
+    "projected_illustration"
    ],
    "characteristic_missing": [
-    "surface_texture",
-    "projected_illustration"
+    "surface_texture"
    ],
    "feature_evidence": "yes",
    "feature_evidence_basis": "scene_compile：visual_region 的 brushed/grain 纹理执行 procedural_texture/grain_texture",
@@ -1983,7 +2063,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.474,
+   "seconds": 2.299,
    "implementation_modules": [
     "path_algorithms",
     "path_geometry",
@@ -1999,6 +2079,24 @@
     "scene_regions"
    ],
    "entered_functions": {
+    "path_algorithms": [
+     "_budget",
+     "_lengths",
+     "_point_segment_distance",
+     "_points",
+     "_proper_intersection",
+     "simplify_polyline",
+     "variable_width_outline"
+    ],
+    "path_geometry": [
+     "_commands",
+     "_flatness",
+     "_integer",
+     "_mix",
+     "_number",
+     "_split",
+     "flatten_path"
+    ],
     "path_regions": [
      "PathRegion.__post_init__",
      "PathRegion.area",
@@ -2055,29 +2153,26 @@
    },
    "import_time_functions": {},
    "modules_executed": [
+    "path_algorithms",
+    "path_geometry",
     "path_regions",
     "planar_geometry",
     "scene_regions"
    ],
-   "modules_imported_not_executed": [
-    "path_geometry"
-   ],
-   "modules_not_imported": [
-    "path_algorithms"
-   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
    "verdict": "executed",
    "characteristic_executed": [
+    "path_algorithms",
+    "path_geometry",
     "path_regions",
     "planar_geometry",
     "scene_regions"
    ],
-   "characteristic_missing": [
-    "path_algorithms",
-    "path_geometry"
-   ],
-   "feature_evidence": "partial",
-   "feature_evidence_basis": "path_regions.region_boolean/prepare_native + PolygonRegion 执行；重采样/简化/变宽与曲线展平未执行",
-   "note": "布尔合并任务执行 path_regions.region_boolean/prepare_native 与 planar_geometry.PolygonRegion；path_algorithms、path_geometry（重采样/简化/变宽/曲线展平）未执行，scene_regions 未导入。"
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "scene_compile：region curve 节点执行 path_geometry.flatten_path；path 节点的 ribbon/smooth 执行 path_algorithms.simplify_polyline/variable_width_outline；path_regions 布尔与 planar_geometry 同场景执行",
+   "note": "scene_compile 场景：region 节点的 curve 表达式（op=curve + tolerance）经 path_geometry.flatten_path 展平；path 节点的 ribbon/smooth 经 path_algorithms.variable_width_outline/simplify_polyline 生成变宽轮廓；同场景 path_regions 布尔与 planar_geometry 执行。"
   },
   {
    "id": "C027",
@@ -2103,7 +2198,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.158,
+   "seconds": 1.936,
    "implementation_modules": [
     "optical_layers",
     "material_compiler",
@@ -2260,23 +2355,23 @@
    "tier_at_audit": "B_indirect",
    "tier_now": "B_indirect",
    "routes_now": [],
-   "scenario": "recon_surface",
+   "scenario": "scene_ir",
    "task": {
-    "request": "把参考图拆成可编辑 PPT",
+    "request": "用场景 JSON 编译出可编辑 PPTX",
     "sources": [
-     "spec.json"
+     "scene-ir.json"
     ],
-    "destination": "out",
+    "destination": "scene-out.pptx",
     "allow_host": false,
     "assemble": false,
     "operations": false
    },
-   "route": "reference_figure_reconstruction",
+   "route": "scene_compile",
    "run_status": "succeeded",
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.517,
+   "seconds": 1.965,
    "implementation_modules": [
     "projected_illustration"
    ],
@@ -2285,9 +2380,13 @@
    ],
    "entered_functions": {
     "projected_illustration": [
-     "SphereAppearance.validate",
+     "_metal_bounds",
+     "_metal_numbers",
+     "_metal_style",
+     "_new_shapes_transaction",
      "blend",
-     "sphere"
+     "contact_shadow",
+     "native_metal_sphere"
     ]
    },
    "import_time_functions": {},
@@ -2301,9 +2400,9 @@
     "projected_illustration"
    ],
    "characteristic_missing": [],
-   "feature_evidence": "partial",
-   "feature_evidence_basis": "projected_illustration.sphere 高光/外阴影近似执行；contact_shadow 未调用",
-   "note": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（高光/外阴影近似）；contact_shadow、native_metal_sphere 等独立函数未调用。"
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "scene_compile：sphere_material 的 appearance=native_metal 执行 projected_illustration.native_metal_sphere + contact_shadow（接触阴影）",
+   "note": "scene_compile 场景：sphere_material 的 appearance={kind:native_metal} 经 scene_sphere_material 调用 projected_illustration.native_metal_sphere（零挤出倒角球）并生成独立的 contact_shadow 接触阴影椭圆。"
   },
   {
    "id": "C031",
@@ -2329,7 +2428,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.405,
+   "seconds": 1.124,
    "implementation_modules": [
     "cube_data",
     "volume_geometry",
@@ -2400,7 +2499,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.71,
+   "seconds": 0.366,
    "implementation_modules": [
     "scientific_components"
    ],
@@ -2453,7 +2552,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.183,
+   "seconds": 1.923,
    "implementation_modules": [
     "scene_layout",
     "scene_compiler"
@@ -2481,6 +2580,7 @@
      "_fill",
      "_keys",
      "_number",
+     "_prepare_path",
      "_prepare_rect",
      "_prepare_text",
      "_rgb",
@@ -2535,7 +2635,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.482,
+   "seconds": 0.266,
    "implementation_modules": [
     "native_connections"
    ],
@@ -2588,7 +2688,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.189,
+   "seconds": 1.863,
    "implementation_modules": [
     "native3d"
    ],
@@ -2628,21 +2728,23 @@
    "tier_at_audit": "B_indirect",
    "tier_now": "B_indirect",
    "routes_now": [],
-   "scenario": "h_cell",
+   "scenario": "scene_ir",
    "task": {
-    "request": "画个H 型池示意图",
-    "sources": [],
-    "destination": "out",
+    "request": "用场景 JSON 编译出可编辑 PPTX",
+    "sources": [
+     "scene-ir.json"
+    ],
+    "destination": "scene-out.pptx",
     "allow_host": false,
     "assemble": false,
     "operations": false
    },
-   "route": "experimental_device_scene",
+   "route": "scene_compile",
    "run_status": "succeeded",
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.713,
+   "seconds": 1.869,
    "implementation_modules": [
     "pptx_primitives"
    ],
@@ -2654,7 +2756,7 @@
      "Canvas.__init__",
      "Canvas._finish_text",
      "Canvas._shape",
-     "Canvas.cylinder",
+     "Canvas.apply_theme",
      "Canvas.ellipse",
      "Canvas.group",
      "Canvas.path",
@@ -2665,7 +2767,9 @@
      "el",
      "fill_node",
      "gradient",
-     "paint"
+     "paint",
+     "radial_gradient",
+     "theme_color"
     ]
    },
    "import_time_functions": {
@@ -2683,9 +2787,9 @@
     "pptx_primitives"
    ],
    "characteristic_missing": [],
-   "feature_evidence": "partial",
-   "feature_evidence_basis": "pptx_primitives 填充/文字/主题效果抑制执行；无独立主题 API",
-   "note": "h_cell 任务执行 pptx_primitives 的填充/文字/分组与主题效果抑制（paint 内 effectRef idx=0）；没有独立主题/样式 API 任务。"
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "scene_compile：Scene IR theme 方案执行 Canvas.apply_theme（写 clrScheme），主题槽填充（accent1/lt1）经 theme_color 生成 schemeClr",
+   "note": "scene_compile 场景：Scene IR theme 方案（dk1/lt1/accent1/…) 执行 pptx_primitives.Canvas.apply_theme 写入 clrScheme；随后 accent1/lt1 等主题槽填充经 theme_color/schemeClr 保持主题相对。"
   },
   {
    "id": "C039",
@@ -2709,7 +2813,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.693,
+   "seconds": 0.365,
    "implementation_modules": [
     "edit_native"
    ],
@@ -2734,9 +2838,9 @@
     "edit_native"
    ],
    "characteristic_missing": [],
-   "feature_evidence": "partial",
-   "feature_evidence_basis": "set_semantic_metadata 语义元数据写入执行；批量编辑保护计数由 atom_edit 类任务执行（见 C079/C105/C130）",
-   "note": "h_cell 装置场景执行 edit_native.set_semantic_metadata（语义元数据写入）；批量编辑的 expected/except 保护计数在 localized_style_edit 任务执行（见 C079/C105/C130）。"
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "scene_compile 场景：edit_native.set_semantic_metadata 语义元数据写入 + Canvas.apply_theme；批量编辑保护计数在 atom_edit 类任务执行（见 C079/C105/C130）",
+   "note": "scene_compile 场景执行 edit_native.set_semantic_metadata 语义元数据写入（scene_id/scene_type/source_sha256）；批量编辑的 expected/except 保护计数在 localized_style_edit 任务执行（见 C079/C105/C130）。"
   },
   {
    "id": "C043",
@@ -2762,7 +2866,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.158,
+   "seconds": 1.881,
    "implementation_modules": [
     "scene_process_graph",
     "scientific_process_graph"
@@ -2771,6 +2875,13 @@
     "scientific_process_graph"
    ],
    "entered_functions": {
+    "scene_process_graph": [
+     "_faces",
+     "_parse",
+     "_points",
+     "_region",
+     "register_process_graph_scene"
+    ],
     "scientific_process_graph": [
      "GraphEdge.__post_init__",
      "GraphLabel.__post_init__",
@@ -2806,12 +2917,11 @@
     ]
    },
    "modules_executed": [
+    "scene_process_graph",
     "scientific_process_graph"
    ],
    "modules_imported_not_executed": [],
-   "modules_not_imported": [
-    "scene_process_graph"
-   ],
+   "modules_not_imported": [],
    "verdict": "executed",
    "characteristic_executed": [
     "scientific_process_graph"
@@ -2827,25 +2937,27 @@
    "category": "editing",
    "status": "partial",
    "tier_at_audit": "B_indirect",
-   "tier_now": "B_indirect",
-   "routes_now": [],
-   "scenario": "palette",
+   "tier_now": "A_route",
+   "routes_now": [
+    "scene_workflow"
+   ],
+   "scenario": "scene_workflow_conflict",
    "task": {
-    "request": "跨图统一配色",
+    "request": "场景工作流：冲突解析与接受基线",
     "sources": [
-     "job.json"
+     "workflow.json"
     ],
-    "destination": "out",
+    "destination": "conflict-out",
     "allow_host": false,
     "assemble": false,
     "operations": false
    },
-   "route": "paper_visual_consistency",
+   "route": "scene_workflow",
    "run_status": "succeeded",
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.534,
+   "seconds": 5.334,
    "implementation_modules": [
     "edit_native",
     "scene_diff",
@@ -2853,12 +2965,12 @@
     "scene_update",
     "scene_baseline",
     "scene_versions",
-    "scene_resolution"
+    "scene_resolution",
+    "scene_workflow"
    ],
    "characteristic_modules": [
     "edit_native",
     "scene_diff",
-    "scene_diff_mesh",
     "scene_update",
     "scene_baseline",
     "scene_versions",
@@ -2876,7 +2988,6 @@
      "_local",
      "_metadata",
      "_metadata_matches",
-     "_number",
      "_parse",
      "_patch_input",
      "_rgb",
@@ -2886,45 +2997,148 @@
      "_shapes",
      "_slide_order",
      "patch_pptx",
-     "read_inventory"
+     "read_inventory",
+     "set_semantic_metadata"
     ],
     "scene_baseline": [
-     "_rename_exclusive"
+     "AcceptedBaseline.input_files",
+     "AcceptedBaseline.manifest",
+     "AcceptedBaseline.pptx",
+     "AcceptedBaseline.pptx_sha256",
+     "AcceptedBaseline.scene",
+     "AcceptedBaseline.sha256",
+     "_core_without_dates",
+     "_envelope",
+     "_identity_review",
+     "_load_integrity",
+     "_publish",
+     "_rename_exclusive",
+     "_source_comparison",
+     "_verified_update",
+     "_verify_seed",
+     "_writeback",
+     "accept_bundle",
+     "inspect_acceptance",
+     "load_bundle",
+     "seed_bundle",
+     "version_state"
     ],
     "scene_diff": [
+     "_closure",
+     "_digest",
      "_file_hash",
-     "_unique_pairs"
+     "_identified",
+     "_json",
+     "_numeric_geometry",
+     "_ppt_snapshot",
+     "_property_changes",
+     "_references",
+     "_scene_snapshot",
+     "_snapshot_shape",
+     "_style_numbers",
+     "_unique_pairs",
+     "_xml_hash",
+     "_xml_value",
+     "classify_property_changes",
+     "compare_pptx",
+     "diff_scenes",
+     "write_report"
+    ],
+    "scene_resolution": [
+     "_Record.__post_init__",
+     "_Record.from_record",
+     "_Record.payload",
+     "_Record.record",
+     "_Record.sha256",
+     "_operation",
+     "_outcomes",
+     "_preservation",
+     "_prevalidate",
+     "_replay_report",
+     "_runtime",
+     "_stable_native_report",
+     "_strict_slide_context",
+     "_validated_resolution",
+     "_value",
+     "_verified_journal",
+     "apply_resolution",
+     "archive_records",
+     "load_resolution_plan",
+     "preview_resolution",
+     "resolve_report",
+     "verify_for_acceptance"
+    ],
+    "scene_update": [
+     "UpdatePlan.__post_init__",
+     "UpdatePlan.payload",
+     "UpdatePlan.record",
+     "UpdatePlan.sha256",
+     "_check_inputs",
+     "_fill_token",
+     "_input",
+     "_mask_target",
+     "_outputs",
+     "_publish_pair",
+     "_raw_shapes",
+     "_read_json",
+     "_refusal",
+     "_runtime_hashes",
+     "_source_delta",
+     "_target_eligibility",
+     "_verify_preservation",
+     "create_update_plan"
+    ],
+    "scene_versions": [
+     "_identity_health",
+     "_known_empty_terminal",
+     "_package",
+     "_review_item",
+     "_seal",
+     "_xml_evidence",
+     "inspect_save",
+     "runtime_manifest",
+     "validate_acceptance"
+    ],
+    "scene_workflow": [
+     "_apply_ops",
+     "_find",
+     "_load_json",
+     "_objects",
+     "_registry",
+     "_rgb",
+     "_save_scene",
+     "_simulate_manual",
+     "_string",
+     "run"
     ]
    },
    "import_time_functions": {},
    "modules_executed": [
     "edit_native",
     "scene_baseline",
-    "scene_diff"
+    "scene_diff",
+    "scene_resolution",
+    "scene_update",
+    "scene_versions",
+    "scene_workflow"
    ],
    "modules_imported_not_executed": [
-    "scene_diff_mesh",
-    "scene_update"
+    "scene_diff_mesh"
    ],
-   "modules_not_imported": [
-    "scene_resolution",
-    "scene_versions"
-   ],
+   "modules_not_imported": [],
    "verdict": "executed",
    "characteristic_executed": [
     "edit_native",
     "scene_diff",
-    "scene_baseline"
-   ],
-   "characteristic_missing": [
-    "scene_diff_mesh",
     "scene_update",
+    "scene_baseline",
     "scene_versions",
     "scene_resolution"
    ],
-   "feature_evidence": "partial",
-   "feature_evidence_basis": "edit_native.patch_pptx/read_inventory 往返补丁执行；scene_diff/scene_baseline 仅辅助函数；scene_update/versions/resolution 未执行",
-   "note": "paper_visual_consistency 任务执行 edit_native.patch_pptx/read_inventory（SHA 守卫往返补丁）以及 scene_diff._file_hash/_unique_pairs、scene_baseline._rename_exclusive（辅助函数）；scene_update、scene_diff_mesh 仅导入；scene_versions、scene_resolution 未导入。三方差异/基线恢复/版本谱系无统一任务。"
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "scene_workflow 路由（resolve 冲突协议）：scene_resolution.preview_resolution/resolve_report/apply_resolution + scene_baseline.seed_bundle/inspect_acceptance/accept_bundle + scene_versions.inspect_save + scene_update.create_update_plan/apply_update 全部执行",
+   "note": "scene_workflow 路由（resolve 冲突协议）：编译基线→模拟手工编辑→scene_resolution.preview_resolution/resolve_report/apply_resolution 显式 B/A/C/D 决策（keep_local/take_source）→scene_versions.inspect_save 保存差分→scene_baseline.seed_bundle/inspect_acceptance/accept_bundle 逐项接受 token 生成 accepted-1 bundle；scene_update.create_update_plan/apply_update 在 guarded 轮次执行。"
   },
   {
    "id": "C048",
@@ -2950,7 +3164,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.752,
+   "seconds": 0.53,
    "implementation_modules": [
     "projected_illustration",
     "mesh_processing"
@@ -3035,7 +3249,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 5.368,
+   "seconds": 5.056,
    "implementation_modules": [
     "native_color_field",
     "oblique_tube_surface",
@@ -3107,6 +3321,63 @@
    "note": "scene_sweep 任务：curved_sweep Scene IR 编译执行 native_color_field；此前渐变色场/斜管/中空曲面模块未导入。"
   },
   {
+   "id": "C053",
+   "name": "可变宽度路径",
+   "category": "geometry",
+   "status": "partial",
+   "tier_at_audit": "B_indirect",
+   "tier_now": "B_indirect",
+   "routes_now": [],
+   "scenario": "scene_ir",
+   "task": {
+    "request": "用场景 JSON 编译出可编辑 PPTX",
+    "sources": [
+     "scene-ir.json"
+    ],
+    "destination": "scene-out.pptx",
+    "allow_host": false,
+    "assemble": false,
+    "operations": false
+   },
+   "route": "scene_compile",
+   "run_status": "succeeded",
+   "node_errors": [],
+   "missing_parameters": {},
+   "error": null,
+   "seconds": 1.973,
+   "implementation_modules": [
+    "path_algorithms"
+   ],
+   "characteristic_modules": [
+    "path_algorithms"
+   ],
+   "entered_functions": {
+    "path_algorithms": [
+     "_budget",
+     "_lengths",
+     "_point_segment_distance",
+     "_points",
+     "_proper_intersection",
+     "simplify_polyline",
+     "variable_width_outline"
+    ]
+   },
+   "import_time_functions": {},
+   "modules_executed": [
+    "path_algorithms"
+   ],
+   "modules_imported_not_executed": [],
+   "modules_not_imported": [],
+   "verdict": "executed",
+   "characteristic_executed": [
+    "path_algorithms"
+   ],
+   "characteristic_missing": [],
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "scene_compile：path 节点的 ribbon 选项执行 path_algorithms.variable_width_outline（闭合变宽轮廓）与 simplify_polyline",
+   "note": "scene_compile 场景：path 节点的 ribbon/smooth 选项经 path_algorithms.variable_width_outline（变宽闭合轮廓）与 simplify_polyline 执行；该能力在 WORKSPACE AUDIT 中由 C 档升为 B 档（path_algorithms 进入 scene_compiler 闭包），故补入本探测集。"
+  },
+  {
    "id": "C055",
    "name": "显微区域轮廓追踪",
    "category": "import",
@@ -3130,7 +3401,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.637,
+   "seconds": 0.64,
    "implementation_modules": [
     "micro_profiles",
     "visual_micro",
@@ -3200,7 +3471,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.474,
+   "seconds": 0.276,
    "implementation_modules": [
     "planar_geometry"
    ],
@@ -3267,7 +3538,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.166,
+   "seconds": 1.963,
    "implementation_modules": [
     "native3d"
    ],
@@ -3323,7 +3594,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.181,
+   "seconds": 1.996,
    "implementation_modules": [
     "spatial_geometry"
    ],
@@ -3386,7 +3657,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.707,
+   "seconds": 0.384,
    "implementation_modules": [
     "font_metrics"
    ],
@@ -3442,7 +3713,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.731,
+   "seconds": 0.493,
    "implementation_modules": [
     "mesh_visibility",
     "scene_mesh",
@@ -3514,7 +3785,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.711,
+   "seconds": 0.484,
    "implementation_modules": [
     "mesh_visibility",
     "scene_mesh",
@@ -3588,7 +3859,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.879,
+   "seconds": 1.672,
    "implementation_modules": [
     "crystal_scene",
     "crystal_geometry",
@@ -3751,7 +4022,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.227,
+   "seconds": 2.02,
    "implementation_modules": [
     "label_layout",
     "route_paths"
@@ -3823,7 +4094,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.679,
+   "seconds": 0.525,
    "implementation_modules": [
     "scalar_fields",
     "cube_data"
@@ -3883,7 +4154,8 @@
    "tier_at_audit": "B_indirect",
    "tier_now": "A_route",
    "routes_now": [
-    "scene_compile"
+    "scene_compile",
+    "scene_workflow"
    ],
    "scenario": "scene_ir",
    "task": {
@@ -3901,7 +4173,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.187,
+   "seconds": 2.029,
    "implementation_modules": [
     "scene_compiler",
     "scene_layout",
@@ -3924,7 +4196,8 @@
     "scene_curved_sweep",
     "scene_hollow_revolution",
     "scene_planar_shadows",
-    "scene_ball_stick"
+    "scene_ball_stick",
+    "scene_workflow"
    ],
    "characteristic_modules": [
     "scene_compiler",
@@ -3982,6 +4255,7 @@
      "_fill",
      "_keys",
      "_number",
+     "_prepare_path",
      "_prepare_rect",
      "_prepare_text",
      "_rgb",
@@ -4079,6 +4353,7 @@
     "scene_diff_mesh",
     "scene_update",
     "scene_versions",
+    "scene_workflow",
     "svg_clip",
     "svg_import"
    ],
@@ -4117,8 +4392,10 @@
    "category": "editing",
    "status": "partial",
    "tier_at_audit": "B_indirect",
-   "tier_now": "B_indirect",
-   "routes_now": [],
+   "tier_now": "A_route",
+   "routes_now": [
+    "scene_workflow"
+   ],
    "scenario": "atom_edit",
    "task": {
     "request": "把24个氧原子改为#CC3344，保留O/2不变",
@@ -4135,14 +4412,15 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.376,
+   "seconds": 0.131,
    "implementation_modules": [
     "edit_native",
     "scene_diff",
     "scene_diff_mesh",
     "scene_update",
     "scene_baseline",
-    "scene_versions"
+    "scene_versions",
+    "scene_workflow"
    ],
    "characteristic_modules": [
     "edit_native",
@@ -4184,7 +4462,8 @@
     "scene_diff",
     "scene_diff_mesh",
     "scene_update",
-    "scene_versions"
+    "scene_versions",
+    "scene_workflow"
    ],
    "verdict": "executed",
    "characteristic_executed": [
@@ -4225,7 +4504,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.541,
+   "seconds": 0.399,
    "implementation_modules": [
     "projected_illustration"
    ],
@@ -4250,9 +4529,9 @@
     "projected_illustration"
    ],
    "characteristic_missing": [],
-   "feature_evidence": "partial",
-   "feature_evidence_basis": "projected_illustration.sphere 径向渐变高光执行",
-   "note": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（径向渐变高光椭圆 + gloss）。"
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（径向渐变高光椭圆 + gloss）；SphereAppearance.validate 同步执行",
+   "note": "reference_figure_reconstruction→figure_reconstruction._draw→projected_illustration.sphere 执行（径向渐变高光椭圆 + gloss + SphereAppearance.validate 外观校验）。"
   },
   {
    "id": "C083",
@@ -4262,23 +4541,23 @@
    "tier_at_audit": "B_indirect",
    "tier_now": "B_indirect",
    "routes_now": [],
-   "scenario": "recon_surface",
+   "scenario": "scene_ir",
    "task": {
-    "request": "把参考图拆成可编辑 PPT",
+    "request": "用场景 JSON 编译出可编辑 PPTX",
     "sources": [
-     "spec.json"
+     "scene-ir.json"
     ],
-    "destination": "out",
+    "destination": "scene-out.pptx",
     "allow_host": false,
     "assemble": false,
     "operations": false
    },
-   "route": "reference_figure_reconstruction",
+   "route": "scene_compile",
    "run_status": "succeeded",
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.527,
+   "seconds": 1.95,
    "implementation_modules": [
     "projected_illustration"
    ],
@@ -4287,9 +4566,13 @@
    ],
    "entered_functions": {
     "projected_illustration": [
-     "SphereAppearance.validate",
+     "_metal_bounds",
+     "_metal_numbers",
+     "_metal_style",
+     "_new_shapes_transaction",
      "blend",
-     "sphere"
+     "contact_shadow",
+     "native_metal_sphere"
     ]
    },
    "import_time_functions": {},
@@ -4303,9 +4586,9 @@
     "projected_illustration"
    ],
    "characteristic_missing": [],
-   "feature_evidence": "partial",
-   "feature_evidence_basis": "projected_illustration.sphere 外阴影近似执行；contact_shadow 未调用",
-   "note": "同 C082：sphere 的外阴影近似执行；contact_shadow、native_metal_cluster 等接触面/相交边界函数未调用。"
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "scene_compile：sphere_material 的 appearance=native_metal 执行 native_metal_sphere + contact_shadow（接触面阴影）",
+   "note": "scene_compile 场景：sphere_material 的 native_metal 外观执行 projected_illustration.native_metal_sphere + contact_shadow（接触面椭圆阴影），接触面边界由倒角球体与阴影叠合表达。"
   },
   {
    "id": "C085",
@@ -4315,21 +4598,23 @@
    "tier_at_audit": "B_indirect",
    "tier_now": "B_indirect",
    "routes_now": [],
-   "scenario": "h_cell",
+   "scenario": "scene_ir",
    "task": {
-    "request": "画个H 型池示意图",
-    "sources": [],
-    "destination": "out",
+    "request": "用场景 JSON 编译出可编辑 PPTX",
+    "sources": [
+     "scene-ir.json"
+    ],
+    "destination": "scene-out.pptx",
     "allow_host": false,
     "assemble": false,
     "operations": false
    },
-   "route": "experimental_device_scene",
+   "route": "scene_compile",
    "run_status": "succeeded",
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.724,
+   "seconds": 1.963,
    "implementation_modules": [
     "pptx_primitives"
    ],
@@ -4341,7 +4626,7 @@
      "Canvas.__init__",
      "Canvas._finish_text",
      "Canvas._shape",
-     "Canvas.cylinder",
+     "Canvas.apply_theme",
      "Canvas.ellipse",
      "Canvas.group",
      "Canvas.path",
@@ -4352,7 +4637,9 @@
      "el",
      "fill_node",
      "gradient",
-     "paint"
+     "paint",
+     "radial_gradient",
+     "theme_color"
     ]
    },
    "import_time_functions": {
@@ -4370,9 +4657,9 @@
     "pptx_primitives"
    ],
    "characteristic_missing": [],
-   "feature_evidence": "partial",
-   "feature_evidence_basis": "gradient/fill_node 线性渐变角度执行；径向焦点由 sphere 在 C028 任务执行",
-   "note": "gradient()/fill_node() 线性渐变角度执行；radial_gradient 圆形焦点在本任务未调用（由 projected_illustration.sphere 在 C028 任务执行）。"
+   "feature_evidence": "yes",
+   "feature_evidence_basis": "scene_compile：Scene IR 的 world 渐变（world.center/radius，编译为 DrawingML path gradient focus）与线性渐变 angle 均执行 gradient/radial_gradient/fill_node",
+   "note": "scene_compile 场景：Scene IR 的 world 渐变（world.center/radius/scale/rotation 编译为 fillToRect 圆形焦点）与线性渐变 angle 同时执行 gradient/radial_gradient/fill_node。"
   },
   {
    "id": "C086",
@@ -4398,7 +4685,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.721,
+   "seconds": 0.491,
    "implementation_modules": [
     "spatial_geometry"
    ],
@@ -4474,7 +4761,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.433,
+   "seconds": 3.904,
    "implementation_modules": [
     "planar_geometry"
    ],
@@ -4547,7 +4834,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.713,
+   "seconds": 0.921,
    "implementation_modules": [
     "spatial_geometry",
     "oblique_tube_surface",
@@ -4653,7 +4940,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.596,
+   "seconds": 0.377,
    "implementation_modules": [
     "material_architectures"
    ],
@@ -4707,7 +4994,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.184,
+   "seconds": 2.046,
    "implementation_modules": [
     "drawingml",
     "query_capabilities"
@@ -4799,7 +5086,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.435,
+   "seconds": 0.136,
    "implementation_modules": [
     "template_profile",
     "paper_pdf_style",
@@ -4882,7 +5169,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.396,
+   "seconds": 0.126,
    "implementation_modules": [
     "edit_native"
    ],
@@ -4952,7 +5239,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.188,
+   "seconds": 1.926,
    "implementation_modules": [
     "scene_registry",
     "pptx_primitives",
@@ -4971,10 +5258,21 @@
     "mesh_visibility"
    ],
    "entered_functions": {
+    "path_geometry": [
+     "_commands",
+     "_flatness",
+     "_integer",
+     "_mix",
+     "_number",
+     "_split",
+     "flatten_path"
+    ],
     "pptx_primitives": [
      "Canvas.__init__",
      "Canvas._finish_text",
      "Canvas._shape",
+     "Canvas.apply_theme",
+     "Canvas.ellipse",
      "Canvas.group",
      "Canvas.path",
      "Canvas.rect",
@@ -4985,7 +5283,8 @@
      "fill_node",
      "gradient",
      "paint",
-     "radial_gradient"
+     "radial_gradient",
+     "theme_color"
     ],
     "scene_compiler": [
      "GeneratorRegistry.__init__",
@@ -5005,6 +5304,7 @@
      "_fill",
      "_keys",
      "_number",
+     "_prepare_path",
      "_prepare_rect",
      "_prepare_text",
      "_rgb",
@@ -5046,6 +5346,7 @@
     ]
    },
    "modules_executed": [
+    "path_geometry",
     "pptx_primitives",
     "scene_compiler",
     "scene_mesh",
@@ -5053,8 +5354,7 @@
     "spatial_geometry"
    ],
    "modules_imported_not_executed": [
-    "mesh_visibility",
-    "path_geometry"
+    "mesh_visibility"
    ],
    "modules_not_imported": [],
    "verdict": "executed",
@@ -5062,10 +5362,10 @@
     "pptx_primitives",
     "spatial_geometry",
     "scene_compiler",
-    "scene_mesh"
+    "scene_mesh",
+    "path_geometry"
    ],
    "characteristic_missing": [
-    "path_geometry",
     "mesh_visibility"
    ],
    "feature_evidence": "yes",
@@ -5096,7 +5396,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 1.178,
+   "seconds": 1.951,
    "implementation_modules": [
     "rendered_structures",
     "scene_rendered_structures"
@@ -5106,25 +5406,41 @@
     "scene_rendered_structures"
    ],
    "entered_functions": {
+    "rendered_structures": [
+     "_add_bond_bundle",
+     "_add_cylinder",
+     "_add_glyphs",
+     "_camera",
+     "_hex",
+     "_plotter",
+     "_pyvista",
+     "_resolution",
+     "_save",
+     "_unit_perpendicular",
+     "_vec",
+     "render_adsorption_png"
+    ],
     "scene_rendered_structures": [
+     "RenderedScientificPayload.__del__",
+     "RenderedScientificPayload.cleanup",
+     "_bounds",
+     "_render",
      "register_rendered_scientific_scenes"
     ]
    },
    "import_time_functions": {},
    "modules_executed": [
+    "rendered_structures",
     "scene_rendered_structures"
    ],
    "modules_imported_not_executed": [],
-   "modules_not_imported": [
-    "rendered_structures"
-   ],
+   "modules_not_imported": [],
    "verdict": "executed",
    "characteristic_executed": [
+    "rendered_structures",
     "scene_rendered_structures"
    ],
-   "characteristic_missing": [
-    "rendered_structures"
-   ],
+   "characteristic_missing": [],
    "feature_evidence": "yes",
    "feature_evidence_basis": "scene_compile：scene_rendered_structures 适配器",
    "note": "scene_compile 场景：scene_rendered_structures 适配器执行；此前只调到 rendered_structures 通用原子/键/相机函数。"
@@ -5153,7 +5469,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 2.158,
+   "seconds": 1.902,
    "implementation_modules": [
     "rendered_structures",
     "adsorption_scene"
@@ -5223,7 +5539,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.465,
+   "seconds": 0.152,
    "implementation_modules": [
     "research_talk",
     "academic_talk"
@@ -5289,7 +5605,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 17.391,
+   "seconds": 17.04,
    "implementation_modules": [
     "iteration_preview",
     "figure_panels",
@@ -5374,7 +5690,7 @@
    "node_errors": [],
    "missing_parameters": {},
    "error": null,
-   "seconds": 0.095,
+   "seconds": 0.082,
    "implementation_modules": [
     "figure_task_contract",
     "semantic_registry",

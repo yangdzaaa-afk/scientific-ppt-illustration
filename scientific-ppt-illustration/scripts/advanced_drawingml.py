@@ -54,18 +54,25 @@ def _rgb(value):
     return color_node(value)
 
 
+_THEME_FILL_NAMES = frozenset(('dk1', 'lt1', 'dk2', 'lt2', 'accent1', 'accent2', 'accent3',
+                               'accent4', 'accent5', 'accent6', 'hlink', 'folHlink',
+                               'tx1', 'bg1', 'tx2', 'bg2'))
+
 def _checked_fill(value):
     """Validate Canvas/paint fill syntax before touching the destination."""
     if value is None:
         return fill_node(None)
     if isinstance(value, str):
-        _rgb(value)
+        if value not in _THEME_FILL_NAMES:
+            _rgb(value)
     elif isinstance(value, tuple):
         if len(value) != 2:
             raise ValueError('Color tuple must contain RGB and opacity')
-        _rgb(value[0]); _opacity(value[1], 'color opacity')
+        if value[0] not in _THEME_FILL_NAMES:
+            _rgb(value[0])
+        _opacity(value[1], 'color opacity')
     elif isinstance(value, dict):
-        if set(value) - {'stops', 'angle', 'path', 'focus'}:
+        if set(value) - {'stops', 'angle', 'path', 'focus', 'world'}:
             raise ValueError('Unsupported gradient option')
         stops = value.get('stops')
         if not isinstance(stops, (list, tuple)) or len(stops) < 2:
@@ -73,8 +80,18 @@ def _checked_fill(value):
         for stop in stops:
             if not isinstance(stop, (list, tuple)) or len(stop) != 3:
                 raise ValueError('Gradient stop must contain position, RGB and opacity')
-            _opacity(stop[0], 'gradient position'); _rgb(stop[1])
+            _opacity(stop[0], 'gradient position')
+            if not (isinstance(stop[1], str) and stop[1] in _THEME_FILL_NAMES):
+                _rgb(stop[1])
             _opacity(stop[2], 'gradient opacity')
+        if 'world' in value:
+            world = value['world']
+            if not isinstance(world, dict) or not {'center'} <= set(world) or set(world) - {'center', 'radius', 'scale', 'rotation'}:
+                raise ValueError('world gradient needs center and optional radius/scale/rotation')
+            finite_numbers((*world['center'], world.get('radius', 1.0), *world.get('scale', (1.0, 1.0)),
+                            world.get('rotation', 0.0)), 'world gradient')
+            if len(world['center']) != 2 or world.get('radius', 1.0) <= 0 or min(world.get('scale', (1.0, 1.0))) <= 0:
+                raise ValueError('world gradient center/scale must be 2D and radius positive')
         finite_numbers((value.get('angle', 0),), 'gradient angle')
         if 'path' in value:
             if value['path'] != 'circle':
