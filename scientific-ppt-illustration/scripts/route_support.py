@@ -26,11 +26,11 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "evidence_level": "guide extraction", "missing_defaults": ["journal or guide"],
     },
     "origin_curve_style": {
-        "implementation_status": "partial", "required_inputs": ["OPJU", "JSON patch (plots/legend/x/y)", "--allow-host", "new OPJU"],
+        "implementation_status": "partial", "required_inputs": ["OPJU", "JSON patch (group_palette/plots/legend/x/y) or explicit ordered group RGBs", "--allow-host", "new OPJU"],
         "produces": ["edited Origin project with per-field readback"],
         "execution": "origin_projects.edit (origin_figures.py edit)",
         "host_boundary": "单图页原生曲线颜色/线宽/符号/图例位置/坐标范围与标题；保存重开读回并比对工作表数据哈希，原工程保留。",
-        "evidence_level": "host-verified Origin edit", "missing_defaults": ["OPJU", "patch JSON", "new OPJU path"],
+        "evidence_level": "existing host-verified edits; group palette API contract plus native host gate", "missing_defaults": ["OPJU", "patch JSON", "new OPJU path"],
     },
     "origin_spectra": {
         "implementation_status": "partial", "required_inputs": ["OPJU", "JSON", "--allow-host", "new OPJU"],
@@ -1923,3 +1923,63 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
         result["parameters"] = parameters
     result["support"] = support
     return result
+
+
+def ordered_origin_group_palette(request: str):
+    """Recognise only a complete, ordered group recolour (no hidden extra edits)."""
+    text = unicodedata.normalize("NFKC", request).strip()
+    token = r"#[\da-fA-F]{6}"
+    colors = rf"{token}(?:\s*[,、/，]\s*{token})+"
+    pattern = (r"(?:请\s*)?(?:(?:帮我|给我)\s*)?(?:把|将)?\s*(?:已有的?\s*)?"
+               r"(?:Origin(?:Pro)?|OPJU)\s*(?:工程|项目|图)?\s*(?:里|中)?\s*的?\s*"
+               r"(?:这组曲线|这组折线|同组曲线|曲线组|整组曲线)\s*(?:的)?\s*(?:配色|颜色|色表)?\s*"
+               r"(?:按顺序|依次)?\s*(?:改为|改成|换为|换成|设为|设置为)\s*[:：]?\s*"
+               rf"(?P<colors>{colors})\s*[。.]?")
+    match = re.fullmatch(pattern, text, re.I)
+    return [c.upper() for c in re.findall(token, match.group("colors"))] if match else None
+
+
+def origin_group_build_intent(request):
+    """An explicit request to build grouped raw-data lines, not edit an OPJU or its lens."""
+    text = unicodedata.normalize("NFKC", request).casefold()
+    return (bool(re.search(r"origin|opju", text)) and
+            bool(re.search(r"原生分组|曲线原生组|曲线组内|组内批量(?:换|改|调)色|原生曲线组|原生折线组", text)) and
+            not re.search(r"不要|无需|禁止|别|不分组|不用|不想|不必|只读|放大|取样圈|缩放|inset|zoom", text))
+
+
+def grouped_raw_request(request, source):
+    """Require an explicit common-X mapping and Y title, never guess the shared axis."""
+    guidance = ('例如：“用 Origin 在同一图框绘制原生分组折线，第一列为 X，其余列为 Y，'
+                '纵轴为‘归一化吸收’，组内批量换色”。此入口只建原生折线，不拟合或变换数据。')
+    if source is None or Path(source).suffix.lower() not in {".csv", ".tsv", ".txt", ".xlsx"}:
+        return {"missing": "请提供一个共享 X 的原始 CSV/TSV/TXT 或单表 XLSX。" + guidance}
+    text = unicodedata.normalize("NFKC", request).strip()
+    title = re.search(r"""(?:共同|公共)?(?:纵轴|[Yy]轴)(?:标题|名称|标签)?\s*(?:为|是|写为|标为|[:=])?\s*["“‘']([^"”’'\n]{1,96})["”’']""", text)
+    if not title or not title[1].strip():
+        return {"missing": "请在请求中用引号给出共同纵轴名（含已知单位）。" + guidance}
+    rest = text[:title.start()] + text[title.end():]
+    mapping = re.search(r"(?:第[一1]列|首列)\s*(?:作[为]?|[做当用]作|为|是|当|做|用)?\s*[Xx](?:轴)?\s*[,、;: ]*"
+                        r"(?:其余|其他|剩余)(?:各|所有|数据)?列\s*(?:均|全|都)?(?:作[为]?|[做当用]作|为|是|当|做|用)?\s*[Yy](?:轴)?", rest)
+    if not mapping:
+        return {"missing": "请明确“第一列为 X，其余列为 Y”，或按实际列定义单个 panel 规格。" + guidance}
+    rest = rest[:mapping.start()] + rest[mapping.end():]
+    # Any additional scientific transformation or other unbound action must not
+    # disappear merely because its sentence also mentions native curve groups.
+    rest = re.sub(r"[\s,。;:、.!]+", "", rest.casefold())
+    words = ("同一张图上", "同一张图", "同一图框", "同一个图框", "同一个图层", "同一图层", "原生曲线组",
+             "原生折线组", "原生分组", "曲线原生组", "组内", "成组", "批量换色", "批量调色", "批量改色",
+             "originpro", "origin", "opju", "xlsx", "csv", "tsv", "txt", "数据表", "这份", "这个",
+             "绘制", "叠绘", "叠加", "绘图", "画图", "作图", "画出", "生成", "新建", "创建", "修改配色",
+             "样品", "曲线", "折线", "叠图", "在", "内", "里", "中", "回", "后", "并且", "并", "能", "可以",
+             "可", "请", "帮我", "使用", "用", "把", "将", "多条", "分别", "图", "的", "为", "画", "一组")
+    pattern = re.compile("|".join(map(re.escape, sorted(words, key=len, reverse=True))))
+    if pattern.sub("", rest):
+        return {"missing": "分组之外还有未绑定的要求；请拆开，或提供包含全部操作的绘图规格。" + guidance}
+    from origin_native import table
+    try:
+        headers, values = table(Path(source), {})
+    except (OSError, ValueError, TypeError) as exc:
+        return {"missing": "原始表无法作为共享 X 数值表读取：" + str(exc)}
+    if values.shape[1] < 3 or len(set(headers)) != len(headers):
+        return {"missing": "原生组需要一列 X、至少两列 Y 和各不相同的表头。"}
+    return {"panel": {"kind": "line", "group_curves": "require", "axes": [headers[0], title[1].strip()]}}

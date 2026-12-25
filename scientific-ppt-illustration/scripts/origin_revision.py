@@ -103,6 +103,12 @@ def invariants(op, graph, patch):
             ):
                 values["levels"] = p.zlevels
                 values["palette"] = p.colormap
+            if "group_palette" in edit:
+                # Only the colors of the named group are intentionally mutable.
+                # Membership, every non-color style and the exact ordered palette
+                # are independently verified across the actual save/reopen.
+                if j < len(edit["group_palette"]["datasets"]) and p.name == edit["group_palette"]["datasets"][j]:
+                    values.pop("color")
             series.append(
                 (
                     p.name,

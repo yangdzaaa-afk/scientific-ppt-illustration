@@ -550,6 +550,10 @@ def _publish_with_app(op, folder, sheets, app):
                         stage = app.Presentations.Add(False)
                         stage_slide = stage.Slides.Add(1, 12)
                     g = reopen(op, item["_project"], item["graph"])
+                    if item.get("native_line_group"):
+                        from origin_series import native_line_group
+
+                        native_line_group(op, g, item["native_line_group"], verify=True)
                     shape = transfer(g, slide, item, state)
                     if capture_source:
                         if seq() != state[0]:
@@ -860,9 +864,17 @@ def _configure(cfg, defaults, *, portable=False, native_only=False):
     return cfg, defaults, prepare_profiles(cfg, defaults)
 
 
-def build(config, folder, purpose=None):
+def build(config, folder, purpose=None, *, group_panel=None):
     config, folder = Path(config).resolve(), Path(folder).resolve()
     cfg, defaults, style_project = _request(config, purpose)
+    if group_panel is not None:
+        if (config.suffix.lower() not in {".csv", ".tsv", ".txt", ".xlsx"}
+                or not isinstance(group_panel, dict) or set(group_panel) != {"group_curves", "kind", "axes"}
+                or group_panel["kind"] != "line" or group_panel["group_curves"] != "require"
+                or not isinstance(group_panel["axes"], list) or len(group_panel["axes"]) != 2
+                or not all(isinstance(v, str) and v.strip() for v in group_panel["axes"])):
+            raise ValueError("Expected an explicit raw shared-X native line-group specification")
+        cfg["figures"][0]["panels"][0].update(group_panel)
     sheets = cfg["figures"]
     native_only = folder.suffix.lower() == ".opju"
     panels = [p for s in sheets for p in s["panels"]]
@@ -1566,7 +1578,7 @@ def recover(folder, output):
                     src = folder / report["source_base"] / p["source"]
                     if digest(src.read_bytes()) != p["source_sha256"]:
                         raise ValueError(f"{key}: source changed")
-                    verify_axes(reopen(op, project, p["graph"]), p)
+                    verify_axes(reopen(op, project, p["graph"]), p, op=op)
                     data = recover_table(op, src, p)
                     np.savetxt(
                         output / f"values_{name}.csv", data, delimiter=",", fmt="%.17g"

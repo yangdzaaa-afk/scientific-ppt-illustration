@@ -145,9 +145,13 @@ def _missing_parameters(action, execution):
     fields = ["source", *source_fields(route, args.get("source"))]
     if route == "reference_figure_reconstruction" and args.get("reference_spec") and not args.get("reference_plan"):
         fields = ["source"]
+    if route == "origin_curve_style" and args.get("ordered_group_palette") and not args.get("spec"):
+        fields = ["source"]
     if route == "origin_spectra" and _spec_is_pipeline(args):
         # A pipeline spec is the frozen source itself; only destination and host are needed.
         fields = []
+    if route == "scientific_data_plot" and (args.get("native_grouped_raw") or {}).get("missing"):
+        fields.append(args["native_grouped_raw"]["missing"])
     if route == "scientific_data_plot" and args.get("raw_overlay_needs_spec"):
         fields.append("Origin overlay plot specification JSON (columns, axes and output mapping)")
     if route == "figure_print" and args.get("source_artifact") == "result_1":
@@ -804,9 +808,17 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         target = destination
         config_file = source_path("spec") if args.get("spec") else None
-        if config_file is None:
+        if config_file is not None:
+            report = origin_edit(source, json.loads(config_file.read_text("utf-8-sig")), target, base=config_file.parent)
+        elif colors := args.get("ordered_group_palette"):
+            from origin_figures import inventory
+            from origin_series import bind_unique_group_palette
+
+            # Inspect a disposable copy, then pin the subsequent edit to the exact source.
+            config = bind_unique_group_palette(inventory(source), colors)
+            report = origin_edit(source, config | {"source_sha256": frozen[source]}, target)
+        else:
             raise MissingWorkflowAction(route)
-        report = origin_edit(source, json.loads(config_file.read_text("utf-8-sig")), target, base=config_file.parent)
     elif route == "origin_spectra":
         from origin_spectra import edit
 
@@ -1055,7 +1067,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route in _ORIGIN:
         destination = Path(args["destination"]).absolute()
         if not _is_origin_analysis(source):
-            target = _origin_build(source, destination)
+            group_panel = (args.get("native_grouped_raw") or {}).get("panel")
+            target = _origin_build(source, destination, group_panel=group_panel) if group_panel else _origin_build(source, destination)
             report = {"edit_writeback": "not tested", "visual_validation": "not_run"}
         else:
             # Analysis jobs JSON: analyze() computes the peak fit / DRT / DOS ...
@@ -1458,19 +1471,20 @@ def _origin_analysis_build(source, destination, analyze, build):
     return destination / "figures.pptx", report
 
 
-def _origin_build(source, destination):
+def _origin_build(source, destination, *, group_panel=None):
     """Keep a failed desktop build out of the requested output path."""
     from origin_figures import build
 
+    explicit = {"group_panel": group_panel} if group_panel is not None else {}
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
     if destination.suffix.lower() == ".opju":
-        build(source, destination)
+        build(source, destination, **explicit)
         return destination
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as tmp:
         stage = Path(tmp) / "figures"
-        build(source, stage)
+        build(source, stage, **explicit)
         index = stage / "index.json"
         data = json.loads(index.read_text("utf-8-sig"))
         data["source_base"] = (os.path.relpath(source.parent, destination)

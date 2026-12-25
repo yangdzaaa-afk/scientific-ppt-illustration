@@ -193,6 +193,7 @@ def patch_graph(graph, config, verify, op=None):
         "y",
         "legend",
         "linked",
+        "group_palette",
         "levels",
         "contours",
         "style",
@@ -281,6 +282,13 @@ def patch_graph(graph, config, verify, op=None):
         changes += 1
     from origin_changes import contour, followers
 
+    if "group_palette" in config:
+        from origin_series import native_line_group
+
+        if op is None or config.get("layer", 0) != 0 or parent:
+            raise ValueError("An unlinked primary line group and native Origin session are required")
+        native_line_group(op, graph, config["group_palette"], verify=verify, replace=True)
+        changes += 1
     contours = config.get("contours", [])
     if "levels" in config:
         if len(plots) != 1 or contours:
@@ -494,6 +502,7 @@ def edit(source, config, output, *, base=None):
         except Exception:
             journal.unlink()
             raise
+        return record
 
 
 def frame(op, g):

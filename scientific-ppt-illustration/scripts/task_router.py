@@ -36,6 +36,8 @@ from route_support import (  # noqa: E402
     figure_targets,
     journal_scope,
     origin_decks_parameters,
+    ordered_origin_group_palette,
+    origin_group_build_intent,
     request_documents,
     sample_entities,
 )
@@ -595,7 +597,7 @@ ROUTES = (
             "嵌入的origin", "origin_decks", "origin面板重排",
         ),
         "primary": "scripts/origin_decks.py",
-        "documents": ("references/origin-research.md", "references/origin-figures.md"),
+        "documents": ("references/origin-changes.md", "references/origin-research.md", "references/origin-figures.md"),
         "secondary": ("scripts/origin_figures.py", "scripts/origin_revision.py", "scripts/origin_typography.py"),
         "verification": "scientific",
         "required_mode": "native_or_hybrid",
@@ -944,6 +946,12 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         choice = next(item for item in ROUTES if item["route"] == "style_audit")
         return _advice(query_text, [_route_summary(choice, ["inspect_style"], 9000)],
                        constraints, matches, "只读清点原生对象，配位关系需对照输入核实。")
+    if (not comparing and not checking and "scientific_data_plot" not in blocked
+            and origin_group_build_intent(query_text)):
+        item = next(x for x in ROUTES if x["route"] == "scientific_data_plot")
+        return _advice(query_text, [_route_summary(item, ["native_grouped_raw_lines"], 8700)],
+                       constraints, matches, "明确要求新建原生折线组：共用 X 表加已知纵轴，可直接构建 "
+                       "group_curves=require。格式、列角色或其他操作不明时停在待补充，而不是逐线着色。")
     spectra = re.search(r"xanes|exafs|吸收谱|吸收边", compact)
     no_zoom = bool(re.search(r"(?:不要|不需要|不|别|无需|禁止)(?:局部)?(?:放大|zoom)", compact))
     relevant_overlay = (spectra and re.search(r"参考|比较|对比|foil|标准样|叠|同一|reference|overlay", compact)
@@ -1066,6 +1074,8 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 "required_mode": "native_or_hybrid", "forbid_full_slide_picture": True,
                 "capability_ids": ("C017",)}
         hits = ["origin_native_style"]
+        if ordered_origin_group_palette(query_text):
+            hits.append("ordered_group_palette")
         if re.search(r"图例", compact):
             hits.append("legend_position")
         if re.search(r"线宽|颜色|样式", compact):
@@ -1073,7 +1083,8 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         if re.search(r"坐标轴|坐标范围|轴标题|range|range".replace("range|range","range"), compact):
             hits.append("axis_range")
         return _advice(query_text, [_route_summary(item, hits, 8700)], constraints, matches,
-                       "使用 origin_figures.py edit 的补丁 JSON 修改副本 OPJU（plots/legend/x/y 字段）；先用 inventory 核对图层与数据集名，保留原工程。")
+                       "使用 origin_figures.py edit 修改副本 OPJU；整组有序十六进制配色可从唯一原生折线组绑定，"
+                       "其他改动用补丁 JSON（group_palette/plots/legend/x/y）。先 inventory，保留原工程。")
     if (not comparing and not checking and "paper_linked_revision" not in blocked
             and re.search("实体|样品", compact) and re.search("自动绑定|自动配色|自动建立|自动识别", compact)
             and re.search("配色|颜色", compact) and not re.search("不要|禁止|无需|不修改", compact)):

@@ -99,7 +99,8 @@ def _panel_paths(cfg, base, defaults, width):
                 if k not in ("box_mm", "label", "span", "break_before")
             }
             signature = _key(
-                "origin-drawing-1",
+                ("origin-drawing-2-native-line-groups" if panel.get("group_curves", "off") != "off"
+                 else "origin-drawing-1"),
                 hashes[path],
                 request,
                 style,
@@ -248,6 +249,7 @@ def projects(config, output, *, formats=None, width_mm=None, dpi=600, reuse=None
                             "legend_check",
                             "legend_columns",
                             "verified_colors",
+                            "native_line_group",
                             "axis_options",
                         )
                         if k in panel

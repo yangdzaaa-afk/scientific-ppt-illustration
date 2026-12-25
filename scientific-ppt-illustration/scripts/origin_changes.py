@@ -3,11 +3,12 @@
 
 import itertools
 import math
+import re
 
 from origin_projects import group_members, index, links, number
 
 PROPERTIES = {"color", "line_pt", "line_style", "symbol_size"}
-ACTIONS = {"x", "y", "legend", "plots", "groups", "levels", "contours", "style"}
+ACTIONS = {"x", "y", "legend", "plots", "groups", "levels", "contours", "style", "group_palette"}
 
 
 def split(config, *, embedded=False):
@@ -109,6 +110,19 @@ def by_layer(items):
             if specs:
                 entry.setdefault(key, []).extend(specs)
     for item in result.values():
+        if "group_palette" in item:
+            palette = item["group_palette"]
+            if (not isinstance(palette, dict) or set(palette) != {"datasets", "colors"}
+                    or not isinstance(palette["datasets"], list)
+                    or not all(isinstance(name, str) and name.strip() for name in palette["datasets"])
+                    or not isinstance(palette["colors"], list)
+                    or not len(palette["datasets"]) == len(palette["colors"]) >= 2
+                    or any(not isinstance(c, str) or not re.fullmatch("#[a-fA-F0-9]{6}", c)
+                           for c in palette["colors"])):
+                raise ValueError("group_palette needs ordered dataset names and one #RRGGBB per curve")
+            if (item["layer"] != 0 or item.get("linked") or item.get("plots")
+                    or "levels" in item or "contours" in item):
+                raise ValueError("Use group_palette alone for plot properties on one unlinked layer")
         if "levels" in item and "contours" in item:
             raise ValueError("Use either levels or contours")
         for key in ("plots", "contours"):
