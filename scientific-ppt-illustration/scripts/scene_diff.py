@@ -666,12 +666,23 @@ def compare_pptx(source, edited, *, expected_source_sha256=None, expected_edited
             'limits': LIMITS}
 
 
-def analyze_regeneration(base, revised, source, edited, *, scope='full_scene', **hashes):
+def analyze_regeneration(base, revised, source, edited, *, scope='full_scene', accepted_bundle=None, **hashes):
     """Report which manual edits a full or proposed bounded replacement would lose."""
     if scope not in ('full_scene', 'affected_objects'):
         raise ValueError('scope must be full_scene or affected_objects')
     scene = diff_scenes(base, revised)
-    manual = compare_pptx(source, edited, expected_scene_sha256=scene['base_source_sha256'],
+    namespace = scene['base_source_sha256']
+    accepted = None
+    if accepted_bundle is not None:
+        from scene_baseline import load_bundle
+        accepted = load_bundle(accepted_bundle)
+        if (accepted.manifest['source_scene_sha256'] != namespace or
+                accepted.pptx_sha256 != _file_hash(source)):
+            raise ValueError('accepted bundle must match the scene and retained source PPTX')
+        # Source writeback can change the scene hash without rewriting the
+        # original native identity namespace. Only a verified bundle binds both.
+        namespace = accepted.manifest['identity_namespace']
+    manual = compare_pptx(source, edited, expected_scene_sha256=namespace,
                           scene_ids=scene['base_ids'], **hashes)
     replacement = set(scene['base_ids'] + scene['revised_ids']) if scope == 'full_scene' else set(scene['replacement_ids'])
     risks, outside = [], []
@@ -694,7 +705,7 @@ def analyze_regeneration(base, revised, source, edited, *, scope='full_scene', *
     unidentified_risk = any(manual[key] for key in (
         'unidentified_source_shapes', 'unidentified_edited_shapes',
         'foreign_source_shapes', 'foreign_edited_shapes'))
-    return {'schema_version': 1, 'kind': 'regeneration_analysis', 'scope': scope,
+    report = {'schema_version': 1, 'kind': 'regeneration_analysis', 'scope': scope,
             'scene_diff': scene, 'manual_edits': manual, 'replacement_ids': sorted(replacement),
             'overwrite_risks': risks, 'manual_changes_outside_scope': outside,
             'baseline_identity_mismatch_ids': baseline_extra,
@@ -702,6 +713,16 @@ def analyze_regeneration(base, revised, source, edited, *, scope='full_scene', *
             'has_conflicts': bool(risks or unresolved or unidentified_risk or baseline_extra or
                                   manual['unanalyzed_changed_parts'] or manual['unanalyzed_slide_contexts']),
             'limits': LIMITS}
+    if accepted is not None:
+        # A reviewed override may be unchanged between the retained and latest
+        # decks. It must not vanish from the full regeneration loss warning.
+        override_ids = sorted(set(accepted.manifest['overrides']) & replacement)
+        package_context = accepted.manifest['package_context_overrides']
+        report['accepted_baseline'] = {'bundle_sha256': accepted.sha256,
+            'revision': accepted.manifest['revision'], 'identity_namespace': namespace,
+            'replacement_override_ids': override_ids, 'package_context_overrides': package_context}
+        report['has_conflicts'] |= bool(override_ids or (scope == 'full_scene' and package_context))
+    return report
 
 
 def write_report(path, report, *, input_hashes=()):

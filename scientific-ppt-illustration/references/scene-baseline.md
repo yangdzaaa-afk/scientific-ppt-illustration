@@ -43,6 +43,19 @@ load 会核对全部 manifest 成员、无清单外文件、当前源/属性覆�
 
 只有接受范围完整后才考虑 writeback，不能用 writeback 代替 token 审阅。接受了局部位置覆盖但未 writeback 时，默认 `plan_from_bundle` / `scene_update` 会拒绝下一轮同属性源更新；即使源目标恰好等于覆盖值，也要求明确解决覆盖。受支持的有限属性可进入 [scene-resolution.md](scene-resolution.md) 的独立四值解析流程。源修改不同的 RGB 或另一处文本可以按默认有限更新继续。位置写回后成为明确源值，后续位置更新重新按普通三方规则执行。
 
+## 已审阅的高级组件：直接用自然语言继续
+
+例如，手动调整了 `oxygen-upper-right` 的高光，还要把独立的 `water-drop-0` 向右移 12 px。先对**真正的手改 PPTX** 执行下文的 `inspect`。报告会列出该组的 `native_component_contents` 和实际修改的包成员；查看具体 XML 差异，逐项决定，随后用该报告的指纹和所选 token 执行 `accept`。只说“移动水滴”不等于批准高光变化；名称相同的另一份 PPTX 也不能替代已审阅文件。
+
+有了接受的目录 `accepted-1/`，下一轮直接执行：
+
+```bash
+python scripts/scientific_ppt.py --brief --execute --request "把 water-drop-0 向右移动12px" \
+  --source accepted-1/scene.json --output moved-drop
+```
+
+保持整个 bundle 完整。此入口会核验它并读取**已审阅的 `baseline.pptx`**，不从 `scene.json` 重新绘制；输出 `moved-drop/updated.pptx` 保留高级组里的原生 XML。若源 JSON 在其他位置，结构化 scene-workflow spec 可显式填写 `accepted_bundle` 目录，源必须与 bundle 中的场景相同。若后续再次手改了该组，仍需新一轮审阅。本流程不会把高级组反推出可写回的几何参数，也不会自动更新接受基线。
+
 ## 多轮有限更新与前移基线
 
 `plan_from_bundle(bundle, revised_scene, latest_pptx)` 使用 bundle 的源和接受 PPTX 建立三方计划，沿用原始身份 namespace，不批量重写现有对象元数据。新增兼容入口不会放宽旧 `create_update_plan()` 的行为；未提供 bundle 的计划仍按原规则校验源哈希、有限字段和全部上下文。
