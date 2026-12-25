@@ -45,10 +45,15 @@ SPHERE_APPEARANCES={
 
 
 def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
-           shadow=True,specular=0.80,edge_mix=0.35,appearance=None,light_from=None):
+           shadow=True,specular=0.80,edge_mix=0.35,appearance=None,light_from=None,
+           aspect_y=1.0, tinted_body=False, rim_fraction=0.0):
     """Editable sphere with tunable specular strength and contact shadow."""
     if r<=0:
         raise ValueError('sphere radius must be positive')
+    finite_numbers((aspect_y, rim_fraction), 'projected sphere dimensions')
+    if not .1 <= aspect_y <= 4 or not 0 <= rim_fraction <= .15:
+        raise ValueError('projected sphere aspect or rim out of range')
+    ry = r * aspect_y
     focus, shade = (.30, .20), 45
     if light_from is not None:
         finite_numbers(light_from, "light_from")
@@ -70,17 +75,26 @@ def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
     if not 0<=opacity<=100 or not 0<=specular<=1 or not 0<=edge_mix<=1:
         raise ValueError('sphere appearance parameters must be in range')
     # Keep the highlight inside the native sphere when there is no overlay.
-    integrated = appearance is not None and not gloss
+    integrated = appearance is not None and (not gloss or tinted_body)
     peak = blend(base,'FFFFFF',specular) if integrated else 'FFFFFF'
     light = blend(base,'FFFFFF',.70*specular if integrated else .70)
     shoulder = .34*specular if integrated else .34
     edge=blend(base,'1B1728',edge_mix)
     stops = [(0,peak,opacity),(8,light,opacity),(23,blend(base,'FFFFFF',shoulder),opacity),
              (47,base,opacity),(75,blend(base,'372936',.12),opacity),(100,edge,opacity)]
+    if tinted_body:
+        # Fixed-view glossy media often receive soft environmental bounce at
+        # the rim. Separate the thin silhouette from this diffuse response;
+        # do not darken the whole sphere to obtain an editable outline.
+        stops = [(0,peak,opacity),(14,light,opacity),(34,blend(base,'FFFFFF',.36*specular),opacity),
+                 (52,base,opacity),(79,blend(base,'2D1417',.64*edge_mix),opacity),
+                 (100,blend(base,'2D1417',.39*edge_mix),opacity)]
     if droplet:
         stops = [(0,'FFFFFF',opacity),(9,light,.80*opacity),(32,base,.52*opacity),
                  (60,base,.32*opacity),(84,edge,.72*opacity),(100,light,.92*opacity)]
-    body=canvas.ellipse(name+' / sphere',x-r,y-r,2*r,2*r,radial_gradient(stops,focus))
+    body=canvas.ellipse(name+' / sphere',x-r,y-ry,2*r,2*ry,radial_gradient(stops,focus),
+                        (blend(base,'1D1416',.43+.50*edge_mix),opacity) if rim_fraction else None,
+                        width=r*rim_fraction if rim_fraction else 1)
     if shadow:
         effects=body._element.spPr.find('{http://schemas.openxmlformats.org/drawingml/2006/main}effectLst')
         blur=appearance.shadow_blur if appearance else .18
@@ -90,9 +104,9 @@ def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
         shadow_effect.append(color('403145',opacity*shadow_opacity));effects.append(shadow_effect)
     if gloss:
         highlight=appearance.reflection_scale if appearance else .42
-        hx, hy = (x-r*.46, y-r*.58) if light_from is None else (
-            x+r*(2*focus[0]-1-highlight/2), y+r*(2*focus[1]-1-highlight*.345))
-        canvas.ellipse(name+' / reflection',hx,hy,r*highlight,r*highlight*.69,
+        hx, hy = (x-r*.46, y-ry*.58) if light_from is None else (
+            x+r*(2*focus[0]-1-highlight/2), y+ry*(2*focus[1]-1-highlight*.345))
+        canvas.ellipse(name+' / reflection',hx,hy,r*highlight,ry*highlight*.69,
                        radial_gradient([(0,'FFFFFF',opacity*specular),(25,'FFFFFF',opacity*.55*specular),
                                         (100,'FFFFFF',0)],(.4,.36)))
     return body

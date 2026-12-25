@@ -128,3 +128,20 @@ emit_sphere(canvas, 'Particle', plan)
 ```
 
 主会话实际导出、保存并独立重开8份完整图与2页出版尺寸同源对照，逐页查看；B保留球体体积并弱化原贴片边界。两次根组移动及两次specular渐变stop改色保存重开通过。每个常规球仍为5个含组对象、72个路径命令；stop由36增至37。默认1.0仍有原边界，0.70是实际案例得到的视觉控制，不是通用球冠边界/插值模型或物理BRDF。[实机证据](../assets/validation/round10-sphere-macos.json)及[公开原生对照](figure-gallery.md)同时保留成本和限制。
+
+### 参考图里的彩色光泽颗粒：固定视角、原生可编辑
+
+已知屏幕轮廓与色泽，但没有原子坐标、相机或物理材质参数时，在扩展 Scene IR 的 `sphere_material` 节点明确使用 `appearance.kind: "projected_gloss"`。这是可编辑的二维投影，不是球面反演或可转动的三维模型。对一排相近颗粒共用方向，用单颗粒的中心、半径、投影高宽比与前后绘制顺序表达参考图；不要把投影变扁说成原子形变。没有局部第二光带时不用加，密集晶格可把 `gloss` 设为 false，仅保留主体的连续渐变。
+
+```json
+{"id":"upper-oxide-site","type":"sphere_material","geometry":{
+  "frame":{"center":[138,102],"radius":26},
+  "material":{"material":"ceramic","base_rgb":"B9544B","roughness":0.4,"specular_strength":0.85,"edge_darkening":0.62},
+  "appearance":{"kind":"projected_gloss","aspect_y":0.85,"light_from":[-0.65,-0.76],
+                "gloss":true,"shadow":false,"rim_fraction":0.03,
+                "rim_light_from":[0.75,-0.66],"rim_light_opacity":0.5}}}
+```
+
+- `light_from` 和可选 `rim_light_from` 为画面中**朝向光源**的非零方向（右为 +x，下为 +y）。`aspect_y` 为投影高/宽，支持 0.1–4；`rim_fraction` 为相对水平半径的原生描边宽度（0–0.15，默认无描边）。可选 `rim_light_opacity` 为第二光带相对不透明度（0–1），需显式方向。基底不透明度是 0–100。
+- `roughness`、`specular_strength`、`edge_darkening` 从现有 material 配方继承或明确指定；粗糙度增大时主反射更宽更弱。这个模式不接收世界 `light_direction`、相机基向量或历史高光域校准因子，以免实际效果与物理参数被混淆。原有物理近似和原生倒角 metal 模式的默认参数不变。
+- 生成一组原生椭圆/可选局部贝塞尔反射，无图片。对象编辑可按 `within_semantic_id: "upper-oxide-site"` + `role: "body"`、`"reflection"` 或 `"rim_reflection"` 定向调色标；组与图层改名后仍可选择。要移动光源或重新生成材质时，改 Scene 源，而非覆盖整页。
