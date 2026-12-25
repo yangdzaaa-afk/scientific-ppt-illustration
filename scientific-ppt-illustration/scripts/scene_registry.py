@@ -28,6 +28,7 @@ from scene_compiler import PreparedGeometry, SceneCompiler, default_registry
 _REGISTRARS = (
     ("periodic_structure", "scene_periodic_structure", "register_periodic_structure_scene", False),
     ("material", "scene_material", "register_material_scene", False),
+    ("projected_surface", "scene_projected_surface", "register_projected_surface_scene", False),
     ("sphere_material", "scene_sphere_material", "register_sphere_material_scene", False),
     ("curved_sweep", "scene_curved_sweep", "register_curved_sweep_scene", False),
     ("hollow_revolution", "scene_hollow_revolution", "register_hollow_revolution", False),
