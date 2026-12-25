@@ -855,7 +855,18 @@
         "能带",
         "谱图",
         "电化学",
-        "光谱"
+        "光谱",
+        "XRD 物相库",
+        "物相检索",
+        "候选物相",
+        "根据 CIF 自动生成参考衍射谱",
+        "参考衍射谱",
+        "XRD 数据库",
+        "自动标注晶面",
+        "识别可能的物相",
+        "标注 Ag 晶面",
+        "Ti 基底峰",
+        "标准衍射棒图"
       ],
       "command": "python scripts/origin_figures.py projects curves.json output --formats pdf,png --width-mm 88",
       "trigger": "OriginPro、OPJU、Copy Page、正文 Figure、SI、双击编辑、数据回查、XY 轴框对齐。",
@@ -878,7 +889,10 @@
         "scripts/origin_layout.py",
         "scripts/origin_native.py",
         "scripts/origin_package.py",
-        "references/origin-curves.md"
+        "references/origin-curves.md",
+        "scripts/xrd_library.py",
+        "assets/xrd/phases.json",
+        "references/xrd-phases.md"
       ],
       "parameters": [
         "project / profile / journal / request",
@@ -894,7 +908,8 @@
       ],
       "examples": [
         "examples/origin_curves_demo.py",
-        "examples/origin_figures_demo.py"
+        "examples/origin_figures_demo.py",
+        "tests/test_xrd_library.py"
       ],
       "compatibility": {
         "powerpoint_macos": "not-tested",

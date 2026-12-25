@@ -664,10 +664,16 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
     if (not comparing and not checking and "scientific_data_plot" not in blocked
             and not re.search("不改|不要|无需|禁止", compact)
             and (re.search("执行晶面标注|自动标注晶面|自动匹配晶面|晶面自动标注|执行谱图修改", compact)
+                 or (re.search("xrd|衍射|cif", compact)
+                     and re.search("晶面|物相|参考谱|衍射谱|标准卡片|棒图", compact))
+                 or re.search("可能的?物相|候选物相|物相检索|识别.{0,6}物相", compact)
+                 or (re.search("标注|标出|标记|加标", compact)
+                     and re.search("晶面|衍射峰|基底的?峰|物相", compact))
                  or re.search("xps|xanes|exafs", compact) and re.search("线宽|填充|线型|局部样式|修改颜色|坐标范围|峰色", compact))):
         choice = next(item for item in ROUTES if item["route"] == "origin_spectra")
         return _advice(query_text, [_route_summary(choice, ["origin_spectra"], 9000)],
-                       constraints, matches, "按实际数据集和参考峰表编辑工程副本。")
+                       constraints, matches,
+                       "先按组成或指定物相用 xrd_library 筛选候选，再在 Origin 副本上用 phases/cifs 自动标注并复查 pending。")
     if (not comparing and not checking and not pdf and "paper_linked_revision" not in blocked
             and (not task or word and "同步" in compact)
             and (word or "正文" in compact or "全文" in compact)

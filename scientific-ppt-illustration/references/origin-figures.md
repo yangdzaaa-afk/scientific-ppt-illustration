@@ -47,7 +47,7 @@ XRD 晶面标注先确认参考谱、图层和各峰实际横坐标，再添加�
 
 `python scripts/scientific_ppt.py --execute --allow-host --request "XRD 自动标注晶面" --source original.opju --source edit.json --output revised.opju`
 
-`edit.json` 示例为 `{"technique":"XRD","layer":0,"dataset":"Book1_B","references":[{"label":"Test (111)","angle":38.1}],"tolerance":0.2,"prominence":3,"reference_source":"synthetic example"}`。按实际来源替换示例峰表、辐射条件和 2θ 容差，显著度用曲线纵轴单位。仅对单调扫描中唯一匹配的峰添加原生文字。无匹配或多候选列入 pending，完全没有可执行修改时停止。检查标签重叠及归属，不由图形推断物相。
+`edit.json` 示例为 `{"technique":"XRD","layer":0,"dataset":"Book1_B","references":[{"label":"Test (111)","angle":38.1}],"tolerance":0.2,"prominence":3,"reference_source":"synthetic example"}`。已有内置 COD 物相库和本地 CIF 时不必手写参考峰，可改用 `"phases":["Ag","Ti"]` 或 `"cifs":["D:/data/sample.cif"]` 自动生成参考线、物相前缀标签与 `reference_source`，见 [XRD 物相库](xrd-phases.md)；`identify` 可先用实验峰筛选候选物相。按实际来源替换示例峰表、辐射条件和 2θ 容差，显著度用曲线纵轴单位。仅对单调扫描中唯一匹配的峰添加原生文字。无匹配或多候选列入 pending，完全没有可执行修改时停止。检查标签重叠及归属，不由图形推断物相。
 
 同一命令可用请求“修改 XPS 局部样式”和 `{"technique":"XPS","dataset":"Book1_B","plot":{"line_pt":2,"color":"#336699"},"fill":{"enabled":false}}`。也支持 XANES、EXAFS。`graph` 指定图页名，`layer` 从 0 起算，`style`、`x`、`y` 沿用 Origin 工程编辑参数。填充指数据曲线下方区域。改后重开核对数据、标签和指定属性，回写 PPT 另验 OLE 和预览。
 
