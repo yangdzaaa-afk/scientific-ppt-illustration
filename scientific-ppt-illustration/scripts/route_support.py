@@ -21,7 +21,7 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
     "origin_spectra": {
         "implementation_status": "partial", "required_inputs": ["OPJU", "JSON", "--allow-host", "new OPJU"],
         "produces": ["native spectrum and readback"], "execution": "origin_spectra.edit",
-        "host_boundary": "单图层数据集，晶面按明确参考峰表匹配。",
+        "host_boundary": "单图层数据集，晶面按明确参考峰表或内置 COD 物相库/CIF 计算线匹配，候选物相另行筛选。",
         "evidence_level": "synthetic spectrum", "missing_defaults": ["dataset and reference or style"],
     },
     "origin_lens": {

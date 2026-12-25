@@ -109,6 +109,12 @@ def edit(source, spec, output):
         "y",
         "source_sha256",
         "reference_source",
+        "phases",
+        "cifs",
+        "radiation",
+        "range",
+        "min_intensity",
+        "max_peaks",
     }:
         raise ValueError("Unsupported spectrum edit")
     if output.suffix.lower() != ".opju" or output.is_symlink():
@@ -146,17 +152,39 @@ def edit(source, spec, output):
             type(rule.get("enabled")) is not bool or rule.keys() - {"enabled", "color"}
         ):
             raise ValueError("Specify enabled and optional fill color")
+        references = spec.get("references")
+        source_note = spec.get("reference_source")
+        phase_summary = []
+        if spec.get("phases"):
+            if spec["technique"] != "XRD":
+                raise ValueError("Library phases apply to XRD only")
+            if references:
+                raise ValueError("Use references or phases, not both")
+            from xrd_library import reference_peaks
+
+            xs, _ = coordinates[dataset]
+            derived = reference_peaks({
+                "phases": spec["phases"],
+                "cifs": spec.get("cifs", []),
+                "radiation": spec.get("radiation", "CuKa"),
+                "range": spec.get("range", [max(0.0, min(xs) - 1), min(180.0, max(xs) + 1)]),
+                "min_intensity": spec.get("min_intensity", 5.0),
+                "max_peaks": spec.get("max_peaks", 8),
+            })
+            references = derived["references"]
+            source_note = derived["reference_source"]
+            phase_summary = derived["phases"]
         matches, pending = [], []
-        if spec.get("references"):
+        if references:
             if (
                 spec["technique"] != "XRD"
-                or not str(spec.get("reference_source") or "").strip()
+                or not str(source_note or "").strip()
             ):
                 raise ValueError("Supply XRD two-theta reference provenance")
             matches, pending = match_peaks(
                 *coordinates[dataset],
-                spec["references"],
-                spec["tolerance"],
+                references,
+                spec.get("tolerance", 0.25),
                 spec.get("prominence", 0),
             )
         if not matches and not changed and rule is None:
@@ -170,8 +198,17 @@ def edit(source, spec, output):
             if rule is not None:
                 fill(op, folder, i, rule, check)
             low, high = active.ylim[:2]
-            for row in matches:
-                y = min(high - 0.04 * (high - low), row["height"] + 0.05 * (high - low))
+            span_y = high - low
+            span_x = active.xlim[1] - active.xlim[0]
+            placed = []
+            for row in sorted(matches, key=lambda item: (item["x"], item["label"])):
+                # Phase-prefixed labels are wider than bare Miller indices and
+                # need extra clearance so the text does not sit on the peak.
+                offset = 0.10 if len(row["label"]) > 8 else 0.06
+                if any(abs(row["x"] - x) < 0.045 * span_x for x in placed):
+                    offset += 0.07
+                placed.append(row["x"])
+                y = min(high - 0.04 * span_y, row["height"] + offset * span_y)
                 if (
                     not low < row["height"] < y
                     or not active.xlim[0] <= row["x"] <= active.xlim[1]
@@ -221,7 +258,8 @@ def edit(source, spec, output):
         "dataset": dataset,
         "labels": matches,
         "pending": pending,
-        "reference_source": spec.get("reference_source"),
+        "reference_source": source_note,
+        **({"phases": phase_summary} if phase_summary else {}),
         "review_required": True,
         "data_verified": True,
     }
