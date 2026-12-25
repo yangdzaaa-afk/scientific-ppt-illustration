@@ -433,6 +433,14 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         if routed["route"] == "reference_figure_reconstruction" and not source_role_issue and not pending_chain:
             from reference_reconstruction import reconstruction_handoff
             reference_inspection = reconstruction_handoff(source_paths[0], request)
+    from reference_anchor_move import requested as requested_anchor_move
+    anchor_edit=requested_anchor_move(request) if not chain and not pending_chain else None
+    if anchor_edit:
+        # This explicit existing-bundle action has its own source validator.
+        # An ordinary local revision with a raster still follows the old guard.
+        routed=route("按参考图重建可编辑 PPT")
+        routed.update(query=request,source_context="saved_reference_anchor_move")
+        source_role_issue=None;reference_inspection=None
     from native_panel_grid import request_grid,requested_edit
     native_grid=request_grid(request,source_paths) if not pending_chain else None
     panel_edit=(requested_edit(request) if not pending_chain and len(source_paths)==1
@@ -507,6 +515,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"joint_journal": True} if joint_journal else {}),
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
         **({"contact_policy":contact_policy} if contact_policy else {}),
+        **({"reference_anchor_move":anchor_edit} if anchor_edit else {}),
         **({"native_panel_grid":native_grid} if native_grid else {}),
         **({"native_panel_edit":panel_edit} if panel_edit else {}),
         **({"optical_liquid_edit":liquid_edit} if liquid_edit else {}),
@@ -539,6 +548,16 @@ def _source_args(plan):
         args["source"] = paths[0]
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
+    if plan.get('reference_anchor_move'):
+        from reference_anchor_move import bind,MissingInputs
+        edit=plan['reference_anchor_move'];args={'reference_anchor_move':edit}
+        frozen={Path(v['path']).resolve():v['sha256'] for v in plan['workflow']['artifacts'].values() if v.get('path') and v.get('sha256')}
+        try:
+            info,_,ppt,_=bind(paths,edit,frozen)
+            args.update(source=str(ppt),anchor_receipt=info)
+        except (ValueError,OSError) as err:
+            args.update(source_role_issue=str(err),anchor_input_missing=isinstance(err,MissingInputs))
+        return args
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
     if plan.get("portable_sphere_issue"):
         from sphere_portable import declared_source
@@ -668,6 +687,10 @@ def _describe_source(plan, args=None):
             if mode == "scene_request":
                 routed["parameters"] = binding.get("parameters", {})
                 support["host_boundary"] = "Source and requested intent only; execution needs a new directory and remains guarded."
+            if mode=="reference_anchor_move":
+                routed["parameters"]=binding.get("parameters",{})
+                routed["documents"]=["references/local-editing.md"]
+                support["host_boundary"]=binding["delivery_boundary"]
             if mode == "optical_liquid_edit":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/optical-layers.md","references/local-editing.md"]
@@ -892,6 +915,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             r"[，,]使用原生上下标[。.]?", request.strip())
         if match:
             operations = [{"slide": int(match[1]), "name": match[2], "formula": match[3]}]
+    if plan.get('reference_anchor_move') and (operations is not None or assemble or allow_host):
+        args['source_role_issue']='Do not combine an anchored source refresh with native operations, assembly or host execution'
+        operations=None
     if operations is not None and not plan.get("source_role_issue"):
         if not _is_patch(route_id, args.get("source")) or len(paths) > 1:
             raise ValueError("operations require a native PPTX edit route")
@@ -977,6 +1003,8 @@ def _brief_result(state):
             summary = {k: report[k] for k in (
                 "slides", "molecules", "backend", "visual_validation", "editability", "review_required"
             ) if k in report}
+            if report.get("workflow")=="reference_anchor_move":
+                summary.update({k:report[k] for k in ("updated_pptx","updated_report","delta_source_px","original_raster_checked")})
             summary["details"] = "omit --brief for the complete report"
             meta["report"] = summary
             artifact = dict(artifact, metadata=meta)
@@ -1009,7 +1037,8 @@ def main(argv=None):
             parser.error("brief discovery takes request, source files and limit only")
         if args.limit < 1:
             parser.error("limit must be positive")
-        routed = None if args.source else route(args.request)
+        from reference_anchor_move import requested as anchor_request
+        routed = None if args.source or anchor_request(args.request) else route(args.request)
         source_plan = None
         if routed is None or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)

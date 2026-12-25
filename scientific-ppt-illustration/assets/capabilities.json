@@ -6327,6 +6327,7 @@
         "scripts/reference_feedback.py",
         "scripts/reference_relations.py",
         "scripts/reference_update.py",
+        "scripts/reference_anchor_move.py",
         "scripts/reference_composition.py",
         "scripts/preview_layout.py",
         "scripts/task_router.py",
