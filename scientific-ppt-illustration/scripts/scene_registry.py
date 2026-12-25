@@ -14,11 +14,11 @@ geometry.  The set splits by what is available in the interpreter:
 * core (no extra deps): periodic_structure, material, sphere_material,
   curved_sweep, hollow_revolution, hollow_surface, spatial_sweep,
   planar_shadows, shadow_feather, cylinder_bonds, label_scene,
-  curve_arrow_scene, variable_arrow_scene, visual_region.
+  curve_arrow_scene, variable_arrow_scene, visual_region, process_graph.
 * fonts (label/arrow adapters): a resolved sans face is required; without it
   these kinds refuse rather than silently drop labels.
-* shapely-backed adapters (region/label routing) raise ImportError lazily when
-  their geometry backend is missing.
+* shapely-backed adapters (region/label routing/visual_region) raise
+  ImportError lazily when their geometry backend is missing.
 """
 from __future__ import annotations
 
@@ -39,6 +39,8 @@ _REGISTRARS = (
     ("label_scene", "scene_label", "register_label_scene", True),
     ("curve_arrow_scene", "scene_curve_arrows", "register_curve_arrow_scene", True),
     ("variable_arrow_scene", "scene_variable_arrows", "register_variable_arrow_scene", True),
+    ("visual_region", "scene_visual", "register_visual_scene", False),
+    ("process_graph", "scene_process_graph", "register_process_graph_scene", False),
 )
 
 
