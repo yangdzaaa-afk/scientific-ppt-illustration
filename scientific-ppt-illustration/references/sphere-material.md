@@ -145,3 +145,5 @@ emit_sphere(canvas, 'Particle', plan)
 - `light_from` 和可选 `rim_light_from` 为画面中**朝向光源**的非零方向（右为 +x，下为 +y）。`aspect_y` 为投影高/宽，支持 0.1–4；`rim_fraction` 为相对水平半径的原生描边宽度（0–0.15，默认无描边）。可选 `rim_light_opacity` 为第二光带相对不透明度（0–1），需显式方向。基底不透明度是 0–100。
 - `roughness`、`specular_strength`、`edge_darkening` 从现有 material 配方继承或明确指定；粗糙度增大时主反射更宽更弱。这个模式不接收世界 `light_direction`、相机基向量或历史高光域校准因子，以免实际效果与物理参数被混淆。原有物理近似和原生倒角 metal 模式的默认参数不变。
 - 生成一组原生椭圆/可选局部贝塞尔反射，无图片。对象编辑可按 `within_semantic_id: "upper-oxide-site"` + `role: "body"`、`"reflection"` 或 `"rim_reflection"` 定向调色标；组与图层改名后仍可选择。要移动光源或重新生成材质时，改 Scene 源，而非覆盖整页。
+
+新编译的 Scene IR 球体需要跨环境连续改基色时，见[原生球体可移植改色](portable-native-spheres.md)。

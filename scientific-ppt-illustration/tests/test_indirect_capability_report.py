@@ -127,7 +127,11 @@ def test_each_row_has_a_valid_verdict_and_consistent_evidence():
         # C079 now has an actual read-only source-binding receipt with independent
         # tests in test_scene_request_brief.py. Keep the frozen probe evidence
         # separate from the exact new implementation module.
-        later_additions = {"C031": {"native_cube_surface"}, "C079": {"scene_request_brief"}}
+        # The opt-in portable sphere implementation is separately covered by
+        # test_portable_sphere_paint.py; it is not an old probe execution.
+        later_additions = {"C031": {"native_cube_surface"},
+                           "C079": {"scene_request_brief", "sphere_portable",
+                                    "sphere_portable_issue", "sphere_paint_replay"}}
         assert live_impl == impl | later_additions.get(cap_id, set()), cap_id
         assert not (impl & later_additions.get(cap_id, set())), cap_id
         if cap_id in later_additions:

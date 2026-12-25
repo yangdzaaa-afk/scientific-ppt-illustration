@@ -9,6 +9,8 @@ def source_mode(plan):
     route = plan["route"]["route"]
     if route == "scene_workflow" and plan["sources"] and Path(plan["sources"][0]).suffix.lower() == ".json":
         return "scene_request"
+    if plan.get("portable_sphere_edit"):return "portable_sphere_edit"
+    if plan.get("portable_sphere_issue"):return "portable_sphere_issue"
     if plan.get("native_shape_fill"):
         return "native_shape_fill"
     if plan.get("native_label_edit"):
@@ -41,6 +43,8 @@ def source_mode(plan):
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
     "scene_request": ("scene_workflow.run","new directory",["original Scene IR JSON", "finite edit or explicit lifecycle instruction"]),
+    "portable_sphere_edit": ("edit_native.patch_pptx","new .pptx",["newly issued portable PPTX","one native sphere/explicit atom and RGB"]),
+    "portable_sphere_issue": ("scene_delivery.compile_scene_ir","new .pptx or output directory",["authored Scene IR with supported top-level sphere or ball-and-stick owners"]),
     "native_shape_fill": ("edit_native.patch_pptx","new .pptx",
                           ["existing PPTX","explicit slide and unique shape name or semantic ID","six-digit fill RGB"]),
     "native_label_edit": ("edit_native.patch_pptx","new .pptx",
@@ -91,6 +95,16 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 return None
             parameters = binding.pop("parameters")
             receipt.update(binding)
+        elif mode == "portable_sphere_edit":
+            bound=args.get("portable_sphere_binding");parameters=bound["parameters"] if bound else plan["portable_sphere_edit"]
+            if bound:receipt.update({k:bound[k] for k in ("source_sha256","targets","target_count")})
+            elif args.get("source_role_issue") and parameters.get("slide") and (parameters.get("sphere") or parameters.get("owner")):
+                receipt["input_issue"]=args["source_role_issue"]
+            receipt["delivery_boundary"]="Exact captured sphere owner and plan; no historical fallback, no geometry inference or author authentication."
+        elif mode == "portable_sphere_issue":
+            parameters={"declared_owners":args.get("portable_declared_owners",[])}
+            if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
+            receipt["delivery_boundary"]="Forward-only opt-in; exact native geometry, receipt size and saved bytes checked during generation, not by this brief."
         elif mode == "native_shape_fill":
             bound=args.get("native_shape_fill_binding")
             parameters=bound["parameters"] if bound else plan["native_shape_fill"]
