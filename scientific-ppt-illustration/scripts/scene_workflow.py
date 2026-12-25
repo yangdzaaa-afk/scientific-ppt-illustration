@@ -298,6 +298,48 @@ def _find(scene, identity):
     return matches[0]
 
 
+def _move_declared_label(scene, target, dx, dy, ops):
+    """An authored leaf label follows its target through layout.offset, not geometry.x/y."""
+    from pptx_primitives import U
+    from scene_layout import _ANCHOR_NAMES
+    identity=target["id"];layout=target["layout"]
+    if (len(ops)!=1 or target.get("type")!="text" or not any(row is target for row in scene["objects"])
+            or target.get("metadata") or not isinstance(layout,dict)
+            or set(layout)-{"target","self_anchor","target_anchor","offset"}
+            or not isinstance(layout.get("target"),str) or layout["target"]==identity
+            or any(layout.get(k,"center") not in _ANCHOR_NAMES for k in ("self_anchor","target_anchor"))):
+        raise SceneWorkflowError("A layout-bound object needs its reviewed layout; only one top-level leaf text label is supported")
+    _find(scene,layout["target"])
+    budget=12_000
+    def names_target(value):
+        nonlocal budget
+        todo=[value]
+        while todo:
+            item=todo.pop();budget-=1
+            if budget<0:raise SceneWorkflowError("Source metadata is too large for a single-label move; review the layout explicitly")
+            if isinstance(item,str) and item==identity:return True
+            if isinstance(item,dict):todo.extend(item);todo.extend(item.values())
+            elif isinstance(item,list):todo.extend(item)
+        return False
+    todo=list(scene["objects"])
+    while todo:
+        row=todo.pop();todo.extend(row.get("children",()))
+        binding=row.get("layout") or {}
+        if row is not target and (not isinstance(binding,dict) or binding.get("target")==identity
+                                  or names_target(row.get("metadata"))):
+            raise SceneWorkflowError("Another source object or relation names this label; review the dependent layout first")
+    if (any(not isinstance(edge,dict) or identity in (edge.get("source"),edge.get("target")) or names_target(edge.get("metadata"))
+            for edge in scene.get("connections",())) or names_target(scene.get("metadata"))):
+        raise SceneWorkflowError("Another source object or relation names this label; review the dependent layout first")
+    off=layout.get("offset")
+    if type(off) is not list or len(off)!=2 or any(type(v) not in (float,int) or not math.isfinite(v) for v in off):
+        raise SceneWorkflowError("Preserve the authored layout, including expressions: a literal two-number offset is required")
+    if max(abs(dx),abs(dy))*U<1:
+        raise SceneWorkflowError("Requested label move is below one native EMU")
+    layout["offset"]=[_number(v+d,"layout.offset") for v,d in zip(off,(dx,dy))]
+
+
+
 def _apply_ops(scene, ops):
     if not isinstance(ops, list):
         raise SceneWorkflowError("ops must be a list")
@@ -316,6 +358,9 @@ def _apply_ops(scene, ops):
             raise SceneWorkflowError(f"{identity} is not a text object")
         if kind == "move":
             dx, dy = _number(op.get("dx", 0), "dx"), _number(op.get("dy", 0), "dy")
+            if "layout" in target:
+                _move_declared_label(result,target,dx,dy,ops)
+                continue
             geometry = target.setdefault("geometry", {})
             for key, delta in (("x", dx), ("y", dy)):
                 if key not in geometry:
@@ -417,7 +462,11 @@ def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baselin
         raise SceneWorkflowError("accepted bundle does not match the selected source scene")
     revised = (_load_json(_input_file(base_dir, spec["revised_scene"], ".json", "revised_scene"))
                if spec.get("revised_scene") else base_scene)
-    revised = _apply_ops(revised, spec.get("ops", []))
+    ops=spec.get("ops",[])
+    revised = _apply_ops(revised,ops)
+    anchored=next((op for op in ops if op.get("op")=="move" and "layout" in _find(revised,op["id"])),None)
+    if anchored and (spec.get("resolve") is not None or spec.get("revised_scene")):
+        raise SceneWorkflowError("For a layout-bound label, review conflicting/revised source changes separately")
     def deck_input(key, supplied):
         if supplied is not None and key in spec:
             raise SceneWorkflowError(f"supply {key} once only")
@@ -505,6 +554,14 @@ def run(spec_path, destination, *, spec_override=None, edited_pptx=None, baselin
             if (binding.get("bundle_sha256") != accepted_parent.sha256 or
                     not all((r["path"], r["sha256"]) in bound for r in parent_inputs)):
                 raise SceneWorkflowError("reviewed bundle changed during planning; inspect the current revision")
+        if anchored and not plan.payload["refusals"]:
+            from pptx_primitives import U
+            rows=plan.payload["operations"]
+            move=rows[0]["operation"].get("move_mm") if len(rows)==1 and rows[0]["scene_id"]==anchored["id"] else None
+            requested=[round(anchored.get(axis,0)*U) for axis in ("dx","dy")]
+            planned=[round(v*36000) for v in move] if move is not None else []
+            if not any(planned) or len(planned)!=2 or any((a==0 and b!=0) or (a!=0 and a*b<=0) or abs(a-b)>1 for a,b in zip(requested,planned)):
+                raise SceneWorkflowError("Source layout does not resolve to the requested single native label translation")
         plan_path = folder / "update.plan.json"
         write_report(plan_path, plan.record())
         workflow["plan"] = {"status": plan.payload["status"], "refusals": plan.payload["refusals"]}

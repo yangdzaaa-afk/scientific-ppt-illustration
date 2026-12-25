@@ -56,6 +56,10 @@ python scripts/scientific_ppt.py --brief --execute --request "把 water-drop-0 �
 
 保持整个 bundle 完整。此入口会核验它并读取**已审阅的 `baseline.pptx`**，不从 `scene.json` 重新绘制；输出 `moved-drop/updated.pptx` 保留高级组里的原生 XML。若源 JSON 在其他位置，结构化 scene-workflow spec 可显式填写 `accepted_bundle` 目录，源必须与 bundle 中的场景相同。若后续再次手改了该组，仍需新一轮审阅。本流程不会把高级组反推出可写回的几何参数，也不会自动更新接受基线。
 
+### 不误报受布局约束的标签已移动
+
+同一套来源绑定中，`FreeNote` 这类独立文本和 `BoundNote.layout.target` 可能在 PPT 里看起来完全一样。只给 PPT 时仍拒绝猜。使用实际已审 `reviewed/scene.json` 时，“把 BoundNote 向右移动2毫米”对于**根级、无其他依赖、已有数值二元 `layout.offset` 的单一文本**，只更新其相对位移；不改 self_anchor、target_anchor、target、原始几何和其他对象。brief 会列出原/新布局。必须产生一个符合指定方向和距离的非零原生标签位移，不再因原始 geometry.x 被 layout 覆盖而报告成功。表达式、未声明的偏移、影响别的对象、复杂手工关系或合并意图都不自动处理；请用经过审阅的 revised_scene 及真实保留的基线，不能把逻辑锚当原生引线。PPT 和原始 source/report 不被重写，候选不会自动成为已审基线。
+
 ## 多轮有限更新与前移基线
 
 `plan_from_bundle(bundle, revised_scene, latest_pptx)` 使用 bundle 的源和接受 PPTX 建立三方计划，沿用原始身份 namespace，不批量重写现有对象元数据。新增兼容入口不会放宽旧 `create_update_plan()` 的行为；未提供 bundle 的计划仍按原规则校验源哈希、有限字段和全部上下文。

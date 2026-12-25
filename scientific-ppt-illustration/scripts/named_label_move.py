@@ -42,6 +42,11 @@ def _guard_links(root,node,row,index,*,connected_label=False):
                 or 'unparsed' in md):
             raise ValueError('Unresolved native semantic metadata; inspect the source binding first')
         if other is node:
+            if (set(md)=={'scene_id','scene_type','source_sha256','metadata'} and md.get('scene_type')=='text'
+                    and isinstance(md.get('scene_id'),str) and isinstance(md.get('source_sha256'),str)
+                    and re.fullmatch('[0-9a-f]{64}',md['source_sha256'])):
+                raise ValueError("Scene-owned label: the saved PPTX alone cannot prove whether the source has a layout anchor. "
+                                 "Use scene.source.json with the true original and latest deck; inspect/accept any changed native component before moving it through reviewed/scene.json (references/scene-baseline.md).")
             role=md.get('role','label');box=md.get('source_box_px')
             if connected_label and md.get('anchor_id') and md.get('source_sha256'):
                 raise ValueError('A reference anchor_id is not a native connector. With the matching saved reconstruction.json use reference_reconstruction.py refresh <pptx> <report> <changes.json> <new-directory>; move_px uses source pixels and may pin the label, not create a leader.')

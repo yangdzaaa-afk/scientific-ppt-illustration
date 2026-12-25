@@ -52,13 +52,19 @@ def describe_raw(path, request, args, digest):
         if isinstance(scene, dict) and 'scene' in scene:
             return None  # This is the independent structured-spec route, not a plain IR.
         raise ValueError('Supply plain Scene IR or an explicit scene workflow JSON spec')
-    _apply_ops(scene,spec['ops'])  # Same finite source-property checks as execution, without compiling.
+    revised=_apply_ops(scene,spec['ops'])  # Same finite source-property checks as execution, without compiling.
     ids=dict.fromkeys(op['id'] for op in spec['ops'])
     if spec.get('resolve'):
         ids.update((c['scene_id'],None) for c in spec['resolve']['choices'] if 'scene_id' in c)
     targets=[{'id':i,'type':_find(scene,i).get('type')} for i in ids]
     params={'operations':spec['ops'],'targets':targets,
             'finalization':'request_acceptance' if 'accept' in spec else 'preview_without_acceptance' if preview else 'guarded_candidate'}
+    bound=[op for op in spec['ops'] if op['op']=='move' and 'layout' in _find(scene,op['id'])]
+    if bound:
+        if spec.get('resolve') is not None:raise ValueError('For a layout-bound label, review conflict choices separately')
+        identity=bound[0]['id']
+        params['authored_label_layout']={'id':identity,'before':_find(scene,identity)['layout'],
+              'after':_find(revised,identity)['layout'],'meaning':'Keep the declared target and sites; change only the literal source offset, subject to native and accepted-baseline guards.'}
     if 'resolve' in spec:
         params['resolution_choices']=spec['resolve']['choices']
     receipt={'source_kind':'plain_scene_ir','native_base':'compile_from_source_only','source_sha256':source_sha,'parameters':params,
