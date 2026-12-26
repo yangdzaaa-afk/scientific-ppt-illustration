@@ -260,10 +260,11 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     # The compound action validates every clause as one bound request; avoid
     # splitting its independent read-only inputs from their authorized output.
     from peer_sync_request import route_for as peer_stage
+    from molecular_file_request import candidate as molecule_candidate
     from method_flow import requested as method_flow_requested
     from named_native_grouping import requested as requested_grouping
     native_grouping=requested_grouping(request)
-    parts = [request] if native_grouping or local_journal or method_flow_requested(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
+    parts = [request] if native_grouping or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
                                       for t in parts[1:])
@@ -363,6 +364,10 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         if emf_conversion_requested(request):
             routed=route("编译 Scene IR")
             routed.update(query=request,source_context="provided_native_emf",documents=["references/emf-native.md"])
+    if not chain and not pending_chain and any(p.suffix.lower() in (".mol",".xyz") for p in source_paths) and molecule_candidate(request):
+        routed=route("编译 Scene IR")
+        routed.update(query=request,source_context="provided_finite_molecule",matched_triggers=["finite_molecule_file"],
+                      documents=["references/ball-stick-scene.md"])
     # For a complete front-field request, a single attached DOCX can supply the
     # implicit document type (e.g. "只提取摘要与关键词"). No style or edit is inferred.
     if not chain and not pending_chain and len(source_paths) == 1 and source_paths[0].suffix.lower() == ".docx":
@@ -753,6 +758,14 @@ def _source_args(plan):
             return {"source_role_issue": str(error)}
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
+    if "finite_molecule_file" in plan["route"].get("matched_triggers",()):
+        from molecular_file_request import bind
+        frozen={Path(p).resolve():plan["workflow"]["artifacts"]["source_"+str(i)]["sha256"] for i,p in enumerate(paths,1)}
+        try:
+            src,_,record=bind(paths,request,frozen)
+        except (ValueError,OSError,UnicodeError,OverflowError,RecursionError) as error:
+            return {**args,"source_role_issue":str(error)}
+        return {"source":str(src),"finite_molecule":record}
     if "native_material_swatch" in plan["route"].get("matched_triggers",()):
         from native_material_swatch import requested,HELP
         declared=requested(request)
@@ -1141,6 +1154,15 @@ def _describe_source(plan, args=None):
                     "boundary":"No stored plotting coordinates or native graph verified until a private Origin host opens a copy."}
             plan["route"]["support"].update(missing_inputs=plan["source_binding"]["missing_inputs"],host_boundary=plan["source_binding"]["boundary"])
             return
+    if "finite_molecule_file" in plan["route"].get("matched_triggers",()):
+        from molecular_file_request import HELP,BOUNDARY
+        binding=_source_args(plan) if args is None else args
+        issue=binding.get("source_role_issue")
+        plan["source_binding"]={"kind":"finite_molecule_file","state":"invalid_supplied_input" if issue and plan["sources"] else
+                                "missing_input" if issue else "bound_not_executed","parameters":binding.get("finite_molecule",{}),
+                                "missing_inputs":[issue] if issue else ["new .pptx or directory"],"boundary":BOUNDARY}
+        plan["route"]["support"].update(required_inputs=[HELP],missing_inputs=plan["source_binding"]["missing_inputs"],host_boundary=BOUNDARY)
+        return
     if "declared_method_flow" in plan["route"].get("matched_triggers", ()):
         from method_flow import HELP
         binding = _source_args(plan) if args is None else args
@@ -1370,6 +1392,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     args = _source_args(plan)
     if plan.get("native_grouping") and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="Grouping cannot include other operations, assembly, renderer or host authorization"
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if "finite_molecule_file" in plan["route"].get("matched_triggers",()) and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="Finite molecule conversion cannot combine external rendering, host execution, assembly or additional operations"
         operations,assemble,renderer,allow_host=None,False,None,False
     if "declared_method_flow" in plan["route"].get("matched_triggers", ()) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="流程图不包含其他改写、组装、渲染器覆盖或主机执行。"
@@ -1663,6 +1688,9 @@ def _brief_result(state):
     if artifact and artifact.get("path"):
         meta = dict(artifact["metadata"])
         report = meta.get("report")
+        if isinstance(report,dict) and "finite_molecule" in report:
+            report={k:report[k] for k in ("mode","object_count","finite_molecule") if k in report}
+            meta["report"]=report;artifact=dict(artifact,metadata=meta)
         if isinstance(report,dict) and "material_swatch" in report:
             report={k:report[k] for k in ("mode","object_count","material_swatch") if k in report}
             meta["report"]=report;artifact=dict(artifact,metadata=meta)
@@ -1824,7 +1852,7 @@ def main(argv=None):
         from route_support import pdf_type_parameters
         routed = None if args.source or native_grouping_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_type_parameters(args.request) else route(args.request)
         source_plan = None
-        if routed is None or {"authored_native_scene","native_material_swatch"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
+        if routed is None or {"authored_native_scene","native_material_swatch","finite_molecule_file"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
             routed = {**source_plan["route"], "matches": source_plan["capabilities"]}
         brief = {

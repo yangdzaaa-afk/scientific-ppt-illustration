@@ -13,7 +13,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
-def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, report_emitted_types=False):
+def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, report_emitted_types=False, verify_molecular_file=False):
     """Compile a Scene IR dict to one editable PPTX via the extended registry.
 
     Returns ``(path, report)``.  ``destination`` may be a ``.pptx`` file or a
@@ -69,6 +69,9 @@ def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, 
             (stage / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         candidate = stage / "deck.pptx"
         compiled.canvas.save(candidate)
+        if verify_molecular_file:
+            from molecular_file_request import saved_counts
+            report["finite_molecule_saved"]=saved_counts(candidate,scene)
         if portable:
             from sphere_portable_issue import verify_saved
             verify_saved(candidate)  # serialized Open XML, before atomic publication

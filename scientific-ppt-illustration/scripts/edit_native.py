@@ -722,6 +722,10 @@ def _edit(shape, row, operation):
             if opacity != 100:
                 E.SubElement(color, "{" + N["a"] + "}alpha", val=str(round(opacity * 1000)))
     if "move_mm" in fields:
+        # Cylinder-bond paths are clipped to the source topology, not attached
+        # PowerPoint connectors. Moving an atom/rod alone detaches the drawing.
+        if _metadata(_identity(shape)).get("kind") in ("cylinder_bond_atom","cylinder_bond_side"):
+            raise ValueError("A single source-bound molecular atom or rod cannot be translated without recomputing its bonds and occlusion; move the complete molecule or revise the original coordinates")
         if _local(shape) == "cxnSp":
             raise ValueError("Move connected endpoints explicitly; connector routing is not handled here")
         if _local(shape) == "cxnSp":

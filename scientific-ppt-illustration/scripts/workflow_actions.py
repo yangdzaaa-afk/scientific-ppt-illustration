@@ -573,11 +573,12 @@ def _device_recipe(kind):
     return {"slides": [slide]}
 
 
-def _compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, report_emitted_types=False):
+def _compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, report_emitted_types=False, verify_molecular_file=False):
     """Compatibility entry point used by the existing route handlers."""
     from scene_delivery import compile_scene_ir
 
-    return compile_scene_ir(scene, destination, title=title, portable_spheres=portable_spheres, report_emitted_types=report_emitted_types)
+    return compile_scene_ir(scene, destination, title=title, portable_spheres=portable_spheres, report_emitted_types=report_emitted_types,
+                            **({"verify_molecular_file":True} if verify_molecular_file else {}))
 
 
 def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
@@ -1444,7 +1445,13 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route == "scene_compile":
         # Explicit Scene IR JSON (schema_version 1, page, objects) -> editable
         # native PPTX, with the extended scientific adapters registered.
-        if args.get("material_swatch"):
+        if args.get("finite_molecule"):
+            from molecular_file_request import bind,scene as molecule_scene
+            src,data,r=bind(list(frozen),manifest.metadata["request_text"],frozen)
+            if src!=source or r!=args["finite_molecule"] or (destination.suffix and destination.suffix.lower()!=".pptx"):
+                raise ValueError("Finite molecule source binding changed, or destination is not a new PPTX/directory")
+            loaded=molecule_scene(data,r)
+        elif args.get("material_swatch"):
             from native_material_swatch import scene as swatch_scene, requested as request_swatch
             swatch=request_swatch(manifest.metadata["request_text"])
             if swatch!=args["material_swatch"] or frozen or (destination.suffix and destination.suffix.lower()!=".pptx"):
@@ -1481,7 +1488,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 and "objects" in loaded and "page" in loaded):
             raise ValueError("scene_compile requires Scene IR JSON (schema_version 1 with page and objects)")
         target, report = _compile_scene_ir(loaded, destination, **({"portable_spheres":True} if args.get("portable_spheres") is True else {}),
-                                           **({"report_emitted_types":True} if args.get("authored_scene") or args.get("material_swatch") else {}))
+                                           **({"report_emitted_types":True} if args.get("authored_scene") or args.get("material_swatch") else {}),
+                                           **({"verify_molecular_file":True} if args.get("finite_molecule") else {}))
+        if args.get("finite_molecule"):
+            from molecular_file_request import BOUNDARY
+            report["finite_molecule"]={**r,"display_camera":loaded["objects"][0]["geometry"]["camera"],"saved":report.pop("finite_molecule_saved"),"boundary":BOUNDARY}
         if args.get("authored_scene"):
             report["authored_native_export"]={"input_sha256":frozen[source],"emitted_scene_types":report.pop("emitted_scene_types"),
                                              "boundary":"Native shapes from the authored plan, not automatic image reconstruction or visual acceptance."}

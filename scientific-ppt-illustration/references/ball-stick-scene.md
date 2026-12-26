@@ -194,3 +194,11 @@ intersecting display spheres, exact coplanar tie semantics, transparency,
 perspective, periodic CIF/POSCAR import, and PowerPoint calibration of material
 appearance. Display radii and ribbon width are illustration controls, not ionic,
 covalent or van der Waals measurements.
+
+### 从原始 MOL 或 XYZ 直接得到可编辑的球棍图
+
+例如，把一份标为 3D 的单记录 V2000 MOL 给统一入口，说：**把附件中的分子结构画成原生可编辑的球棍图，使用 Jmol 样式，坐标单位为 Å，方位角 30°，仰角 20°。** 不必先手写 Python 或复制整个结构 JSON。另一种输入是一份单帧 XYZ 与其显式、从 1 编号的键表 JSON，两个文件顺序不限。键表里的 `source_sha256` 必须与其原始 XYZ 字节一致；如不一致应先核查配对，不要用距离猜键，亦不要擅自更改摘要。
+
+坐标单位必须明确（Å/埃/angstrom、nm/纳米或 bohr）；未指定样式时使用已披露的 Jmol 紧凑哑光显示，支持现有球棍命名样式。两项角度可同时省略（固定展示默认为 30°/20°）。自动居中/缩放只改变二维展示相机，不改科学坐标、元素、形式电荷或键序。这不是从照片还原结构，不加氢、不优化构象、不确定立体化学。普通图片和原生样式修改不需要这个入口。
+
+`--brief` 会区分原始键、声明的分支杆数和保存成品中实际可见的原生杆件数；完全被挡住的杆不要当作画出来了。源形式电荷按原子保存、回执显示净形式电荷及带电原子数；不自动把电荷标成文字。原子在原生组 `Molecule` 里按源序号命名，可调整已确认的显示样式；说 `将第1页的组“Molecule”整体向右移动 4 mm` 可以平移全组。单独移动原子或键杆会脱离原子坐标、键端与遮挡关系，这种位移不能充当结构更新；应修改原始坐标/原始拓扑后用新目的地重绘，已存 PPT 不会双向回写。输出目录模式另有保存原始结构、相机等参数的 scene.record.json；PPT 单文件的现有对象仍是固定视图下的 DrawingML，不是可自由旋转的 3D 模型。最终视觉须在目标 PowerPoint 复查。

@@ -542,6 +542,14 @@ def _scoped_native_pointer(text):
     This names a possible executable entry only. The unified brief still checks
     attachments/parameters; no query can certify acceptance or execute a plan.
     """
+    if re.search(r"球棍|ball[- ]",text,re.I):
+        from molecular_file_request import candidate,parse
+        if candidate(text):
+            try:parse(text)
+            except ValueError:pass
+            else:return ("C019","finite_molecule_file","references/ball-stick-scene.md",
+                         "tests/test_molecular_file_request.py","scripts/molecular_file_request.py",
+                         "明确单位的 V2000 MOL 或单帧 XYZ + 原始 SHA 绑定键表；不猜键、不生成构象。")
     if "材质样" in text:
         from native_material_swatch import requested
         parsed = requested(text)
@@ -572,7 +580,9 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
                 # this intent's *pointers* to the actionable native workflow.
                 return [dict(record, intent_binding_mode=mode, entry=entry, doc=doc,
                              command='python scripts/scientific_ppt.py --brief --request "..."' +
-                                     (" --source path/to/scene.json" if mode == "authored_native_scene" else ""),
+                                     (" --source path/to/scene.json" if mode=="authored_native_scene" else
+                                      (" --source path/to/structure.xyz --source path/to/bonds.json" if re.search(r"XYZ",text,re.I) else
+                                       " --source path/to/structure.mol") if mode=="finite_molecule_file" else ""),
                              execution_boundary="仅为可执行入口；validation 是目录历史证据，不代表本请求已运行或通过桌面验收。",
                              examples=[example], implementation=[entry, executor, doc], limitations=boundary)]
     terms, entity_context = _expanded_terms(text)

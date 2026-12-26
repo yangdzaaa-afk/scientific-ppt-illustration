@@ -1755,6 +1755,14 @@ def _route_uncached(text: str) -> dict:
                     "required_mode":"native","verification":"scientific","forbid_full_slide_picture":False,"capability_ids":("C017",)}
         return assess_route(_advice(text, [_route_summary(item, ["bound_peer_revision"], 8800)],
                                     constraints, matches, "明确版本、目标和对照；须复核，保留所有原件。"), text)
+    if "scene_compile" not in blocked and re.search(r"球棍|ball[- ]",text,re.I):
+        from molecular_file_request import candidate,names_file_format
+        if names_file_format(text) and candidate(text):
+            item=next(row for row in ROUTES if row["route"]=="scene_compile")
+            advice=_route_summary(item,["finite_molecule_file"],8100)
+            advice.update(primary="scripts/molecular_file_request.py",documents=["references/ball-stick-scene.md"])
+            return assess_route(_advice(text,[advice],constraints,matches,
+                "以原始 3D 坐标及显式键表作原生球棍图，不从距离猜测键或生成构象。"),text)
     if "scene_compile" not in blocked and "流程图" in text:
         from method_flow import requested
         if requested(text):
