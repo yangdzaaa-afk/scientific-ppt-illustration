@@ -177,6 +177,8 @@ def check_saved_move(source, output):
             changed = _linked_state(graph)
             if not op.save(str(moved)):
                 raise RuntimeError("Could not save the moved copy")
+            # Release project COM proxies before replacing the project.
+            del graph, graphs
             op.new()
             if not op.open(str(moved)) or fingerprint(op) != baseline:
                 raise ValueError("Data, formulas or plot bindings changed")
@@ -185,6 +187,7 @@ def check_saved_move(source, output):
             reopened = _linked_state(graph)
             if changed != reopened or any(before[k] != reopened[k] for k in ("legend","datasets")):
                 raise ValueError("Saved lens movement or legend did not survive reopen")
+            del graph
         if sha256(source.read_bytes()).hexdigest() != original:
             raise ValueError("Source changed during the check")
         os.link(moved, output)
@@ -389,12 +392,15 @@ def upgrade(source, output):
             initial = bind_window(graph)
             if not op.save(str(candidate)):
                 raise RuntimeError("Cannot save upgraded magnifier")
+            # Release project COM proxies before replacing the project.
+            del graph, graphs
             op.new()
             if not op.open(str(candidate)) or fingerprint(op) != before:
                 raise ValueError("Data or bindings changed during lens upgrade")
             graph = op.find_graph(name)
             graph.activate()
             check_window_drag(graph)
+            del graph
         os.link(candidate, output)
     return {"graph": name, "region": initial, "window_drag": "passed"}
 
@@ -444,6 +450,8 @@ def build(source, output, region, window, *, axes=None, columns=None):
             name = graph.name
             if not op.save(str(candidate)):
                 raise RuntimeError("Cannot save Origin magnifier")
+            # Release project COM proxies before replacing the project.
+            del p, main, graph, sheet
             op.new()
             if not op.open(str(candidate)):
                 raise RuntimeError("Cannot reopen Origin magnifier")
@@ -472,6 +480,7 @@ def build(source, output, region, window, *, axes=None, columns=None):
             if fixed != [detail.get_float(k) for k in geometry]:
                 raise ValueError("Detail window moved during selection change")
             check_window_drag(graph)
+            del detail, graph
         os.link(candidate, output)
     return {"graph": name, "region": initial, "series": len(data)-1, "axes": axes or {},
             "move_test": "passed", "window_drag": "passed",
