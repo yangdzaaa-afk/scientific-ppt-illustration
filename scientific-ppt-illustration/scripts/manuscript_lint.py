@@ -87,14 +87,25 @@ def _check_numbers(captions):
     return findings
 
 
-_PAREN_PANELS = re.compile(r"\s*\(\s*([a-zA-Z](?:\s*(?:[,、]|and\b|[–—-])\s*[a-zA-Z])*)\s*\)",re.I)
+_PANEL_SEP = r"(?:[,、](?:\s*and\b)?|and\b|[–—-])"
+_PAREN_PANELS = re.compile(r"\s*\(\s*([a-z](?:\s*" + _PANEL_SEP + r"\s*[a-z])*)\s*\)(?![A-Za-z0-9" + TOKEN_EDGE + "])",re.I|re.ASCII)
+_WRAPPED_JOIN = re.compile(r"\s*(" + _PANEL_SEP + r"|to\b|through\b)\s*(?=\()", re.I|re.ASCII)
+_EXPLICIT_PANEL_RANGE = re.compile(r"\s*([–—-]|to\b|through\b)\s*",re.I|re.ASCII)
+_RANGE_SEPARATORS = {"-","–","—","to","through"}
 _SHORT_PANEL = re.compile(r"\s*(?P<sep>,(?:\s*and)?|and\b|[–—-])\s*(?P<letter>[a-z])(?![A-Za-z0-9" + TOKEN_EDGE + "])")
-_SPLIT_PANEL = re.compile(r"([–—-]|[,、]|and\b)",re.I)
+_SPLIT_PANEL = re.compile("(" + _PANEL_SEP + ")",re.I|re.ASCII)
+
+
+def _interior_letters(left,right):
+    uppercase=left.isupper() and right.isupper()
+    return (chr(v).upper() if uppercase else chr(v) for v in range(ord(left.lower())+1,ord(right.lower())))
 
 
 def _citation_labels(text):
     """Expand common numeric and panel ranges without guessing unbounded identities."""
+    consumed=0
     for match in _LABEL.finditer(text):
+        if match.start()<consumed:continue  # explicit repeated kind at a range endpoint
         kind, previous = _kind(match[1]), match[2]
         pos=match.end()
         def parenthesized(label, at):
@@ -106,38 +117,66 @@ def _citation_labels(text):
                 if sep in "-–—":
                     lo,hi=ord(letters[-1].lower()),ord(nxt.lower())
                     if hi<=lo:return [],m.end()
-                    letters.extend(chr(v) for v in range(lo+1,hi))
+                    letters.extend(_interior_letters(letters[-1],nxt))
                 letters.append(nxt)
             return [label+c for c in letters],m.end()
         labels,pos=parenthesized(previous,pos)
-        if not labels:yield "pending_range",match.group(0);continue
+        if not labels:yield "pending_range",text[match.start():pos][:160];continue
         for label in labels:yield kind,label
         previous=labels[-1]
         while True:
+            single_left=len(labels)==1
             panel=re.fullmatch(r"([sS]?\d+)([A-Za-z])",previous) if kind in ("Figure","Scheme") else None
+            # Only an already established Figure/Scheme panel supplies the parent
+            # of a following "(c)". Never promote bare "(c)" elsewhere in prose.
+            dash=_EXPLICIT_PANEL_RANGE.match(text,pos) if panel else None
+            repeated=_LABEL.match(text,dash.end()) if dash else None
+            wrapped=_WRAPPED_JOIN.match(text,pos) if panel else None
             short=_SHORT_PANEL.match(text,pos) if panel else None
             more=_NEXT.match(text,pos)
-            if short:
-                sep=short["sep"];label=panel[1]+short["letter"];pos=short.end()
+            if repeated and _kind(repeated[1])==kind:
+                sep=dash[1].casefold()
+                labels,pos=parenthesized(repeated[2],repeated.end())
+                consumed=pos
+            elif wrapped:
+                sep=wrapped[1].casefold()
+                labels,end=parenthesized(panel[1],wrapped.end())
+                if end==wrapped.end():
+                    if sep in _RANGE_SEPARATORS:
+                        # The author wrote a range but its second endpoint is
+                        # not a supported panel. Do not silently certify it.
+                        stop=text.find(")",end,end+40)
+                        yield "pending_range",f"{kind} {previous}{wrapped[1]}{text[end:stop+1] if stop!=-1 else '(…)'}"
+                    break  # e.g. "and (a.u.)" is not another panel
+                pos=end
+            elif short:
+                sep=short["sep"];labels=[panel[1]+short["letter"]];pos=short.end()
             elif more:
-                sep,label=more["sep"],more["label"];pos=more.end()
+                sep,token=more["sep"],more["label"]
+                # Preserve the SI series in "Figs. S3–5(a)"; its whole-to-panel
+                # interior is not established, but the explicit end is S5a, not 5a.
+                if sep in {"–","—","-"} and re.fullmatch(r"[sS]\d+",previous) and token.isdigit():
+                    token=previous[0]+token
+                labels,pos=parenthesized(token,more.end())
             else:break
-            if sep in {"-","–","—"}:
+            if not labels:yield "pending_range",text[match.start():pos][:160];break
+            label=labels[0]
+            if sep in _RANGE_SEPARATORS:
                 right=re.fullmatch(r"([sS]?\d+)([A-Za-z])",label)
                 if panel and right:
-                    if panel[1].casefold()==right[1].casefold() and panel[2].lower()<right[2].lower():
-                        for ch in range(ord(panel[2].lower())+1,ord(right[2].lower())):yield kind,panel[1]+chr(ch)
-                    else:yield "pending_range",f"{kind} {previous}–{label}"
+                    if (single_left and len(labels)==1 and panel[1].casefold()==right[1].casefold()
+                            and panel[2].lower()<right[2].lower()):
+                        for letter in _interior_letters(panel[2],right[2]):yield kind,panel[1]+letter
+                    else:yield "pending_range",f"{kind} {previous}–{', '.join(labels)}"
+                elif panel or (right and kind in ("Figure","Scheme")):
+                    yield "pending_range",f"{kind} {previous}–{label}"
                 start=re.fullmatch(r"([sS]?)([0-9]+)",previous)
                 stop=re.fullmatch(r"([sS]?)([0-9]+)",label)
                 if start and stop and start[1].lower()==(stop[1] or start[1]).lower():
-                    if start[1] and not stop[1]:label=start[1]+stop[2]
                     low,high=int(start[2]),int(stop[2])
                     if 1<high-low<=1000:
                         for number in range(low+1,high):yield kind,start[1]+str(number)
-                    elif high-low>1000:yield "pending_range",f"{kind} {previous}–{label}"
-            labels,pos=parenthesized(label,pos)
-            if not labels:yield "pending_range",f"{kind} {label}";break
+                    elif high-low>1000:yield "pending_range",f"{kind} {previous}–{labels[0]}"
             for word in labels:yield kind,word
             previous=labels[-1]
 

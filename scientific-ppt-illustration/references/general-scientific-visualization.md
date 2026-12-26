@@ -43,6 +43,8 @@ project、profile、journal、request 中显式设置的字体、字号、axis_p
 
 CSV/TSV 或选定 XLSX 表/列，数值需有限。每个 job 给唯一 id、source、mode 及两个 axes 标题，按实际变量与单位命名。列参数使用原表列名。图型使用的数据列必须等长，原生 build 的 curves 入口另支持独立 X、不同长度及缺口。analysis.json 保存来源指纹、参数与结果，request.json 和派生 CSV 可复用。原始数据不写回。
 
+calibration 可给与标准 y 同单位的 `responses`；超出拟合线在实测标准 X 区间所对应范围的未知响应只标记，不夹到端点。遇绝对时钟/大仪器偏置，复用 analysis.json 的 `calibration_model`（局部坐标）或可编辑的 OLS 列，避免大截距相减。不推断检出限或未知样本预测区间。
+
 ## 高级统计和多变量图
 
 箱线、小提琴、雨云和三元图默认使用 [Origin 专用模板](../scripts/origin_specialty.py) Box、ViolinBox、HalfViolin 和 Ternary。工作表保留样本列。使用自定义模板时以模板的统计设置为准。需要预计算几何时可明确指定 `backend: "xy"`，更改样本后应重新生成派生坐标。

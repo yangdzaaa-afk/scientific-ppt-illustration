@@ -241,6 +241,14 @@ def prepare(config, destination, frozen, *, request=""):
                 if len(bound) != 1 or bound[0].get("pr_curve") != display:
                     raise ValueError("Origin precision-recall curve lost its display/metric binding")
                 job["precision_recall"] = {k:display[k] for k in ("connection","average_precision","curve_area","threshold_count")}
+            if job["mode"] == "calibration":
+                fit = report[job["id"].lower()]["results"]
+                if "inverse" in fit:
+                    inverse = fit["inverse"]
+                    job["calibration"] = {"standard_rows": fit["n"], "sample_responses": len(inverse),
+                                          "outside_calibration": sum(v["outside_calibration"] for v in inverse.values()),
+                                          "fit_x_range": fit["fit_x_range"],
+                                          "slope_ci_includes_zero": fit["slope_ci_includes_zero"]}
         receipt={'analysis':'analysis.json','figure_request':'request.json','jobs':jobs,'panels':[p['id'] for p in panels],
                  'source_sha256':{p.relative_to(config.parent).as_posix():frozen[p.resolve()] for p in paths},
                  'derived_sha256':{f.name:_digest(f) for f in sorted(out.iterdir())},

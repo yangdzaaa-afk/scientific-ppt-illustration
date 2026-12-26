@@ -163,29 +163,8 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
             np.log(positive(get("concentration"))), np.log(positive(get("rate")))
         )
     if m == "calibration":
-        r = fit(get("x"), get("y"))
-        if "responses" in job:
-            if not r["slope"]:
-                raise ValueError("Cannot invert a zero-slope calibration")
-            r["inverse"] = {}
-            lower, upper = r["fit_x_range"]
-            for name, value in job["responses"].items():
-                if not np.isfinite(value):
-                    raise ValueError("Finite calibration responses required")
-                estimate = (value - r["intercept"]) / r["slope"]
-                # Exact endpoint standards can round one ulp outside the range.
-                tolerance = 16 * np.finfo(float).eps * max(abs(lower), abs(upper))
-                inside = lower - tolerance <= estimate <= upper + tolerance
-                if inside:
-                    estimate = np.clip(estimate, lower, upper)
-                r["inverse"][name] = {
-                    "x": estimate if inside else None,
-                    "outside_calibration": not inside,
-                }
-            r["slope_ci_includes_zero"] = bool(
-                r["slope_ci95"][0] <= 0 <= r["slope_ci95"][1]
-            )
-        return r
+        from origin_calibration import calibration
+        return calibration(job, get("x"), get("y"), graph)
     if m == "balance":
         feed = positive(get("feed"))
         products = series()
