@@ -275,6 +275,10 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
     if path.suffix.lower()=='.png' and visible_disks_requested(request):
         packet['visible_disk_edit_boundary']={'review':'reference_reconstruction.py disk-layers PNG NEW_PLAN.json --visible-only',
             'scope':'Opaque, uniformly colored disk projections only. Check visible boundaries and order before supplying this plan; covered pieces stop at the foreground. A complete inferred circle is not a visible-only copy. Ambiguous contacts, shading and mixed ink need manual review.'}
+    if re.search(r'观察窗|观察室|视窗|玻璃池|observation window|viewing window|transparent cell',request,re.I):
+        packet['reviewed_optical_window']={'entry':'scene_ir.objects[].type=optical_vessel (references/optical-layers.md)',
+            'scope':'Use the reviewed aperture, level, display pigment, alpha and explicit behind_liquid/interior/in_front inserts. For an unembellished pane use geometry.flat_window; never replace a curved aperture with a rectangle or infer optical constants. Keep any differently shaded bezel outside.',
+            'edit':'After a reviewed source-bound draft, issue a named saved-file liquid recolor in a separate copy. For a specified unobstructed composite, use: 只把第1页“已审核组名”里的无遮挡液体的可见色从 #旧色 改为 #新色。 This is not a raw-pigment edit. Preserve glass, inserts and native alpha.'}
     from scene_oblique_tube import request_guide
     guide=request_guide(request)
     if guide:packet['reviewed_oblique_frustum']=guide

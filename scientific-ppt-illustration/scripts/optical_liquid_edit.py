@@ -14,6 +14,8 @@ def requested_edit(text):
     # inspect, redraw or also change level/geometry as permission to recolor.
     known = r'(?:玻璃(?:的)?透明度|玻璃|电极(?:顺序)?|其他对象|其它对象)'
     protect = r'(?:[，,]\s*(?:保留|保持)'+known+r'(?:(?:和|与|、)'+known+r')*(?:均)?不变)?'
+    seen=re.fullmatch(r'\s*(?:请)?(?:只)?(?:把|将)第([1-9]\d{0,3})页[“"]([^”"\n]{1,128})[”"](?:里|中|内)(?:的)?无遮挡(?:电解液|液体)(?:的)?可见色从\s*#([0-9A-Fa-f]{6})\s*(?:改成|改为|换成)\s*#([0-9A-Fa-f]{6})'+protect+r'[。.]?\s*',text)
+    if seen:return {'slide':int(seen[1]),'vessel':seen[2],'visible_from_rgb':seen[3].upper(),'rgb':seen[4].upper()}
     m=re.fullmatch(r'\s*(?:请)?(?:只)?(?:把|将)?\s*(?:第([1-9]\d{0,3})页(?:的)?)?\s*'
                    r'(?:[“"]([^”"\n]{1,128})[”"](?:里|中|内)(?:的)?)?\s*'
                    r'(?:电解液|液体)(?:的?(?:颜色|色调))?\s*(?:改成|改为|设为|换成)\s*#([0-9a-fA-F]{6})\s*'
@@ -59,6 +61,12 @@ def bind_saved_liquid(source,edit):
         raise ValueError('Unknown liquid component; refusing partial recolor')
     evidence=meta.get('evidence')
     if not isinstance(evidence,dict):raise ValueError('Optical recipe evidence missing')
+    if evidence.get('appearance')=='source_flat_window':
+        from optical_flat_window import change
+        page=slide['slide'];ops,roles=change(layers,meta,evidence,edit,page)
+        return _binding(inv,edit,page,group,layers,roles,ops)
+    if 'visible_from_rgb' in edit:
+        raise ValueError('The gradient optical recipe has no single unobstructed visible colour; do not substitute its base RGB')
     top_alpha,bottom_alpha=[evidence.get('liquid_'+k+'_alpha') for k in ('top','bottom')]
     if any(type(a) not in (int,float) or not math.isfinite(a) or not 0<=a<=1 for a in (top_alpha,bottom_alpha)):
         raise ValueError('Optical recipe opacity evidence missing')
@@ -111,8 +119,12 @@ def bind_saved_liquid(source,edit):
         raise ValueError('Liquid meniscus colour differs from the native recipe; preserve manual changes')
     ops.append({'slide':page,'shape_id':meniscus['shape_id'],'line_rgb':after['meniscus']})
     roles=[*recipes,'meniscus']
-    targets=[{'shape_id':need(role)['shape_id'],'role':role,'semantic_id':need(role).get('semantic_id'),
-              'name':need(role)['name']} for role in roles]
+    return _binding(inv,edit,page,group,layers,roles,ops)
+
+
+def _binding(inv,edit,page,group,layers,roles,ops):
+    targets=[{'shape_id':layers[role]['shape_id'],'role':role,'semantic_id':layers[role].get('semantic_id'),
+              'name':layers[role]['name']} for role in roles]
     return {'operations':ops,'source_sha256':inv['source_sha256'],'parameters':{**edit,'slide':page},
             'group':{'shape_id':group['shape_id'],'name':group['name'],'semantic_id':group.get('semantic_id')},
             'targets':targets,'target_count':len(targets)}

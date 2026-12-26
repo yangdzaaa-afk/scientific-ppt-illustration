@@ -20,6 +20,9 @@ DECIDE = re.compile(r"(?:请)?(?:只|仅)?(?P<action>接受|拒绝|撤销)(?:Wor
 
 def intent(request):
     """Keep quoted scientific text literal. Do not strip case, punctuation or indices inside it."""
+    from word_caption_revision import peel as peel_caption
+    request,caption=peel_caption(request)
+    if caption.get("issue"):return caption
     # Word/正文 are often separated by spaces. Never fold whitespace in the manuscript literals.
     text="".join(piece if j % 2 else re.sub(r"\s+", "", piece)
                  for j,piece in enumerate(re.split(r'([“"][^“”"\n]*[”"])', request.strip()))).rstrip("。")
@@ -35,10 +38,11 @@ def intent(request):
     old,new=match["old"],match["new"]
     if not old.strip() or not new.strip() or old==new or any(ord(c)<32 for c in old+new):
         return {"issue":"请提供不同且非空的单行原文与新文。"}
+    if note is not None and caption:return {"issue":"请只用一个唯一定位条件；不会丢弃图注编号或批注约束。"}
     if note is not None and (not note.strip() or any(ord(c)<32 for c in note)):
         return {"issue":"请逐字引用一条非空的单段批注。"}
     action=match.groupdict().get("action")
-    return {"action":("accept" if action=="接受" else "reject" if action else "replace"),"old":old,"new":new,**({"comment_text":note} if note is not None else {})}
+    return {**caption,"action":("accept" if action=="接受" else "reject" if action else "replace"),"old":old,"new":new,**({"comment_text":note} if note is not None else {})}
 
 
 def _quoted(text):
@@ -148,7 +152,7 @@ def _glyphs(text):
     return ''.join(script_char(c)[0] for c in text)
 
 
-def _parts(path, note=None):
+def _parts(path, note=None, *, caption=None):
     data=path.read_bytes()
     with ZipFile(BytesIO(data)) as z:
         names=z.namelist()
@@ -165,6 +169,9 @@ def _parts(path, note=None):
         if note is not None:
             from word_comment_scope import resolve
             scope=resolve(z,root,note,tables)
+        if caption is not None:
+            from word_caption_revision import select
+            scope=select(z,root,caption)
         return sha256(data).hexdigest(),root,tables,scope
 
 
@@ -174,7 +181,12 @@ def bind(path, edit, expected):
     from copy import deepcopy
     path=Path(path)
     if path.suffix.lower()!=".docx":raise ValueError("选择当前要修改的一份 DOCX，其他文档不动。")
-    digest,root,tables,scope=_parts(path,edit.get("comment_text"))
+    figure=edit.get("figure_caption")
+    if figure:
+        from word_caption_revision import document
+        document([path],edit)
+    digest,root,tables,scope=_parts(path,edit.get("comment_text"),caption=figure)
+    caption,scope=(scope,None) if figure else (None,scope)
     if digest!=expected:raise ValueError("Word source changed since it was frozen")
     old,new,action=edit["old"],edit["new"],edit["action"]
     old_trace,new_trace=_quoted(old),_quoted(new)
@@ -193,14 +205,14 @@ def bind(path, edit, expected):
             row={"anchor":anchor,"replace":new,"comment":identity}
         else:
             count=0;anchor=None;comments=None
-            for para in bodies:
+            for para in ([caption[0]] if caption else bodies):
                 raw="".join(n.text or "" for n in para.iter(W+"t"))
                 for hit in re.finditer("(?="+re.escape(old_glyphs)+")",_glyphs(raw)):
                     count+=1
                     if count==1:anchor=raw[hit.start():hit.start()+len(old_glyphs)]
             if count!=1:raise ValueError(f"需要正文中唯一可见原文，当前命中 {count} 处；如有精确选区，可在原请求末尾加“仅限批注”并逐字引用该条批注。不会猜测或修改。")
-            row={"anchor":anchor,"replace":new}
-        p,runs,start,end,_=_locate(row,list(_segments(root)),root,comments)
+            row={"anchor":anchor,"replace":new,**({"figure_caption":figure} if figure else {})}
+        p,runs,start,end,_=_locate(row,list(_segments(root)),root,comments,caption=caption)
         if p.getparent().tag!=W+"body": raise ValueError("选择普通正文段落，不修改表格、文本框或其他范围。")
         if _signature(runs,p,tables,'t',(start,end))!=old_trace:
             raise ValueError("引号中的原文与 Word 实际上下标不符；不修改。")
@@ -214,7 +226,7 @@ def bind(path, edit, expected):
     pairs=[]
     if scope and (len(scope[2])!=2 or [n.tag for n in scope[2]]!=[W+"del",W+"ins"]):
         raise ValueError("批注完整选区不是这一对相邻的删除与插入修订；其他修订不作决定。")
-    for d in ([scope[2][0]] if scope else root.iter(W+"del")):
+    for d in ([scope[2][0]] if scope else caption[0].iter(W+"del") if caption else root.iter(W+"del")):
         i=d.getnext()
         if i is None or i.tag!=W+"ins":continue
         if (_glyphs("".join(n.text or "" for n in d.iter(W+"delText")))!=old_glyphs
@@ -228,6 +240,10 @@ def bind(path, edit, expected):
     if (p.tag!=W+"p" or p.getparent().tag!=W+"body" or not d.get(W+"author") or not d.get(W+"date")
             or d.get(W+"author")!=i.get(W+"author") or d.get(W+"date")!=i.get(W+"date")):
         raise ValueError("修订对的段落、作者或时间不能相互核验。")
+    if caption:
+        from word_caption_revision import require_target
+        if p is not caption[0]:raise ValueError("修订对不是指定图注的直接文字。")
+        require_target(root,p,[d],0,len(old_glyphs),caption[1])
     rows=[{"id":n.get(W+"id"),"kind":k,"action":action} for n,k in ((d,"del"),(i,"ins"))]
     if rows[0]["id"] == rows[1]["id"]:raise ValueError("Ambiguous Word revision IDs")
     _revision_edits(deepcopy(root),rows)  # validate in memory; do not write or refresh fields in discovery
@@ -235,11 +251,15 @@ def bind(path, edit, expected):
             "operations":{"revisions":rows},**({"comment_id":scope[0]} if scope else {})}
 
 
-def apply_bound(source, target, edit, expected, receipt):
+def apply_bound(source, target, edit, expected, receipt, *, companion=None):
     from manuscript_objects import apply
     source,target=Path(source),Path(target)
     if target.suffix.lower()!=".docx" or target.exists() or target.is_symlink():
         raise ValueError("Supply a fresh .docx path; original and earlier versions stay untouched")
+    def check_companion():
+        if companion and (not edit.get("figure_caption") or sha256(companion[0].read_bytes()).hexdigest()!=companion[1]):
+            raise ValueError("Frozen main/SI companion changed")
+    check_companion()
     observed=bind(source,edit,expected)
     if observed!=receipt:raise ValueError("Stale Word revision binding")
     target.parent.mkdir(parents=True,exist_ok=True)
@@ -247,6 +267,9 @@ def apply_bound(source, target, edit, expected, receipt):
         stage=Path(temp)/"revised.docx"
         result=apply(source,receipt["operations"],stage)
         with ZipFile(source) as a, ZipFile(stage) as b:
+            if figure:=edit.get("figure_caption"):
+                from word_caption_revision import unchanged_outside
+                unchanged_outside(xml(a.read("word/document.xml")),xml(b.read("word/document.xml")),figure,a,b)
             if (set(a.namelist())!=set(b.namelist()) or any(a.read(k)!=b.read(k) for k in a.namelist()
                      if k not in {"word/document.xml","docProps/core.xml"})):
                 raise ValueError("Non-target Word package parts changed")
@@ -268,8 +291,9 @@ def apply_bound(source, target, edit, expected, receipt):
                     or _signature(selected,p,tables,"t")!=_quoted(literal)):
                 raise ValueError("Cannot verify the decided native text at the original comment range")
         if sha256(source.read_bytes()).hexdigest()!=expected:raise ValueError("Frozen source changed")
+        check_companion()
         os.link(stage,target)
-    return {"source_sha256":expected,"output_sha256":out_hash,"action":edit["action"],"paragraph":receipt["paragraph"],
+    return {**({"unchanged_companion":{"file":companion[0].name,"sha256":companion[1]}} if companion else {}),**({"figure_caption":edit["figure_caption"]} if edit.get("figure_caption") else {}),"source_sha256":expected,"output_sha256":out_hash,"action":edit["action"],"paragraph":receipt["paragraph"],
             **({"comment_id":receipt["comment_id"]} if "comment_id" in receipt else {}),
             "revisions":(result["tracked_edits"][0]["revisions"] if edit["action"]=="replace" else receipt["operations"]["revisions"]),
             "boundary":"OOXML saved; no Word desktop, field refresh, or unrelated decision."}

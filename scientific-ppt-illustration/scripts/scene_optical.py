@@ -41,7 +41,7 @@ def register_optical_vessel(registry,PreparedGeometry):
             raise ValueError('Unknown or missing '+label+' fields')
 
     def prepare(g,ctx):
-        keys(g,('section','glass','liquid','light','inserts','view','budget'),('section','liquid'),'optical vessel')
+        keys(g,('section','glass','liquid','light','inserts','view','budget','flat_window'),('section','liquid'),'optical vessel')
         def number(x):
             if isinstance(x,bool):raise ValueError('Optical numeric value cannot be boolean')
             return ctx.numeric(x)
@@ -62,6 +62,11 @@ def register_optical_vessel(registry,PreparedGeometry):
         raw=g['section'];keys(raw,('kind','outer','inner','depth_ratio'),('kind','outer','inner'),'section')
         if raw['kind']=='cylinder' and 'depth_ratio' not in raw:raise ValueError('Declare cylinder projected cap depth_ratio')
         sec=Section(raw['kind'],vec(raw['outer'],4),vec(raw['inner'],4),number(raw.get('depth_ratio',0)))
+        flat=None
+        if 'flat_window' in g:
+            from optical_flat_window import declaration
+            if 'glass' in g or 'light' in g:raise ValueError('Do not mix the flat display window with optical lighting')
+            flat=declaration(g['flat_window'],g['liquid'],sec,ctx)
         glass=props('glass',Glass,(),('tint','edge'))
         liquid=props('liquid',Liquid,('level','color'),('color',))
         light=g.get('light',{});keys(light,('direction',),(),'light')
@@ -87,7 +92,7 @@ def register_optical_vessel(registry,PreparedGeometry):
                 rows.append((row[0],*(number(x) for x in row[1:])))
             items.append(Insert(entry['name'],tuple(rows),entry.get('fill'),entry.get('stroke'),number(entry.get('width',1)),
                                 entry['slot'],entry.get('above_mouth',False)))
-        plan=prepare_optical(sec,glass=glass,liquid=liquid,light=lt,view=v,inserts=tuple(items),budget=limits)
+        plan=prepare_optical(sec,glass=glass,liquid=liquid,light=lt,view=v,inserts=tuple(items),budget=limits,flat_window=flat)
         # Match Canvas.path's unrounded control viewport, not the tight curve
         # extrema (and account for the .1px minimum on zero-width strokes).
         boxes=[]

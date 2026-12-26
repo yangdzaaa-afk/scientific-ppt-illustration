@@ -58,12 +58,13 @@ def _comment(root, comments, identity):
     return tuple(paragraph[paragraph.index(start) + 1 : paragraph.index(end)])
 
 
-def _locate(row, segments, root, comments):
+def _locate(row, segments, root, comments, *, caption=None):
     actions = {"replace", "before", "after"}
     if (
         not isinstance(row, dict)
         or "anchor" not in row
-        or row.keys() - actions - {"anchor", "comment"}
+        or row.keys() - actions - {"anchor", "comment", "figure_caption"}
+        or ("figure_caption" in row and (caption is None or "comment" in row))
         or len(row.keys() & actions) != 1
     ):
         raise ValueError(
@@ -82,6 +83,7 @@ def _locate(row, segments, root, comments):
     selected = _comment(root, comments, row["comment"]) if "comment" in row else None
     matches = []
     for paragraph, runs, text in segments:
+        if caption is not None and paragraph is not caption[0]:continue
         if selected is not None and runs != selected:
             continue
         start = text.find(anchor)
@@ -94,6 +96,9 @@ def _locate(row, segments, root, comments):
         raise ValueError(
             f"{anchor!r}: expected one editable span or matching comment selection"
         )
+    if caption:
+        from word_caption_revision import require_target
+        p,r,s,e,_=matches[0];require_target(root,p,r,s,e,caption[1])
     return matches[0]
 
 
@@ -159,7 +164,11 @@ def track(root, archive, rows, floor):
     groups = defaultdict(list)
     report = []
     for i, row in enumerate(rows):
-        paragraph, runs, start, end, action = _locate(row, segments, root, comments)
+        caption=None
+        if isinstance(row,dict) and "figure_caption" in row:
+            from word_caption_revision import select
+            caption=select(archive,root,row["figure_caption"])
+        paragraph, runs, start, end, action = _locate(row, segments, root, comments,caption=caption)
         groups[paragraph, runs].append((start, end, (i, action)))
         report.append({**row, "revisions": []})
     largest = max(

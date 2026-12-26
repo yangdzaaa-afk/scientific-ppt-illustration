@@ -981,12 +981,12 @@ def _source_args(plan):
         edit=intent(request) or {}
         args["word_literal_revision"]=edit
         if edit.get("issue"):args["source_role_issue"]=edit["issue"]
-        elif len(paths)!=1 or Path(paths[0]).suffix.lower()!=".docx":
-            args["source_role_issue"]="请选择当前版本的一份 DOCX；不会猜测要改正文还是 SI，或覆盖输入。"
         else:
             try:
-                frozen=plan["workflow"]["artifacts"]["source_1"]["sha256"]
-                args["word_revision_binding"]=bind(paths[0],edit,frozen)
+                from word_caption_revision import document
+                doc=document(paths,edit);args["source"]=str(doc)
+                frozen={Path(v["path"]).resolve():v["sha256"] for v in plan["workflow"]["artifacts"].values() if v.get("path") and v.get("sha256")}
+                args["word_revision_binding"]=bind(doc,edit,frozen[doc])
             except (OSError,ValueError,KeyError,BadZipFile) as error:args["source_role_issue"]=str(error)
         return args
     if plan.get("word_pdf_figure") or plan.get("word_placed_type"):

@@ -721,9 +721,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             report = replace_figure(source, image, target, figure["figure"], frozen, args.get("word_image_binding"),
                                     edit=figure)
         elif literal or args.get("word_literal_revision"):
-            if literal is None or literal!=args.get("word_literal_revision") or set(frozen)!={source} or literal.get("issue"):
+            from word_caption_revision import document
+            if literal is None or literal!=args.get("word_literal_revision") or literal.get("issue") or document(frozen,literal)!=source:
                 raise ValueError("Unbound Word text revision or unexpected companion")
-            report=apply_bound(source,target,literal,frozen[source],args.get("word_revision_binding"))
+            other=next(((p,v) for p,v in frozen.items() if p!=source),None)
+            report=apply_bound(source,target,literal,frozen[source],args.get("word_revision_binding"),**({"companion":other} if other else {}))
         else:
             report = apply(source, json.loads(source_path("changes").read_text("utf-8-sig")), target)
     elif route == "journal_guidelines":

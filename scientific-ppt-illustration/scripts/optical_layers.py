@@ -262,7 +262,7 @@ def _digest(value):
     return sha256(json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
 
 
-def prepare_optical(section,*,glass=Glass(),liquid=Liquid(),view=View(),light=Light(),inserts=(),budget=Budget()):
+def prepare_optical(section,*,glass=Glass(),liquid=Liquid(),view=View(),light=Light(),inserts=(),budget=Budget(),flat_window=None):
     """Pure bounded plan preparation; no Canvas, filesystem or optional backend."""
     for value,kind in ((section,Section),(glass,Glass),(liquid,Liquid),(view,View),(light,Light),(budget,Budget)):
         if not isinstance(value,kind):raise ValueError('optical requires frozen '+kind.__name__)
@@ -273,6 +273,13 @@ def prepare_optical(section,*,glass=Glass(),liquid=Liquid(),view=View(),light=Li
     cx=(ol+orr)/2;w=orr-ol;h=ob-ot;rw=(ir-il)/2
     ratio=section.depth_ratio;ry=rw*ratio
     level_y=ib-liquid.level*(ib-it)
+    if flat_window is not None:
+        from optical_flat_window import FlatWindow,contours
+        if not isinstance(flat_window,FlatWindow) or section.kind!='window':raise ValueError('Expected a reviewed flat window')
+        if (glass!=Glass() or light!=Light() or liquid.optical_depth!=Liquid().optical_depth or liquid.meniscus!=Liquid().meniscus or
+                liquid.level>0 and liquid.opacity==0 and flat_window.front_liquid_opacity==0):
+            raise ValueError('Cannot combine flat display with optical lighting/depth or a wholly invisible liquid')
+        flat_ap,flat_wet,flat_clip=contours(flat_window,section,liquid,level_y)
     # Projected constant-radius liquid volume remains inside the explicit
     # inner silhouette at every level; side cap points are shared exactly.
     liquid_box=(il,level_y,ir,ib)
@@ -284,10 +291,23 @@ def prepare_optical(section,*,glass=Glass(),liquid=Liquid(),view=View(),light=Li
     highlight_alpha=glass.highlight_alpha*(.55+.45*abs(light_x))
     source={'section':asdict(section),'glass':asdict(glass),'liquid':asdict(liquid),'view':asdict(view),
             'light':asdict(light),'inserts':[asdict(i) for i in inserts]}
+    if flat_window is not None:source['flat_window']=asdict(flat_window)
     layers=[]
     def solid(color,alpha):return Paint(((0,rgb(color),alpha),))
     def grad(stops,angle=0):return Paint(tuple(stops),angle)
     def add(role,commands,paint=None,stroke=None,width=0):
+        if flat_window is not None:
+            if role=='rear_wall':commands=flat_ap;paint=solid(flat_window.backing,1)
+            elif role=='liquid_bulk':commands=flat_wet or commands;paint=solid(liquid.color,liquid.opacity)
+            elif role=='liquid_front' and flat_window.front_liquid_opacity:
+                commands=flat_wet or commands;paint=solid(liquid.color,flat_window.front_liquid_opacity)
+            elif role=='front_wall' and flat_window.pane_rgb:commands=flat_ap;paint=solid(flat_window.pane_rgb,flat_window.pane_opacity)
+            elif role=='window_frame' and flat_window.frame:paint=solid(flat_window.frame,1)
+            elif role.startswith('insert_'):
+                if flat_clip is not None and not role.startswith('insert_in_front_'):
+                    if not paint or stroke:raise ValueError('Measured aperture inserts must be reviewed opaque filled contours, not an untrimmed stroke')
+                    commands=flat_clip(commands)
+            else:return
         if len(layers)>=budget.max_layers:raise ValueError('optical layer budget exceeded')
         transformed=[]
         for row in commands:
@@ -396,6 +416,13 @@ def prepare_optical(section,*,glass=Glass(),liquid=Liquid(),view=View(),light=Li
         ('ordering','rear wall → behind_liquid → bulk/surface → interior → liquid_front → front wall → thickness/reflections → in_front'),
         ('ellipse_policy','shared cubic half-ellipses; fixed Bezier circle approximation, not analytic ellipses or a screen-space error certificate'),
         ('source_topology','explicit rectangle/cylinder section only; no arbitrary transparent mesh or exact multibody transparency'))
+    if flat_window is not None:
+        evidence=(('appearance','source_flat_window'),('projection','front orthographic flat window'),
+                  ('approximation','source-declared solid display pigments and uniform alpha; no optical inverse'),
+                  ('external_frame',flat_window.frame is None),('flat_front_liquid_alpha',flat_window.front_liquid_opacity),
+                  ('flat_pane_alpha',flat_window.pane_opacity),('liquid_top_alpha',liquid.opacity),
+                  ('liquid_axis_y',level_y),('liquid_axis_height',liquid.level*(ib-it)),
+                  ('ordering','backing → behind_liquid → bulk → interior → optional flat front liquid/pane → optional frame → in_front'))
     digest=_digest(source)
     model={'section':asdict(section),'glass':asdict(glass),'liquid':asdict(liquid),'view':asdict(view),'light':asdict(light)}
     plan_data={'layers':[asdict(l) for l in layers],'anchors':anchors,'cost':cost,'evidence':evidence,'source':digest,'model':model}
@@ -426,7 +453,7 @@ def vessel_metadata(plan):
 
 def layer_metadata(plan,role):
     return {'optical_role':role,'optical_source_sha256':plan.source_sha256,
-            'optical_plan_sha256':plan.plan_sha256,'display_model':'static visual approximation; native gradients uncalibrated'}
+            'optical_plan_sha256':plan.plan_sha256,'display_model':('flat display pigment and uniform alpha' if dict(plan.evidence).get('appearance')=='source_flat_window' else 'static visual approximation; native gradients uncalibrated')}
 
 
 @dataclass(frozen=True)
