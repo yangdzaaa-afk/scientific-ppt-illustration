@@ -379,6 +379,7 @@ def compare(source, revised):
     """Compare text, figures, tables, equations and review markup across Word versions."""
 
     from word_origin_copy import version_changes, version_snapshot
+    import word_picture_version
 
     def snapshot(path):
         _, data, archive = _archive(path)
@@ -414,6 +415,7 @@ def compare(source, revised):
                 "text": text,
                 "objects": objects,
                 "media": media,
+                "pictures": word_picture_version.snapshot(archive, root, nodes, media),
                 "origin": version_snapshot(archive, root, nodes),
                 "equations": objects_report["equations"],
                 "tables": tables,
@@ -431,6 +433,7 @@ def compare(source, revised):
         "revised_sha256": after["sha256"],
         "byte_identical": before["sha256"] == after["sha256"],
         **version_changes(before["origin"], after["origin"]),
+        **word_picture_version.changes(before["pictures"], after["pictures"]),
         "paragraph_changes": [
             {
                 "action": tag,

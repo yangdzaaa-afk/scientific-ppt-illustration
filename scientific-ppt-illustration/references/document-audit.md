@@ -37,3 +37,5 @@ python scripts/scientific_ppt.py --execute --brief --request '只对比两版 Wo
 默认附件顺序是旧稿、新稿。也可明确写“第一份是新稿，第二份是旧稿”或“旧稿=old.docx，新稿=new.docx；”。核对报告中的 `source_file`、`revised_file` 和两份 SHA-256；多余附件、相互矛盾或与附件不符的明确角色不会任选。传一个 `{"word":{"before":"old.docx","after":"new.docx"}}` 给原有论文级审计，也会使用同一比较。
 
 对普通嵌入的 Origin 对象，`origin_copy_changes` 将通过 Word 内部关系实际读取的项目 `contents_sha256` 与预览 `preview_sha256` 分开。只对照同一主文档部件中、两版都单独唯一且相互关联的原生 `ObjectID + ShapeID`；不以预览相似、文件名、编号、同名题注、段落/页面位置或附件时间猜对象。只有一版出现的身份只列作该版记录，不能据此认定科学图被添加、删除或换成另一幅。保留身份的相对次序可以核对，但不是分页、几何或排版比较。缺失、链接、歧义、受域/修订管理等情况列入 `unverified_origin_copies`，不是“数据已变”。源文档与修订保持原样；不等同于 Origin 打开验证、数值比较、图像像素等价或跨文档注册绑定。
+
+普通嵌入图片也要检查**图位实际指向的内容**。例如，比较两版主稿或 SI 时，两份 PNG 都留在 Word 包内，但第一图误用了第二张 PNG：此时 `media_part_changes` 可以为空，`picture_binding_changes` 仍会列出保存的绘图 ID、名称、前后媒体部件和各自的 SHA-256。只重排 rId 或重新压缩 DOCX，不等于图位的图片字节有变化。只对照两版都唯一的主文档普通内嵌图片绘图 ID 和名称；同名不等于同一图。未能核实的身份、外链、备选图像或受域管理的图片另列在 `unverified_picture_bindings`，不访问外部文件。此项不是图注与科学对象的自动绑定，也不判断裁剪、可见像素或内容是否科学正确。

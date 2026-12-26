@@ -74,6 +74,9 @@ def audit(request, *, root=None):
         if kind == "word" and result.get("unverified_origin_copies"):
             report["review"].append({"source": label, "reason": "word_origin_copy_unverified",
                                      "count": len(result["unverified_origin_copies"])})
+        if kind == "word" and result.get("unverified_picture_bindings") and not result["byte_identical"]:
+            report["review"].append({"source": label, "reason": "word_picture_binding_unverified",
+                                     "count": len(result["unverified_picture_bindings"])})
         if kind=="ppt" and result.get("unverified_native_chart_sources"):
             report["review"].append({"source":label,"reason":"native_chart_source_unverified",
                                      "count":len(result["unverified_native_chart_sources"])})
