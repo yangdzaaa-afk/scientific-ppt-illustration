@@ -548,11 +548,11 @@ def _device_recipe(kind):
     return {"slides": [slide]}
 
 
-def _compile_scene_ir(scene, destination, *, title=None, portable_spheres=False):
+def _compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, report_emitted_types=False):
     """Compatibility entry point used by the existing route handlers."""
     from scene_delivery import compile_scene_ir
 
-    return compile_scene_ir(scene, destination, title=title, **({"portable_spheres":True} if portable_spheres else {}))
+    return compile_scene_ir(scene, destination, title=title, portable_spheres=portable_spheres, report_emitted_types=report_emitted_types)
 
 
 def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
@@ -1365,12 +1365,22 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
             if source.stat().st_size > MAX_BYTES: raise ValueError("SVG source exceeds 1 MB limit")
             loaded = import_svg(source.read_bytes())
+        elif args.get("authored_scene"):
+            from authored_scene_input import read
+            if destination.suffix and destination.suffix.lower()!=".pptx":
+                raise ValueError("Supply a new .pptx file or a directory without a file extension")
+            loaded, declaration = read(source,frozen[source])
+            if declaration!=args["authored_scene"]:raise ValueError("The supplied scene binding changed")
         else:
             loaded = json.loads(source.read_text("utf-8-sig"))
         if not (isinstance(loaded, dict) and loaded.get("schema_version") == 1
                 and "objects" in loaded and "page" in loaded):
             raise ValueError("scene_compile requires Scene IR JSON (schema_version 1 with page and objects)")
-        target, report = _compile_scene_ir(loaded, destination, **({"portable_spheres":True} if args.get("portable_spheres") is True else {}))
+        target, report = _compile_scene_ir(loaded, destination, **({"portable_spheres":True} if args.get("portable_spheres") is True else {}),
+                                           **({"report_emitted_types":True} if args.get("authored_scene") else {}))
+        if args.get("authored_scene"):
+            report["authored_native_export"]={"input_sha256":frozen[source],"emitted_scene_types":report.pop("emitted_scene_types"),
+                                             "boundary":"Native shapes from the authored plan, not automatic image reconstruction or visual acceptance."}
         if source.suffix.lower() == ".svg":
             report.update(source_svg_sha256=loaded["metadata"]["source_sha256"],
                           source_boundary="Editable authored vector geometry and text, not an inferred chemical structure")

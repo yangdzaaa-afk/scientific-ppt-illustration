@@ -144,3 +144,7 @@ ID 必须与对象和其他连接符均不同。site 是原生零基编号：rec
 Pass the actual Scene IR JSON to the unified entry. For example, `--brief --request "把 dot 的填充改成浅蓝，然后保存基线" --source base.scene-ir.json` reports the source SHA, resolved object ID/type, parsed finite operations and requested closing step. This does not create a file. To execute, add `--execute --output <new directory>`. An explicit preview produces a candidate only on execution and does not accept it as a new baseline.
 
 For a retained bundle's `scene.json`, discovery may check its stored manifest, member hashes and current runtime stamp. It **does not** regenerate a reference deck, prove full native equivalence, or issue a new review decision. An externally edited deck supplied with its original baseline also remains subject to native comparison; a request to save is not blanket approval for manual overrides. Use the execution-generated review evidence and exact tokens when required. A standalone raw IR does not adopt another nearby PPTX as a source of hand edits. Structured scene-workflow specs retain their own execution path.
+
+### 已有绘图方案：不必记住编译器名称
+
+给统一入口传一份已经写好的原生场景 JSON（含 `schema_version: 1`、`page`、`objects`），可以直接说：“按这份场景方案原样生成可编辑的 PPT，保留前后遮挡关系。”用 `--source 方案.json --brief --execute --output 候选.pptx`。简报给出实际发射的对象类型和数量，不把已安装的生成器全表当作本图使用的能力。只有输入已声明的几何、材质、分组和连接会被编译；它不从 PNG 推测隐藏结构。内含 Rendered/Hybrid 节点的方案不能按“全原生”交付。

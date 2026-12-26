@@ -13,7 +13,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
-def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False):
+def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, report_emitted_types=False):
     """Compile a Scene IR dict to one editable PPTX via the extended registry.
 
     Returns ``(path, report)``.  ``destination`` may be a ``.pptx`` file or a
@@ -40,6 +40,13 @@ def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False):
         "generator_kinds": sorted(registry.kinds),
         "registry_fonts": font_registry_receipt(faces),
     }
+    # Count semantic types on objects actually returned by the compiler's emit stage,
+    # not all kinds installed in the registry. Connectors may be additional objects.
+    if report_emitted_types:
+        from collections import Counter
+        from edit_native import _metadata, _identity
+        report["emitted_scene_types"]=dict(sorted(Counter(_metadata(_identity(shape._element))["scene_type"]
+                                                for shape in compiled.objects.values()).items()))
     if portable:report["portable_sphere_issuance"]=portable
     if compiled.sidecar_records:
         report["sidecar_required"] = True
