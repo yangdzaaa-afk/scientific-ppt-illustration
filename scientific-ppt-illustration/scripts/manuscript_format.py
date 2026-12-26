@@ -412,6 +412,8 @@ def journal_review_bundle(main, supplement, stage, request, *, local_style=None,
     from journal_library import lint_profile, profile
     from manuscript_lint import lint
 
+    from journal_document_roles import verify_pair
+    verify_pair(main, supplement)  # Also guard direct/other journal candidate writers.
     typography = local_style if local_style is not None else profile(request, part="main")
     checks = {p: lint_profile(request, part=p) for p in ("main", "si")}
     if not typography or not all(checks.values()):
@@ -429,6 +431,8 @@ def journal_review_bundle(main, supplement, stage, request, *, local_style=None,
     report = {
         "schema": "scientific-journal-review-bundle-v1",
         "scope": "format main only; preserve SI byte-for-byte; review both with separate rules",
+        "input_roles": {"main": {"name": Path(main).name, "sha256": formatted["source_sha256"]},
+                        "si": {"name": Path(supplement).name, "sha256": joint["companion"]["source_sha256"]}},
         "format": formatted, "lint": joint, "review_required": True, "visual_validation": "not_run",
         "files": {"formatted_main": output.name, "unchanged_si": si.name, "joint_lint_report": "journal-review.json"},
     }

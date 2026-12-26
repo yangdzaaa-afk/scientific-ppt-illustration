@@ -169,3 +169,5 @@ python scripts/scientific_ppt.py --brief --execute --request "用本地样式 st
 如 `{"roles":{"body":{"size_pt":12,"line_spacing":1.5}}}`。这个组合入口只收明确授权的角色排版属性，不加载继承文件，不接受布局、投稿规则或编辑操作。报告区分本地偏好及其指纹与 JACS 主文/SI 各自的核查依据。新目录内的 `main.docx` 是保留修订的审阅候选稿，`SI.docx` 与输入完全相同。没有替换图片、刷新域或运行 Word。后续换图仍按独立审阅流程绑定新候选的版本。
 
 [ACS JACS 指南](https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat)区分投稿稿件与供审阅的标注稿。`submission_markup` 分开报告主文/SI 的跟踪设置、保存的修订元素（按类型、作者、所在部件）及批注数量；元素数并非 Word 界面的修订项数。已有修订不因关闭跟踪或切换「无标记」而消失，参见 [Microsoft 的说明](https://support.microsoft.com/en-us/word/accept-or-reject-tracked-changes-in-word)。本工具不接受、不拒绝修订；`no_detected_markup` 只表示检查范围内没有发现，不是可投稿证明。此核查也不能判断图内文字或替代人工核图。
+
+**候选包先分清正文与 SI。** 两份 DOCX 按已说明的正文、SI 顺序提供，样式 JSON 仍需单独点名。如果顺序与明确的文件名角色矛盾（如先给 `SI.docx`、再给 `main.docx`），不自动交换，也不生成错标候选。使用上面的本地样式组合入口时，可在原请求开头加 `正文=main.docx，SI=SI.docx；`，此时两份 DOCX 可按任意先后附上。这也适用于明确点名的自定义名称，文件名区分大小写；两个文件同名、实为同一文件或内容完全相同、声明与明确的文件名身份相反时需复核。对于不透露角色的文件名，不从实验数值、题名或摘要猜测正文。新候选包中 `input_roles` 分开记录两份输入的文件名和 SHA-256，可与 `main.docx` 的排版来源及 `SI.docx` 的完整文件指纹对照；不能用这个记录证明稿件可直接投稿。

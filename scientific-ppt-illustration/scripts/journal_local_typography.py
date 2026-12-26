@@ -22,6 +22,8 @@ def bind(request, sources):
     if (len(paths) != 3 or [p.suffix.lower() for p in paths] != [".docx", ".docx", ".json"]
             or paths[0].samefile(paths[1])):
         raise ValueError(HELP)
+    from journal_document_roles import bind_pair
+    main, si, request = bind_pair(request, paths[:2])
     name = "|".join(re.escape(s) for s in (paths[2].name, str(paths[2])))
     # Do not strip or alter the named filename; everything else must be bound
     # to this one host-free action. Positive edit clauses never match a prefix.
@@ -38,7 +40,7 @@ def bind(request, sources):
     match = re.fullmatch(pattern, request, re.I)
     if not match:
         raise ValueError(HELP)
-    return {"source": str(paths[0]), "companion": str(paths[1]), "local_style": str(paths[2]),
+    return {"source": str(main), "companion": str(si), "local_style": str(paths[2]),
             "review_request": "按 JACS Communication 投稿要求" + match["audit"]}
 
 
