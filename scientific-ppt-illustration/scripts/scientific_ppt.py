@@ -564,6 +564,12 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed=route("按参考图重建可编辑 PPT")
         routed.update(query=request,source_context="saved_reference_anchor_move")
         source_role_issue=None;reference_inspection=None
+    from shared_chart_series_edit import requested as requested_series_edit
+    chart_edit=requested_series_edit(request) if not chain and not pending_chain else None
+    if chart_edit:
+        routed=route("按参考图重建可编辑 PPT")
+        routed.update(query=request,source_context="saved_shared_chart_series_edit")
+        source_role_issue=None;reference_inspection=None
     from saved_panel_order import requested as requested_panel_order
     panel_order=(edits.get("panel") if one_deck else requested_panel_order(request)) if not chain and not pending_chain else None
     if panel_order:
@@ -681,6 +687,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"local_journal": True} if local_journal else {}),
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
         **({"contact_policy":contact_policy} if contact_policy else {}),
+        **({"shared_chart_series_edit":chart_edit} if chart_edit else {}),
         **({"reference_anchor_move":anchor_edit} if anchor_edit else {}),
         **({"saved_panel_order":panel_order} if panel_order else {}),
         **({"saved_figure_print":saved_print, "source_binding":{"mode":"saved_figure_print",
@@ -892,6 +899,15 @@ def _source_args(plan):
             args.update(operations=bound.pop("operations"),expected_sha256=bound["source_sha256"],panel_order_binding=bound)
             if not args["operations"]:args["source_role_issue"]="Already in the requested order; no new candidate or data change needed."
         except (OSError,ValueError) as err:args["source_role_issue"]=str(err)
+        return args
+    if plan.get('shared_chart_series_edit'):
+        from shared_chart_series_edit import bind
+        edit=plan['shared_chart_series_edit'];args={'shared_chart_series_edit':edit}
+        frozen={Path(v['path']).resolve():v['sha256'] for v in plan['workflow']['artifacts'].values() if v.get('path') and v.get('sha256')}
+        try:
+            receipt=bind(paths,edit,frozen)
+            args.update(source=str(next(p for p in paths if Path(p).suffix.lower()=='.pptx')),shared_series_binding=receipt)
+        except (ValueError,OSError) as err:args['source_role_issue']=str(err)
         return args
     if plan.get('reference_anchor_move'):
         from reference_anchor_move import bind,MissingInputs
@@ -1179,7 +1195,7 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
-            if mode=="reference_anchor_move":
+            if mode in ("reference_anchor_move","shared_chart_series_edit"):
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
@@ -1433,6 +1449,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             r"[，,]使用原生上下标[。.]?", request.strip())
         if match:
             operations = [{"slide": int(match[1]), "name": match[2], "formula": match[3]}]
+    if plan.get('shared_chart_series_edit') and (operations is not None or assemble or allow_host):
+        args['source_role_issue']='Do not combine a scoped shared-series edit with other operations, assembly or host execution'
+        operations=None
     if plan.get('reference_anchor_move') and (operations is not None or assemble or allow_host):
         args['source_role_issue']='Do not combine an anchored source refresh with native operations, assembly or host execution'
         operations=None
@@ -1621,6 +1640,8 @@ def _brief_result(state):
                 c=report["display_contacts"]
                 summary["display_contacts"]={k:c[k] for k in ("counts","coordinate_unit","source_sha256","policy","meaning")}
                 summary["structure"]=report["structure"]
+            if report.get("workflow")=="shared_chart_series_edit":
+                summary["shared_series_edit"]=report["shared_series_edit"]
             if report.get("workflow")=="reference_anchor_move":
                 summary.update({k:report[k] for k in ("updated_pptx","updated_report","delta_source_px","original_raster_checked")})
             summary["details"] = "omit --brief for the complete report"
@@ -1696,9 +1717,10 @@ def main(argv=None):
             parser.error("brief discovery takes request, source files and limit only")
         if args.limit < 1:
             parser.error("limit must be positive")
+        from shared_chart_series_edit import requested as shared_edit
         from reference_anchor_move import requested as anchor_request
         from route_support import pdf_type_parameters
-        routed = None if args.source or anchor_request(args.request) or pdf_type_parameters(args.request) else route(args.request)
+        routed = None if args.source or anchor_request(args.request) or shared_edit(args.request) or pdf_type_parameters(args.request) else route(args.request)
         source_plan = None
         if routed is None or {"authored_native_scene","native_material_swatch"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)

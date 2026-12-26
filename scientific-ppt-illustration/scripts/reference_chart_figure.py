@@ -174,7 +174,8 @@ def _summary(ref,width,entries,legend):
                **({"line_styles":p["line_styles"]} if "line_styles" in p else {})} for p,headers,data in entries],
             "shared_legend_encoding":_key_kind([p for p,_,_ in entries]) if legend else None,
             "shared_legend":"editable labels; not cross-chart style-linked" if legend else None,
-            "next_edit":"PowerPoint Edit Data opens each chart's embedded workbook; stable slide shape IDs support scoped edits."}
+            "next_edit":"PowerPoint Edit Data opens each chart's embedded workbook; stable slide shape IDs support scoped edits."
+                        + (" To change one shared series across all panels and its key, supply this PPTX and its matching reconstruction.json through scientific_ppt.py (references/local-editing.md#shared-chart-series)." if legend else "")}
 
 
 def build_chart_reference(request,output,spec):
