@@ -265,8 +265,11 @@ def _prepare_path(geometry,context):
 
 
 def _prepare_text(geometry,context):
-    _keys(geometry,('x','y','width','height','text','runs'),'text geometry',('x','y','width','height'))
+    _keys(geometry,('x','y','width','height','text','runs','literal_text'),'text geometry',('x','y','width','height'))
     box=_prepare_rect({key:geometry[key] for key in ('x','y','width','height')},context)
+    literal=geometry.get('literal_text',False)
+    if type(literal) is not bool:
+        raise ValueError('literal_text must be a boolean')
     runs = geometry.get('runs')
     if runs is None:
         text = _text(geometry.get('text'), 'text', 16000)
@@ -307,7 +310,7 @@ def _prepare_text(geometry,context):
         half_height = (abs(sin(angle))*width + abs(cos(angle))*height)/2
         cx,cy = left+width/2,top+height/2
         bounds = (cx-half_width,cy-half_height,cx+half_width,cy+half_height)
-    return PreparedGeometry((*box.payload,text,runs),bounds)
+    return PreparedGeometry((*box.payload,text,runs,literal),bounds)
 
 
 def default_registry():
@@ -325,7 +328,7 @@ def default_registry():
                             font_name=style['font_name'],bold=style['font_bold'],
                             italic=style['font_italic'],text_alpha=style['text_alpha'],
                             text_rotation=style['text_rotation'],
-                            text_alignment=style['text_alignment'],runs=payload[5]))
+                            text_alignment=style['text_alignment'],runs=payload[5],literal_text=payload[6]))
     # Registration is dependency-free; Shapely is loaded only by region prepare.
     from scene_regions import register_region
     register_region(registry,PreparedGeometry)
@@ -672,7 +675,7 @@ class SceneCompiler:
                 # Canvas.text sets noAutofit, no-wrap, zero margins and an explicit
                 # rectangle for these frames. With default autofit, Office may
                 # change the bounds and invalidate our saved endpoint coordinates.
-                text,runs=node.geometry.payload[4:]
+                text,runs=node.geometry.payload[4:6]
                 runs=runs or [{'text':text}]
                 if (node.style['text_alignment'] is None or node.style['text_rotation']!=0
                         or not any(any(ch.isprintable() and not ch.isspace() for ch in run['text'])

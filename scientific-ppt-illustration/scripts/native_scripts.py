@@ -129,17 +129,19 @@ def apply_measured_run(run, metric, scale=1):
     return props
 
 
-def normalize_runs(root, *, braced=False, excluded=()):
+def normalize_runs(root, *, braced=False, excluded=(), literal_shapes=()):
     """Split w:r or a:r in place. Keep non-text children once, in document order."""
     changed = 0
     blocked = protected_runs(root)
     blocked.update(excluded)
     for run in list(root.iter(A+'r', W+'r')):
         ns = A if run.tag == A+'r' else W
-        if run in blocked or any(_IDENTIFIER.search(t.text or "") for t in run.findall(ns + 't')):
+        # Authored SVG text is display text, not a formula language.
+        literal = literal_shapes and any(parent in literal_shapes for parent in run.iterancestors())
+        if run in blocked or (not literal and any(_IDENTIFIER.search(t.text or "") for t in run.findall(ns + 't'))):
             continue
-        if not any(has_scripts(t.text) or _REFERENCE_ELECTRODE.search(t.text or "") or (braced and t.text and
-                     ('_{' in t.text or '^{' in t.text)) for t in run.findall(ns+'t')):
+        if not any(has_scripts(t.text) or (not literal and (_REFERENCE_ELECTRODE.search(t.text or "") or
+                   (braced and t.text and ('_{' in t.text or '^{' in t.text)))) for t in run.findall(ns+'t')):
             continue
         if any(p.tag in (M+'oMath', M+'oMathPara') for p in run.iterancestors()):
             continue
@@ -152,7 +154,7 @@ def normalize_runs(root, *, braced=False, excluded=()):
             if child is props:
                 continue
             is_text = child.tag == ns+'t' and child.text
-            pieces = _scientific_runs(child.text, braced) if is_text else [(None, None)]
+            pieces = (segments(child.text) if literal else _scientific_runs(child.text, braced)) if is_text else [(None, None)]
             for value, level in pieces:
                 new = ET.Element(run.tag, attrib=run.attrib)
                 if props is not None:

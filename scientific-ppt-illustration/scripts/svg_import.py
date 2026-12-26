@@ -244,7 +244,7 @@ def _text_geometry(node, properties, matrix):
     for run in runs:
         run['size'] *= sy * 72/90
     return dict(type='text',
-                geometry=dict(x=left,y=top,width=width*sx,height=height*sy,text=text,runs=runs),
+                geometry=dict(x=left,y=top,width=width*sx,height=height*sy,text=text,runs=runs,literal_text=True),
                 style=dict(font_size=font_size*sy*72/90,text_color=runs[0]['color'],
                            text_rotation=degrees(atan2(b,a)),
                            text_alignment={'start':'left','middle':'center','end':'right'}[properties['text-anchor']]))

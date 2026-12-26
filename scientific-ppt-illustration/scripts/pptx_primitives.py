@@ -224,6 +224,7 @@ MATERIALS={
 
 class Canvas:
     def __init__(self,width=1200,height=675,*,devices=(),portable=False):
+        self._literal_text_shapes=set()
         self.devices=tuple(devices)
         self.portable=portable or bool(self.devices)
         finite_numbers((width,height), '画布尺寸')
@@ -277,10 +278,12 @@ class Canvas:
     def text(
         self, name, text, x, y, w, h, size=14, hex_color='333333', *,
         font_name=None, bold=None, italic=None, text_alpha=100,
-        text_rotation=0, text_alignment=None, runs=None,
+        text_rotation=0, text_alignment=None, runs=None, literal_text=False,
     ):
         from pptx.enum.text import PP_ALIGN
 
+        if type(literal_text) is not bool:
+            raise ValueError('literal_text must be a boolean')
         finite_numbers((x, y, w, h, size, text_alpha, text_rotation), '文字参数')
         if min(w, h, size) <= 0 or not 0 <= text_alpha <= 100:
             raise ValueError('文本框尺寸、字号或透明度无效')
@@ -313,9 +316,11 @@ class Canvas:
             if entry['alpha'] < 100:
                 color = run._r.get_or_add_rPr().find(f'{{{A}}}solidFill/{{{A}}}srgbClr')
                 color.append(el('alpha', val=round(entry['alpha']*1000)))
+        if literal_text:
+            self._literal_text_shapes.add(shape._element)
         if any(has_scripts(entry['text']) or '_{' in entry['text'] or '^{' in entry['text']
                for entry in entries):
-            normalize_runs(shape._element, braced=True)
+            normalize_runs(shape._element, braced=True, literal_shapes=self._literal_text_shapes)
         self._finish_text(shape, font_name or any(entry.get('font_name') for entry in runs or ()))
         if text_alignment is not None:
             from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE
@@ -412,7 +417,7 @@ class Canvas:
         from office_output import save
         for part in self.presentation.part.package.iter_parts():
             if hasattr(part, '_element') and str(part.partname).startswith('/ppt/'):
-                normalize_runs(part._element)
+                normalize_runs(part._element, literal_shapes=self._literal_text_shapes)
                 if count_scripts(part._element):
                     raise ValueError(f'{part.partname}: use native editor for remaining scripts')
         save(self.presentation,path,overwrite)
