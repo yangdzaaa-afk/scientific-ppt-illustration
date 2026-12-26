@@ -111,7 +111,7 @@ PCA 专项可说“只执行提供的 PCA 分析配置，保留派生的得分�
 | wt_exafs | 输入等步长 k 与 χ(k)，明确 kweight、order 和 r_grid 最小值、最大值、行数。输出正频率 [Cauchy 小波](https://xraypy.github.io/xraylarch/xafs_wavelets.html) 模值矩阵，滤波器在角频率 2R 处增益为 1，补零，未校正相移。复核边界效应，不能直接读作键长或与其他归一化的绝对强度比较 |
 | gitt_diffusion | 一行对应一个已分段脉冲，显式指定 duration_s、delta_steady_v、delta_transient_v、active_mass_g、molar_mass_g_mol、molar_volume_cm3_mol 和 area_cm2。按 Weppner–Huggins 半无限扩散式计算 D（cm²/s），默认按脉冲序号输出 D 的对数坐标图。可另给 x 列及 axes，按原采集顺序展示 D 随电压或组成的变化。ΔEt 必须排除瞬时 IR 跌落。需确认有效扩散几何、活性物质质量和电位取值方法，结果是模型近似，不代替原始 GITT 分段或误差分析 |
 | spectral_metrics | Raman/FTIR 指定 x、y、axes、互不重叠的 bands.name/range，以及 baseline 为 endpoints、zero 或 column。每窗至少五个实测点。窗口边界线性插值，按分段线性信号计算面积和质心。吸收谷指定该 band 的 polarity 为 negative。area、maximum_intensity 及 ratios 使用指定极性方向的正值，signed_area 保留符号。并列峰、无对比度或边界峰的峰位和半高宽留空。提供 sigma 或 sigma_column 时按独立强度误差传播 area_se，外部基线视作固定。图默认沿采集方向，可指定 reverse_x。基线和峰区由用户定义。峰过度重叠、基线端点不合适或半高宽越出窗口会使结果不可靠或为空，重叠峰请用 peaks 显式拟合 |
-| eis_fit | 显式给正且单调的频率 Hz、实部及虚部 Ω，imaginary 为 Im 或 -Im。circuit 从 `Rs+(Rct\|\|C)`、`Rs+(Rct\|\|CPE)` 选择，initial 给全部初值。按 [元件定义](https://impedancepy.readthedocs.io/en/latest/circuit-elements.html) 使用 Ω、F 或 Q 与指数 α。实虚部等权复数最小二乘，输出 Nyquist、残差、参数单位、条件数与触界信息。全程没有容性响应时请检查符号和电路。混合响应保留正虚部数据，inductive_rows 从零开始。需另验线性、稳定性及模型可辨识性 |
+| eis_fit | 显式给正且单调的线性频率、实部及虚部，imaginary 为 Im 或 -Im。按下文阻抗单位约定换算为 Hz / Ω 后拟合。circuit 从 `Rs+(Rct\|\|C)`、`Rs+(Rct\|\|CPE)` 选择，initial 给全部初值。按 [元件定义](https://impedancepy.readthedocs.io/en/latest/circuit-elements.html) 使用 Ω、F 或 Q 与指数 α。实虚部等权复数最小二乘，输出 Nyquist、残差、参数单位、条件数与触界信息。全程没有容性响应时请检查符号和电路。混合响应保留正虚部数据，inductive_rows 从零开始。需另验线性、稳定性及模型可辨识性 |
 | free_energy | 数值步骤递增，显式 half_width 控制台阶宽度。每条路径取自输入列。斜线仅连接步骤，不能解读为势垒或过渡态 |
 | dos、pdos、bands | 读取已计算的能量、态密度或连续路径坐标与能带列。只有明确指定 fermi 才扣除参考能。断开的 k 路径须分开处理。图型不执行电子结构计算 |
 | parity | 已有实际值和预测值，输出一致性线、预测减实际的残差、MAE 和 RMSE。记录测试集来源，不据此推断泛化能力 |
@@ -189,3 +189,9 @@ CSV、TSV 或分隔 TXT 可以只读这个任务**明确命名的数值列**。�
 区间是实际纳入变换的首末 k（Å⁻¹），不是轴标签或请求的边界。这里的 `window` 指选区内额外加的窗，`normalization` 指矩阵幅值的额外归一化；皆不是指波形核本身的归一化，也不能倒推出实验信号如何预处理。当前计算的这组值在各 job 的 `results.transform_conditions` 下，描述原始派生矩阵，不代表 `.relative.csv`。历史未记录的项可不填，不要把本次 job 条件抄作独立参考证据。旧版仅有显示轴、核参数和目标权重的声明仍计算逐格 max error/RMSE，不补造条件。对可对齐的矩阵，`comparison.condition_check` 单列 matched（限已声明条件）、conflict（列出冲突字段）或 unverified（缺少/未核实）；误差为零也不能证明算法条件或实验过程一致。不匹配的显示网格、核类型/参数和目标权重仍按原规则拒绝，不重采样凑数。
 
 在 `scale_groups` 中，不同纳入区间、采样或输入权重等执行条件的 WT 面板不得直接共享未归一化幅值色标；相同实测选区不要求请求文字的上下限完全相同。显式选独立色标、或在原有同方法约束内选择 `normalization:"panel_max"`，仍保留原矩阵和每张图的除数，可以比较相对图样；不把归一化图的颜色解释成相等绝对幅值。各面板 `results.scale.condition_check` 和统一入口简报保留这项区别。
+
+### EIS 等效电路拟合与 DRT 的源单位
+
+同一原始频谱交给 `eis_fit` 或 `drt` 时，频率、实部、虚部三个量分别转换为 Hz、Ω、Ω。新配置可显式声明 `frequency_unit` 与 `impedance_unit`，或用 `real_unit`、`imag_unit` 分别声明两路阻抗；应写在对应 job 内。已绑定的原始表头也可给终止单位，例如 `Frequency (kHz)`、`Re(Z) [mΩ]`；CSV 别名不是单位证据。支持 mHz/Hz/kHz/MHz 和 µΩ/mΩ/Ω/kΩ/MΩ（区分毫与兆）；单位冲突、角频率 rad/s、面积归一化阻抗等拒绝，不按数值量级猜。位置绑定 XLSX 需在 `rows` 前给实际 `header_row` 核读表头，或显式声明单位。没有单位注释的旧式**命名**输入仅沿用文档约定的 SI，报告明确标为约定、而非已核实的仪器单位。
+
+`analysis.json` 的 `results.source_units` 保留原字段、可读的原表头、换算因子及依据；源文件不改。初始电路参数、幅值阈值与拟合结果始终按原 SI 定义，Nyquist 表与残差表已经分别是 Ω 和 Hz/Ω，不能再由轴标题暗中换算。DRT 时间轴始终为秒。

@@ -251,23 +251,14 @@ def bet(job, col, graph):
     return info
 
 
-def eis(job, col, graph):
+def eis(job, col, graph, *, source_headers=None):
     from scipy.optimize import least_squares
 
-    f = col(job["frequency"])
-    sign = job["imaginary"]
-    if (
-        sign not in ("Im", "-Im")
-        or min(f) <= 0
-        or len(f) < 5
-        or not (np.all(np.diff(f) > 0) or np.all(np.diff(f) < 0))
-    ):
-        raise ValueError(
-            "Require Im or -Im and at least five ordered positive frequencies in Hz"
-        )
-    if len({job["frequency"], job["real"], job["imag"]}) != 3:
-        raise ValueError("Select distinct frequency, real and imaginary columns")
-    z = col(job["real"]) + (1j if sign == "Im" else -1j) * col(job["imag"])
+    from eis_units import si_columns
+    f, z, contract = si_columns(job, col, source_headers)
+    if (len(f) < 5 or min(f) <= 0
+            or not (np.all(np.diff(f) > 0) or np.all(np.diff(f) < 0))):
+        raise ValueError("Require at least five ordered positive EIS frequencies")
     if not np.any(z.imag < 0):
         raise ValueError("No capacitive response for this circuit. Check Im or -Im")
     keys = {
@@ -314,6 +305,7 @@ def eis(job, col, graph):
         x_scale="log10",
     )
     return dict(
+        source_units=contract,
         parameters=dict(zip(keys, np.exp(res.x).tolist(), strict=True)),
         parameter_units={k: {"Rs": "Ω", "Rct": "Ω", "C": "F", "Q": "S s^α", "alpha": "1"}[k] for k in keys},
         inductive_rows=np.flatnonzero(z.imag > 0).tolist(),
@@ -498,7 +490,7 @@ def compare_matrix(job, base, graph, actual_conditions):
     )
 
 
-def specialize(job, col, graph, graphs):
+def specialize(job, col, graph, graphs, *, eis_headers=None):
     mode = job["mode"]
     if mode == "gitt_diffusion":
         return gitt_diffusion(job, col, graph)
@@ -507,7 +499,7 @@ def specialize(job, col, graph, graphs):
     if mode == "bet":
         return bet(job, col, graph)
     if mode == "eis_fit":
-        return eis(job, col, graph)
+        return eis(job, col, graph, source_headers=eis_headers)
     if mode == "wt_exafs":
         return wavelet(job, col, graphs)
     if mode != "xrd_waterfall":

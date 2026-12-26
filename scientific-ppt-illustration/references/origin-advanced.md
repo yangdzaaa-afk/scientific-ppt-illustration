@@ -12,7 +12,7 @@ python scripts/origin_figures.py build derived/request.json figures
 
 ## drt
 
-输入 frequency 为 Hz，real 与 imag 为 Ω，imaginary 明确选 Im 或 -Im。频率严格单调，需 12 至 20000 个正频点，有电容响应。只适用于非负弛豫分布，可选 series_inductance 拟合串联电感。明显感性回路、漂移或非线性响应需另选模型，先核对 EIS 质量。
+输入 frequency、real 与 imag 按[阻抗原始单位约定](origin-research.md#eis-等效电路拟合与-drt-的源单位)分别换算为 Hz、Ω、Ω；imaginary 明确选 Im 或 -Im。频率严格单调，需 12 至 20000 个正频点，有电容响应。只适用于非负弛豫分布，可选 series_inductance 拟合串联电感。明显感性回路、漂移或非线性响应需另选模型，先核对 EIS 质量。
 
 在自然对数时间网格上按[阻抗积分](https://pmc.ncbi.nlm.nih.gov/articles/PMC12976329/)离散 1/(1+jωτ)，梯形求积，联合拟合实部和虚部。非负最小二乘目标为复残差模平方求和加 alpha 乘 γ 对 ln τ 的二阶导数平方积分。alpha 必须明确给出，不能跨采样密度直接照搬。points 默认 81，可在 12 至 256 间选择。tau_seconds 为以秒计的上下界，默认从 1/ω最大 到 1/ω最小。可选 huber_ohm 为复残差迭代降权阈值，保留所有点并报告受影响的行。
 

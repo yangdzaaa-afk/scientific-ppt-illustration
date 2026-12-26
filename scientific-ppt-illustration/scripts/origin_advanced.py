@@ -12,17 +12,12 @@ def positive(value, name):
     return value
 
 
-def drt(job, col, graph):
+def drt(job, col, graph, *, source_headers=None):
     """Debye integral over ln(tau), trapezoid quadrature, optional complex Huber IRLS."""
     from scipy.optimize import nnls
 
-    f = col(job["frequency"])
-    sign = job["imaginary"]
-    if (
-        sign not in ("Im", "-Im")
-        or len({job["real"], job["imag"], job["frequency"]}) != 3
-    ):
-        raise ValueError("Declare Im or -Im and three distinct EIS columns")
+    from eis_units import si_columns
+    f, z, contract = si_columns(job, col, source_headers)
     if (
         not 12 <= len(f) <= 20000
         or np.any(f <= 0)
@@ -31,7 +26,6 @@ def drt(job, col, graph):
         raise ValueError(
             "Supply 12–20000 strictly monotonic positive frequencies in Hz"
         )
-    z = col(job["real"]) + (1j if sign == "Im" else -1j) * col(job["imag"])
     if not np.isfinite(f).all() or not np.isfinite(z).all() or np.all(z.imag >= 0):
         raise ValueError(
             "Need a finite capacitive response. Verify imaginary sign and EIS units"
@@ -106,6 +100,7 @@ def drt(job, col, graph):
         x_scale="log10",
     )
     return {
+        "source_units": contract,
         "rs_ohm": float(solution[points]),
         "rp_ohm": rp,
         "series_inductance_H": float(solution[-1] / max(omega)) if inductance else None,
@@ -311,9 +306,9 @@ def replicate_ci(job, col, graphs):
     return {"replicates": len(keys), "df": len(keys) - 1, "pointwise_confidence": conf}
 
 
-def advanced(job, col, graph, graphs):
+def advanced(job, col, graph, graphs, *, eis_headers=None):
     if job["mode"] == "drt":
-        return drt(job, col, graph)
+        return drt(job, col, graph, source_headers=eis_headers)
     if job["mode"] == "shap":
         return shap_analysis(job, col, graph, graphs)
     return replicate_ci(job, col, graphs)

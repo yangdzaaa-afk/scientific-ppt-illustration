@@ -276,7 +276,7 @@ def deconvolve(x, y, spec, baseline=None, sigma=None):
     return baseline, parts, fit, info
 
 
-def derive(job, names, data, *, rrde_config=None):
+def derive(job, names, data, *, rrde_config=None, eis_headers=None):
     mode = job["mode"]
 
     def col(k):
@@ -356,7 +356,7 @@ def derive(job, names, data, *, rrde_config=None):
     elif mode in ("drt", "shap", "replicate_ci"):
         from origin_advanced import advanced
 
-        result = advanced(job, col, graph, graphs)
+        result = advanced(job, col, graph, graphs, eis_headers=eis_headers)
     elif mode in (
         "xrd_waterfall",
         "wt_exafs",
@@ -367,7 +367,7 @@ def derive(job, names, data, *, rrde_config=None):
     ):
         from origin_special import specialize
 
-        result = specialize(job, col, graph, graphs)
+        result = specialize(job, col, graph, graphs, eis_headers=eis_headers)
     elif mode == "parity":
         x, y = col(job["actual"]), col(job["predicted"])
         residual = y - x
@@ -725,7 +725,15 @@ def analyze(config, folder):
                 ):
                     last_table = (table_key, sha, names, data)
                     names, data = list(names), data.copy()
-                graphs, info = derive(job, names, data, rrde_config=cfg) if job["mode"] == "rrde" else derive(job, names, data)
+                if job["mode"] in ("eis_fit","drt"):
+                    from eis_units import UNIT_KEYS, positional_headers
+                    if UNIT_KEYS.intersection(cfg):
+                        raise ValueError("Specify EIS input units on the particular EIS or DRT job, not globally")
+                    graphs, info = derive(job, names, data, eis_headers=positional_headers(job, path))
+                elif job["mode"] == "rrde":
+                    graphs, info = derive(job, names, data, rrde_config=cfg)
+                else:
+                    graphs, info = derive(job, names, data)
             if job["mode"] == "wt_exafs":
                 from wt_exafs_contract import executed_conditions
 

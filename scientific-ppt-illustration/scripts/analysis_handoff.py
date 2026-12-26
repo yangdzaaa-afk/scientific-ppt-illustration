@@ -119,6 +119,11 @@ def inputs(config, supplied=(), *, bind_wt=False):
             from xanes_lcf_contract import check_location, settings
             check_location(cfg)
             settings(job)  # never promise an unimplemented preprocessing operation
+        if job["mode"] in ("eis_fit","drt"):
+            from eis_units import UNIT_KEYS, conditions, positional_headers
+            if UNIT_KEYS.intersection(cfg):
+                raise ValueError('Specify EIS input units on the particular EIS or DRT job, not globally')
+            conditions(job, positional_headers(job, config.parent/job['source']))
         if job["mode"] == "rrde":
             from rrde_currents import conditions
             conditions(job, cfg)  # request missing/conflicting declarations before publishing results
