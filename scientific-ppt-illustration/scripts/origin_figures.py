@@ -1550,6 +1550,13 @@ def compare(before, after, *, preserve=False, edited=()):
         for key, fields in changes.items():
             if fields and (key not in allowed or set(fields) - {"contents_sha256", "ole_sha256", "emf_sha256"}):
                 raise ValueError(f"Unexpected Origin change: {key} {fields}")
+        # A diff of the Origin inventory alone cannot catch an ordinary graphic
+        # sharing the candidate's changed EMF. A properly isolated new part is fine.
+        if allowed:
+            from zipfile import ZipFile
+            from origin_package import private_targets
+            with ZipFile(after) as z:
+                private_targets(z, allowed, b)
         for key in allowed:
             if not {"contents_sha256", "emf_sha256"}.issubset(changes[key]):
                 raise ValueError(f"Expected both Origin project and preview to change: {key}")

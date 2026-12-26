@@ -2197,6 +2197,7 @@
           "test_origin_figures.py",
           "test_origin_grouped_ole_delivery.py",
           "test_origin_native_group.py",
+          "test_origin_pair_ownership.py",
           "test_origin_saved_group_request.py",
           "test_panel_delivery.py",
           "test_panel_flow.py",
@@ -2212,7 +2213,7 @@
           "test_vector_palette.py",
           "test_xrd_declared_cards.py"
         ],
-        "file_count": 26,
+        "file_count": 27,
         "run_request_examples": [
           {
             "test": "test_entry_gaps_wired.py",
@@ -3703,6 +3704,7 @@
           "test_origin_figures.py",
           "test_origin_grouped_ole_delivery.py",
           "test_origin_native_group.py",
+          "test_origin_pair_ownership.py",
           "test_origin_saved_group_request.py",
           "test_panel_delivery.py",
           "test_panel_flow.py",
@@ -3718,7 +3720,7 @@
           "test_vector_palette.py",
           "test_xrd_declared_cards.py"
         ],
-        "file_count": 27,
+        "file_count": 28,
         "run_request_examples": []
       }
     },
@@ -4547,6 +4549,7 @@
           "test_origin_figures.py",
           "test_origin_grouped_ole_delivery.py",
           "test_origin_native_group.py",
+          "test_origin_pair_ownership.py",
           "test_origin_saved_group_request.py",
           "test_panel_delivery.py",
           "test_panel_flow.py",
@@ -4559,7 +4562,7 @@
           "test_vector_palette.py",
           "test_xrd_declared_cards.py"
         ],
-        "file_count": 23,
+        "file_count": 24,
         "run_request_examples": [
           {
             "test": "test_origin_saved_group_request.py",

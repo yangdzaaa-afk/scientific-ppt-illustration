@@ -30,7 +30,12 @@ def relationships(z, part):
     folder, name = posixpath.split(part)
     path = posixpath.join(folder, "_rels", name + ".rels")
     rels = {}
+    seen = set()
     for r in xml(z, path):
+        rid = r.get("Id")
+        if not rid or rid in seen:
+            raise ValueError(f"{path}: ambiguous relationship ID")
+        seen.add(rid)
         if r.get("TargetMode") != "External":
             target = posixpath.normpath(posixpath.join(folder, r.get("Target"))).lstrip(
                 "/"
@@ -48,6 +53,19 @@ def contents(data):
         return obj.openstream("Contents").read()
 
 
+MC="{http://schemas.openxmlformats.org/markup-compatibility/2006}"
+
+
+def _alternate_slot(a,b):
+    if a.find(P+"nvGraphicFramePr/"+P+"cNvPr").get("id") != b.find(P+"nvGraphicFramePr/"+P+"cNvPr").get("id"):
+        return False
+    def branches(frame):
+        return {node.getparent():node for node in frame.iterancestors()
+                if node.tag in (MC+"Choice",MC+"Fallback") and node.getparent().tag==MC+"AlternateContent"}
+    x,y=branches(a),branches(b)
+    return any(w in y and v is not y[w] for w,v in x.items())
+
+
 def scan(path):
     """Return one record per visible shape identity, coalescing alternate markup."""
     rows = {}
@@ -59,6 +77,7 @@ def scan(path):
         for page, sid in enumerate(xml(z, pres).find(P + "sldIdLst"), 1):
             part = slides[sid.get(R + "id")][0]
             rels = relationships(z, part)
+            named_frames = {}
             for obj in xml(z, part).iter(P + "oleObj"):
                 prog = obj.get("progId", "")
                 if not prog.lower().startswith("origin"):
@@ -66,6 +85,11 @@ def scan(path):
                 frame = next(obj.iterancestors(P + "graphicFrame"))
                 name = frame.find(".//" + P + "cNvPr").get("name")
                 key = f"{page}/{name}"
+                visited = named_frames.setdefault(key, set())
+                if frame not in visited:
+                    if any(not _alternate_slot(prior,frame) for prior in visited):
+                        raise ValueError(f"{key}: multiple displayed Origin frames share this name; use a unique frame name")
+                    visited.add(frame)
                 if obj.find(P + "link") is not None:
                     raise ValueError(f"{key}: external Origin link")
 
@@ -284,6 +308,50 @@ def isolate_previews(path):
         write(temp.read_bytes(), path, overwrite=True, source=path)
 
 
+def _private_references(z, selected, inventory):
+    """A picture or group can share the same rId; one relationship isn't one displayed owner."""
+    by_part={}
+    for key in selected:
+        row=inventory[key]
+        wanted=by_part.setdefault(row["slide_part"], {})
+        for role in ("ole","emf"):
+            wanted[row[role]]=(key,role,row)
+    for part,wanted in by_part.items():
+        rels=relationships(z,part)
+        rids={rid:wanted[target] for rid,(target,_) in rels.items() if target in wanted}
+        for node in xml(z,part).iter():
+            for attr,rid in node.attrib.items():
+                if not attr.startswith(R) or rid not in rids:continue
+                key,role,row=rids[rid]
+                if role=="ole" and node.tag==P+"oleObj" and attr==R+"id":
+                    owner=node
+                elif role=="emf" and node.tag==A+"blip" and attr==R+"embed":
+                    owner=next(node.iterancestors(P+"oleObj"),None)
+                else:
+                    owner=None
+                frame=next(owner.iterancestors(P+"graphicFrame"),None) if owner is not None else None
+                ident=frame.find(P+"nvGraphicFramePr/"+P+"cNvPr") if frame is not None else None
+                if (ident is None or ident.get("name")!=key.split("/",1)[1] or owner.get("progId")!=row["progId"]
+                        or rels.get(owner.get(R+"id"))!=(row["ole"],"oleObject")):
+                    raise ValueError(f"{key}: shared {role} reference outside selected Origin frame; use a private OLE and preview")
+
+
+def private_targets(z, selected, inventory):
+    """Require both a private package part and a single rendered owner of each selected pair."""
+    private = {role:Counter(row[role] for row in inventory.values()) for role in ("ole","emf")}
+    uses = Counter()
+    for name in z.namelist():
+        if name.endswith(".rels") and "/_rels/" in name:
+            part=name.replace("/_rels/","/")[:-5]
+            uses.update(v[0] for v in relationships(z,part).values())
+    for key in selected:
+        for role in ("ole","emf"):
+            target=inventory[key][role]
+            if uses[target]!=1 or private[role][target]!=1:
+                raise ValueError(f"{key}: shared {role}, isolate before replacing")
+    _private_references(z,selected,inventory)
+
+
 def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
     """Replace private OLE/EMF pairs, optionally fitting a measured plot rectangle."""
     if not isinstance(pairs, dict) or not pairs:
@@ -310,15 +378,8 @@ def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
         )
     changes = {}
     target_boxes = {}
-    private = {
-        role: Counter(row[role] for row in source.values()) for role in ("ole", "emf")
-    }
     with ZipFile(base) as z, ZipFile(donor) as fresh:
-        uses = Counter()
-        for name in z.namelist():
-            if name.endswith(".rels") and "/_rels/" in name:
-                part = name.replace("/_rels/", "/")[:-5]
-                uses.update(v[0] for v in relationships(z, part).values())
+        private_targets(z,selected,source)
         for k, new in selected.items():
             prev, nxt = source[k], other[new]
             w, h = prev["box_mm"][2:]
@@ -338,8 +399,6 @@ def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
                 target_boxes[k] = [n / 36000 for n in aligned]
             for role in ("ole", "emf"):
                 target = prev[role]
-                if uses[target] != 1 or private[role][target] != 1:
-                    raise ValueError(f"{k}: shared {role}, isolate before replacing")
                 changes[target] = fresh.read(nxt[role])
         from office_zip import rewrite
 
