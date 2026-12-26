@@ -278,6 +278,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed["support"].update(required_inputs=["当前 PPTX、新输出目录、明确允许 Windows 桌面 PowerPoint"],
                                  missing_inputs=([saved_print["issue"]] if saved_print.get("issue") else [])+
                                                 ["new output directory","--allow-host (Windows desktop PowerPoint)"])
+    elif parts == [request]:
+        routed = route(request)
+        stages, chain = [routed['route']], None
     else:
         stages = [_stage_route(part, secondary=i > 0) for i, part in enumerate(parts)]
         chain = _print_chain(parts, stages)

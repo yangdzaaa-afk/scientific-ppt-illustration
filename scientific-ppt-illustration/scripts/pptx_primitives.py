@@ -10,7 +10,7 @@ from pptx.enum.shapes import MSO_SHAPE
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx.util import Pt
 from pptx.dml.color import RGBColor
-from drawingml import finite_numbers
+from drawingml import EMU_PER_LOGICAL_PX, finite_numbers
 from native3d import (
     native3d as native3d,
     native_scene as native_scene,
@@ -19,7 +19,7 @@ from native3d import (
 from chemistry import add_formula_runs
 from native_scripts import normalize_runs, has_scripts, count_scripts
 
-U = 10160  # EMU / 逻辑像素
+U = EMU_PER_LOGICAL_PX  # EMU / 逻辑像素
 A = 'http://schemas.openxmlformats.org/drawingml/2006/main'
 
 def el(tag, **attrs):

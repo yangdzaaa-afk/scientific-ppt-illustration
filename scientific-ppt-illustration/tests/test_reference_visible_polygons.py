@@ -96,3 +96,16 @@ def test_candidate_output_cannot_replace_existing(tmp_path):
 def test_reject_non_png_files(tmp_path):
     file=tmp_path/'wrong.jpg';Image.new('RGB',(120,120),'white').save(file)
     with pytest.raises(ValueError,match='PNG'):extract(file)
+
+
+def test_two_notches_preserve_the_visible_face_without_guessing_hidden_ink(tmp_path):
+    src=tmp_path/"cut.png"
+    im=Image.new("RGB",(430,220),"white")
+    draw=ImageDraw.Draw(im)
+    draw.rectangle((30,20,400,190),fill="#426278")
+    for x in (95,265):
+        draw.polygon([(x,200),(x,105),(x+20,83),(x+51,83),(x+30,105),(x+30,200)],fill="white")
+    im.save(src)
+    r=extract(src)
+    assert len(r["candidates"]) == 2 and r["covered_nonpaper_fraction"]==1
+    assert all(c["mask_self_iou"]>=.97 and c["partition"]=="visible_fragment" for c in r["candidates"])

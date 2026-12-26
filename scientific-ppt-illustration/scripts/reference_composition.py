@@ -92,7 +92,9 @@ def _metrics(items, scene, region, scale, boxes):
 
 def compose(spec, source, size, *, shortlist=None):
     """Score measured locations after routing, lettering, and particle placement."""
-    from figure_reconstruction import EMU_PER_MM, U, _box
+    from figure_reconstruction import _box
+    from edit_native import EMU_PER_MM
+    from pptx_primitives import U
     from reference_style import resolve_objects
     spec,style_receipt=resolve_objects(spec,source,size)
     opts = spec.get("composition")

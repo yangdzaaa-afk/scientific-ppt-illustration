@@ -522,7 +522,9 @@ def _place(labels, bounds, geometry, region, scale):
 
 def prepare_scene(spec, source, size, *, style_receipt=None):
     """Resolve opt-in layout once, without mutating the caller's authored plan."""
-    from figure_reconstruction import _box, EMU_PER_MM, U
+    from figure_reconstruction import _box
+    from edit_native import EMU_PER_MM
+    from pptx_primitives import U
     from drawingml import finite_numbers
 
     full = [0, 0, *size]
