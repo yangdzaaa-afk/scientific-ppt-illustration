@@ -214,6 +214,40 @@ def _word_count(text):
     return len(re.findall(r"[\w]+(?:[-’'][\w]+)*", text))
 
 
+_JACS_END = re.compile(
+    r"acknowledg(?:e)?ments?|associated content|supporting information|author information|"
+    r"author contributions?|competing interests?|conflicts? of interest|funding sources|data availability(?: statement)?|references|bibliography|致谢|参考文献|补充(?:材料|信息)", re.I)
+_JACS_START = re.compile(
+    r"introduction|background|results(?: and discussion)?|discussion|experimental(?: section)?|引言|结果与讨论", re.I)
+
+
+def _communication_subtotal(index):
+    """Only native main-story text from the abstract/main start, never front or back matter."""
+    rows = [r for r in index["paragraphs"] if r.get("container") == "body" and r["text"].strip()]
+    # Without an explicit abstract start, a recognized main section gives a
+    # safe partial count; do not guess the beginning from unstyled bylines.
+    start = next((i for i,r in enumerate(rows) if r["role"] in {"abstract", "abstract_heading"}), None)
+    if start is None:
+        start = next((i for i,r in enumerate(rows) if r["role"].startswith("heading")
+                      and _JACS_START.fullmatch(r["text"].strip(" :："))), None)
+    if start is None:
+        return [], "no identifiable abstract or main-text start"
+    roles = {"body", "abstract", "Figure", "Table", "Scheme", "Equation", "equation"}
+    words = []
+    for i,r in enumerate(rows[start:], start):
+        text = r["text"].strip()
+        label = re.split(r"[:：]", text, maxsplit=1)[0].strip()
+        if r["role"] == "references_heading" or _JACS_END.fullmatch(label):
+            if any(t["role"].startswith("heading") and _JACS_START.fullmatch(t["text"].strip(" :："))
+                   for t in rows[i+1:]):
+                return [], "ambiguous end of main text: a scientific section follows an apparent end-matter marker"
+            break
+        if r["role"] in roles:
+            words.append(re.sub(r"^(?:abstract|摘要)\s*[:：]\s*", "", text, flags=re.I)
+                         if r["role"] == "abstract" else text)
+    return words, "visible text subtotal only; confirm section boundaries, graphical text and figure footnotes manually"
+
+
 def _check_format(index, spec):
     findings, pending, executed = [], [], set()
     if not spec:
@@ -265,20 +299,9 @@ def _check_format(index, spec):
                 if (key != "words" or rule["kind"] != "maximum"
                         or (prov.get("id", prov.get("journal_id")), prov.get("article_type")) != ("jacsat", "Communication")):
                     continue
-                roles = {"body", "abstract", "Figure", "Table", "Scheme", "Equation", "equation"}
-                values = []
-                in_references = False
-                for row in index["paragraphs"]:
-                    if row["role"] == "references_heading":
-                        in_references = True
-                    elif row["role"].startswith("heading"):
-                        in_references = False
-                    elif (not in_references and row["role"] in roles and row.get("container") == "body"
-                          and row["text"].strip()):
-                        values.append(row["text"])
-                values = [re.sub(r"^(?:abstract|摘要)\s*[:：]\s*", "", v, flags=re.I) for v in values]
-                pending.append({"role": role, "property": key, "reason": "visible text subtotal; "
-                                "graphical text and figure footnotes require manual inclusion",
+                values, reason = _communication_subtotal(index)
+                pending.append({"role": role, "property": key, "reason": reason,
+                                "visible_subtotal": _word_count(" ".join(values)) if values else None,
                                 "value": rule["value"]})
             if not values:
                 continue
@@ -296,7 +319,9 @@ def _check_format(index, spec):
                 if not verdict:
                     findings.append(_finding("word_count_mismatch" if key == "words" else "character_count_mismatch",
                         "warning", f"Check the {role} {key} count", role=role, property=key,
-                        expected=rule["value"], observed=n, kind=rule["kind"], strength=rule["strength"]))
+                        expected=rule["value"], observed=n, kind=rule["kind"], strength=rule["strength"],
+                        **({"source_url": rule["source"]} if isinstance(rule.get("source"), str)
+                           and rule["source"].startswith(("https://", "http://")) else {})))
     for role, rules in fields.items():
         for key, rule in rules.items():
             if (role, key) not in executed:
@@ -362,6 +387,8 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
         "schema": "scientific-manuscript-lint-v1",
         "source": index["source"], "source_sha256": index["source_sha256"],
         "spec": selected.get("name") if selected else None,
+        **({"journal_scope": {k: provenance[k] for k in ("id", "article_type", "article_type_basis", "part", "stage")
+                              if k in provenance}} if provenance.get("id") else {}),
         "status": "review" if findings or manual_review or duplicates or any(r["status"]=="parent_only_unverified" for r in refs) else "found",
         **({"native_word_references": dict(native, document_role=document_role)} if native is not None else {}),
         "citation_bindings": refs, "cross_document_duplicate_captions":duplicates,
