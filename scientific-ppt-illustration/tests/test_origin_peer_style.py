@@ -43,3 +43,40 @@ def test_no_target_or_duplicate_peer(tmp_path):
         with pytest.raises(ValueError):
             peer.run(a,tmp_path/"new.opju",refs)
     assert not (tmp_path/"new.opju").exists()
+
+
+def test_peer_group_colors_read_each_group_and_reject_missing_values():
+    from types import SimpleNamespace
+
+    class App:
+        def get_lt_str(self, name):
+            return "previous"
+
+        def set_lt_str(self, name, value):
+            self.bound = value
+
+        def lt_float(self, command):
+            if command.startswith("run.LoadOC"):
+                return 0
+            return self.values[command]
+
+    app = App()
+    app.values = {"spi_peer_group_color(0,2,0)": 0x332211,
+                  "spi_peer_group_color(0,2,1)": 0x665544,
+                  "spi_peer_group_color(1,2,0)": 0x998877,
+                  "spi_peer_group_color(1,2,1)": 0xccbbaa}
+    plots = [SimpleNamespace(group=g, colorinc=1) for g in [1,2,1,2]]
+    assert peer._group_colors(app, plots) == [["#112233","#445566"],["#778899","#AABBCC"]]
+    assert app.bound == "previous"
+    app.values["spi_peer_group_color(1,2,1)"] = -1
+    with pytest.raises(ValueError, match="palette"):
+        peer._group_colors(app, plots)
+
+
+def test_peer_target_requires_real_worksheet(monkeypatch):
+    from types import SimpleNamespace
+    graph = [SimpleNamespace(plot_list=lambda: [])]
+    monkeypatch.setattr(peer,"reopen",lambda *_:graph)
+    monkeypatch.setattr(peer,"measure",lambda *_:{})
+    with pytest.raises(ValueError, match="worksheet"):
+        peer._panel_state(SimpleNamespace(pages=lambda _:[]),Path("embedded.opju"))

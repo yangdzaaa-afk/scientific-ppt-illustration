@@ -35,3 +35,21 @@ int spi_line_group_palette(int count, string colorrefs, int apply)
     }
     return 1;
 }
+
+// Plot.color can return the same base colour for every member of an
+// incrementing group. Read the saved group list independently.
+int spi_peer_group_color(int groupIndex, int count, int member)
+{
+    GraphLayer layer = Project.ActiveLayer();
+    if (!layer || groupIndex < 0 || member < 0 || member >= count)
+        return -1;
+    GroupPlot group = layer.Groups(groupIndex);
+    if (!group || group.GetCount() != count)
+        return -1;
+    Tree fmt;
+    fmt = group.GetFormat(FPB_ALL, FOB_ALL, true, true);
+    vector<int> colors = fmt.Root.Increment.LineColor.nVals;
+    if (colors.GetSize() <= member)
+        return -1;
+    return okutil_convert_ocolor_to_RGB(colors[member]);
+}

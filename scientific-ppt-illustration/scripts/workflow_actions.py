@@ -1664,6 +1664,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         stage = report["stage"]
         metadata.update(bundle=stage=="review", host_started=stage!="candidate", review_required=True,
                         completion_claim={"review":"visual_review_packet_only","candidate":"word_candidate_layout_unverified",
+                                          "peer_ppt":"embedded_style_candidate_review_pending",
                                           "style_candidate":"styled_opju_not_placed_in_deck"}[stage])
     if route == "word_xanes_briefing":
         metadata.update(bundle=True, review_required=True, host_started=report["powerpoint_validation"]!="not_run")

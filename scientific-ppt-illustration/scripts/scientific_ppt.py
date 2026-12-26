@@ -1061,11 +1061,12 @@ def _describe_source(plan, args=None):
     route_id = plan["route"]["route"]
     if route_id in {"word_figure_sync", "origin_peer_style"}:
         binding = _source_args(plan) if args is None else args
-        plan["source_binding"] = {k: binding[k] for k in ("source","deck","mode","labels","receipt","peers") if k in binding}
+        plan["source_binding"] = {k: binding[k] for k in ("source","deck","mode","labels","receipt","peers","target_panel") if k in binding}
         support = plan["route"]["support"]
         support["missing_inputs"] = ([binding["source_role_issue"]] if binding.get("source_role_issue") else
             (["new review directory", "--allow-host for private PowerPoint"] if binding.get("mode") == "review" else
              ["new candidate.docx in approved review directory"] if binding.get("mode") == "candidate" else
+             ["new .pptx output", "--allow-host for private Origin, clipboard and PowerPoint"] if binding.get("mode") == "peer_ppt" else
              ["new .opju output", "--allow-host for private Origin"]))
         return
     if plan["route"]["route"] == "word_xanes_briefing":
@@ -1569,7 +1570,8 @@ def _brief_result(state):
         raw = state["artifacts"]["result_1"]["metadata"]["report"]
         keep = ("stage","review","review_sha256","visual_status","candidate_written","input_sha256","images","continuation",
                 "candidate","sha256","verified_images","document_xml","word_render","output","output_sha256",
-                "goal","effective_pt","place_full_page_mm","ppt_written","fingerprint","visual_checks")
+                "goal","effective_pt","place_full_page_mm","ppt_written","fingerprint","visual_checks",
+                "target_panel","placement_mm","other_panels_verified","groups","activation","edit_writeback")
         if raw.get("reopened"):
             raw = dict(raw, reopened={k:raw["reopened"][k] for k in ("frame_mm","groups","layer_factor")})
             keep += ("reopened",)

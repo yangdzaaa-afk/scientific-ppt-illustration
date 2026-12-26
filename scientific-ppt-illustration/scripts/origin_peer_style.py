@@ -130,18 +130,178 @@ def run(target, output, refs, deck=None):
             raise ValueError("Duplicate reference payload")
         saved = root/"styled.opju"
         with origin_session() as op:
-            peers = []
-            for i,(data,box) in enumerate(copies):
-                f = root/f"peer{i}.opju"
-                f.write_bytes(data)
-                peers.append(measure(op,reopen(op,f,None),box))
-            goal = consensus(peers)
-            result = transfer(op,work,saved,goal)
+            try:
+                peers = []
+                for i,(data,box) in enumerate(copies):
+                    f = root/f"peer{i}.opju"
+                    f.write_bytes(data)
+                    peers.append(measure(op,reopen(op,f,None),box))
+                goal = consensus(peers)
+                result = transfer(op,work,saved,goal)
+            finally:
+                # A composite workflow may retain this private Origin session
+                # beyond the temporary folder. Release the project's file lock.
+                op.new()
         if pins != [digest(f.read_bytes()) for f in paths] or digest(work.read_bytes()) != pins[0]:
             raise ValueError("Source changed")
         result.update(peers=peers, goal=goal, sources=pins, selected=refs, output_sha256=digest(saved.read_bytes()))
         json.dumps(result, allow_nan=False)
         os.link(saved,output)
+        return result
+
+
+def _group_colors(op, plots):
+    """Observe native increment lists. Plot.color alone only reports the base."""
+    starts = [i for i, p in enumerate(plots) if p.group == 1]
+    if not starts:
+        return []
+    helper = Path(__file__).with_name("origin_group_palette.c").resolve()
+    previous = op.get_lt_str("spiLineGroupSource")
+    try:
+        op.set_lt_str("spiLineGroupSource", str(helper))
+        if op.lt_float('run.LoadOC("%(spiLineGroupSource$)",16)') != 0:
+            raise ValueError("Cannot inspect native group colors")
+    finally:
+        op.set_lt_str("spiLineGroupSource", previous or "")
+    palettes = []
+    for index, start in enumerate(starts):
+        end = start+1
+        while end < len(plots) and plots[end].group == 2:
+            end += 1
+        count = end-start
+        if count < 2 or plots[start].colorinc != 1:
+            raise ValueError("Require ordinary native line groups with unit color increment")
+        values = [op.lt_float(f"spi_peer_group_color({index},{count},{i})") for i in range(count)]
+        if not all(0 <= v <= 0xffffff and int(v) == v for v in values):
+            raise ValueError("Cannot verify native group palette")
+        palettes.append(["#" + int(v).to_bytes(3, "little").hex().upper() for v in values])
+    return palettes
+
+
+def _panel_state(op, path):
+    """Compare a full, single-sheet, shared-X embedded project before and after."""
+    from openpyxl.utils import get_column_letter
+
+    graph = reopen(op, path, None)
+    style = measure(op, graph)
+    plots = graph[0].plot_list()
+    books = list(op.pages("w"))
+    if len(books) != 1 or len(books[0]) != 1 or list(op.pages("m")):
+        raise ValueError("Require one embedded data worksheet")
+    sheet = books[0][0]
+    names = [p.name for p in plots]
+    expected = [books[0].name + "_" + get_column_letter(i+2) for i in range(len(plots))]
+    if (sheet.cols != len(plots)+1 or names != expected or sheet.rows < 2):
+        raise ValueError("Require complete shared-X worksheet and ordered plot bindings")
+    for i in range(sheet.cols):
+        values = sheet.to_list(i)
+        if len(values) != sheet.rows or any(type(v) not in (int, float) or not math.isfinite(v) for v in values):
+            raise ValueError("Missing or non-numeric embedded worksheet observations")
+    legend = graph[0].label("Legend")
+    linked = [rf"\l({i}) %({i})" for i in range(1, len(plots)+1)]
+    if not legend or op.lt_float("legend.show") != 1 or legend.text.split() != " ".join(linked).split():
+        raise ValueError("Require a visible, linked legend in source order")
+    return dict(fingerprint=fingerprint(op), groups=style["groups"], plots=names, legend=linked,
+                axes=[list(graph[0].xlim), list(graph[0].ylim)], rows=sheet.rows,
+                base_colors=[list(p.color) for p in plots], increments=[p.colorinc for p in plots],
+                group_palettes=_group_colors(op, plots))
+
+
+def _page_slot(box, size):
+    """Only shrink within the original object, keeping the centre fixed."""
+    x, y, w, h = box
+    a, b = size
+    if (not all(math.isfinite(n) for n in box + size) or min(w,h,a,b) <= 0
+            or min(x,y) < 0 or a > w or b > h):
+        raise ValueError("Matched page would exceed the authorized target frame")
+    return [x+(w-a)/2, y+(h-b)/2, a, b]
+
+
+def _validate_frame(z, row, key):
+    from origin_package import P, A, xml
+    frames = [n for n in xml(z, row["slide_part"]).iter(P+"graphicFrame")
+              if n.find(P+"nvGraphicFramePr/"+P+"cNvPr").get("name") == key.split("/",1)[1]]
+    if (len(frames) != 1 or frames[0].getparent().tag != P+"spTree"
+            or frames[0].find(P+"xfrm").attrib
+            or any(c.attrib for c in frames[0].iter(A+"srcRect"))
+            or any(c.attrib for c in frames[0].iter(A+"xfrm"))):
+        raise ValueError("Require a unique, untransformed full-page Origin object")
+
+
+def return_to_deck(deck, output, key, peers, expected_sha256):
+    """Return one selected panel to a new deck, never to a live application."""
+    from origin_figures import publish
+    from origin_package import private_targets, replace
+
+    if (output.suffix.lower() != ".pptx" or output.exists() or output.is_symlink()
+            or deck.suffix.lower() != ".pptx" or len(peers) < 2 or key in peers
+            or len(set(peers)) != len(peers)
+            or any(ref.split("/",1)[0] != key.split("/",1)[0] for ref in peers)):
+        raise ValueError("Require a new PPTX and distinct same-slide target and peers")
+    with TemporaryDirectory(dir=output.parent) as temp:
+        root = Path(temp).resolve()
+        base = root/"base.pptx"
+        base.write_bytes(deck.read_bytes())
+        if digest(base.read_bytes()) != expected_sha256:
+            raise ValueError("Deck changed after binding")
+        inventory = scan(base)
+        if not set([key, *peers]) <= inventory.keys():
+            raise ValueError("Unknown target or peer object")
+        old = inventory[key]
+        target = root/"target.opju"
+        with ZipFile(base) as z:
+            private_targets(z, [key], inventory)
+            for name in [key, *peers]:
+                _validate_frame(z, inventory[name], name)
+            target.write_bytes(contents(z.read(old["ole"])))
+        matched = root/"matched.opju"
+        donor = root/"figures.pptx"
+        candidate = root/"candidate.pptx"
+        with origin_session() as op:
+            before = _panel_state(op, target)
+            report = run(target, matched, peers, base)
+            if report["fingerprint"] != before["fingerprint"] or _panel_state(op, matched) != before:
+                raise ValueError("Style transfer changed source bindings, axes, groups or linked legend")
+            size = report["place_full_page_mm"]
+            w,h = size
+            # Fit within the existing frame even when the host rounds its
+            # page aspect. Still require the original effective-size checks.
+            fit = min(1., old["box_mm"][2]/w, old["box_mm"][3]/h)
+            if (any(abs(v*(1-fit)) > .05 for v in report["goal"]["frame_mm"])
+                    or any(abs(v*(1-fit)) > .005 for v in report["effective_pt"].values())):
+                raise ValueError("Matched page would exceed the authorized target frame")
+            h *= fit
+            w *= fit
+            item = dict(id="matched", size=size, frame=[0,0,w,h], ink=[0,0,w,h],
+                        _project=matched, graph=None)
+            publish(op, root, [dict(options=dict(page=[w+20,h+20], labels=False, strict_clipboard=True),
+                                    panels=[item], layout=dict(frames={"matched":[10,10,w,h]}))])
+            new = scan(donor)["1/matched"]
+            dw,dh = new["box_mm"][2:]
+            actual = _page_slot(old["box_mm"], [dw*h/dh,h])
+            placement = dict(donor="1/matched", donor_plot=[0,0,1,1], target_plot_mm=actual)
+            check = replace(base, donor, {key:placement}, candidate)
+            if any(check[k] != v for k,v in inventory.items() if k != key):
+                raise ValueError("Unselected Origin panel changed")
+            saved = root/"returned.opju"
+            with ZipFile(candidate) as z:
+                saved.write_bytes(contents(z.read(check[key]["ole"])))
+            if _panel_state(op, saved) != before:
+                raise ValueError("Embedded Origin data, groups or linked legend changed")
+            reopened = measure(op, reopen(op, saved, None), check[key]["box_mm"])
+            if (reopened["font"] != report["goal"]["font"]
+                    or any(abs(a-b) > .05 for a,b in zip(reopened["frame_mm"],report["goal"]["frame_mm"]))
+                    or any(abs(reopened["points"][k]-report["effective_pt"][k]) > .005 for k in POINTS)):
+                raise ValueError("Effective embedded frame or point sizes changed")
+        if digest(deck.read_bytes()) != expected_sha256:
+            raise ValueError("Source deck changed before publication")
+        result = dict(report, stage="peer_ppt", target_panel=key, ppt_written=True,
+                      input_sha256=expected_sha256, output=str(output), output_sha256=digest(candidate.read_bytes()),
+                      embedded_before=old, embedded_after=check[key], placement_mm=check[key]["box_mm"],
+                      other_panels_verified=len(check)-1, groups=before["groups"], readback=before,
+                      embedded_style=reopened, activation="not tested", edit_writeback="not tested")
+        json.dumps(result, allow_nan=False)
+        os.link(candidate, output)
         return result
 
 

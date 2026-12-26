@@ -457,7 +457,7 @@ def open_clipboard(cb):
             time.sleep(0.04 * (i + 1))
 
 
-def clipboard_snapshot():
+def clipboard_snapshot(*, strict=False):
     # Eagerly copy common by-value formats. An IDataObject proxy can point back
     # to the current clipboard and recurse on OleFlushClipboard.
     import win32clipboard as cb
@@ -468,11 +468,23 @@ def clipboard_snapshot():
     ]
     open_clipboard(cb)
     try:
-        return {
+        snapshot = {
             fmt: cb.GetClipboardData(fmt)
             for fmt in formats
             if cb.IsClipboardFormatAvailable(fmt)
         }
+        if strict:
+            fmt = 0
+            while (fmt := cb.EnumClipboardFormats(fmt)):
+                if fmt in snapshot or (fmt in (1, 7, 16) and cb.CF_UNICODETEXT in snapshot):
+                    continue
+                if fmt < 49152 or not cb.GetClipboardFormatName(fmt).startswith("Chromium "):
+                    raise RuntimeError("Cannot preserve this clipboard format for an Origin transfer")
+                data = cb.GetClipboardData(fmt)
+                if not isinstance(data, bytes):
+                    raise RuntimeError("Cannot preserve a clipboard handle")
+                snapshot[fmt] = data
+        return snapshot
     finally:
         cb.CloseClipboard()
 
@@ -552,7 +564,8 @@ def _publish_with_app(op, folder, sheets, app):
     stage = stage_slide = source_shape = slide = shape = tag = tf = None
     source_names = {}
     try:
-        clip = clipboard_snapshot()
+        clip = (clipboard_snapshot(strict=True) if any(s["options"].get("strict_clipboard") for s in sheets)
+                else clipboard_snapshot())
         doc.PageSetup.SlideWidth, doc.PageSetup.SlideHeight = [x * PT for x in pages[0]]
         for i, sheet in enumerate(sheets, 1):
             slide = doc.Slides.Add(i, 12)

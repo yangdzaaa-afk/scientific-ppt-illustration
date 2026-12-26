@@ -149,7 +149,7 @@ def _bind_sync(request, paths):
 
 def _bind_style(request, paths):
     """All role identifiers must appear in the actual request, not positionally."""
-    if len(paths) < 2 or len({norm(p.name) for p in paths}) != len(paths):
+    if not paths or len({norm(p.name) for p in paths}) != len(paths):
         raise ValueError(STYLE)
     text = norm(request).strip().strip("。")
     key_paths = {}
@@ -174,7 +174,16 @@ def _bind_style(request, paths):
     pat = (r"(?:请)?(?:参照|参考|按)(?:(@src\d+)(?:中|里)的?)?"
            r"((?:@src\d+|@obj\d+)(?:[、,和与及](?:@src\d+|@obj\d+))+)(?:(?:这)?(?:两|几)个)?"
            r"(?:同组|同类)(?:单层)?(?:原生)?(?:线图|折线图|曲线图)的?(?:实际|有效)?(?:绘图区|图框规格)"
-           r"(?:[、,]字号(?:和|及|与)线宽)?(?:调整|统一)(@src\d+)(?:的规格|的样式)?"
+           r"(?:[、,]字号(?:和|及|与)线宽)?(?:调整|统一)")
+    if len(paths) == 1 and paths[0].suffix.casefold() == ".pptx":
+        hit = re.fullmatch(pat + r"(@obj\d+)[,;。]只将该origin图写回新ppt副本", text)
+        if not hit or hit[1] != "@src0" or "@src" in hit[2]:
+            raise ValueError("明确同一份 PPT 的同页参考和唯一目标，且只将该 Origin 图写回新 PPT 副本")
+        if (len(set(raw_keys)) != len(raw_keys) or len({k.split('/')[0] for k in raw_keys}) != 1
+                or any(re.search(r"占位|插图|放大图|placeholder|inset|dummy", norm(k)) for k in raw_keys)):
+            raise ValueError("Select distinct same-slide line charts, excluding placeholders and insets")
+        return dict(source=str(paths[0]), mode="peer_ppt", peers=raw_keys[:-1], target_panel=raw_keys[-1])
+    pat += (r"(@src\d+)(?:的规格|的样式)?"
            r"[,;。](?:另存|输出|生成)(?:为)?(?:一份)?新(?:的)?(?:origin工程|opju)"
            r"(?:[,;。](?:不改原件|不修改原文件|不要用目标占位尺寸|保留原数据和曲线分组))*[。.]?")
     hit = re.fullmatch(pat, text)
@@ -218,6 +227,9 @@ def missing(route, args):
     if args.get("mode") == "candidate":
         if args.get("allow_host") or path != Path(args["receipt"]).parent/"candidate.docx":
             return ["host-free candidate only at the approved review folder/candidate.docx"]
+    elif args.get("mode") == "peer_ppt":
+        if not args.get("allow_host") or path.suffix.lower() != ".pptx":
+            return ["new .pptx and --allow-host for private Origin, clipboard and PowerPoint"]
     elif not args.get("allow_host"):
         return ["--allow-host for private PowerPoint review" if route == SYNC else "--allow-host for private Origin"]
     elif route == PEER and path.suffix.lower() != ".opju":
@@ -246,6 +258,9 @@ def execute(route, request, frozen, dst, allow_host):
     if any(_digest(p) != sha for p,sha in frozen.items()):
         raise ValueError("A saved input changed after binding")
     doc = Path(args["source"])
+    if route == PEER and args["mode"] == "peer_ppt":
+        from origin_peer_style import return_to_deck
+        return dst, return_to_deck(doc, dst, args["target_panel"], args["peers"], frozen[doc])
     if route == PEER:
         from origin_peer_style import run
         deck = Path(args["deck"]) if args.get("deck") else None

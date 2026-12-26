@@ -189,3 +189,49 @@ def test_natural_preview_focus_and_scope(tmp_path, monkeypatch, capsys):
     assert bind(SYNC, UPDATE+"，先把审阅包放到指定的新文件夹，检查晶面标注和放大圈原来有没有，附上审阅指纹。",[d,f])["mode"]=="review"
     with pytest.raises(ValueError):
         bind(SYNC, approve(meta["review_sha256"])+"，检查放大圈原来有没有",[d,f,folder/"review.json"])
+
+PPT_RETURN = '参照 base.pptx 中的“1/Left”和“1/Right”同组单层线图的实际绘图区、字号和线宽调整“1/Target”，只将该 Origin 图写回新 PPT 副本。'
+
+
+def test_peer_ppt_return_is_explicit_and_single_scope(tmp_path, monkeypatch, capsys):
+    import origin_peer_style
+    deck = tmp_path/"base.pptx"
+    deck.write_bytes(b"test fixture")
+    target = tmp_path/"result.pptx"
+    calls = []
+
+    def stub(source, dest, panel, refs, pin):
+        calls.append((source, dest, panel, refs, pin))
+        dest.write_bytes(b"fixture only")
+        return dict(stage="peer_ppt", target_panel=panel, ppt_written=True, activation="not tested",
+                    edit_writeback="not tested", output_sha256=digest(dest))
+
+    monkeypatch.setattr(origin_peer_style, "return_to_deck", stub)
+    for bad in (PPT_RETURN.replace("1/Left", "1/Target"), PPT_RETURN.replace("1/Right", "2/Right"),
+                PPT_RETURN.replace("1/Left", "1/Right"), PPT_RETURN.replace("Left", "inset1"),
+                PPT_RETURN.replace("1/Left", "Left"), PPT_RETURN + "同时改数据。",
+                PPT_RETURN.replace("副本", "原件"), PPT_RETURN.replace("只将", "不要将")):
+        with pytest.raises(ValueError):
+            bind(PEER,bad,[deck])
+    assert run_request(PPT_RETURN,sources=[deck],destination=target)["status"]=="needs_input"
+    for p in [deck, tmp_path/"wrong.opju"]:
+        assert run_request(PPT_RETURN,sources=[deck],destination=p,allow_host=True)["status"]!="succeeded"
+    assert not calls
+    r = cli(PPT_RETURN,[deck],target,capsys,True)
+    assert calls == [(deck,target,"1/Target",["1/Left","1/Right"],digest(deck))]
+    assert r["result"]["metadata"]["report"]["activation"] == "not tested"
+
+
+def test_peer_return_refuses_wrong_source_and_unknown_target_before_host(tmp_path, monkeypatch):
+    import origin_peer_style as peer
+    from test_origin_grouped_ole_delivery import DECK
+    dest = tmp_path/"new.pptx"
+    monkeypatch.setattr(peer,"origin_session",lambda:pytest.fail("must not start Origin"))
+    for key,pin in [("1/xanes","0"*64),("1/unknown",digest(DECK))]:
+        with pytest.raises(ValueError,match="changed|Unknown"):
+            peer.return_to_deck(DECK,dest,key,["1/edge","1/exafs"],pin)
+    assert not dest.exists()
+    assert peer._page_slot([1,2,80,60],[60,50]) == [11,7,60,50]
+    for size in [[81,50],[50,61],[float("nan"),5]]:
+        with pytest.raises(ValueError):
+            peer._page_slot([1,2,80,60],size)

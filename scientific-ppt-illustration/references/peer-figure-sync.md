@@ -36,6 +36,16 @@
 
 记录输出 JSON。独立工程按原生尺寸计。若要按已保存 PPT 的实际排版测量，可将两个 peer 换为 --deck main.pptx --peer 1/c --peer 1/f，斜线前是页号，后是唯一的 Origin 对象名称。公开电化学样例的同页 oxygen5、oxygen25 已通过 Windows Origin 实机读取。读取已保存的嵌入工程，不激活或写回 PPT。仅有图层而不含工作表时只能证明样式，不能据此证明来源数据完整。须核对对象未裁剪、无旋转、无组合变换。功能以真实图层毫米数和页面边距计算有效框，按页面缩放及 layer.factor 折算字号与线宽。同组差异超过 2% 时暂停。脚本只生成新 OPJU，保存重开比对表格、分组和样式，按 place_full_page_mm 放置整页。reopened.frame_mm 是原生工程内框，goal.frame_mm 是按放置尺寸换算后的有效框，effective_pt 是同一缩放下的字号与线宽。fingerprint 用于比较目标工程保存前后的数据与分组。需要写回主图时，沿现有 Origin OLE 单对象替换流程核对唯一目标、图例和所有非目标指纹。不得以输出工程冒充已更新 PPT。
 
+## 只调整已有 PPT 内的一个 Origin 图
+
+若目标本身就在同一份可信 PPT 内，且已明确允许把调整后的原生对象放回新副本，直接提供这一份文件。普通另存 OPJU 的请求仍只生成工程。
+
+    python scripts/scientific_ppt.py --brief --execute --allow-host --source base.pptx --output candidate.pptx --request "参照 base.pptx 中的“1/left”和“1/right”同组单层线图的实际绘图区、字号和线宽调整“1/target”，只将该 Origin 图写回新 PPT 副本。"
+
+使用选择窗格里的准确名称和页号。同页至少两个独立参考对象，目标不能同时作参考。仅接受未变换、未裁剪的单层普通线图，目标要有独立的嵌入文件与 EMF、完整的单表数值列、按序绑定的曲线及可见联动图例。分组曲线需能核对逐组颜色增量表。目标居中放入原框，无法同时满足绘图区和字号线宽容差时拒绝。数据不全、需要扩框、多层放大图或修改正文等情况分开处理。
+
+执行会用私有 Origin、PowerPoint 和系统剪贴板。只操作已保存副本，不从已打开的窗口提取内容。完整报告记录原稿与目标指纹、实际尺寸、工作表和分组检查。另存候选后核实 PowerPoint 中各图位置和预览。嵌入工程重开与在 PowerPoint 内双击激活、编辑后返回是不同检查。后两者未实测时保留 not tested。需同步 Word 时另行审阅候选 PPT 全图与局部。
+
 ## 核对新版与旧图
 
 仅支持一页一图，已保存幻灯片的名称须唯一匹配完整图号。Figure 1a 不等于 Figure 1。Word 须有普通 Caption 或支持的 Figure SEQ，Scheme 仅支持普通带编号的 Caption。每条题注旁须有唯一独立内嵌 PNG。多图、重名、图号不清均不推测。
