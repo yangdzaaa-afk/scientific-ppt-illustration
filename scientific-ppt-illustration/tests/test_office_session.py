@@ -197,3 +197,30 @@ def test_office_preserves_origin_com_apartment(host):
         pass
     host.app.Quit.assert_called_once()
     host.com.CoUninitialize.assert_not_called()
+
+
+def test_hidden_dispatch_release_requires_verified_exit(host):
+    host.app._oleobj_ = object()
+    host.event.WaitForSingleObject.return_value = 258
+    with pytest.raises(RuntimeError, match="30 seconds"):
+        with sessions.powerpoint_session():
+            pass
+    host.app.Quit.assert_not_called()
+    host.event.WaitForSingleObject.assert_called_once_with(host.handle, 30000)
+    host.handle.Close.assert_called_once()
+
+
+@pytest.mark.parametrize("change", ["pid", "foreign_doc", "protected_doc"])
+def test_hidden_dispatch_never_bypasses_ownership_checks(host, change):
+    host.app._oleobj_ = object()
+    with pytest.raises(RuntimeError):
+        with sessions.powerpoint_session():
+            if change == "pid":
+                host.app.Hwnd = 100
+            elif change == "foreign_doc":
+                host.app.Presentations.Count = 1
+            else:
+                host.app.ProtectedViewWindows.Count = 1
+    host.event.WaitForSingleObject.assert_not_called()
+    host.app.Quit.assert_not_called()
+    host.handle.Close.assert_called_once()

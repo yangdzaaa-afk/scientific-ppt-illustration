@@ -131,3 +131,61 @@ def test_shared_half_height_keeps_multiple_crossings_and_units(tmp_path):
         other = tmp_path/"wrong.csv"
         other.write_text(f.read_text().replace(",A,", f",{bad},"))
         assert run_request(q, sources=[other])["status"] == "failed"
+
+
+@pytest.mark.parametrize("header", ["Binding Energy (eV)", "Binding_Energy_eV", "结合能(eV)", "束缚能(eV)"])
+def test_xanes_refuses_explicit_xps_axis_even_with_declared_units(tmp_path, header):
+    f = tmp_path / "binding.csv"
+    f.write_text(f"{header},Absorption\n280,.1\n281,.3\n282,.5\n283,.7\n284,.9\n", encoding="utf-8")
+    before = f.read_bytes()
+    for query in ("分析 XANES 半高边位，第一列为能量 eV，其余一列为样品谱。",
+                  READ + "，横轴单位为 eV"):
+        state = run_request(query, sources=[f])
+        assert state["status"] != "succeeded"
+    with pytest.raises(ValueError, match="binding-energy axis"):
+        raw_xanes_report(f, expected_sha256=hashlib.sha256(before).hexdigest(),
+                         energy_unit="eV", question="half_height", sample_count=1)
+    assert f.read_bytes() == before
+
+
+def test_saved_half_height_brief_keeps_all_events_in_source_bound_audit(tmp_path, capsys):
+    import json
+    from scientific_ppt import main
+
+    f, report = tmp_path / "noisy.csv", tmp_path / "audit.json"
+    x = np.arange(8970., 9371.)
+    y = np.where(np.arange(len(x)) % 2, .51, .49)
+    np.savetxt(f, np.column_stack([x, y, y, y]), delimiter=",", header="Energy_eV,A,B,C", comments="")
+    before = f.read_bytes()
+    argv = ["--brief", "--execute", "--request", "分析 XANES 半高边位，第一列为能量 eV，其余三列为样品谱。", "--source", str(f)]
+    main(argv)
+    unsaved_text = capsys.readouterr().out
+    unsaved = json.loads(unsaved_text)["result"]["metadata"]["report"]
+    main([*argv, "--audit-json", str(report)])
+    saved_text = capsys.readouterr().out
+    saved = json.loads(saved_text)
+    full = json.loads(report.read_text(encoding="utf-8"))
+    assert full == unsaved and full["source_sha256"] == hashlib.sha256(before).hexdigest()
+    assert saved["audit_json"]["sha256"] == hashlib.sha256(report.read_bytes()).hexdigest()
+    brief = saved["result"]["metadata"]["report"]
+    assert brief["assumption"] == full["assumption"] and brief["review_required"] is True
+    assert all(len(c["events"]) == 400 for c in full["crossings"])
+    for summary, complete in zip(brief["crossings"], full["crossings"], strict=True):
+        assert summary["first_up_eV"] == complete["first_up_eV"]
+        assert summary["ambiguous"] and summary["up_count"] == summary["down_count"] == 200
+        assert summary["event_count"] == 400 and summary["events_omitted"] == 394
+        assert summary["events"] == complete["events"][:3] + complete["events"][-3:]
+    assert len(saved_text.encode("utf-8")) < len(unsaved_text.encode("utf-8")) / 10
+    assert f.read_bytes() == before
+
+
+@pytest.mark.parametrize("label", ["Ag (counts/s)", "Sample_CPS", "Ni I0", "信号（计数）",
+                                   "样品 未归一化", "Cu raw intensity", "Fe detector A"])
+def test_half_height_rejects_instrument_channels_even_when_they_cross_half(tmp_path, label):
+    f = tmp_path / "scan.csv"
+    f.write_text(f"Energy_eV,A,{label}\n1,.1,.2\n2,.3,.3\n3,.4,.4\n4,.7,.6\n5,.9,.8\n", encoding="utf8")
+    state = run_request("计算 XANES 半高边位", sources=[f])
+    assert state["status"] == "failed"
+    from route_support import xanes_source_table
+    with pytest.raises(ValueError, match="Detector intensity"):
+        xanes_source_table(f, question="half_height")
