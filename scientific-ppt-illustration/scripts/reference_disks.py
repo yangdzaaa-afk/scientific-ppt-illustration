@@ -46,7 +46,7 @@ def _paint(rgb, u, v, flat):
     return {"angle": float(np.degrees(np.arctan2(dy,dx)) % 360), "stops": stops}, residual
 
 
-def _measure(image):
+def _measure(image, *, circles_only=False):
     import numpy as np
     from PIL import Image
     from skimage.feature import canny
@@ -106,6 +106,8 @@ def _measure(image):
             raise ValueError("Too many disks for a reviewed layer plan")
     if not disks:
         raise ValueError("No supported disk contours")
+    circles=[((x+.5)*scale,(y+.5)*scale,r*scale) for x,y,r in disks]
+    if circles_only:return circles
     # Where two outlines intersect, the front outline continues through the
     # overlap. Never resolve a tie by radius, discovery order or pigment.
     def continuity(a,b):
@@ -140,10 +142,10 @@ def _measure(image):
         sequence = list(order.static_order())
     except CycleError as exc:
         raise ValueError("Conflicting overlap directions") from exc
-    return [((x+.5)*scale,(y+.5)*scale,r*scale) for x,y,r in disks], sequence, relationships, contacts
+    return circles, sequence, relationships, contacts
 
 
-def propose(source, output):
+def propose(source, output, *, visible_only=False):
     import numpy as np
     from reference_style import source_style
 
@@ -156,7 +158,12 @@ def propose(source, output):
     border = np.concatenate((codes[0],codes[-1],codes[:,0],codes[:,-1]))
     if not np.all(border==0xffffff):
         raise ValueError("Requires a white page border")
-    disks, sequence, relations, contacts = _measure(image)
+    if visible_only:
+        from reference_visible_disks import visible_order
+        disks=_measure(image,circles_only=True)
+        sequence,relations,exclusive_paint,pair_checks=visible_order(image,disks)
+        contacts=[]
+    else:disks, sequence, relations, contacts = _measure(image)
     flat = source_style(source)["plain_native_guard"]
     rgb = np.asarray(image)
     yy,xx = np.ogrid[:h,:w]
@@ -173,11 +180,14 @@ def propose(source, output):
         py,px = np.nonzero(core)
         fill,error = _paint(rgb[core],u[0,px],v[py,0],flat)
         measured=None
-        if not flat or source_alpha is not None:
+        if (not visible_only and not flat) or source_alpha is not None:
             available=(d<max(0,1-2.2/r)**2)&~paint_occluders
         if source_alpha is not None and np.any(source_alpha[available]!=255):
             raise ValueError("Nonopaque source pixels inside a visible disk: review transparency explicitly instead of fitting opaque paint on white")
-        if not flat:
+        if visible_only:
+            fill=exclusive_paint[i]
+            error=float(np.abs(rgb[core].astype(float)-list(bytes.fromhex(fill))).mean())
+        elif not flat:
             from reference_radial_tone import fit,predict
             ry,rx=np.nonzero(available);xy=np.column_stack((rx+.5,ry+.5));box=(x-r,y-r,x+r,y+r)
             radial=fit(xy,rgb[available],box,(fill,))
@@ -206,13 +216,19 @@ def propose(source, output):
                     unresolved_contact_pairs=[[f"Disk{a+1}",f"Disk{b+1}"] for a,b in contacts],
                     behind_front=[[f"Disk{a+1}",f"Disk{b+1}"] for a,b in relations],
                     scope="Inferred 2D circles and overlap only. Hidden arcs are hypotheses. No physical identity.")
+    objects=objects[::-1]
+    if visible_only:
+        from reference_visible_disks import clip_visible
+        objects,scope=clip_visible(image,source_alpha,objects)
+        metadata.update(visible_only={**scope,'overlap_pigment_checks':pair_checks},scope=scope['boundary'])
     plan = dict(source=str(source.resolve()),sha256=digest,delivery_mode="Native",visual_review=False,
                 style_policy=dict(mode="preserve",source_look="flat" if flat else "unreviewed"),
-                scene_ir=dict(schema_version=1,page=dict(width=w,height=h),objects=objects[::-1],metadata=metadata))
+                scene_ir=dict(schema_version=1,page=dict(width=w,height=h),objects=objects,metadata=metadata))
     if sha256(source.read_bytes()).hexdigest() != digest:
         raise ValueError("Source changed during disk fitting")
     with output.open("x",encoding="utf-8") as stream:
         json.dump(plan,stream,ensure_ascii=False,indent=2)
     return dict(status="review_required",disks=len(disks),overlaps=len(relations),
                 silhouette_iou=iou,plan=str(output),pptx_written=False,
+                **({'visible_only_clipped_disks':len(metadata['visible_only']['clipped'])} if visible_only else {}),
                 **({'measured_radial_disks':sum('radial_tone' in row for row in rows)} if any('radial_tone' in row for row in rows) else {}))

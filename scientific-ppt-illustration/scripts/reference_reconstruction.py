@@ -113,7 +113,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         "chart_plan_template": {"style_policy":{"mode":"preserve"},"source":str(path.resolve()),"sha256":inspected["sha256"],"delivery_mode":"Native","width_mm":180,"chart_figure":{"panels":[]}},
         "advanced_plan_template": {"style_policy":{"mode":"preserve"}, "source": str(path.resolve()), "sha256": inspected["sha256"],
                                    "delivery_mode": "Native", "scene_ir": {"schema_version": 1, "page": scene_page, "objects": []}},
-        "other_scientific_input_guides":{"disk_layers":"For a white page of overlapping round marks only: reference_reconstruction.py disk-layers PNG NEW_PLAN.json. Review inferred hidden arcs and order before building.", "visible_flat_polygons":"For a flat projected diagram, run reference_reconstruction.py visible-polygons PNG NEW_DIR for numbered measured perimeter candidates; review IDs, never infer hidden parts. See references/reference-reproduction.md#visible-polygon-candidates.", "signed_surface":"references/figure-reconstruction.md#signed-surface-reference"},
+        "other_scientific_input_guides":{"disk_layers":"For a white page of overlapping round marks only: reference_reconstruction.py disk-layers PNG NEW_PLAN.json. Review inferred hidden arcs and order; use --visible-only for opaque flat particles when covered parts must stay unknown.", "visible_flat_polygons":"For a flat projected diagram, run reference_reconstruction.py visible-polygons PNG NEW_DIR for numbered measured perimeter candidates; review IDs, never infer hidden parts. See references/reference-reproduction.md#visible-polygon-candidates.", "signed_surface":"references/figure-reconstruction.md#signed-surface-reference"},
         "capability_handoffs": [
             *_signed_surface_handoff(request, inspected["sha256"]),
             {"visual_feature":"flat diagrams, line art, ordinary publication schematics and modest tonal ramps",
@@ -271,6 +271,10 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
     if path.suffix.lower()=='.png' and re.search(r'球面|凸面|凹面|球形颗粒|微球|径向明暗|中心.{0,7}边缘.{0,5}明暗|radial (?:tone|shading)|shaded (?:disk|bead)',request,re.I):
         packet['visible_radial_tone_guide']={'disk_only':'White-page circular marks only: disk-layers produces numbered candidates for human review; hidden arcs and ordering remain hypotheses.',
             'mixed_scene':'For mixed shapes, review actual page-space ellipses/rectangles/convex faces and their order. Native face_paint:visible_opaque_faces can match an opaque centered tone from visible evidence. Not a light-source or 3D reconstruction.'}
+    from reference_visible_disks import requested as visible_disks_requested
+    if path.suffix.lower()=='.png' and visible_disks_requested(request):
+        packet['visible_disk_edit_boundary']={'review':'reference_reconstruction.py disk-layers PNG NEW_PLAN.json --visible-only',
+            'scope':'Opaque, uniformly colored disk projections only. Check visible boundaries and order before supplying this plan; covered pieces stop at the foreground. A complete inferred circle is not a visible-only copy. Ambiguous contacts, shading and mixed ink need manual review.'}
     from scene_oblique_tube import request_guide
     guide=request_guide(request)
     if guide:packet['reviewed_oblique_frustum']=guide
@@ -560,6 +564,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
     disks=commands.add_parser("disk-layers", help="Propose screen-space circles, overlap order and paint for review")
+    disks.add_argument("--visible-only",action="store_true",help="For opaque flat disks, clip rear native pieces at foreground rims instead of supplying inferred whole disks")
     disks.add_argument("reference",type=Path)
     disks.add_argument("output",type=Path,help="New review plan JSON only")
     ruled=commands.add_parser("visible-ruled-plane",help="Measure visible bands on one reviewed affine patch; no hidden continuation")
@@ -601,7 +606,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.action == "disk-layers":
         from reference_disks import propose
-        result=propose(args.reference,args.output)
+        result=propose(args.reference,args.output,visible_only=args.visible_only)
     elif args.action == "visible-ruled-plane":
         from reference_ruled_plane import propose
         result=propose(args.reference,args.declaration,args.output,whole_page=args.whole_page)

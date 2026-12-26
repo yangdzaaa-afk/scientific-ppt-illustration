@@ -505,6 +505,8 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 config=Path(args["reference_plan"])
                 plan_sha=(plan["workflow"]["artifacts"].get("source_2") or {}).get("sha256")
                 spec = bound_reference_plan(config,path,digest,expected_plan_sha256=plan_sha,require_portable=args.get("require_portable_reference") is True)
+                from reference_visible_disks import reject_known_full_disks
+                reject_known_full_disks(spec,plan["request"])
                 from reference_style import bind_enhancement_request
                 bind_enhancement_request(spec.get("style_policy"),plan["request"])
                 if "chart_figure" in spec:
