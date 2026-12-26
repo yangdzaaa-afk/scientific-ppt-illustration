@@ -271,7 +271,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     # The compound action validates every clause as one bound request; avoid
     # splitting its independent read-only inputs from their authorized output.
     from peer_sync_request import route_for as peer_stage
-    parts = [request] if local_journal or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
+    from method_flow import requested as method_flow_requested
+    parts = [request] if local_journal or method_flow_requested(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
                                       for t in parts[1:])
@@ -717,6 +718,14 @@ def _source_args(plan):
     args = {}
     if paths:
         args["source"] = paths[0]
+    if "declared_method_flow" in plan["route"].get("matched_triggers", ()):
+        from method_flow import parse
+        if paths:
+            return {"source_role_issue":"此流程仅执行请求内明示的关系，不读取或改写附件。"}
+        try:
+            return {"method_flow":parse(request)}
+        except ValueError as error:
+            return {"source_role_issue":str(error)}
     if plan.get("local_journal"):
         from journal_local_typography import bind
         try:
@@ -1073,6 +1082,13 @@ def _source_args(plan):
 
 def _describe_source(plan, args=None):
     route_id = plan["route"]["route"]
+    if "declared_method_flow" in plan["route"].get("matched_triggers", ()):
+        from method_flow import HELP
+        binding = _source_args(plan) if args is None else args
+        plan["source_binding"] = {"kind":"inline_method_graph","graph":binding.get("method_flow")}
+        plan["route"]["support"].update(required_inputs=[HELP], missing_inputs=[binding.get("source_role_issue","new .pptx")],
+            host_boundary="Author-declared, bounded acyclic graph; no scientific inference or live PowerPoint test.")
+        return
     if plan.get("local_journal"):
         from journal_local_typography import HELP
         binding = _source_args(plan) if args is None else args
@@ -1290,6 +1306,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if "declared_method_flow" in plan["route"].get("matched_triggers", ()) and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="流程图不包含其他改写、组装、渲染器覆盖或主机执行。"
+        operations, assemble, renderer, allow_host = None, False, None, False
     if (plan.get("local_journal") or route_id in {"word_figure_sync", "origin_peer_style"}) and (operations is not None or assemble or renderer):
         args["source_role_issue"] = "Unsupported extra operations, assembly or renderer override; no staged work will run"
         operations, assemble, renderer = None, False, None
@@ -1575,6 +1594,8 @@ def _brief_result(state):
             summary = {k: report[k] for k in (
                 "slides", "molecules", "backend", "visual_validation", "editability", "review_required"
             ) if k in report}
+            if report.get("method_flow"):
+                summary.update({k:report[k] for k in ("node_count","edge_count","conditions","order","graph","native_reopened","boundary")})
             if "review_copy" in report:
                 summary["review_copy"] = report["review_copy"]
                 if "typography_source" in report["format"]:

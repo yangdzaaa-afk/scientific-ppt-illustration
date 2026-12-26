@@ -1,0 +1,130 @@
+# SPDX-License-Identifier: MIT
+"""Independent named-node/actual-connector acceptance for bounded research flows."""
+from itertools import combinations
+from pathlib import Path
+import json
+import subprocess
+import sys
+from types import SimpleNamespace
+from zipfile import ZipFile
+
+from lxml import etree
+from pptx import Presentation
+import pytest
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/"scripts"))
+from method_flow import parse
+from native_connections import refresh_connections
+from scientific_ppt import run_request
+
+HEAD="请把以下关系画成一页原生可编辑的科研流程图："
+LINEAR='请把以下步骤画成一页原生可编辑的研究流程图：“取样”→“过滤”→“留样”。'
+BRANCH=HEAD+'输入“样品谱”→步骤“扣除背景”；输入“空白谱”→“扣除背景”；“扣除背景”→判断“残差达标”；“残差达标”[达标]→输出“保存结果”；“残差达标”[未达标]→输出“标记复核”。'
+SMALL=[("取样","过滤",None),("过滤","留样",None)]
+LARGE=[("样品谱","扣除背景",None),("空白谱","扣除背景",None),("扣除背景","残差达标",None),
+       ("残差达标","保存结果","达标"),("残差达标","标记复核","未达标")]
+A="{http://schemas.openxmlformats.org/drawingml/2006/main}"
+
+
+def inspect(path,truth):
+    deck=Presentation(path); page=deck.slides[0]
+    assert len(deck.slides)==1
+    with ZipFile(path) as z:
+        assert not any(x.startswith('ppt/media/') for x in z.namelist())
+    shapes={s.name:s for s in page.shapes}; byid={s.shape_id:s for s in page.shapes}
+    nodes={s.text:s for s in page.shapes if s.name.startswith('n')}; found=[]
+    assert set(nodes)==set(k for src,dst,_ in truth for k in (src,dst))
+    assert len(shapes)==len(nodes)+len(truth)+sum(v is not None for _,_,v in truth)
+    for i,(src,dst,condition) in enumerate(truth,1):
+        k=f"edge{i}"; e=shapes[k]
+        assert e._element.tag.endswith('}cxnSp')
+        a,b=[byid[int(e._element.xpath(".//a:"+tag)[0].get("id"))] for tag in ('stCxn','endCxn')]
+        assert a.text==src and b.text==dst
+        assert e._element.xpath('.//a:tailEnd')[0].get('type')=='triangle'
+        assert not e._element.xpath('.//a:headEnd[@type!="none"]')
+        assert e.begin_x==a.left+a.width and e.end_x==b.left and e.begin_x<e.end_x
+        assert abs(e.begin_y-a.top-a.height/2)<=1 and abs(e.end_y-b.top-b.height/2)<=1
+        assert not condition or shapes[k+' condition'].text==condition
+        if condition:
+            # Source/target attachment is checked above. The label should sit
+            # on the target side of the fork's horizontal axis, not the other branch.
+            label=shapes[k+' condition']
+            assert e.begin_x<label.left and label.left+label.width<e.end_x
+            assert (label.top+label.height/2-e.begin_y)*(e.end_y-e.begin_y)>0
+        found.append((e.begin_x,e.begin_y,e.end_x,e.end_y))
+    for a,b in combinations(found,2):
+        if a[0]==b[0] and a[2]==b[2]:
+            assert (a[1]-b[1])*(a[3]-b[3])>=0
+    assert not page._element.xpath('.//p:pic|.//a:gradFill|.//a:outerShdw')
+    return deck,shapes
+
+
+def cli(prompt,path):
+    r=subprocess.run([sys.executable,str(ROOT/'scripts/scientific_ppt.py'),'--execute','--brief','--request',prompt,'--output',str(path)],capture_output=True,check=True)
+    j=json.loads(r.stdout); assert j["status"]=="succeeded" and j["route"]=="scene_compile" and not j["deliverable_ready"]
+    return j["result"]["metadata"]["report"]
+
+
+@pytest.mark.parametrize("q,truth",[(LINEAR,SMALL),(BRANCH,LARGE)])
+def test_unified_inline_and_reopen(tmp_path,q,truth):
+    out=tmp_path/'method.pptx'; r=cli(q,out)
+    assert r["edge_count"]==len(truth) and r["native_reopened"] and r["visual_validation"]=="not_run"
+    assert r["font"]
+    deck,shapes=inspect(out,truth)
+    # A small Python-side move uses the existing public native-refresh path;
+    # both true connector endpoints survive another PPTX save/reopen.
+    sh=next(s for s in shapes.values() if s.name.startswith('n'))
+    sh.top+=25400
+    refresh_connections(SimpleNamespace(slide=deck.slides[0]))
+    other=tmp_path/'moved.pptx';deck.save(other)
+    inspect(other,truth)
+
+
+def test_plain_compact_linear_chain_no_quoted_labels(tmp_path):
+    q='画一张可编辑的研究流程图：取样→过滤→留样。'
+    assert parse(q)==parse(LINEAR)
+    out=tmp_path/'plain.pptx'; cli(q,out); inspect(out,SMALL)
+
+
+def test_semantic_oracle_rejects_wrong_condition_and_endpoint(tmp_path):
+    path=tmp_path/'good.pptx';cli(BRANCH,path)
+    for mode in ('wrong-label','wrong-end','deleted-edge'):
+        deck,shapes=inspect(path,LARGE)
+        if mode=='wrong-label':shapes['edge4 condition'].text_frame.text='未达标'
+        elif mode=='wrong-end':
+            shapes['edge4']._element.xpath('.//a:endCxn')[0].set('id',str(shapes['n6'].shape_id))
+        else:
+            n=shapes['edge4']._element;n.getparent().remove(n)
+        bad=tmp_path/(mode+'.pptx');deck.save(bad)
+        with pytest.raises((AssertionError,KeyError)):inspect(bad,LARGE)
+
+
+@pytest.mark.parametrize("body",[
+ '“取样”', '“取样”→“归档”；', '“取样”→“归档”，再导出 PDF', 'A→B 并且导出PDF',
+ '输入“A”→“B”→“A”', '“A”→“B”；“C”→“D”', '“A”→“B”；“A”→“B”',
+ '“A”→“B”→“C”；“A”→“C”', '“A”→“A”', '输入“A”→输入“B”',
+ '判断“合格”→输出“保留”；“合格”→输出“复核”', '判断“A”[是]→“B”；“A”[是]→“C”',
+ '输出“A”→“B”', '“A”[否]→“B”', '输入“A”→“B”；步骤“A”→“C”',
+ '“A”→“B”→“C”→“D”→“E”→“F”', '“A”→“D”；“B”→“D”；“C”→“D”',
+ '“A”→“C”；“B”→“C”；“A”→“D”；“B”→“D”', '“A”→“B”\n请修改 Word 文档',
+])
+def test_reject_before_output(tmp_path,body):
+    dst=tmp_path/'must-not-exist.pptx'
+    state=run_request(HEAD+body,destination=dst)
+    assert state['status']=='needs_input' and not dst.exists()
+
+
+def test_extra_inputs_and_existing_output_preserved(tmp_path):
+    path=tmp_path/'existing.pptx';path.write_bytes(b'unchanged')
+    assert run_request(LINEAR,destination=path)['status']!='succeeded' and path.read_bytes()==b'unchanged'
+    nextpath=tmp_path/'new.pptx'
+    for extras in (dict(sources=[path]),dict(operations=[]),dict(assemble=True),dict(allow_host=True),dict(renderer='direct')):
+        assert run_request(LINEAR,destination=nextpath,**extras)['status']=='needs_input' and not nextpath.exists()
+    assert run_request(LINEAR,destination=tmp_path/'wrong.pdf')['status']=='needs_input'
+
+
+def test_native_scientific_label_not_plain_digit(tmp_path):
+    path=tmp_path/'chem.pptx'; q=HEAD+'输入“CO₂”→步骤“积分”→输出“面积”。'
+    cli(q,path); shape=Presentation(path).slides[0].shapes[0]
+    assert [(r.text,r._r.get_or_add_rPr().get("baseline")) for r in shape.text_frame.paragraphs[0].runs] == [('CO',None),('2','-25000')]

@@ -1744,6 +1744,14 @@ def _route_uncached(text: str) -> dict:
                     "required_mode":"native","verification":"scientific","forbid_full_slide_picture":False,"capability_ids":("C017",)}
         return assess_route(_advice(text, [_route_summary(item, ["bound_peer_revision"], 8800)],
                                     constraints, matches, "明确版本、目标和对照；须复核，保留所有原件。"), text)
+    if "scene_compile" not in blocked and "流程图" in text:
+        from method_flow import requested
+        if requested(text):
+            item = next(row for row in ROUTES if row["route"] == "scene_compile")
+            advice = _route_summary(item, ["declared_method_flow"], 8100)
+            advice.update(primary="scripts/method_flow.py", documents=["references/scientific-process-graph.md"], capability_ids=["C043"])
+            return assess_route(_advice(text, [advice], constraints, matches,
+                                "仅按声明的步骤、连接方向和条件输出原生流程图，不推断关系。"), text)
     if "scene_compile" not in blocked and re.search(r"材质样块|材质样片",text):
         from native_material_swatch import requested
         if requested(text) is not None:

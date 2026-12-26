@@ -128,6 +128,8 @@ def _missing_parameters(action, execution):
         return required
     if route=="reference_figure_reconstruction" and args.get("reference_anchor_move"):
         return [k for k in ("source","anchor_receipt","destination") if not args.get(k)]
+    if route=="scene_compile" and args.get("method_flow"):
+        return [] if args.get("destination") and Path(args["destination"]).suffix.lower()==".pptx" else ["one new .pptx path"]
     if route=="scene_compile" and args.get("material_swatch"):
         return [] if args.get("destination") else ["destination"]
     if route=="origin_embedded_replacement":
@@ -1406,6 +1408,13 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 if single:
                     os.link(target, destination)
                     target = destination
+    elif route == "scene_compile" and args.get("method_flow"):
+        from method_flow import build, parse
+        request = manifest.metadata["request_text"]
+        if frozen or args["method_flow"] != parse(request):
+            raise ValueError("Inline workflow identity changed; bind the original request again")
+        target = destination
+        report = build(request, target)
     elif route == "scene_compile":
         # Explicit Scene IR JSON (schema_version 1, page, objects) -> editable
         # native PPTX, with the extended scientific adapters registered.

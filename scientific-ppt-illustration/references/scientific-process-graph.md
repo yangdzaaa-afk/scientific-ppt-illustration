@@ -182,3 +182,16 @@ The integrated use exposed a source-replay omission: a caller's
 `PolygonRegion.max_vertices=20000` was restored as the default 10000. Node source
 records now preserve that field exactly; typed replay remains strict. A real
 prepare/emit/save regression and pre-emission cap-tampering refusals cover it.
+
+## 简短的研究方法流程：不用坐标或 JSON
+
+作者已明确步骤与连接时，可以直接从统一入口创建一页新 PPTX：
+
+```sh
+python scripts/scientific_ppt.py --brief --execute --request '画一张可编辑的研究流程图：取样→过滤→留样。' --output method.pptx
+python scripts/scientific_ppt.py --brief --execute --request '请把以下关系画成一页原生可编辑的科研流程图：输入“样品谱”→步骤“扣除背景”；输入“空白谱”→“扣除背景”；“扣除背景”→判断“残差达标”；“残差达标”[达标]→输出“保存结果”；“残差达标”[未达标]→输出“标记复核”。' --output review-flow.pptx
+```
+
+每条箭头指向所声明的下一步，同名表示同一节点。分支/汇合用分号分隔的显式箭头，判断的两条出边各写一个不同条件。普通步骤不加彩框，输入有细轮廓，判断为菱形，输出用浅底；不靠颜色推断数据或事实。每个节点的文字就是该原生节点的文本；箭头为带两端节点/连接点的原生 PPT 连接线，条件文字为可单独编辑的标注。编辑后请复核方向与条件位置，不能保证 Office 对手工移动的动态走线或标签移动方式。
+
+只排布单连通无环图，最多五列、每列两行，节点 2–10，边不超过 12；拒绝跨列、无法消除的交叉、过长文字及附加改写。若真实方法涉及反馈/特殊端口、未说明的输入映射或混合复杂图，保留其语义并使用上文 C043 显式方案或询问缺项，不把它压平成线性步骤。此入口不根据自由叙事推断未知方法。
