@@ -509,7 +509,7 @@ def test_unsafe_operation_does_not_publish(tmp_path, op):
     assert not (tmp_path / "err.pptx").exists()
 
 
-def test_recipe_checkout_preserves_atom_plan(tmp_path, monkeypatch):
+def test_recipe_checkout_preserves_exact_archived_atom8_plan(tmp_path, monkeypatch):
     import material_compiler
 
     fixture = (
@@ -522,15 +522,20 @@ def test_recipe_checkout_preserves_atom_plan(tmp_path, monkeypatch):
     op = {
         "slide": 1,
         "within": "benzaldehyde-native",
-        "metadata": {"kind": "ball_stick_atom", "identity": 5},
+        "metadata": {"kind": "ball_stick_atom", "identity": 8},
         "atom_rgb": "18777B",
     }
     for i, data in enumerate([raw, raw.replace(b"\n", b"\r\n")]):
         recipe.write_bytes(data)
         patch_pptx(fixture, tmp_path / f"result-{i}.pptx", [op])
+    # Both checkouts must produce exactly the same edited native slide, not
+    # merely create two ZIP files. Any strict plan or geometry failure is red.
+    with ZipFile(tmp_path/"result-0.pptx") as a, ZipFile(tmp_path/"result-1.pptx") as b:
+        assert a.read("ppt/slides/slide1.xml")==b.read("ppt/slides/slide1.xml")
     recipe.write_bytes(raw + b" ")
-    with pytest.raises(ValueError, match="recipe"):
+    with pytest.raises(ValueError, match="recipe differs from its recorded plan"):
         patch_pptx(fixture, tmp_path / "bad.pptx", [op])
+    assert not (tmp_path/"bad.pptx").exists()
 
 
 def test_follow_prior_panel_content_without_rebinding(tmp_path, monkeypatch):

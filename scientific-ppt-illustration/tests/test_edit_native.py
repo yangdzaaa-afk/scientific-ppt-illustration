@@ -121,10 +121,15 @@ class TargetedEditTests(unittest.TestCase):
         self.assertEqual(read_inventory(self.output)["slides"][0]["shapes"][-1]["metadata"]["id"],
                          "working-electrode")
 
-    def test_atom_rgb_preserves_geometry_and_can_be_reapplied(self):
+    def test_exact_archived_atom7_rgb_preserves_geometry_and_can_be_reapplied(self):
         source = ROOT / "docs/gallery/3d-structures/benzaldehyde-native.pptx"
+        # Fixed original C atom whose archived plan was exactly reproduced by
+        # the independent cloud runtime. No desktop-host claim. Atom 5 is a
+        # separate, intentionally NOT-portable case; never substitute targets.
+        self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(),
+                         "93b606f6ba2c8e3a866fec9bde89e1d8d595e8285408e87fc6db6a0638835539")
         operation = {"slide": 1, "within": "benzaldehyde-native",
-                     "metadata": {"kind": "ball_stick_atom", "identity": 5}, "atom_rgb": "#007A84"}
+                     "metadata": {"kind": "ball_stick_atom", "identity": 7}, "atom_rgb": "#007A84"}
         report = patch_pptx(source, self.output, [operation])
         target = report["changes"][0]
         self.assertEqual(target["base_rgb"], "007A84")

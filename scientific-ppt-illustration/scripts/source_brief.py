@@ -247,7 +247,7 @@ def describe_binding(mode, plan, args, *, inspect_content):
             parameters=bound["parameters"] if bound else plan["native_group_move"]
             if bound:
                 receipt.update({k:bound[k] for k in ("source_sha256","targets","target_count")})
-            elif args.get("source_role_issue") and parameters.get("group") and parameters.get("slide"):
+            elif args.get("source_role_issue") and (parameters.get("coordination") or parameters.get("group") and parameters.get("slide")):
                 receipt["input_issue"]=args["source_role_issue"]
             receipt["delivery_boundary"]="A rigid group translation. Preserve descendant XML and internal attachments; do not reroute external connectors."
         elif mode == "native_arrow_edit":

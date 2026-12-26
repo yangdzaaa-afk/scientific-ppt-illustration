@@ -612,8 +612,21 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         if args.get("expected_sha256", frozen[source]) != frozen[source]:
             raise ValueError("source SHA256 conflict")
+        from coordination_group_move import requested as coordination_move
+        declared = coordination_move(manifest.metadata.get("request_text", ""))
+        receipt = args.get("native_group_binding") or {}
+        if declared or (receipt.get("parameters") or {}).get("coordination"):
+            from named_group_move import bind_saved_group
+            if not declared or declared.get("issue") or set(frozen)!={source}:
+                raise ValueError("Unbound coordination-group move")
+            checked = bind_saved_group(source, declared)
+            if (checked.pop("operations") != args["operations"] or checked != receipt
+                    or checked["source_sha256"] != frozen[source]):
+                raise ValueError("The selected coordination group or authorized translation changed")
         target = Path(args["destination"])
         report = patch_pptx(source, target, args["operations"], expected_sha256=frozen[source])
+        if declared:
+            report["coordination_target"] = receipt["targets"][0]
     elif route == "entity_provenance":
         from entity_source_scanner import scan_sources
 

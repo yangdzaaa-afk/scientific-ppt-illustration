@@ -30,8 +30,14 @@ def bind_saved_group(source, edit):
     root = pages[0][2]
     try:
         index = _SlideIndex(root)
-        hits = {node: row for key in ('name', 'semantic_id')
-                for row, node in index.candidates({key: edit['group']})}
+        evidence = None
+        if edit.get("coordination"):
+            from coordination_group_move import select
+            shape_id, evidence = select(data, edit)
+            hits = {node: row for row, node in index.candidates({"shape_id": shape_id})}
+        else:
+            hits = {node: row for key in ('name', 'semantic_id')
+                    for row, node in index.candidates({key: edit['group']})}
     except TypeError as err:
         # A missing ID or position in a supplied file is not a CLI crash.
         raise ValueError('Invalid native group identity or coordinate transform') from err
@@ -40,6 +46,9 @@ def bind_saved_group(source, edit):
     node, row = next(iter(hits.items()))
     if not row['group'] or len(index.ids[row['shape_id']]) != 1:
         raise ValueError('A unique native group is required, not individual shapes or an image')
+    if evidence is None and row.get("semantic_role") in ("coordination schematic", "coordination bridge"):
+        from coordination_group_move import guard_bridges
+        guard_bridges(root)  # an exact display name is not permission to sever a scientific bridge
     group_tag = '{' + N['p'] + '}grpSp'
     for g in (node, *node.iterancestors(group_tag)):
         ident = _identity(g)
@@ -72,5 +81,7 @@ def bind_saved_group(source, edit):
     target = {'shape_id': row['shape_id'], 'name': row['name'], 'semantic_id': row.get('semantic_id'),
               'descendant_count': len(members), 'before_local_offset_emu': before,
               'after_local_offset_emu': after}
+    if evidence is not None:
+        target["authored_coordination"] = evidence
     return {'operations': [op], 'source_sha256': sha256(data).hexdigest(),
             'parameters': dict(edit), 'targets': [target], 'target_count': 1}
