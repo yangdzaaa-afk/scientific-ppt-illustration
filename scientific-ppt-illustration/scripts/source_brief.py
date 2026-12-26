@@ -385,7 +385,7 @@ def describe_binding(mode, plan, args, *, inspect_content):
             from route_support import xanes_source_table
             parameters = args.get("xanes") or {}
             if inspect_content and path:
-                t, factor = xanes_source_table(path,**{k:v for k,v in parameters.items() if k in ("energy_unit","declared_absorption")})
+                t, factor = xanes_source_table(path,**{k:v for k,v in parameters.items() if k in ("energy_unit","declared_absorption","question","sample_count")})
                 receipt["table"] = {"columns":t["header"],"rows":t["rows"], "energy_scale_to_eV":factor}
         elif mode == "crystal_structure":
             parameters = plan.get("contact_policy") or {}

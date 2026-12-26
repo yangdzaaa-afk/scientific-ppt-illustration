@@ -4129,14 +4129,46 @@ def edit(source, spec, output):
 # ---------------------------------------------------------------------------
 
 
-def raw_xanes_report(source, *, expected_sha256, energy_unit=None, declared_absorption=False, question="edge_shift"):
+def raw_xanes_report(source, *, expected_sha256, energy_unit=None, declared_absorption=False, question="edge_shift", sample_count=None):
     """Use the existing numerical solver on a frozen *absorption* trace, not detector counts."""
     from hashlib import sha256
     from route_support import xanes_source_table
     source = Path(source)
     if sha256(source.read_bytes()).hexdigest() != expected_sha256:
         raise ValueError("Source changed since the workflow was frozen")
-    table, factor = xanes_source_table(source, energy_unit=energy_unit, declared_absorption=declared_absorption)
+    table, factor = xanes_source_table(source, energy_unit=energy_unit, declared_absorption=declared_absorption,
+                                       question=question, sample_count=sample_count)
+    if question == "half_height":
+        energy, *signals = table["columns"]
+        step = 1 if energy[0] < energy[-1] else -1
+        x = np.asarray(energy)[::step] * factor
+        results = []
+        for name, values in zip(table["header"][1:], signals, strict=True):
+            y = np.asarray(values)[::step]
+            if np.any((y[:-1] == .5) & (y[1:] == .5)):
+                raise ValueError(f"{name}: plateau at 0.5")
+            # Exact samples count once and only if the trace changes sides.
+            nz = np.flatnonzero(y != .5)
+            events = []
+            for i, j in zip(nz, nz[1:]):
+                if (y[i] < .5) == (y[j] < .5):
+                    continue
+                energy_at_level = (x[i+1] if j-i == 2 else
+                                   x[i] + (.5-y[i])*(x[j]-x[i])/(y[j]-y[i]))
+                events.append(dict(direction="up" if y[i]<.5 else "down",
+                                   energy_eV=float(energy_at_level), bracket_eV=[float(x[i]), float(x[j])]))
+            rises = [e["energy_eV"] for e in events if e["direction"]=="up"]
+            if not rises:
+                raise ValueError(f"{name}: no upward crossing at 0.5")
+            results.append(dict(sample=name, first_up_eV=rises[0], ambiguous=len(events)>1, events=events))
+        if sha256(source.read_bytes()).hexdigest() != expected_sha256:
+            raise ValueError("Source changed during analysis")
+        return dict(scope="numerical_report_only", question=question, source=source.name,
+                    source_sha256=expected_sha256, columns=table["header"], source_rows=len(x),
+                    energy_scale_to_eV=factor, analysis_unit="eV", crossings=results,
+                    method="All crossings of 0.5 by linear interpolation in ascending energy. First rise is a convention, not a unique edge.",
+                    assumption="Half-height only for absorption normalized to a 0–1 edge step. Verify normalization.",
+                    review_required=True)
     x_name, y_name = table["header"]
     xs, ys = table["columns"]
     result = xanes_zoom(np.asarray(xs) * factor, ys, {"question": question})

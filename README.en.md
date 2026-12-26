@@ -8,6 +8,8 @@ An AI-ready toolchain for turning supplied research data and structures into pub
 
 [简体中文](README.md) · [Documentation](docs/index.en.md) · [Full capabilities](docs/capabilities.md) · [Gallery](docs/gallery/index.en.md) · [Publication workflow](docs/publication.md)
 
+Optional discovery shortcuts for [Word manuscripts and SI](word-manuscript-si-crossrefs/SKILL.md) and [Origin spectra](originpro-spectra-grouped-curves/SKILL.md) share the main package. Install their folders alongside `scientific-ppt-illustration` under the same skills directory, keeping all three folder names.
+
 <!-- counts:start -->
 
 **130** capability records · **94** indexed techniques · **346** Python script modules

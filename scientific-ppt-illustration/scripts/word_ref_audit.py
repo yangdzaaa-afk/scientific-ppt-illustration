@@ -11,10 +11,20 @@ def _plain(nodes):
     # A tab, break, tracked layout, embedded object or equation is not zero
     # characters. Don't infer its Word rendering by concatenating w:t nodes.
     for n in nodes:
+        # A tracked formatting change stores the *previous* run properties.
+        # Only allow a single plain history record, never hidden active text
+        # or nested content masquerading as formatting.
+        if n.tag == W + "rPrChange":
+            safe = {W + k for k in ("rFonts", "sz", "szCs", "b", "i", "color", "lang")}
+            if (n.getparent() is None or n.getparent().tag != W + "rPr"
+                    or len(n) != 1 or n[0].tag != W + "rPr"
+                    or any(prop.tag not in safe or len(prop) for prop in n[0])):
+                return False
+            continue
         if n.tag in _INLINE:
             continue
         if (n.getparent() is None or n.getparent().tag != W + "rPr"
-                or n.tag in {W + x for x in ("vanish", "webHidden", "specVanish", "rPrChange")}):
+                or n.tag in {W + x for x in ("vanish", "webHidden", "specVanish")}):
             return False
     return True
 

@@ -111,3 +111,23 @@ def test_width_of_isolated_peak_can_cross_selection_window_and_nopeak_refuses():
     keep = x <= 29
     with pytest.raises(ValueError, match="No near-edge maximum"):
         xanes_zoom(x[keep], y[keep], {"question": "white_line", "smoothing": 0})
+
+
+def test_shared_half_height_keeps_multiple_crossings_and_units(tmp_path):
+    f = tmp_path / "scan.csv"
+    f.write_text("E,A,B,C\n5,.9,.9,.9\n4,.8,.4,.8\n3,.5,.7,.4\n2,.2,.3,.3\n1,.1,.1,.1\n")
+    q = "分析 XANES 半高边位，第一列为能量 eV，其余三列为样品谱。"
+    for text in (q, "帮我看看 xanes.csv 里三条谱各自的半高边位，第一列是能量 eV。"):
+        state = run_request(text, sources=[f])
+        report = state["artifacts"]["result_1"]["metadata"]["report"]
+        a,b,c = report["crossings"]
+        assert a["first_up_eV"] == 3 and not a["ambiguous"]
+        assert b["ambiguous"] and [e["direction"] for e in b["events"]] == ["up","down","up"]
+        assert c["first_up_eV"] == pytest.approx(3.25)
+        assert "normalized" in report["assumption"]
+    for invalid in (q.replace("三","两"), q.replace("eV",""), q+"再绘图", "不要"+q):
+        assert run_request(invalid, sources=[f])["status"] != "succeeded"
+    for bad in ("I0", "B"):
+        other = tmp_path/"wrong.csv"
+        other.write_text(f.read_text().replace(",A,", f",{bad},"))
+        assert run_request(q, sources=[other])["status"] == "failed"
