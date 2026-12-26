@@ -4,7 +4,7 @@
 import csv
 import json
 import math
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -615,6 +615,7 @@ def make(cfg, base, root):
                 header="id,x_px,y_px,area,diameter,aspect,circularity",
                 comments="",
             )
+            info["particle_table_sha256"] = sha256((root / "particles.csv").read_bytes()).hexdigest()
             info["count"] = len(data)
             info["mean_diameter"] = float(data[:, 4].mean())
             info["median_diameter"] = float(np.median(data[:, 4]))
@@ -655,30 +656,9 @@ def make(cfg, base, root):
                         comments="",
                     )
     elif mode == "repeats":
-        # Independent, explicitly supplied particle diameter measurements.
-        names = []
-        series = []
-        for i, rep in enumerate(cfg["replicates"]):
-            path = input_path(rep["source"])
-            sibling = path.with_name("measurements.json")
-            if path.name == "particles.csv" and sibling.exists():
-                metadata = json.loads(sibling.read_text(encoding="utf-8-sig"))
-                if metadata.get("input", {}).get("mode") == "particles":
-                    recorded = metadata["input"].get("unit", "px")
-                    if recorded != cfg["diameter_unit"]:
-                        raise ValueError(
-                            "Repeat diameter unit differs from source calibration"
-                        )
-            with path.open(encoding="utf-8-sig") as fp:
-                if next(csv.reader(fp), [])[4:5] != ["diameter"]:
-                    raise ValueError("Expected particles.csv from a calibrated repeat")
-            values = np.loadtxt(path, skiprows=1, delimiter=",", usecols=4, ndmin=1)
-            if not len(values) or not np.isfinite(values).all() or np.any(values <= 0):
-                raise ValueError("Expected positive particle diameters")
-            series.append(values)
-            names.append(rep["name"])
-        if len(series) < 2 or len(set(names)) != len(names) or "Diameter" in names:
-            raise ValueError("Supply two or more distinct replicate names")
+        from particle_repeats import read_tables
+
+        names, series = read_tables(cfg, base, info)
         edges = diameter_bins(np.concatenate(series), cfg["bins"])
         if (
             len(edges) < 3
@@ -821,13 +801,28 @@ def make(cfg, base, root):
     )
 
 
-def run(config: Path, folder: Path):
+def run(config: Path, folder: Path, *, expected_repeat_sha256=None):
     if folder.exists():
         raise FileExistsError(folder)
-    cfg = json.loads(config.read_text(encoding="utf-8-sig"))
+    source_bytes = config.read_bytes()
+    if expected_repeat_sha256 is not None and sha256(source_bytes).hexdigest() != expected_repeat_sha256:
+        raise ValueError("Repeat configuration changed after source freezing")
+    cfg = json.loads(source_bytes.decode("utf-8-sig"))
+    if expected_repeat_sha256 is not None:
+        from particle_repeats import repeat_declaration
+
+        repeat_declaration(cfg)
     folder.parent.mkdir(exist_ok=True, parents=True)
     with TemporaryDirectory(dir=folder.parent) as tmp:
         make(cfg, config.parent, Path(tmp))
+        if cfg.get("mode") == "repeats":
+            if config.read_bytes() != source_bytes:
+                raise ValueError("The repeats configuration changed during preparation")
+            pins = json.loads((Path(tmp) / "measurements.json").read_text("utf8"))["sources"]
+            for src, pin in pins.items():
+                with (config.parent / src).open("rb") as f:
+                    if file_digest(f, "sha256").hexdigest() != pin:
+                        raise ValueError("A repeat table or measurement report changed during preparation")
         if folder.exists():
             raise FileExistsError(folder)
         Path(tmp).rename(folder)

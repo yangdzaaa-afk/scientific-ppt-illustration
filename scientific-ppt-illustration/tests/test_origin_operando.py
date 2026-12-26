@@ -266,6 +266,7 @@ def test_electrochemical_metrics():
         {"x": [1, 2, 3], "d": [-3, -3, -3], "r": [0.5, 2, 0]},
         x="x",
         disk="d",
+        current_unit="mA",
         ring="r",
         collection=0.5,
     )

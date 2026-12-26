@@ -276,7 +276,7 @@ def deconvolve(x, y, spec, baseline=None, sigma=None):
     return baseline, parts, fit, info
 
 
-def derive(job, names, data):
+def derive(job, names, data, *, rrde_config=None):
     mode = job["mode"]
 
     def col(k):
@@ -473,7 +473,7 @@ def derive(job, names, data):
         from origin_measurements import MODES, measure
 
         if mode in MODES:
-            return graphs, measure(job, col, graph, graphs)
+            return graphs, measure(job, col, graph, graphs, rrde_config=rrde_config)
         from origin_screening import MODES as MODELS
         from origin_screening import evaluate
 
@@ -719,7 +719,7 @@ def analyze(config, folder):
                 ):
                     last_table = (table_key, sha, names, data)
                     names, data = list(names), data.copy()
-                graphs, info = derive(job, names, data)
+                graphs, info = derive(job, names, data, rrde_config=cfg) if job["mode"] == "rrde" else derive(job, names, data)
             if "reference_matrix" in job:
                 if job["mode"] != "wt_exafs":
                     raise ValueError("Matrix reference applies to WT only")

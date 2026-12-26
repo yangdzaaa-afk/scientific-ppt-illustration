@@ -1057,9 +1057,20 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             from visual_micro import run
 
             destination = Path(args["destination"])
-            run(source, destination)
+            typed_repeats = args.get("repeat_distribution")
+            if typed_repeats:
+                from particle_repeats import particle_repeat_intent
+                if particle_repeat_intent(manifest.metadata["request_text"]) is not True:
+                    raise ValueError("Unbound particle-repeat frequency request")
+                run(source, destination, expected_repeat_sha256=frozen[source])
+            else:
+                run(source, destination)
             target = destination / "measurements.json"
             report = {"files": sorted(p.name for p in destination.iterdir()), "visual_validation": "not_run"}
+            if typed_repeats:
+                facts = json.loads(target.read_text("utf8"))
+                report.update(statistic=facts["statistic"], counts=facts["counts"], edges=facts["edges"],
+                              repeat_sources=facts["repeat_sources"], native_figure_created=False)
     elif route == "vesta_batch_si":
         from vesta_si import build
 

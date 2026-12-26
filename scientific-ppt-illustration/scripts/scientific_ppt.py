@@ -639,6 +639,19 @@ def _source_args(plan):
         if plan.get("source_role_issue"):
             args["source_role_issue"]=plan["source_role_issue"]
         return args
+    if route_id == "microscopy" and "per_repeat_particle_frequencies" in plan["route"].get("matched_triggers", []):
+        from particle_repeats import particle_repeat_intent
+        if not particle_repeat_intent(request):
+            args["source_role_issue"] = "This repeats workflow only reports separate frequencies on common bins; confirm any additional statistics or figure output"
+        elif len(paths) != 1 or Path(paths[0]).suffix.lower() != ".json":
+            args["source_role_issue"] = "Supply one mode=repeats JSON declaring the separate particle tables, common unit and bins"
+        else:
+            from particle_repeats import repeat_declaration
+            try:
+                args["repeat_distribution"] = repeat_declaration(json.loads(Path(paths[0]).read_text("utf-8-sig")))
+            except (OSError, ValueError) as exc:
+                args["source_role_issue"] = str(exc)
+        return args
     if route_id == "origin_spectra":
         from route_support import explicit_xrd_card_request, raw_spectra_plan, _RAW_TABLE_SUFFIXES
         if explicit_xrd_card_request(request) and (not paths or Path(paths[0]).suffix.lower() in _RAW_TABLE_SUFFIXES):
@@ -936,6 +949,10 @@ def _describe_source(plan, args=None):
             support = routed["support"]
             support.update(required_inputs=binding["required_inputs"], missing_inputs=binding["missing_inputs"],
                            execution_boundary=binding["executor"])
+            if mode == "particle_repeat_frequencies":
+                routed["parameters"] = binding.get("parameters", {})
+                routed["documents"] = ["references/visual-micro.md"]
+                support["host_boundary"] = binding["delivery_boundary"]
             if mode == "scene_request":
                 routed["parameters"] = binding.get("parameters", {})
                 support["host_boundary"] = "Source and requested intent only; execution needs a new directory and remains guarded."
@@ -1199,6 +1216,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         if not _is_patch(route_id, args.get("source")) or len(paths) > 1:
             raise ValueError("operations require a native PPTX edit route")
         args["operations"] = operations
+    if args.get("repeat_distribution") and (assemble or (destination and Path(destination).suffix)):
+        args["source_role_issue"] = "Separate frequencies produce a new directory of tables and an Origin request, not a PPTX or a native Origin project"
     if allow_host:
         args["allow_host"] = True
     followup = plan.get("print_request")

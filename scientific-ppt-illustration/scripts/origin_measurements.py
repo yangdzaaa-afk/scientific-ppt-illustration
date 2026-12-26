@@ -28,7 +28,7 @@ def grid(job, col):
     return x, y, z
 
 
-def measure(job, col, graph, graphs):
+def measure(job, col, graph, graphs, *, rrde_config=None):
     m = job["mode"]
     axes = job.get("axes")
 
@@ -113,25 +113,11 @@ def measure(job, col, graph, graphs):
             raise ValueError("Supply distinct potential, disk and ring columns")
         if not isinstance(axes, list) or len(axes) != 2:
             raise ValueError("Supply RRDE axes with the potential reference and unit")
-        disk, ring = abs(get("disk")), abs(get("ring"))
-        if "disk_unit" in job or "ring_unit" in job:
-            factors = {
-                "A": 1.0,
-                "mA": 1e-3,
-                "μA": 1e-6,
-                "µA": 1e-6,
-                "uA": 1e-6,
-                "nA": 1e-9,
-            }
-            if any(job.get(k) not in factors for k in ("disk_unit", "ring_unit")):
-                raise ValueError(
-                    "Supply both disk_unit and ring_unit in A, mA, µA or nA"
-                )
-            disk = disk * factors[job["disk_unit"]]
-            ring = ring * factors[job["ring_unit"]]
-        efficiency = positive(job["collection"])
-        if efficiency > 1:
-            raise ValueError("Collection must be a fraction")
+        from rrde_currents import conditions, magnitudes
+
+        contract = conditions(job, rrde_config)
+        disk, ring = magnitudes(job, col, contract)
+        efficiency = contract["collection"]
         total = positive(disk + ring / efficiency)
         n = 4 * disk / total
         peroxide = 200 * ring / efficiency / total
@@ -149,6 +135,8 @@ def measure(job, col, graph, graphs):
         return dict(
             n=n.tolist(),
             peroxide_pct=peroxide.tolist(),
+            current_contract=contract,
+            model="Two-/four-electron ORR; total disk reduction and peroxide oxidation ring currents, before collection correction. No background or efficiency calibration inferred.",
             outside_two_four_e_rows=np.flatnonzero(outside).tolist(),
         )
     if m == "mott":
