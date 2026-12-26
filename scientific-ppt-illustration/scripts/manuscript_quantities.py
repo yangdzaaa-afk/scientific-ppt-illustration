@@ -20,6 +20,7 @@ NUMBER = (
 )
 QUANTITY = re.compile(rf"(?P<number>{NUMBER})\s*(?P<unit>[A-Za-z%°µμ].*?)")
 SUPERSCRIPTS = str.maketrans("0123456789+-−", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻")
+SUBSCRIPTS = str.maketrans("0123456789+-−", "₀₁₂₃₄₅₆₇₈₉₊₋₋")
 EXPONENT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻", "0123456789+-")
 UNIT_CHARACTERS = str.maketrans("−⁻¹²µ", "--12μ")
 HEADER_UNIT = re.compile(r"(?:\(([^()]+)\)|\[([^\[\]]+)\])$")
@@ -107,12 +108,26 @@ def _read_value(record, raw, unit):
     return dict(record, status="read")
 
 
-def _run_text(run):
-    text = run.findtext(W + "t")
-    align = run.find(W + "rPr/" + W + "vertAlign")
-    if align is not None and align.get(W + "val") == "superscript":
-        return text.translate(SUPERSCRIPTS)
-    return text
+def _project_runs(p, runs, resolver):
+    """One source character to one comparison character; retain actual native levels."""
+    original, text, levels, flags, offset = [], [], [], [], 0
+    context = resolver.context(p)
+    for run in runs:
+        raw = run.findtext(W + "t")
+        original.append(raw)
+        state = resolver.run_state(context, run)
+        prop = state.get("vertAlign")
+        issues = resolver.flags(state)
+        if issues:
+            flags.append((offset, offset + len(raw), issues))
+        for key in ("position", "vertAlign"):
+            if key in state:
+                levels.append((offset, offset + len(raw), key, *state[key]))
+        level = prop[0] if prop else None
+        text.append(raw.translate(SUPERSCRIPTS) if level == "superscript" else
+                    raw.translate(SUBSCRIPTS) if level == "subscript" else raw)
+        offset += len(raw)
+    return "".join(original), "".join(text), levels, flags
 
 
 class _WordGroup(NamedTuple):
@@ -122,8 +137,8 @@ class _WordGroup(NamedTuple):
     ordinal: int
     before: str | None
     after: str | None
-    runs: tuple
-    visibility: WordQuantityVisibility
+    visibility: list
+    levels: list
 
 
 _ANCHORS={W+k for k in ("bookmarkStart","bookmarkEnd","proofErr","commentRangeStart","commentRangeEnd")}
@@ -170,9 +185,9 @@ def _word(path):
             if mark is not None:
                 after=next(("w:pPr/w:rPr/w:"+k for k in ("del","ins","moveFrom","moveTo")
                             if mark.find(W+k) is not None),None)
-        groups.append(_WordGroup(p,"".join(r.findtext(W+"t") for r in runs),
-            "".join(_run_text(r) for r in runs),ordinals[p],
-            _boundary(_next_content(runs[0],preceding=True)),after,tuple(runs),visibility))
+        raw, display, levels, flags = _project_runs(p, runs, visibility)
+        groups.append(_WordGroup(p,raw,display,ordinals[p],
+            _boundary(_next_content(runs[0],preceding=True)),after,flags,levels))
     owner=None;pending=[]
     for p,runs in _editable_groups(root,W):
         # Bookmarks/proofing markers annotate text without truncating the unit or
@@ -195,11 +210,54 @@ def _unverified(row,group,side,kind,**location):
 def _visibility_review(row, group, start, end, **location):
     # SUPERSCRIPTS maps each source character to one character; saved/run
     # intervals and the parser's normalized string therefore share offsets.
-    issues = group.visibility.inspect(group.paragraph, group.runs, start, end)
+    issues = next((flags for a,b,flags in group.visibility if a < end and b > start), None)
     if issues:
         return dict(row, status="unverified_word_quantity_visibility", paragraph=group.ordinal,
                     visibility=issues, reason="Selected saved text has view-dependent or unresolved visibility; "
                     "no displayed value, conversion or difference was inferred.", **location)
+
+
+def _script_review(row, group, start, end, parts=(), **location):
+    """Only the existing scalar grammar can authorize a native exponent or reference index."""
+    relevant = [(max(a, start), min(b, end), prop, level, source) for a,b,prop,level,source in group.levels
+                if a < end and b > start]
+    if not relevant:
+        return None
+    allowed = []
+    for kind, offset, text in parts:
+        if kind == "literal":
+            # The caller explicitly typed the projected glyph in an anchor.
+            # This does not authorize a level change inside the quantity.
+            allowed.append((offset,offset+len(text),"literal"))
+        if kind == "number" and _number(text) is not None:
+            m = re.search(r"×\s*10([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]{1,3})$", text)
+            if m:
+                allowed.append((offset+m.start(1), offset+m.end(1), "superscript"))
+        if kind == "unit" and (unit := _unit(text)) is not None:
+            m = re.search(r"(?<=[mLs])(?:⁻[¹²]|²)$", text)
+            if m:
+                allowed.append((offset+m.start(), offset+m.end(), "superscript"))
+            for electrode in ELECTRODES:
+                if unit[0] == "potential_"+electrode and text.endswith(electrode):
+                    a, b = offset+len(text)-len(electrode), offset+len(text)
+                    # An entire authored subscript RHE etc., not a single raised
+                    # footnote letter or a mixture of baselines within its name.
+                    if all(any(x <= i < y and prop == "vertAlign" and v == "subscript" for x,y,prop,v,_ in relevant)
+                           for i in range(a,b)):
+                        allowed.append((a,b,"subscript"))
+    for a,b,prop,level,source in relevant:
+        for i in range(a,b):
+            if group.raw[i].isspace():
+                continue
+            if prop == "vertAlign" and any(
+                lo <= i < hi and (role == level or role == "literal" and group.raw[i] != group.text[i])
+                for lo,hi,role in allowed
+            ) and (level != "superscript" or group.raw[i] in "0123456789+−-"):
+                continue
+            return dict(row, status="unverified_word_quantity_script", paragraph=group.ordinal,
+                        script={"property":"w:"+prop, "level":level, "source":source},
+                        reason="Native script is not a proven part of the selected scalar or unit; "
+                        "no flattened value, conversion or difference was inferred.", **location)
 
 
 def _text_value(row, groups):
@@ -219,19 +277,35 @@ def _text_value(row, groups):
                       if (m := QUANTITY.fullmatch(span)) is not None and _unit(m["unit"]) is not None]
             if len(parsed) == 1:
                 match, end = parsed[0]
+                origin = anchor.end() + len(tail) - len(tail.lstrip())
+                parts = [(k, origin + match.start(k), match[k]) for k in ("number", "unit")]
+                parts.append(("literal", anchor.start(), anchor[0]))
+                if suffix is not None:
+                    parts.append(("literal", end-len(suffix), suffix))
                 if suffix is None and group.after is not None:
                     # Do not replace the more fundamental incomplete-unit warning.
                     values.append(_unverified(row,group,"after",group.after))
                 else:
                     review = _visibility_review(row, group, anchor.start(), end)
+                    review = review or _script_review(row, group, anchor.start(), end, parts)
                     values.append(review or _read_value(dict(row), match["number"], match["unit"]))
             elif len(parsed) > 1:
                 values.append(dict(row, status="missing_or_ambiguous_text", matches=len(parsed)))
-            elif len(spans) == 1 and (match := QUANTITY.fullmatch(spans[0][0])):
-                review = _visibility_review(row, group, anchor.start(), spans[0][1])
+            elif len(spans) == 1:
+                span, end = spans[0]
+                match = QUANTITY.fullmatch(span)
+                review = _visibility_review(row, group, anchor.start(), end)
+                review = review or _script_review(row, group, anchor.start(), end)
+                if review and suffix is None and group.after is not None:
+                    review = _unverified(row, group, "after", group.after)
                 if review:
-                    review["saved_unit_status"] = "unsupported_unit"
-                values.append(review or _read_value(dict(row), match["number"], match["unit"]))
+                    if match and _unit(match["unit"]) is None:
+                        review["saved_unit_status"] = "unsupported_unit"
+                    values.append(review)
+                elif match:
+                    values.append(_read_value(dict(row), match["number"], match["unit"]))
+                else:
+                    values.append(dict(row, status="not_scalar", observed=[span]))
             else:
                 values.append(dict(row, status="not_scalar", observed=[span for span, _ in spans]))
     if len(values) != 1:
@@ -244,7 +318,7 @@ def _table_value(row, root, groups):
     if row["table"] > len(tables):
         return dict(row, status="missing_table")
     rows = tables[row["table"] - 1].findall(W + "tr")
-    texts, visibility = [], None
+    texts, visibility, script = [], None, None
     for number in (row["row"], row["unit_row"]):
         if number > len(rows):
             return dict(row, status="missing_table_row")
@@ -279,9 +353,17 @@ def _table_value(row, root, groups):
         if visibility is None:
             visibility = _visibility_review(row, group, start, len(trimmed),
                                            cell_role="value" if not texts else "unit", cell_row=number)
+        if script is None:
+            if unit:
+                field = 1 if unit[1] is not None else 2
+                parts = [("unit", unit.start(field), unit[field])]
+            else:
+                parts = [("unit" if texts else "number", start, trimmed[start:])]
+            script = _script_review(row, group, start, len(trimmed), parts,
+                                    cell_role="unit" if texts else "value", cell_row=number)
         texts.append(group.text.strip())
-    if visibility:
-        return visibility
+    if visibility or script:
+        return visibility or script
     value, header = texts
     return _read_value(dict(row), value, _header_unit(header))
 
