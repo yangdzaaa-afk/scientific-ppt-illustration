@@ -35,6 +35,8 @@ def _normalise_sources(sources) -> list[Path]:
 _THEN = re.compile(r"[,，;；。]?\s*(?:然后|随后|接着|再把|[,，;；]\s*再|and then)\s*", re.I)
 _PARALLEL = re.compile(r"[,，;；。]\s*(?:同时|并且|另行)\s*")
 _PARALLEL_COMMAND = re.compile(r"^(?:请|再)?\s*(?:检查|核对|核查|审查|修改|设置|绘制|生成|导出|输出|格式化|分析|绘出|更新|制作|创建|将|把|给|统一修改)")
+_SCOPED_EDITS = ("optical_liquid_edit", "native_arrow_edit", "native_label_edit", "native_group_move",
+                 "native_shape_fill", "portable_sphere_edit", "saved_panel_order")
 _PPTX_PRINT_PRODUCERS = {"scene_compile", "crystal_structure", "template_style", "figure_reflow",
                          "localized_style_edit", "figure_local_revision", "powerpoint_motion",
                          "scientific_text_formatting", "microscopy"}
@@ -245,6 +247,21 @@ def _authored_svg_request(request):
                 or re.fullmatch(en,request.strip(),re.I))
 
 
+def _saved_edits(text):
+    """Parse the complete producer clause once, without opening a file or choosing a target."""
+    from coordination_group_move import requested as coordination
+    from named_group_move import requested_move
+    from named_shape_fill import requested_fill
+    from named_arrow_edit import requested_edit as arrow
+    from named_label_edit import requested_edit as label
+    from optical_liquid_edit import requested_edit as liquid
+    from saved_panel_order import requested as order
+    from sphere_portable import request_edit as sphere
+    return {k:v for k,v in (("panel",order(text)), ("group",coordination(text) or requested_move(text)),
+                            ("fill",requested_fill(text)), ("arrow",arrow(text)), ("label",label(text)),
+                            ("liquid",liquid(text)), ("sphere",sphere(text))) if v}
+
+
 def _discover(request: str, *, limit: int = 8, sources=None,
                  entity_labels=None, entity_aliases=None) -> dict:
     if not isinstance(request, str) or not request.strip():
@@ -256,6 +273,15 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if entity_aliases is not None and not isinstance(entity_aliases, dict):
         raise ValueError("entity_aliases must be an object mapping IDs to aliases")
     parts = _chain_parts(request)
+    one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
+    has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
+                                      for t in parts[1:])
+    edits = _saved_edits(parts[0] if has_print_tail else request) if one_deck else {}
+    # Route the actual scoped edit, not a generic text-only route inferred from
+    # the print suffix. Never let a caller's old operations file replace it.
+    whole, tail = request, parts[1:] if has_print_tail and edits else []
+    if tail:
+        request, parts = parts[0], parts[:1]
     from saved_figure_print import binding as saved_print_binding
     saved_print=(saved_print_binding(request,source_paths[0]) if len(parts)==1 and len(source_paths)==1
                  and source_paths[0].suffix.lower()==".pptx" else None)
@@ -517,7 +543,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed.update(query=request,source_context="saved_reference_anchor_move")
         source_role_issue=None;reference_inspection=None
     from saved_panel_order import requested as requested_panel_order
-    panel_order=requested_panel_order(request) if not chain and not pending_chain else None
+    panel_order=(edits.get("panel") if one_deck else requested_panel_order(request)) if not chain and not pending_chain else None
     if panel_order:
         routed=route("已有论文图面板重排，调整阅读顺序");routed.update(query=request,source_context="saved_mixed_panel_order")
         if len(source_paths)!=1 or source_paths[0].suffix.lower()!='.pptx':
@@ -530,32 +556,29 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed=route("图文摘要" if native_grid else "局部样式修改")
         routed['query']=request
         routed['source_context']='native_panel_grid' if native_grid else 'scoped_panel_edit'
-    from optical_liquid_edit import requested_edit as requested_optical_edit
-    from named_arrow_edit import requested_edit as requested_arrow_edit
     saved_scope=(not chain and not pending_chain and len(source_paths)==1 and source_paths[0].suffix.lower()=='.pptx')
-    liquid_edit=requested_optical_edit(request) if saved_scope else None
-    arrow_edit=requested_arrow_edit(request) if saved_scope else None
-    from named_group_move import requested_move
+    liquid_edit=edits.get('liquid') if saved_scope else None
+    arrow_edit=edits.get('arrow') if saved_scope else None
     from coordination_group_move import requested as requested_coordination_move
-    coordination_move = requested_coordination_move(request) if not chain and not pending_chain else None
-    group_move = coordination_move or (requested_move(request) if saved_scope else None)
+    group_move = (edits.get("group") if saved_scope else requested_coordination_move(request)
+                  if not chain and not pending_chain else None)
+    coordination_move = group_move if group_move and group_move.get("coordination") else None
     if coordination_move and (coordination_move.get("issue") or not saved_scope):
         source_role_issue = (coordination_move.get("issue") or
                              "请提供一份已经保存的原生配位 PPTX；不从 JSON、截图或多份稿件重建或猜选。")
-    from named_shape_fill import requested_fill
-    shape_fill=requested_fill(request) if saved_scope else None
+    shape_fill=edits.get('fill') if saved_scope else None
     if group_move or shape_fill:
         routed=route('局部样式修改')
         routed.update(query=request,source_context='scoped_group_move' if group_move else 'scoped_shape_fill')
-    from sphere_portable import request_edit as requested_sphere_paint,request_issue as requested_portable_scene
+    from sphere_portable import request_issue as requested_portable_scene
     portable_issue=(not chain and not pending_chain and len(source_paths)==1 and source_paths[0].suffix.lower()=='.json'
                     and requested_portable_scene(request))
-    sphere_edit=requested_sphere_paint(request) if saved_scope else None
+    sphere_edit=edits.get('sphere') if saved_scope else None
     if portable_issue or sphere_edit:
         routed=route('编译 Scene IR' if portable_issue else '局部样式修改')
         routed.update(query=request,source_context='portable_sphere_issue' if portable_issue else 'portable_sphere_edit')
     from named_label_edit import requested_edit as requested_label_edit
-    label_request=requested_label_edit(request) if not chain and not pending_chain else None
+    label_request=(edits.get('label') if one_deck else requested_label_edit(request)) if not chain and not pending_chain else None
     label_edit=label_request if saved_scope else None
     if not saved_scope and label_request and 'move_mm' in label_request:
         source_role_issue='Specify exactly one saved PPTX for the named label move; no file was selected.'
@@ -603,6 +626,16 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed["support"].update(missing_inputs=([source_role_issue] if source_role_issue else
                                  ([] if source_paths else ["original PPTX"])),
                                  host_boundary="Read-only PPTX package inspection; does not open PowerPoint or Origin")
+    print_scope = None
+    if tail:
+        if len(tail)==1 and _print_intent(tail[0]) and routed["route"] in _PPTX_PRINT_PRODUCERS:
+            from saved_figure_print import followup_binding
+            print_scope = followup_binding(tail[0],source_paths[0])
+            chain = (request,tail[0])
+        else:
+            pending_chain = [{"request":request,"route":routed["route"]}] + [
+                {"request":t,"route":_stage_route(t,secondary=True)} for t in tail]
+        request = whole
     capabilities = routed["matches"][:limit]
     # ``capabilities`` already carries the ranked catalog matches; drop the
     # identical list from the embedded route summary to avoid sending every
@@ -620,6 +653,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         "workflow": _workflow_plan(request, routed, source_paths, labels, entity_aliases, chain[1] if chain else None),
         **({"source_request": chain[0], "print_request": chain[1],
             "requested_deliverables": ["edited_pptx", "print_exports"]} if chain else {}),
+        **({"scoped_edit_print":print_scope} if print_scope else {}),
         **({"unsupported_chain": pending_chain} if pending_chain else {}),
         **({"joint_journal": True} if joint_journal else {}),
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
@@ -989,7 +1023,7 @@ def _describe_source(plan, args=None):
             "route:scene_workflow", {"unsupported_followup":[s["route"] for s in stages]})
         routed["parameters"]={"unbound_stages":stages,"state":"explicit_interstep_binding_required"}
         return
-    if not (plan.get("unsupported_chain") or plan.get("print_request")):
+    if not plan.get("unsupported_chain") and (not plan.get("print_request") or plan.get("scoped_edit_print")):
         from source_brief import describe_binding, source_mode
         mode = source_mode(plan)
         if mode:
@@ -1255,7 +1289,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         if route_id in _READ_ONLY:
             raise ValueError("read-only reports go to stdout")
         args["destination"] = str(Path(destination).expanduser().absolute())
-    scoped_edit=next((k for k in ("optical_liquid_edit","native_arrow_edit","native_label_edit","native_group_move","native_shape_fill","portable_sphere_edit","saved_panel_order") if plan.get(k)),None)
+    scoped_edit=next((k for k in _SCOPED_EDITS if plan.get(k)),None)
     if scoped_edit and paths and destination:
         bound=args.get("operations")
         if scoped_edit=="native_shape_fill" and operations is not None and bound:
@@ -1304,7 +1338,12 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
 
         # A second print job consumes the verified output of the first, never the original.
         try:
-            print_options = figure_print_parameters(followup)
+            if "scoped_edit_print" in plan:
+                scope = plan["scoped_edit_print"]
+                if "issue" in scope: raise ValueError(scope["issue"])
+                print_options = scope["options"]
+            else:
+                print_options = figure_print_parameters(followup)
         except ValueError as exc:
             print_options = {}
             print_issue = f"印刷参数需要确认：{exc}"
@@ -1481,6 +1520,11 @@ def main(argv=None):
             brief["source_binding"] = {k:v for k,v in source_plan["source_binding"].items()
                                        if k not in {"missing_inputs", "required_inputs"}}
             brief.pop("candidates", None)
+        if source_plan and source_plan.get("scoped_edit_print"):
+            brief["print_stage"] = {**source_plan["scoped_edit_print"], "input":"edited_pptx",
+                                    "boundary":"New print output requires Windows desktop PowerPoint and --allow-host"}
+        if source_plan and source_plan.get("unsupported_chain") and any(source_plan.get(k) for k in _SCOPED_EDITS):
+            brief["unsupported_chain"] = source_plan["unsupported_chain"]
         if source_plan and source_plan.get("source_role_issue"):
             brief["source_role_issue"] = source_plan["source_role_issue"]
         if source_plan and source_plan.get("reference_inspection"):
