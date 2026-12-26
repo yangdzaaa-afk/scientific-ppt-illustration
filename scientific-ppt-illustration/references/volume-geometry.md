@@ -87,4 +87,4 @@ python scripts/scientific_ppt.py --brief --execute --request '按 Cube 的正负
 {"source_sha256":"<original Cube file SHA-256>","magnitude":0.036,"scalar_unit":"source-declared units","length_unit":"bohr","colors":["BB6B51","527D9A"],"azimuth":35,"elevation":25,"max_faces":4000}
 ```
 
-`level` 和 `magnitude` 二选一，单层级可用 `inside:"high"` 或 `"low"`；显式选项和请求有冲突则拒绝。视图仅是不透明面的平均深度排序，不保证相交或半透明的像素级可见性。需要真实渲染或混合版时沿用 [Rendered/Hybrid 场景](rendered-3d.md)，不要将单张渲染图称为原生面片。此流程没有推断化学键或凭截图还原计算场。
+`level` 和 `magnitude` 二选一，单层级可用 `inside:"high"` 或 `"low"`；显式选项和请求有冲突则拒绝。若各层均闭合，沿用不透明面的平均深度排序，不保证相交或半透明的像素级可见性。若任一等值层在采样边界截断，开放薄面不能按闭合外壳剔除背面。此时保留原坐标、面片编号和科学绕序，不封盖、不加透明，使用可选的 Shapely 几何环境逐一核对投影重叠区域的深度关系，然后为整张三角面排序；遮挡后的面仍可通过选择窗格编辑。截断场景另受深度核验的 **512 个输入面合计**及既有配对、精度和输出预算限制。交叉、循环遮挡、不确定深度或超预算时拒绝出图，不以任意排序或隐藏一层替代。需要真实渲染或混合版时沿用 [Rendered/Hybrid 场景](rendered-3d.md)，不要将单张渲染图称为原生面片。此流程没有推断化学键或凭截图还原计算场。

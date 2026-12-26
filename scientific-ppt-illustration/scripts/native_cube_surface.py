@@ -158,6 +158,21 @@ def build(source, destination, request, *, expected_sha256, options=None):
     scene = {'schema_version':1,'page':{'width':w,'height':h},'objects':[
         {'type':'mesh_scene','id':'cube-surface','geometry':{'layers':layers,'camera':camera,'seam_width':0.32},
          'metadata':md}]}
+    if any(m.metadata['boundary_status']=='truncated_at_volume_boundary' for _,m in named):
+        # A sampling-window cut is an open sheet, not a closed envelope. Its
+        # back can be in full view. Do not cap it or let the two signs mask each
+        # other by centroid. Reuse the bounded depth proof, keeping original faces.
+        from mesh_visibility import VisibilityBudget
+        cap = VisibilityBudget().max_faces
+        if sum(len(m.faces) for _,m in named) > cap:
+            raise ValueError(f'Open native Cube sheets exceed the {cap}-input-face depth-verification budget; '
+                             'no geometry was removed and no file was written')
+        g = scene['objects'][0]['geometry']
+        g.update(cull_backfaces=False, seam_width=0, depth_order='whole_face_overlap')
+        md.update(depth_order='whole_face_overlap', depth_verification_face_limit=cap, boundary=(
+            'Opaque two-sided fixed-view source faces; positive-area overlaps ordered by affine depth. '
+            'No caps, transparency or interactive solid. Crossing/cyclic/uncertain order or budget overflow '
+            'is refused rather than flattened. Scalar sign alone has no assigned physical meaning.'))
     target,report = compile_scene_ir(scene,destination)
     report["scene_sha256"] = report["source_sha256"]
     report.update(md)

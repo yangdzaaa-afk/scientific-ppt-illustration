@@ -787,15 +787,79 @@ def _boundaries(candidates,geometry,camera,tolerance,counter):
     return tuple(result),omitted
 
 
+def _ordered_whole_faces(faces, evidence, camera, tolerance, budget):
+    """Draw the original orthographic polygons back-to-front, without clipping their overlap.
+
+    A uniform depth relation on every positive-area overlap gives a DAG iff whole
+    polygons can be drawn in a consistent order. Never break ties by centroid
+    on an overlap, split a crossing or quietly omit a cycle. Unrelated faces
+    may use any stable tie-break. Original indices, vertices and winding remain
+    in the source scene; the following are fixed-view native display paths.
+    """
+    from heapq import heapify, heappop, heappush
+    from shapely.geometry import Polygon
+    from planar_geometry import PolygonRegion
+    from path_regions import prepare_native, RegionBudget
+
+    by_key = {face.source: face for face, _ in faces}
+    nearer = {key: [] for key in by_key}
+    incoming = dict.fromkeys(by_key, 0)
+    for pair in evidence:
+        if pair.relation in ('a_front_within_depth_tolerance', 'a_front_source_plane'):
+            far, near = pair.b, pair.a
+        elif pair.relation in ('b_front_within_depth_tolerance', 'b_front_source_plane'):
+            far, near = pair.a, pair.b
+        else:
+            raise VisibilityAmbiguity('Whole-face depth order requires splitting a projected overlap')
+        nearer[far].append(near)
+        incoming[near] += 1
+    ready = [key for key in by_key if not incoming[key]]
+    heapify(ready)
+    ordered = []
+    while ready:
+        key = heappop(ready)
+        ordered.append(key)
+        for other in nearer[key]:
+            incoming[other] -= 1
+            if not incoming[other]:
+                heappush(ready, other)
+    if len(ordered) != len(faces):
+        raise VisibilityAmbiguity('Cyclic whole-face depth order; an opaque split renderer is required')
+    if len(ordered) + 1 > budget.max_shapes:
+        raise VisibilityBudgetError('Whole-face output exceeds native shape budget')
+
+    result, bounds = [], []
+    native_budget = RegionBudget(max_vertices=min(200000, budget.max_output_vertices),
+                                 max_work_vertices=min(1000000, budget.max_work_vertices))
+    commands = vertices = 0
+    for key in ordered:
+        f = by_key[key]
+        points = [(x + camera.origin[0], y + camera.origin[1]) for x, y in f.points]
+        page = PolygonRegion.from_geometry(Polygon(points), max_vertices=budget.max_output_vertices)
+        native = prepare_native(page, min_feature=tolerance.min_feature_px,
+                                max_path_commands=budget.max_path_commands, budget=native_budget)
+        vertices += native.vertex_count
+        commands += len(native.commands)
+        if vertices > budget.max_output_vertices or commands > budget.max_path_commands:
+            raise VisibilityBudgetError('Whole-face output exceeds native path budget')
+        mean_depth = sum(f.depth_at(*point)/len(f.points) for point in f.points)
+        result.append((mean_depth, *key, native.commands, f.fill))
+        bounds.append(native.bounds)
+    left, top, right, bottom = zip(*bounds, strict=True)
+    return PreparedMeshScene(tuple(result), (min(left), min(top), max(right), max(bottom)), 0)
+
+
 def prepare_opaque_scene(layers,camera,*,light=(-1,1,2),ambient=.35,cull_backfaces=True,
                          depth_clip=None,edge_mode='features',edge_color='344B58',edge_width=.6,
                          sharp_angle_degrees=30,budget=VisibilityBudget(),tolerance=VisibilityTolerance(),
-                         execution_mode='indexed',index_budget=VisibilityIndexBudget()):
+                         execution_mode='indexed',index_budget=VisibilityIndexBudget(),whole_faces=False):
     """Prepare one orthographic opaque scene without adding any shapes.
 
     Optional depth_clip=(far,near) is a camera-depth slab, inclusive and in
     model units; greater depth is nearer. Orthographic Camera.near and
     focal_distance are deliberately not repurposed as clipping planes.
+    whole_faces=True returns a PreparedMeshScene in verified whole-face paint
+    order, rather than visible clipped regions; no independent edges or slab.
     """
     if not isinstance(camera,Camera) or camera.projection!='orthographic':
         raise VisibilityError('opaque visibility supports orthographic Camera only; perspective is unsupported')
@@ -835,6 +899,9 @@ def prepare_opaque_scene(layers,camera,*,light=(-1,1,2),ambient=.35,cull_backfac
     face_index=_AABBIndex(tuple(polygon.bounds for _,polygon in faces),execution) if execution_mode=='indexed' else None
     blockers,evidence=_occluders(faces,tolerance,counter,face_index,
         world_vertices={layer.name:layer.mesh.vertices for layer in layers})
+    if whole_faces:
+        if face_index is not None: face_index.close()
+        return _ordered_whole_faces(faces,evidence,camera,tolerance,budget)
     from planar_geometry import PolygonRegion
     from path_regions import prepare_native,RegionBudget
     native_budget=RegionBudget(max_vertices=min(200000,budget.max_output_vertices),
@@ -942,4 +1009,8 @@ def emit_opaque_scene(canvas,name,prepared):
 
 def draw_opaque_scene(canvas,name,layers,camera,**options):
     """Explicit prepare+emit entry; existing centroid draw_mesh_scene is unchanged."""
-    return emit_opaque_scene(canvas,name,prepare_opaque_scene(layers,camera,**options))
+    prepared = prepare_opaque_scene(layers,camera,**options)
+    if type(prepared) is PreparedMeshScene:
+        from spatial_geometry import emit_mesh_scene
+        return emit_mesh_scene(canvas, name, prepared)
+    return emit_opaque_scene(canvas,name,prepared)

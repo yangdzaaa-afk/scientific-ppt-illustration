@@ -113,7 +113,9 @@ class MeshSceneComparisonAdapter:
         options = {'light': [parameters.numeric(v) for v in raw_geometry.get('light', [-1, 1, 2])],
                    'ambient': parameters.numeric(raw_geometry.get('ambient', .35)),
                    'cull_backfaces': raw_geometry.get('cull_backfaces', True),
-                   'seam_width': parameters.numeric(raw_geometry.get('seam_width', .4))}
+                   'seam_width': parameters.numeric(raw_geometry.get('seam_width', 0 if 'depth_order' in raw_geometry else .4))}
+        if 'depth_order' in raw_geometry:
+            options['depth_order'] = raw_geometry['depth_order']
         if opaque:
             # The known wrapper retains the actual final PreparationContext.
             # Replaying the trusted built-in checks raw/report/depth evidence,
@@ -196,7 +198,7 @@ class MeshSceneComparisonAdapter:
                                                       for name, result in reports]} if reports else {})
         return {'geometry': projected, 'style': {'faces': styles, 'seam_width': payload.seam_width},
                 'details': {'protocol': 'builtin.mesh_scene/processed-v1' if reports else self.protocol,
-                            'comparison_schema':'builtin.mesh_scene/output-v2','mode':'centroid',
+                            'comparison_schema':'builtin.mesh_scene/output-v2','mode':raw_geometry.get('depth_order','centroid'),
                             'raw_geometry': deepcopy(raw_geometry), **processing_details,
                             'resolved_geometry': model_layers, 'camera': camera_record,
                             'layer_styles': layer_styles, 'options': options, 'budgets': budgets,

@@ -183,7 +183,7 @@ def mesh_source_layers(geometry,context,budgets):
 def prepare_scene_mesh(geometry,context):
     """Return the kernel's immutable prepared scene; no Canvas is created."""
     _keys(geometry,('layers','porous_shell','camera','light','ambient','cull_backfaces','seam_width',
-                   'max_layers','max_vertices','max_faces','max_shapes','max_path_commands','opaque_visibility'),
+                   'max_layers','max_vertices','max_faces','max_shapes','max_path_commands','opaque_visibility','depth_order'),
           (),'mesh_scene geometry')
     if ('layers' in geometry)==('porous_shell' in geometry):
         raise ValueError('mesh_scene requires exactly one source: layers or porous_shell')
@@ -241,6 +241,14 @@ def prepare_scene_mesh(geometry,context):
     settings['origin']=context.point(*_array(raw_camera.get('origin',[0,0]),2,'camera origin'))
     settings['scale']=context.numeric(raw_camera.get('scale',1))*context.scale
     light=tuple(context.numeric(value) for value in _array(geometry.get('light',[-1,1,2]),3,'light'))
+    if 'depth_order' in geometry:
+        if (geometry['depth_order'] != 'whole_face_overlap' or 'opaque_visibility' in geometry
+                or reports or context.numeric(geometry.get('seam_width',0)) != 0):
+            raise ValueError('Whole-face overlap order requires unprocessed native faces, no seams, and a single depth mode')
+        options = resolve_opaque_visibility({'mode':'local_depth','edge_mode':'none'},context,budgets)
+        return prepare_opaque_scene(layers, Camera(**settings), light=light,
+            ambient=context.numeric(geometry.get('ambient',.35)), cull_backfaces=geometry.get('cull_backfaces',True),
+            whole_faces=True, **options)
     if 'opaque_visibility' in geometry:
         options=resolve_opaque_visibility(geometry['opaque_visibility'],context,budgets)
         camera=Camera(**settings)
