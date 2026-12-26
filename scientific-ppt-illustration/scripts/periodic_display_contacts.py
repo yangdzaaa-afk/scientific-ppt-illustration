@@ -28,6 +28,9 @@ def wants_contacts(text):
 
 def request_policy(text):
     # Projected native contacts cannot fulfill a request for an actual raster, live 3-D or bond analysis.
+    # An explicitly named plane *normal* is a camera direction, not an extra plane to draw.
+    from crystal_scene import split_indexed_view
+    text,_=split_indexed_view(text)
     # An explicitly refused rendering mode is not a request for that mode.
     if re.search(r"只读|(?:仅|只)(?:检查|核对|分析|查看)|不要(?:生成|新建|创建|写入)(?:新的?)?(?:PPT|图稿)|read[- ]only|inspect only|do not (?:draw|create|generate|write)",text,re.I):
         raise ValueError("Read-only inspection is not permission to create a native ball-and-stick deck.")
@@ -172,14 +175,23 @@ def build_scene(structure,policy,*,camera=None):
     from structure_styles import atom_displays
     model,md=finite_contacts(structure,policy)
     displays=atom_displays(model,'vesta')
+    from crystal_scene import unpack_indexed_camera
+    camera,indexed_view=unpack_indexed_camera(structure,camera)
+    if indexed_view: md['indexed_view']=indexed_view
     if camera: az,el=camera['azimuth'],camera['elevation']
     else: az,el=35.,25.  # the established crystal_scene default; not fitted to chemical meaning
-    view=BallStickCamera(az,el,(0,0),1)
+    if indexed_view:
+        # Keep the signed lattice view's in-plane basis as well as its depth.
+        from spatial_geometry import Camera
+        view=BallStickCamera.from_spatial_camera(Camera(azimuth=az,elevation=el,scale=1))
+    else:
+        view=BallStickCamera(az,el,(0,0),1)
     xy=[view.project(a.position)[:2] for a in model.atoms]
     xmin=min(p[0]-d.radius for d,p in zip(displays,xy)); xmax=max(p[0]+d.radius for d,p in zip(displays,xy))
     ymin=min(p[1]-d.radius for d,p in zip(displays,xy)); ymax=max(p[1]+d.radius for d,p in zip(displays,xy))
     scale=min(648/(xmax-xmin),428/(ymax-ymin))
     c={'azimuth':az,'elevation':el,'scale':scale,'origin':[360-(xmax+xmin)*scale/2,250-(ymax+ymin)*scale/2]}
+    if indexed_view:c['screen_y_sign']=view.screen_y_sign
     md['camera']=c;md['camera_source']='explicit' if camera else 'default fixed crystal view (35,25); source coordinates unmodified'
     scene={'schema_version':1,'page':{'width':720,'height':500},'metadata':{'display_contact_plan':md},
            'objects':[{'id':'distance-contacts','type':'ball_stick','geometry':{'structure':model.record(),'style':'vesta','chemistry':'none','camera':c},

@@ -15,7 +15,7 @@ existing pieces for the unified entry:
 """
 from __future__ import annotations
 
-from math import cos, hypot, isclose, radians
+from math import atan2, cos, degrees, fsum, hypot, isclose, radians
 import re
 import unicodedata
 from pathlib import Path
@@ -142,8 +142,90 @@ def _parse_angles(text):
     return azimuth, elevation
 
 
+# Signed, source-bound observer directions, not an implicit plane annotation.
+# A direction family, unspecified side or screen roll is *not* a single camera.
+_INDEXED_CLAUSE = re.compile(
+    r"从\s*(?:\[([^\[\]]{1,42})\]\s*(?:晶带轴|晶向|方向|一侧)?|"
+    r"\(([^()]{1,42})\)\s*(?:晶面|面)?\s*(?:的)?\s*正法(?:线|向)(?:方向)?)\s*"
+    r"(?:方向)?\s*(?:看向|望向|朝向)\s*(?:晶胞)?原点")
+_INDEXED_CUE = re.compile(
+    r"(?:从|沿|正对|面向|view(?:ed)?\s+(?:from|along))\s*[+\-]?\s*[\[(<{⟨][^。;；，]{0,55}"
+    r"(?:看|观察|视角|投影|望向|朝向|法线|法向|晶带轴|origin)|"
+    r"\[[^\[\]]{1,42}\]\s*(?:方向|晶向|晶带轴)\s*(?:观察|投影|视角)|"
+    r"\([^()]{1,42}\)\s*(?:晶面|面)?\s*(?:的)?\s*(?:正|负)?法(?:线|向)\s*(?:方向)?\s*(?:观察|投影|视角)",re.I)
+_VIEW_HELP='指定单一观察方向：从 [u v w] 晶向看向原点，或从 (h k l) 晶面的正法向看向原点；不猜测方向族、正反面或屏幕滚转。'
+
+
+def split_indexed_view(text):
+    """Return the rest of the request and any explicit signed observer indices."""
+    source=unicodedata.normalize('NFKC',str(text or '')).replace('−','-')
+    source=re.sub(r'(\d)[\u0304\u0305]',r'-\1',source)
+    hits=list(_INDEXED_CLAUSE.finditer(source))
+    if not hits:
+        if _INDEXED_CUE.search(source):raise ValueError(_VIEW_HELP)
+        return text,None
+    if len(hits)!=1:raise ValueError(_VIEW_HELP)
+    m=hits[0];rest=source[:m.start()]+' '+source[m.end():]
+    before=re.split(r'[，。；;,!！?？]',source[:m.start()])[-1]
+    if (re.search(r'(?:不|别|禁止|无需|避免|排除|取消|忽略|标注|标出|箭头)',before)
+            or re.search(r'(?:只|仅)(?:检查|审查|核对|分析|查看)|只读|read.only|inspect only|不要(?:创建|生成|修改|导出|写入)',source,re.I)
+            or re.match(r'(?:的?箭头|的?标注|的?连线)',source[m.end():].lstrip())
+            or _INDEXED_CUE.search(rest)
+            or re.search(r'方位角?|仰角|俯角|azimuth|elevation|滚转|roll\b|朝上|水平向右|顺时针|逆时针',rest,re.I)):
+        raise ValueError(_VIEW_HELP)
+    raw=(m[1] or m[2]).strip()
+    parts=re.split(r'[,\s]+',raw) if re.search(r'[,\s]',raw) else re.findall(r'[+-]?\d',raw)
+    if (len(parts) not in (3,4) or not all(re.fullmatch(r'[+-]?\d{1,4}',v) for v in parts)
+            or not re.search(r'[,\s]',raw) and ''.join(parts)!=raw):
+        raise ValueError(_VIEW_HELP)
+    indices=tuple(map(int,parts))
+    if not any(indices) or max(map(abs,indices))>1000:raise ValueError(_VIEW_HELP)
+    return rest,('direct_direction' if m[1] is not None else 'reciprocal_plane_normal',indices)
+
+
+def _indexed_camera(structure,kind,indices):
+    if structure is None:raise ValueError('Indexed crystal view needs the original source lattice')
+    direct=kind=='direct_direction'
+    coeff=indices
+    if len(indices)==4:
+        h,k,i,l=indices
+        if h+k+i or not _hex_axes(structure):
+            raise ValueError('Four-index views require conventional hexagonal axes and index 3 = -index 1 -index 2')
+        # For directions a3=-a1-a2. For a plane normal the redundant
+        # third index is removed; those are *not* interchangeable operations.
+        coeff=(h-i,k-i,l) if direct else (h,k,l)
+    basis=structure.lattice if direct else structure.lattice_geometry.reciprocal(two_pi=False)
+    xyz=tuple(fsum(c*v[d] for c,v in zip(coeff,basis)) for d in range(3))
+    n=hypot(*xyz)
+    if not n:raise ValueError('Cannot resolve zero observer direction')
+    u=tuple(v/n for v in xyz);horizontal=hypot(u[0],u[2])
+    # Spatial.Camera view_direction points from the scene towards the viewer;
+    # its elevation is measured from the world XZ plane (not the lattice ab plane).
+    az=degrees(atan2(u[0],u[2])) if horizontal>1e-12 else 0.
+    el=degrees(atan2(u[1],horizontal)) if horizontal>1e-12 else (90. if u[1]>0 else -90.)
+    return {'azimuth':az,'elevation':el,'indexed_view':{
+        'kind':kind,'indices':list(indices),'three_axis_coefficients':list(coeff),
+        'unit_toward_observer':list(u),'source_sha256':structure.source_sha256,
+        'convention':'Observer on the signed source direction looking toward the lattice origin; existing orthographic roll, no diffraction or structure inference.'}}
+
+
+def unpack_indexed_camera(structure,camera):
+    """Keep the reproducible source declaration separate from native Camera kwargs."""
+    view=dict(camera or {});receipt=view.pop('indexed_view',None)
+    if receipt is not None:
+        if (not isinstance(receipt,dict) or receipt.get('kind') not in ('direct_direction','reciprocal_plane_normal')
+                or not isinstance(receipt.get('indices'),list) or len(receipt['indices']) not in (3,4)
+                or any(type(v) is not int or abs(v)>1000 for v in receipt['indices']) or not any(receipt['indices'])):
+            raise ValueError('Invalid signed lattice camera declaration')
+        expected=_indexed_camera(structure,receipt['kind'],tuple(receipt['indices']))
+        if receipt!=expected['indexed_view'] or any(view.get(k)!=expected[k] for k in ('azimuth','elevation')):
+            raise ValueError('Indexed camera differs from the bound source lattice and observer side')
+    return view,receipt
+
+
 def options_from_request(text, *, structure=None):
     """Only options the user actually stated: supercell, hkl planes, camera."""
+    text, indexed = split_indexed_view(text)
     options = {}
     supercell = _parse_supercell(text)
     if supercell:
@@ -152,7 +234,9 @@ def options_from_request(text, *, structure=None):
     if planes:
         options["planes"] = planes
     azimuth, elevation = _parse_angles(text)
-    if azimuth != DEFAULT_AZIMUTH or elevation != DEFAULT_ELEVATION:
+    if indexed:
+        options['camera']=_indexed_camera(structure,*indexed)
+    elif azimuth != DEFAULT_AZIMUTH or elevation != DEFAULT_ELEVATION:
         options["camera"] = {"azimuth": azimuth, "elevation": elevation}
     return options
 
@@ -205,7 +289,8 @@ def build_scene(structure, *, destination_name="crystal", page=DEFAULT_PAGE,
         raise ValueError("page size outside 90..5040 logical px")
     view = {"origin": [width / 2, height / 2 + 20], "scale": DEFAULT_SCALE,
             "azimuth": DEFAULT_AZIMUTH, "elevation": DEFAULT_ELEVATION}
-    view.update(camera or {})
+    camera, indexed_view = unpack_indexed_camera(structure,camera)
+    view.update(camera)
     colors = colors or element_colors(structure)
     if not ({"origin", "scale"} & (camera or {}).keys()):
         view = _fit_view(structure, colors, supercell, planes, view,
@@ -225,7 +310,8 @@ def build_scene(structure, *, destination_name="crystal", page=DEFAULT_PAGE,
                         "geometry": {"x": 40, "y": 18, "width": width - 80, "height": 40,
                                      "text": title},
                         "style": {"font_size": 22, "text_color": "1F2D3A"}})
-    objects.append({"id": destination_name, "type": "periodic_structure", "geometry": geometry})
+    objects.append({"id": destination_name, "type": "periodic_structure", "geometry": geometry,
+                    **({"metadata": {"indexed_view": indexed_view}} if indexed_view else {})})
     if subtitle:
         objects.append({"id": "source", "type": "text",
                         "geometry": {"x": 40, "y": height - 46, "width": width - 80, "height": 32,
@@ -235,5 +321,6 @@ def build_scene(structure, *, destination_name="crystal", page=DEFAULT_PAGE,
         "schema_version": 1,
         "page": {"width": int(width), "height": int(height)},
         "objects": objects,
-        "metadata": {"generator": "crystal_scene", "source": "crystal_structure route"},
+        "metadata": {"generator": "crystal_scene", "source": "crystal_structure route",
+                     **({"indexed_view": indexed_view} if indexed_view else {})},
     }

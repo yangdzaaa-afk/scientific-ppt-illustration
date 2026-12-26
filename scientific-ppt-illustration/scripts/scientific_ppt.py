@@ -1661,6 +1661,12 @@ def _brief_result(state):
                                          for c in report["candidates"]]
             if report.get("mode")=="native_publication_grid" and report.get("print_type_review"):
                 summary["print_type_review"]=report["print_type_review"]
+            if state["metadata"]["route"]=="crystal_structure":
+                camera=report.get("request_options",{}).get("camera",{})
+                if "indexed_view" in camera:
+                    iv=camera["indexed_view"]
+                    summary["indexed_view"]={k:iv[k] for k in ("kind","indices","source_sha256")}
+                    summary["indexed_view"].update(azimuth=camera["azimuth"],elevation=camera["elevation"])
             if report.get("display_contacts"):
                 c=report["display_contacts"]
                 summary["display_contacts"]={k:c[k] for k in ("counts","coordinate_unit","source_sha256","policy","meaning")}
