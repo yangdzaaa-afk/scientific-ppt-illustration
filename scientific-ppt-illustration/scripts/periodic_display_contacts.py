@@ -7,7 +7,7 @@ rod depicts only the selected geometric rule. Original coordinates are immutable
 from __future__ import annotations
 
 from itertools import product
-from math import ceil, dist, floor, hypot, prod
+from math import ceil, floor, fsum, hypot, prod, ulp
 import re
 
 _ZERO=(0,0,0)
@@ -76,6 +76,23 @@ def request_policy(text):
             'boundary':'include_endpoints' if outside else 'within_cell',
             'boundary_source':'stated' if outside or inside else 'default: no image outside the displayed cell'}
 
+def _contact_length(left, right, shift, vectors):
+    """Use a relative vector, not the difference of absolute world positions.
+
+    Summing the three fractional terms together makes the reversed translated
+    contact the exact sign reversal. No coordinates in the source are changed.
+    """
+    f = tuple(fsum((b, -a, k)) for a, b, k in zip(left, right, shift))
+    return hypot(*(fsum(v[axis] * x for v, x in zip(vectors, f)) for axis in range(3)))
+
+
+def _in_distance_band(length, lo, hi):
+    # Both endpoints are inclusive. Allow only local machine round-off (8 ULPs
+    # at each respective boundary), NOT a modelling/measurement tolerance.
+    return ((length >= lo or lo - length <= 8 * max(ulp(lo), ulp(length))) and
+            (length <= hi or length - hi <= 8 * max(ulp(hi), ulp(length))))
+
+
 def finite_contacts(structure,policy):
     """Complete spherical search in skew cells, not a fixed 3x3x3 image box.
 
@@ -116,16 +133,16 @@ def finite_contacts(structure,policy):
             if visits>250_000:raise ValueError('Periodic image-search budget exceeded; reduce cutoff or use a smaller cell')
             for shift in product(*bounds):
                 if i==j and shift==_ZERO:continue
-                xyz=lat.world(tuple(v+k for v,k in zip(frac[j],shift))); length=dist(base_positions[i],xyz)
+                length=_contact_length(frac[i],frac[j],shift,structure.lattice)
                 if length < 1.e-6: raise ValueError('Coincident sites/images: resolve the structure before drawing')
-                if not lo<=length<=hi:continue
+                if not _in_distance_band(length,lo,hi):continue
                 if length<.1:raise ValueError('Sub-0.1 angstrom contact: review split sites or raise the minimum cutoff')
                 if shift!=_ZERO and policy['boundary']=='within_cell':
                     missing_crossing+=1;continue
                 a_ref=(i,_ZERO);b_ref=(j,shift);key=tuple(sorted([a_ref,b_ref]))
                 if key in edges:continue
                 if len(edges)>=256 or (b_ref not in positions and len(positions)>=128):raise ValueError('Native contact atom/rod budget exceeded')
-                positions[b_ref]=xyz;edges[key]=length
+                positions[b_ref]=lat.world(tuple(v+k for v,k in zip(frac[j],shift)));edges[key]=length
     if not edges:
         if missing_crossing:raise ValueError('All matching contacts cross the cell boundary; explicitly choose 包含跨晶胞近邻 to draw them.')
         raise ValueError('No distances match the declared display rule; no rods or PPTX written.')
@@ -139,6 +156,7 @@ def finite_contacts(structure,policy):
         'image_reference':'integer shifts relative to each source site wrapped into [0,1); original fractions retained',
         'source_sites':[[s.identity,s.element,list(s.fractional),list(frac[i])] for i,s in enumerate(sites)],
         'policy':policy, 'covalent_radii_angstrom':radii,
+        'distance_comparison':'Inclusive endpoints, 8 local floating-point ULPs for rounding only; reported distances are not clamped.',
         'radius_source':'ASE 3.30.0 bundled covalent radii (H–Cm only)' if radii else None,
         'counts':{'source_sites':len(sites),'display_atoms':len(keys),'display_rods':len(table),'excluded_directed_boundary_hits':missing_crossing},
         'distance_rules_angstrom':[[*k,*r] for k,r in sorted(rules.items())],

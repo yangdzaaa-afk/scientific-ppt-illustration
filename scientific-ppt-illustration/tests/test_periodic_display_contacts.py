@@ -94,3 +94,45 @@ def test_rock_salt_element_pair_does_not_create_like_element_rods(tmp_path):
         assert {model.atoms[bond.a-1].element,model.atoms[bond.b-1].element}=={'Na','Cl'}
     assert all(d==pytest.approx(2.82) for _,_,d in m['contacts_angstrom'])
     verify_ase(src,model,m)
+
+
+@pytest.mark.parametrize('shift', ['0.0', '0.3'])
+@pytest.mark.parametrize('band', ['2.80–2.82', '2.82–2.84'])
+def test_inclusive_shell_invariant_under_fractional_origin_shift(tmp_path, shift, band):
+    # Primitive rocksalt: the six face-nearest neighbours have Cartesian
+    # displacements (±a,0,0), (0,±a,0), (0,0,±a); a = 2.82 Å.
+    src = tmp_path/'POSCAR'
+    second = '0.5' if shift == '0.0' else '0.8'
+    src.write_text('Synthetic shifted rocksalt\n1\n0 2.82 2.82\n2.82 0 2.82\n2.82 2.82 0\nNa Cl\n1 1\nDirect\n'
+                   + ' '.join([shift]*3) + '\n' + ' '.join([second]*3) + '\n')
+    original = src.read_bytes()
+    _, metadata = finite_contacts(load_structure(src), request_policy(f'Na–Cl {band} Å 包含跨晶胞近邻'))
+    refs = {i: (site, tuple(img)) for i, site, img in metadata['cell_image_map']}
+    pairs = {frozenset((refs[i], refs[j])) for i, j, _ in metadata['contacts_angstrom']}
+    towards_cl = {(-1,0,0),(0,-1,0),(0,0,-1),(-1,-1,0),(-1,0,-1),(0,-1,-1)}
+    expected = {frozenset((('Na1',(0,0,0)),('Cl2',offset))) for offset in towards_cl}
+    expected |= {frozenset((('Cl2',(0,0,0)),('Na1',tuple(-x for x in offset)))) for offset in towards_cl}
+    assert pairs == expected and len(metadata['contacts_angstrom']) == 12
+    assert all(abs(d - 2.82) < 3e-15 for _, _, d in metadata['contacts_angstrom'])
+    assert src.read_bytes() == original
+    # A truly excluded shell must not be brought back by the round-off rule.
+    for wrong in ('2.80–2.81999999999', '2.82000000001–2.84'):
+        with pytest.raises(ValueError, match='No distances match'):
+            finite_contacts(load_structure(src), request_policy(f'Na–Cl {wrong} Å 包含跨晶胞近邻'))
+
+
+def test_public_native_shell_at_declared_cutoff(tmp_path):
+    src = tmp_path/'POSCAR'
+    src.write_text('Synthetic rocksalt\n1\n0 2.82 2.82\n2.82 0 2.82\n2.82 2.82 0\nNa Cl\n1 1\nDirect\n'
+                   '.30 .30 .30\n.80 .80 .80\n')
+    original = src.read_bytes()
+    q = '把 POSCAR 画成原生球棍图，Na–Cl 2.80–2.82 Å，包含跨晶胞近邻，方位角20，仰角15'
+    result = run_request(q, sources=[src], destination=tmp_path/'native')
+    assert result['status'] == 'succeeded'
+    meta = result['artifacts']['result_1']['metadata']['report']['display_contacts']
+    assert meta['counts']['display_rods'] == 12 and meta['counts']['display_atoms'] == 14
+    deck = Presentation(tmp_path/'native/scenes.pptx')
+    names = [s.name for s in deck.slides[0].shapes[0].shapes]
+    assert sum('/ cylinder ' in name for name in names) == 12
+    assert not deck.slides[0]._element.xpath('.//p:pic|.//p:oleObj')
+    assert src.read_bytes() == original
