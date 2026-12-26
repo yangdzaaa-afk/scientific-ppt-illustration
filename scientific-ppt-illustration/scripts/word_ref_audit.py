@@ -84,6 +84,38 @@ def _adjacent_label(field, *, declaration=False):
     return _KINDS[m[1].lower().rstrip(".")],marker
 
 
+def _attached_panel(field, *, declaration=False):
+    """An ordinary letter outside the cached number, not an enumerated child of a parent caption."""
+    marker = field.node
+    if marker.tag == W+"fldChar":
+        if field.end is None or field.separator is None:return None
+        marker = field.end.getparent()
+        if (marker.tag != W+"r" or marker.getparent() != field.node.getparent().getparent()
+                or [c for c in marker if c.tag!=W+"rPr"] != [field.end]):
+            return None
+    p = marker.getparent()
+    if p is None or p.tag != W+"p":return None
+    if declaration:
+        style = p.find(W+"pPr/"+W+"pStyle")
+        if style is None or style.get(W+"val","").casefold()!="caption":return None
+    text = ""
+    # A known delimiter is enough; never read across a second field, break,
+    # tracked insertion, anchor/hyperlink, or styled scientific superscript.
+    for i,run in enumerate(marker.itersiblings()):
+        if i>=16:return None
+        if run.tag in {W+"bookmarkStart",W+"bookmarkEnd"}:continue
+        if (run.tag!=W+"r" or not _baseline(run) or not _plain(list(run.iter()))
+                or any(n.tag not in {W+"rPr",W+"t"} for n in run)):
+            return None
+        text += "".join(t.text or "" for t in run.findall(W+"t"))[:12]
+        if text and not re.match(r"^[A-Za-z]",text):return None
+        if len(text)>1:
+            # A comma, dash or adjacency to more letters could be a list,
+            # range or word. Do not allege a single-panel target discrepancy.
+            return text[0].lower() if text[1] in (".:：" if declaration else ".。;；)]）】") else None
+    return text.lower() if not declaration and re.fullmatch("[A-Za-z]",text) else None
+
+
 def _field_flags(node):
     # Only the owning fldSimple or complex begin marker, not arbitrary descendants,
     # settings.updateFields, or the markers of an enclosing citation manager.
@@ -100,7 +132,7 @@ def _cache_review(row):
     states={"reference":row.get("field_flags",{})}
     # A bounded REF displaying bookmark *text* depends on an enclosed SEQ's
     # cached characters. PAGEREF/position switches do not read that number.
-    if (row["status"] in ("saved_text_matches","stale_cache","caption_kind_mismatch","caption_series_mismatch")
+    if (row["status"] in ("saved_text_matches","stale_cache","caption_kind_mismatch","caption_series_mismatch","caption_panel_mismatch")
             and len(row.get("target_sequences",()))==1):
         states["bookmarked_sequence"]=row["target_sequences"][0].get("field_flags",{})
     dirty=[k for k,f in states.items() if f.get("dirty") is True]
@@ -137,6 +169,8 @@ def inspect_local_refs(root):
         if depth and node.tag in {W+"fldChar",W+"fldSimple"}:nested.add(node)
         if boundary=="begin":depth+=1
     seq_labels = {f.node:_adjacent_label(f,declaration=True) for f in fields if f.node in sequences and f.node not in nested}
+    seq_panels = {f.node:_attached_panel(f,declaration=True) for f in fields
+                  if seq_labels.get(f.node) and seq_labels[f.node][0] in ("Figure","Scheme")}
     known = {}
     for f in fields:
         op = re.match(r"\s*(PAGEREF|REF)\b", f.code, re.I)
@@ -174,8 +208,8 @@ def inspect_local_refs(root):
             if target and target[0].casefold()!=seq[0]["kind"].casefold():target=None
             if target and not _ordinary_text(span):target=(target[0],None)
             known[name] = (bounds, seq, "".join(n.text or "" for n in span if n.tag == W + "t")
-                           if plain else None, target)
-        bounds, seq, expected, target = known[name]
+                           if plain else None, target, seq_panels.get(seq_nodes[0]) if len(seq_nodes)==1 else None)
+        bounds, seq, expected, target, panel = known[name]
         row.update(target_paragraphs=bounds, target_sequences=seq)
         row["status"] = "local_target_cache_unverified"
         if code != "REF" or switches.lower() not in ("", r"\h") or not expected:
@@ -203,6 +237,10 @@ def inspect_local_refs(root):
                         row.update(status="caption_series_mismatch",literal_kind=cited[0],
                                    literal_label=shown,target_sequence_kind=target[0],
                                    target_label=target_label,cache_text_matches=True)
+                    elif panel and (cited_panel:=_attached_panel(f)) and panel!=cited_panel:
+                        row.update(status="caption_panel_mismatch",literal_kind=cited[0],
+                                   literal_label=shown+cited_panel,target_sequence_kind=target[0],
+                                   target_label=target_label+panel,cache_text_matches=True)
     for row in rows:_cache_review(row)
     counts = Counter(n.get(W + "fldCharType") for n in nodes if n.tag == W + "fldChar")
     completed = sum(f.end is not None for f in fields)
@@ -214,4 +252,4 @@ def inspect_local_refs(root):
                     "or the author’s intended target. Explicit dirty on a reference or one complete non-nested SEQ in its compared "
                     "bookmark text is not a clean cache match. Lock alone is not an error; no field was recalculated or unlocked. "
                     "For ordinary numeric inline references, conflicting adjacent literal and local "
-                    "sequence kinds or literal S-series labels are flagged; matching labels do not prove semantic identity. Empty fields list does not verify textual citations."}
+                    "sequence kinds, literal S-series labels or separately captioned compact panel suffixes are flagged; matching labels do not prove semantic identity. Empty fields list does not verify textual citations."}

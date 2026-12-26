@@ -465,7 +465,7 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
                           "same cached number does not verify identity" if item["status"] == "caption_kind_mismatch"
                           else f"shown {item['literal_kind']} {item['literal_label']}, local bookmark points to "
                                f"{item['target_sequence_kind']} {item['target_label']}; cache matches, check intended target"
-                               if item["status"]=="caption_series_mismatch" else item["status"])
+                               if item["status"] in ("caption_series_mismatch","caption_panel_mismatch") else item["status"])
                 findings.append(_finding("word_ref_" + item["status"], "warning",
                     f"{item['field']} {item.get('bookmark', '')}: {detail}",
                     paragraph=item["paragraph"], document_role=document_role))

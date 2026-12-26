@@ -197,7 +197,7 @@ def _write_deck(path, audit, report, table):
     for title,part in (("正文",audit),("SI",audit["companion"])):
         refs = part["native_word_references"]
         counts = refs["counts"]
-        mismatch = counts.get("caption_kind_mismatch",0) + counts.get("caption_series_mismatch",0)
+        mismatch = sum(counts.get(k,0) for k in ("caption_kind_mismatch","caption_series_mismatch","caption_panel_mismatch"))
         missing = counts.get("not_found_in_main_story",0)
         other = sum(counts.values())-mismatch-missing-counts.get("saved_text_matches",0)
         text_pending = sum(row["status"] in ("missing","ambiguous","parent_only_unverified") for row in part["citation_bindings"])
