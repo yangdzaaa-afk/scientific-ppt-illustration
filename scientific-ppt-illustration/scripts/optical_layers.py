@@ -411,6 +411,24 @@ def verify_plan(plan):
     if _digest(data)!=plan.plan_sha256:raise ValueError('optical plan integrity mismatch')
 
 
+def vessel_metadata(plan):
+    """The same authoring evidence for expanded Scene paths and direct emission."""
+    anchors=dict(plan.anchors)
+    result={'optical_source_sha256':plan.source_sha256,'optical_plan_sha256':plan.plan_sha256,
+            'anchors':anchors,'cost':dict(plan.cost),'evidence':dict(plan.evidence)}
+    top,base,surface=(anchors[k][1] for k in ('mouth','bottom','surface'))
+    if round((base-surface)/(base-top),12)!=plan.liquid.level:
+        # A 12-digit legacy back-calculation can cross an encoded RGB rounding
+        # threshold. Keep the actual authoring input, not an inferred color.
+        result['source_liquid_level']=plan.liquid.level
+    return result
+
+
+def layer_metadata(plan,role):
+    return {'optical_role':role,'optical_source_sha256':plan.source_sha256,
+            'optical_plan_sha256':plan.plan_sha256,'display_model':'static visual approximation; native gradients uncalibrated'}
+
+
 @dataclass(frozen=True)
 class Emitted:
     shape: object
@@ -424,10 +442,14 @@ def emit_optical(canvas,name,plan):
     if not isinstance(name,str) or not name.strip() or len(name)>128:raise ValueError('optical name invalid')
     tree=canvas.slide.shapes._spTree;before=tuple(tree);created=[]
     try:
+        from edit_native import set_semantic_metadata
         for layer in plan.layers:
-            created.append(canvas.path(name+' / '+layer.role,list(layer.commands),
-                layer.paint.native() if layer.paint else None,layer.stroke,layer.width))
+            part=canvas.path(name+' / '+layer.role,list(layer.commands),
+                layer.paint.native() if layer.paint else None,layer.stroke,layer.width)
+            set_semantic_metadata(part,{'role':layer.role,'metadata':layer_metadata(plan,layer.role)})
+            created.append(part)
         shape=canvas.group(name,created)
+        set_semantic_metadata(shape,{'id':name,'metadata':vessel_metadata(plan)})
         return Emitted(shape,plan.anchors,tuple((layer.role,part) for layer,part in zip(plan.layers,created)))
     except Exception:
         for element in tuple(tree):

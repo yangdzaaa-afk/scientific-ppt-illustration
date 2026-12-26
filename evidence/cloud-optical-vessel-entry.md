@@ -1,0 +1,7 @@
+# Cloud verification: editable optical vessels through Scene
+
+Baseline: `2fc9a6941004e7acf6edfd9daa5aed34b34ab5cc`. The existing optical kernel already supported explicit cylindrical and rectangular vessels, but typed Scene input could not reach it directly. This change registers the explicit geometry and native group/role metadata; liquid level is height, not inferred volume or a photometric measurement.
+
+Independent integration replay: 40 real unified CLI requests, 11 generated vessel groups with native paths, including empty/full, paired, nested, layout, explicit shadow direction and high-precision liquid levels. The independent OOXML oracle checked layer order, endpoint placement, and selected liquid-only edits against frozen source; maximum endpoint discrepancy below 0.00005 logical page pixels. Incorrect levels, unsupported geometry, fabricated metadata, ambiguous selection and undeclared volume were rejected. Native group edit retains non-target shapes, glass and electrode properties; old untagged vessels require clarification.
+
+Independent regression: 79 passed, 17 subtests. Separate development replay: 142 passed, 49 subtests, plus 12 varied vessels (181 layers) and intentional manual property edits; auxiliary LibreOffice raster comparison showed zero changed pixels in the non-target vessel. No claim of image-derived geometry, measured optics, universal visual fidelity, or desktop PowerPoint acceptance.

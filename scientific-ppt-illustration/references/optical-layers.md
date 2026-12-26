@@ -109,3 +109,19 @@ Remaining work includes additional explicitly defined vessel profiles with prove
 Use the **latest saved PPTX** and identify the actual slide and vessel group. For example, `把第1页“WindowA”里的电解液改成 #2878B4，保留玻璃透明度和电极不变` now uses the local edit route. The quoted name or semantic ID must identify one authored optical cylinder/window, not a similar-looking object. This is a change in displayed colour only. It recolours the existing bulk, front, cylinder surface (where present), and meniscus while preserving separate highlight/depth colours, original stop positions and alpha, draw order, glass, electrode geometry and other vessels. An electrode can look slightly different through the newly coloured liquid; its underlying shape stays unchanged. The saved PPTX is never regenerated from the old recipe. Use a **new** destination.
 
 A missing/ambiguous group, absent or mixed optical metadata, unknown/manual liquid colours or a fully opaque stop where the recipe expects translucency prevents the operation. Nothing silently infers lost alpha from the display. Explicit single-stop `gradient_stops[index,rgb]` edits of a reviewed native object also retain alpha; neither route is a guarantee about PowerPoint's generic UI ForeColor call after saving. The original recipe records remain authoring provenance, not a live two-way link or a change to scientific concentration, chemistry or physical properties. Ordinary glassware without these roles still requires a separately reviewed, target-specific local edit.
+
+### 已有光学参数 → 原生 PPT → 只改液体
+
+无需手抄每个玻璃、液体和探头的路径。将显式参数放入普通 Scene IR 的一个对象（以下为单对象示例），说“按这份场景方案原样生成可编辑的 PPT”；标准增强注册表中的类型是 **optical_vessel**。不持有这些几何或插入关系时，不会从图片猜内部结构、液量或光学性质。
+
+~~~json
+{"id":"CellA","type":"optical_vessel","geometry":{
+  "section":{"kind":"window","outer":[0,0,200,170],"inner":[12,14,188,158],"depth_ratio":0},
+  "view":{"origin":[70,60],"scale":1},
+  "liquid":{"level":0.60,"color":"4B9FAD","opacity":0.30},
+  "inserts":[{"name":"WE","slot":"interior","fill":"A46452","commands":[["M",65,30],["L",75,30],["L",75,135],["L",65,135],["Z"]]}]}}
+~~~
+
+位置单位为页面逻辑像素；level 是**内腔轴向高度分数**（0 空、1 满），不是体积分数。圆柱还要求显式投影深度比；平窗默认 0，不产生虚构椭圆顶面。view 与父组的正比例/平移只合成一次。glass、liquid、light 按前文原配方；原生渐变只是未校准的固定视图，不是透射率测量/折射模拟。三插槽必须明确写为 behind_liquid / interior / in_front；实体填充插入物是最多 64 个顶点的单一闭合严格凸多边形，曲线可作为可控描边，不自动裁剪或猜前后。一组默认最多 32 个插入物、64 个原生层和 2000 条输出命令，另受整个场景预算限制；可在 budget 中降低界限。不给普通二维图增加玻璃或高光。
+
+打开保存好的 PPTX 可说：只把第1页“CellA”里的电解液改为 #A15E4A，保持玻璃透明度和电极顺序不变。保留全部原生层/图元身份，只改已验证液体色站与弯月面的颜色；空池、同名歧义、缺失证据或不符合配方的手工改色不会猜测。新生成的 Python emit_optical 路径也保存这一角色依据。**旧版直接发射、只剩外观和图层名、没有凭证的 PPTX** 仍需人工定位，或从原始参数重新生成；不会在旧件上事后伪造身份。

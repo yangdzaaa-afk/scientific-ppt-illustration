@@ -71,7 +71,14 @@ def bind_saved_liquid(source,edit):
         top,base,surface=[anchors[k][1] for k in ('mouth','bottom','surface')]
         if any(type(v) not in (int,float) or not math.isfinite(v) for v in (top,base,surface)) or base<=top:
             raise ValueError
-        level=round((base-surface)/(base-top),12)
+        if 'source_liquid_level' in meta:
+            level=meta['source_liquid_level']
+            if type(level) not in (int,float) or not math.isfinite(level) or not 0<level<=1:raise ValueError
+            # Check original level against the independently stored page anchors;
+            # this is a floating-point envelope, never an opacity/colour tolerance.
+            ulp=max(math.ulp(float(v)) for v in (top,base,surface,base-top))
+            if abs((base-level*(base-top))-surface)>8*ulp:raise ValueError
+        else:level=round((base-surface)/(base-top),12)
         if not 0<level<=1:raise ValueError
     except (TypeError,KeyError,IndexError,ValueError) as e:raise ValueError('Invalid original liquid level anchors') from e
     # Only display colour is geometry-dependent here; never rewrite positions,

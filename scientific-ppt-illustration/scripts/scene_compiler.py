@@ -560,6 +560,9 @@ class SceneCompiler:
             metadata=raw.get('metadata',{})
             if not isinstance(metadata,dict) or len(json.dumps(metadata,ensure_ascii=False).encode())>15000:
                 raise ValueError('object metadata must be a small JSON object')
+            if kind=='optical_vessel' and (raw.get('style') or raw.get('native3d') or
+                    set(metadata)&{'optical_source_sha256','optical_plan_sha256','anchors','cost','evidence','source_liquid_level'}):
+                raise ValueError('Optical vessel appearance and provenance belong to the declared optical recipe, not style/native3d/metadata overrides')
             if kind=='group':
                 shape_count+=1
                 if shape_count>self.max_shapes:raise ValueError('scene declared shape budget exceeded')
@@ -766,6 +769,9 @@ class SceneCompiler:
             # so this one kind merges the wrapper with the adapter payload.
             frame={'scene_id':node.identity,'scene_type':node.kind,
                    'source_sha256':digest,'metadata':node.metadata}
+            if node.kind=='optical_vessel':
+                from optical_layers import vessel_metadata
+                frame['metadata']={**node.metadata,**vessel_metadata(node.geometry.payload)}
             if node.kind=='periodic_structure':
                 from edit_native import _metadata, _identity
                 try:

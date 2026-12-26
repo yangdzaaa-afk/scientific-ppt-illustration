@@ -26,6 +26,7 @@ from scene_compiler import PreparedGeometry, SceneCompiler, default_registry
 
 # kind -> (module, registrar, needs_font_faces)
 _REGISTRARS = (
+    ("optical_vessel", "scene_optical", "register_optical_vessel", False),
     ("periodic_structure", "scene_periodic_structure", "register_periodic_structure_scene", False),
     ("material", "scene_material", "register_material_scene", False),
     ("projected_surface", "scene_projected_surface", "register_projected_surface_scene", False),
