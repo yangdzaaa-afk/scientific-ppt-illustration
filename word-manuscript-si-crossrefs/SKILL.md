@@ -9,4 +9,4 @@ description: 科研 Word 正文按主图 PPT 换图、SI 期刊排版和图表�
 
 正文/SI 引用核查与 XANES 半高边位要做成一页可编辑组会 PPT 时，不拆成互不相干的脚本。向共用主入口一次传原请求、两份 DOCX、共享 X 的谱表和新目录，见[联合简报](../scientific-ppt-illustration/references/agent-paper-workflows.md)。
 
-按已保存主图 PPT 更新 Word 组图时走[先核图再替换](../scientific-ppt-illustration/references/peer-figure-sync.md)。仅处理明确授权的图片，保留正文、题注、引用和 SI。
+按已保存主图 PPT 更新 Word 组图时走[先核图再替换](../scientific-ppt-illustration/references/peer-figure-sync.md)。可从 scientific_ppt.py 直接生成整图/局部审阅包；凭明确授权和收据指纹另存候选稿，保留正文、题注、引用和 SI。

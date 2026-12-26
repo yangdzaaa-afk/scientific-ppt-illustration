@@ -43,7 +43,11 @@ def _roundtrip(app, source, saved, folder, result):
         result["powerpoint_reopen"] = result["native_reopen"] = "pass"
         result["visual_export"] = "fail"
         widths = result.pop("_widths", {})
-        for i in range(1, len(after) + 1):
+        # A per-page width map is an explicit scope (figure synchronization).
+        # Do not export unrelated pages, including via a whole-deck PDF.
+        if any(type(i) is not int or not 1 <= i <= len(after) for i in widths):
+            raise ValueError("Selected slide is not in the saved deck")
+        for i in sorted(widths) if widths else range(1, len(after) + 1):
             width = widths.get(i, 1800)
             height = max(1, round(width * deck.PageSetup.SlideHeight / deck.PageSetup.SlideWidth))
             png = folder / f"page-{i}.png"
@@ -54,6 +58,9 @@ def _roundtrip(app, source, saved, folder, result):
                     raise ValueError("Unexpected slide export dimensions")
             result["pages"].append(png.name)
         result["visual_export"] = "pass"
+        if widths:
+            result["pdf_export"] = "not_requested"
+            return
         # ppSaveAsPDF avoids optional PrintRange marshalling in pywin32.
         pdf = folder / "visual-export.pdf"
         result["pdf_export"] = "fail"

@@ -38,3 +38,31 @@ def test_reopen_survives_pdf_failure_but_review_fails(tmp_path, monkeypatch):
     assert (tmp_path / "deck-review/page-1.png").is_file()
     assert host.main([str(pptx), "--output-dir", str(tmp_path / "other")]) == 1
     assert "error" in review(pptx)
+
+
+def test_selected_pages_skip_unrelated_png_and_full_pdf(tmp_path, monkeypatch):
+    # In-process stand-in for PowerPoint object calls, not a native render.
+    from types import SimpleNamespace
+    from PIL import Image
+    import powerpoint_visual_review as host
+
+    exported, formats = [], []
+    class Pages:
+        def __call__(self, i):
+            def export(p, fmt, w, h):
+                exported.append(i)
+                Image.new("RGB", (w,h)).save(p)
+            return SimpleNamespace(Export=export)
+    class Deck:
+        Slides = Pages()
+        PageSetup = SimpleNamespace(SlideWidth=4,SlideHeight=3)
+        def SaveCopyAs(self, p, fmt):
+            formats.append(fmt)
+        def Close(self):
+            pass
+    app = SimpleNamespace(Version="stand-in",Presentations=SimpleNamespace(Open=lambda *args: Deck()))
+    monkeypatch.setattr(host,"_snapshot",lambda deck:[{"shape_count":1}]*3)
+    state={"_widths":{2:100},"pages":[]}
+    host._roundtrip(app,tmp_path/"in.pptx",tmp_path/"saved.pptx",tmp_path,state)
+    assert exported==[2] and formats==[24] and state["pdf_export"]=="not_requested"
+    assert state["pages"]==["page-2.png"] and {p.name for p in tmp_path.iterdir()}=={"page-2.png"}

@@ -58,7 +58,7 @@ _OPTIONAL_SOURCES = {"native_cube_surface": ("volume_options",), "manuscript_lin
                      "origin_decks": ("report",), "origin_batch": ("reuse",),
                      "scene_workflow": ("baseline_pptx", "edited_pptx")}
 _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
-    "word_xanes_briefing",
+    "word_xanes_briefing", "word_figure_sync", "origin_peer_style",
     "graphical_abstract", "image_placement", "native_scene", "experimental_device_scene",
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
     "word_document_revision", "scientific_text_formatting", "chemdraw_revision", "manuscript_format",
@@ -112,6 +112,11 @@ def _missing_parameters(action, execution):
         return [args["source_role_issue"]]
     if args.get("unsupported_followup"):
         return ["explicit inter-step bindings required (no changes made): " + " -> ".join(args["unsupported_followup"])]
+    if route in {"word_figure_sync","origin_peer_style"}:
+        if not args.get("source") or not args.get("mode"):
+            return ["explicit saved input bindings"]
+        from peer_sync_request import missing
+        return missing(route, args)
     if route == "word_xanes_briefing":
         required = [k for k in ("source","companion","spectrum","destination") if not args.get(k)]
         if args.get("destination") and (Path(args["destination"]).suffix or not Path(args["destination"]).parent.is_dir()):
@@ -623,6 +628,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         report = build(route, source, destination, allow_host=args.get("allow_host") is True)
         target = destination / "figures.pptx"
+    elif route in {"word_figure_sync","origin_peer_style"}:
+        from peer_sync_request import execute
+        target, report = execute(route, manifest.metadata["request_text"], frozen, destination, bool(args.get("allow_host")))
     elif route == "word_xanes_briefing":
         from word_xanes_report import build
         report = build(manifest.metadata["request_text"], list(frozen), frozen, destination, allow_host=bool(args.get("allow_host")))
@@ -1652,6 +1660,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         route == "reference_figure_reconstruction" and report.get("delivery_mode") != "Native"
     ):
         metadata.update(status="candidate_written")
+    if route in {"word_figure_sync","origin_peer_style"}:
+        stage = report["stage"]
+        metadata.update(bundle=stage=="review", host_started=stage!="candidate", review_required=True,
+                        completion_claim={"review":"visual_review_packet_only","candidate":"word_candidate_layout_unverified",
+                                          "style_candidate":"styled_opju_not_placed_in_deck"}[stage])
     if route == "word_xanes_briefing":
         metadata.update(bundle=True, review_required=True, host_started=report["powerpoint_validation"]!="not_run")
     if route == "manuscript_format" and args.get("joint_journal"):
