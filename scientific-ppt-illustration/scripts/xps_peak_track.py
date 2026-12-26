@@ -7,7 +7,7 @@ import re
 import unicodedata
 import numpy as np
 
-ROLE = r"(?:binding[\s_-]*energy|BE|结合能|束缚能)"
+ROLE = r"(?:binding[\s_-]*energy|B\.?E\.?|结合能|束缚能)"
 GENERIC = r"(?:energy|E|能量)"
 AMBIGUOUS = {"energy_offset_eV","energy_offsets_eV","energy_shift_eV","reference_eV","zero_shift",
              "charge_correction_eV","align","alignment","calibration","energy_calibration","charge_correction"}
@@ -43,10 +43,15 @@ def source_job(job, path):
 
 
 def check_workbook(job,path,names,data):
+    return check_workbook_fields(job,path,names,data,[job["x"],*job["series"]])
+
+
+def check_workbook_fields(job,path,names,data,fields):
+    """Inspect numerical storage on the physically selected columns only; never rescale."""
     if path.suffix.lower()!=".xlsx":return
     from openpyxl import load_workbook
     from workbook_percent import read_percent
-    fields=[job["x"],*job["series"]];mapping=job.get("columns")
+    mapping=job.get("columns")
     if any(names.count(k)!=1 for k in fields):
         raise ValueError("Select unique physical XPS source columns")
     ix=[names.index(k) for k in fields];cols=[mapping[k] if mapping is not None else i+1 for k,i in zip(fields,ix)]
@@ -86,20 +91,22 @@ def _energy_header(text, *, quantity=False, output=False):
     raise ValueError("XPS 峰位需要明确的结合能 eV 原列与峰位纵轴；不把动能、keV、光子能量或不明能量列当作结合能。")
 
 
-def _intensity(text):
+def _intensity(text, *, measured=True):
     s=_label(text)
-    if re.search(r"(?:^|[^A-Za-z])(?:fit(?:ted)?|envelope|baseline|background|model)(?:$|[^A-Za-z])|拟合|包络|背景|基线",s,re.I):
+    if measured and re.search(r"(?:^|[^A-Za-z])(?:fit(?:ted)?|envelope|baseline|background|model)(?:$|[^A-Za-z])|拟合|包络|背景|基线",s,re.I):
         raise ValueError("Select measured XPS spectra, not a fitted envelope, model or background")
-    m=re.search(r"\(([^()]+)\)$|\[([^\[\]]+)\]$",s)
+    # Preserve exponent vs subscript, and the distinction between counts^-1 and
+    # count s^-1. Only unambiguous counts or counts-per-second spellings alias.
+    raw=text.strip().replace("（","(").replace("）",")").replace("［","[").replace("］","]").replace("⁻¹","^-1").replace("−","-")
+    m=re.search(r"\(([^()]+)\)$|\[([^\[\]]+)\]$",raw)
     u=(m[1] or m[2]).strip() if m else None
     if not m:
-        end=re.search(r"(?:^|[\s_/])((?:counts?|cps)(?:\s*/\s*s|\s+s[−^-]*1)?)$",s,re.I)
+        end=re.search(r"(?:^|[\s_/])((?:counts?|cts|cps)(?:\s*/\s*s(?:ec(?:ond)?)?|[\s·*]+s\^?-1|\s+per\s+second)?)$",raw,re.I)
         if end:u=end[1]
     if u is None:return None
-    norm=re.sub(r"\s+","",u.casefold().replace("−","-").replace("⁻¹","^-1"))
-    if norm in {"cps","counts/s","count/s","countss-1","countss^-1","counts-1","counts^-1"}:return "cps"
-    return "counts" if norm in {"count","counts"} else u
-
+    if u.casefold()=="cps" or re.fullmatch(r"(?:counts?|cts)\s*(?:/\s*s(?:ec(?:ond)?)?|[\s·*]+s\s*\^?-1|per\s+second)",u,re.I):
+        return "cps"
+    return "counts" if u.casefold() in {"count","counts","cts"} else u
 
 
 def settings(job):

@@ -2384,35 +2384,47 @@ def _xps_overlay(request, source):
     import numpy as np
     from origin_native import table
 
-    text = unicodedata.normalize("NFKC", request).strip()
-    clauses = re.split(r"\s*[,;。]\s*", text.rstrip("。."))
+    from xps_peak_track import _energy_header, check_workbook_fields
+    from xps_source_identity import overlay_ordinate
+
+    # Normalize syntax, never the identity of a quoted scientific column. MS₁
+    # and MS1 may both exist and are not interchangeable dataset identifiers.
+    clauses = re.split(r"\s*[,，;；。]\s*", request.strip().rstrip("。."))
     fields = {}
     patterns = {
         "region": r"(?:请)?(?:核查|检查)\s*XPS\s*([A-Za-z]{1,2}\s*\d[spdf])",
         "energy": r"第[一1]列(?:为|是)结合能\s*\(eV\)",
-        "counts": r"([^,\s]{1,50})\s*(?:为|是)实测计数",
-        "envelope": r"([^,\s]{1,50})\s*(?:为|是)来源拟合包络",
         "reference": r"来源基准(?:为|是)?\s*(\d+(?:\.\d+)?)\s*eV",
         "report": r"报告实测(?:最高点|峰顶)",
         "plot": r"(?:请)?用\s*Origin\s*原生分组叠绘",
         "scope": r"不重新分峰",
     }
+    name=r'(?:“([^”]{1,96})”|"([^"]{1,96})"|「([^」]{1,96})」|([^,，;；。\s"“”「」]{1,96}))'
     for clause in clauses:
+        role=re.fullmatch(name+r"\s*(?:为|是)(实测计数率|实测计数|来源拟合包络)",clause)
+        if role:
+            value=next(v for v in role.groups()[:4] if v is not None)
+            key="envelope" if role[5]=="来源拟合包络" else "counts"
+            if key in fields:raise ValueError("重复指定了 XPS 实测或包络的角色")
+            fields[key]=value
+            if key=="counts":fields["rate"]=role[5]=="实测计数率"
+            continue
         for field, pattern in patterns.items():
-            match = re.fullmatch(pattern, clause, re.I)
+            match = re.fullmatch(pattern, unicodedata.normalize("NFKC",clause), re.I)
             if match and field not in fields:
                 fields[field] = match[1] if match.groups() else True
                 break
         else:
             raise ValueError("XPS 请求有重复或未绑定的操作，请单独指定实测和来源包络叠绘。")
-    if fields.keys() != patterns.keys():
-        raise ValueError("明确 XPS 谱区、结合能(eV)、实测计数和来源拟合包络的列名及来源基准，报告实测最高点，不重新分峰。")
+    if set(fields) != set(patterns)|{"counts","rate","envelope"}:
+        raise ValueError("明确 XPS 谱区、结合能(eV)、实测计数/计数率、同单位来源包络的列名及来源基准；不重新分峰。")
     columns, values = table(Path(source), {"group_curves":"require"})
-    if (len(columns) != 3 or not re.fullmatch(r"(?:binding\s*energy|BE|结合能)\s*(?:\(eV\)|\[eV\])",
-                                              unicodedata.normalize("NFKC", columns[0]).strip(), re.I)):
-        raise ValueError("需要三列，第一列必须明确为结合能(eV)，不能把动能或未知能量当结合能。")
+    if len(columns)!=3:raise ValueError("XPS 叠绘需要明确的结合能、实测和来源包络三列")
+    _energy_header(columns[0])
     if columns[1:] != [fields["counts"], fields["envelope"]] or len(set(columns)) != 3:
         raise ValueError("实测和来源包络的列名、顺序必须与原表一致")
+    ordinate=overlay_ordinate(columns[1],columns[2],fields["rate"])
+    check_workbook_fields({},Path(source),columns,values,columns)
     x,y = values[:,0], values[:,1]
     step = np.diff(x)
     if len(x) < 3 or not (np.all(step>0) or np.all(step<0)) or np.any(y<0):
@@ -2421,10 +2433,11 @@ def _xps_overlay(request, source):
     if not math.isfinite(reference):
         raise ValueError("无效的来源基准")
     maxima = np.flatnonzero(y == y.max())
-    return dict(panel=dict(kind="line",group_curves="require",axes=[columns[0],"Intensity (counts)"],reverse_x=True),
+    return dict(panel=dict(kind="line",group_curves="require",axes=[columns[0],"Intensity ("+ordinate["unit"]+")"],reverse_x=True),
                 table=dict(columns=columns,rows=len(x),numbers_sha256=sha256(values.astype("<f8").tobytes()).hexdigest()),
                 xps=dict(region=fields["region"],source_reference_eV=reference,energy_range_eV=[float(x.min()),float(x.max())],
-                         measured_column=columns[1],supplied_envelope=columns[2],max_counts=float(y.max()),
+                         measured_column=columns[1],supplied_envelope=columns[2],intensity=ordinate,
+                         max_observed_intensity=float(y.max()),**({"max_count_rate_cps":float(y.max())} if fields["rate"] else {"max_counts":float(y.max())}),
                          maxima_eV=x[maxima].tolist(),edge_maximum=bool(maxima[0]==0 or maxima[-1]==len(x)-1),
                          boundary="来源基准仅按声明记录。最高点取自实测采样，不重校准、不重新分峰、不据此指认化学态。"))
 

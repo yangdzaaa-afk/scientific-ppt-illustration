@@ -386,6 +386,8 @@ def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers
         graphs.append((suffix, h, values, dict(axes=axes, curves=curves, **options)))
 
     if mode == "peaks":
+        from xps_source_identity import fit_candidate, fit_binding
+        axis_basis = fit_binding(job) if fit_candidate(job) else None
         x, y = col(job["x"]), col(job["y"])
         base, parts, total, result = deconvolve(
             x,
@@ -394,6 +396,8 @@ def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers
             col(job["baseline_column"]) if job["baseline"] == "column" else None,
             col(job["sigma_column"]) if "sigma_column" in job else None,
         )
+        if axis_basis:
+            result["xps_fit_axis"] = {**axis_basis, "source_order":"ascending" if x[-1]>x[0] else "descending"}
         series = {"Observed": y, "Fit": total, "Baseline": base}
         residuals = {"Observed - fit": y - total}
         if "reference_column" in job:
@@ -833,6 +837,10 @@ def analyze(config, folder):
                 elif job["mode"] == "cdl":
                     from eis_units import positional_headers
                     graphs, info = derive(job, names, data, cdl_headers=positional_headers(job, path, technique="Cdl"))
+                elif job["mode"] == "peaks":
+                    from xps_source_identity import fit_source_job
+                    selected = fit_source_job(job, path, cfg, names, data)
+                    graphs, info = derive(selected,names,data)
                 elif job["mode"] == "rrde":
                     from eis_units import positional_headers
                     graphs, info = derive(job, names, data, rrde_config=cfg, rrde_headers=positional_headers(job, path, technique='RRDE'))

@@ -288,6 +288,10 @@ def prepare(config, destination, frozen, *, request=""):
                     "window_basis":result["window_basis"], "nonzero_offsets":any(result["offsets_eV"].values()),
                     "source_reference_eV":result["source_reference_eV"],
                     "spectral_panel":job["id"]+"_spectra" if result["overlay"] else None}
+            if job["mode"] == "peaks":
+                axis = report[job["id"].lower()]["results"].get("xps_fit_axis")
+                if axis:
+                    job["xps_fit_axis"] = {k:axis[k] for k in ("quantity","unit","quantity_basis","coordinate_transform")}
             if job["mode"] == "calibration":
                 fit = report[job["id"].lower()]["results"]
                 if "inverse" in fit:

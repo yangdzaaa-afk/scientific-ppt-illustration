@@ -237,7 +237,7 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 parameters={"panel":group["panel"],"series_in_source_order":group["table"]["columns"][1:]}
                 if group.get("xps"):
                     parameters["xps"] = {k: group["xps"][k] for k in (
-                        "region", "source_reference_eV", "measured_column", "supplied_envelope", "boundary")}
+                        "region", "source_reference_eV", "measured_column", "supplied_envelope", "intensity", "boundary")}
                     receipt["run_output"] = "--output <new OPJU>"
                 if group.get("delivery"):
                     parameters["delivery"]=group["delivery"]
