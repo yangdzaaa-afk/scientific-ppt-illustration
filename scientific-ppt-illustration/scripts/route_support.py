@@ -1772,8 +1772,9 @@ def raw_spectra_plan(request: str, sources, route: str) -> dict[str, Any] | None
     paths = [Path(path) for path in (sources or [])]
     if not paths or route not in {"origin_lens", "origin_spectra"}:
         return None
-    if paths[0].suffix.lower() not in _RAW_TABLE_SUFFIXES:
-        return None
+    if paths[0].suffix.lower() not in _RAW_TABLE_SUFFIXES or (route=="origin_lens" and
+            any(p.suffix.lower()==".opju" for p in paths)):
+        return None  # No raw-table reinterpretation of a saved-project lens request.
     if route == "origin_spectra":
         return _xrd_raw_plan(str(request or ""), paths)
     return _lens_raw_plan(str(request or ""), paths)

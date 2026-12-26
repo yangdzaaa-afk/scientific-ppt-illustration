@@ -1199,7 +1199,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         target = destination
         if source.suffix.lower() == ".opju":
-            report = upgrade(source, target)
+            from origin_lens import saved_range_request
+            bound = saved_range_request(manifest.metadata["request_text"])
+            if bound != args.get("saved_lens_range") or (bound and (bound.get("issue") or len(frozen) != 1)):
+                raise ValueError("Saved sampling range is not bound to this request and frozen OPJU; no edit")
+            if bound:
+                from origin_lens import set_saved_xrange
+                report = set_saved_xrange(source, target, bound["x_range_eV"], source_sha256=frozen[source])
+            else:
+                report = upgrade(source, target)
         elif args.get("raw"):
             # Raw shared-X spectrum + request-derived plan (no user JSON): the
             # XANES region/question comes from the data, the window from the

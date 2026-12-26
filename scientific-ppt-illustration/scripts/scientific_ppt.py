@@ -725,6 +725,18 @@ def _source_args(plan):
     args = {}
     if paths:
         args["source"] = paths[0]
+    if route_id == "origin_lens" and any(Path(f).suffix.lower() == ".opju" for f in paths):
+        if len(paths)!=1:
+            return {"source_role_issue":"已保存的联动工程需要一份已确认的 OPJU；不以附带的谱表或其他项目替代。"}
+        from origin_lens import saved_range_request
+        bound = saved_range_request(request)
+        if bound:
+            if bound.get("issue") or len(paths) != 1:
+                return {**args, "source_role_issue": bound.get("issue") or "改取样圈范围只绑定一份已保存的 OPJU"}
+            with Path(paths[0]).open("rb") as stream:
+                if stream.read(5) != b"CPYUA":
+                    return {**args, "source_role_issue": "需可辨识的已保存 OPJU，不能把其他附件当作现有联动图。"}
+            return {**args, "saved_lens_range": bound}
     if "declared_method_flow" in plan["route"].get("matched_triggers", ()):
         from method_flow import parse
         if paths:
@@ -1111,6 +1123,16 @@ def _source_args(plan):
 
 def _describe_source(plan, args=None):
     route_id = plan["route"]["route"]
+    if route_id=="origin_lens" and any(Path(f).suffix.lower()==".opju" for f in plan["sources"]):
+        binding=_source_args(plan) if args is None else args
+        selection,issue=binding.get("saved_lens_range"),binding.get("source_role_issue")
+        if selection or issue:
+            plan["source_binding"]={"executor":"origin_lens.set_saved_xrange","state":"invalid_supplied_input" if issue else "bound_not_executed",
+                    "parameters":selection, "source_sha256":plan["workflow"]["artifacts"].get("source_1",{}).get("sha256") if selection else None,
+                    "missing_inputs":[issue] if issue else ["allow_host","new OPJU"],
+                    "boundary":"No stored plotting coordinates or native graph verified until a private Origin host opens a copy."}
+            plan["route"]["support"].update(missing_inputs=plan["source_binding"]["missing_inputs"],host_boundary=plan["source_binding"]["boundary"])
+            return
     if "declared_method_flow" in plan["route"].get("matched_triggers", ()):
         from method_flow import HELP
         binding = _source_args(plan) if args is None else args
@@ -1353,6 +1375,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if route_id=="origin_embedded_replacement" and (operations is not None or assemble or renderer):
         args["source_role_issue"]="Only one existing Origin pair replacement is bound; remove other edit/build options"
         operations=None
+    if args.get("saved_lens_range") and (operations is not None or assemble or renderer):
+        args["source_role_issue"] = "只绑定一处原生取样圈横轴区间；混合操作不部分执行。"
+        operations, assemble, renderer = None, False, None
     if brief and route_id == "entity_provenance":
         args["brief_entity_evidence"] = True
     _describe_source(plan,args)

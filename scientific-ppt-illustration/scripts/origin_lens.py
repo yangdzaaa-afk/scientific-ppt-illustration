@@ -368,6 +368,194 @@ def verify(graph, *, window=True):
     return result
 
 
+def saved_range_request(request):
+    """Only a complete, positive request for one X interval can authorize this edit."""
+    import re
+    import unicodedata
+    t = unicodedata.normalize("NFKC", request).strip().rstrip("。.").strip()
+    number = r"[+\-−]?(?:\d+(?:\.\d+)?|\.\d+)"
+    # Leave ordinary event-only upgrades alone. Near misses must not fall back
+    # to upgrading drag events as a substitute for editing the saved interval.
+    if not (re.search(r"(?<![A-Za-z])(?:keV|eV)(?![A-Za-z])|" + number + r"\s*(?:至|到|[-~–—])\s*" + number, t, re.I)
+            or re.search(r"(?:取样圈|采样圈|小圈|横轴|[xX]轴|能量)(?:的)?(?:横轴|能量)?(?:范围|区间|位置|中心)?\s*"
+                         r"(?:改为|改成|设为|设置为|调整到|调整为|移动到|移到|调到|放到|改到)", t)):
+        return None
+    issue = {"issue":"请指定已保存 Origin 工程中唯一 SPI 联动取样圈的一个递增横轴范围和单位 (eV 或 keV)。"
+                     "不执行其他样式/图层改动，也不会用修复拖动事件代替改区间。"}
+    obj = r"(?:请)?(?:把|将)?(?:已保存的?|保存好的?|已有的?|现有的?|这个|该)?\s*(?:Origin(?:Pro)?|OPJU)\s*(?:工程|项目|图)?(?:中|里)?的?"
+    ring = r"(?:取样圈|采样圈|小圈)(?:的)?(?:[Xx]\s*轴|横轴|能量)?(?:范围|区间)?"
+    verb = r"(?:改为|改成|设为|设置为|调到|调整为|移到|移动到)"
+    keep = (r"(?:保持(?:放大窗|放大圈|大圈)(?:位置不变|联动)|保留(?:原始数据(?:和图例)?|图例|原生联动)|"
+            r"不修改(?:原文件|原始数据|图例)|其他图层不动|只调取样圈)")
+    m = re.fullmatch(obj+ring+r"\s*"+verb+r"\s*("+number+r")\s*(?:至|到|[-~–—])\s*("+number+
+                     r")\s*(keV|eV)(?:\s*[,;]\s*"+keep+r")*", t, re.I)
+    if not m:return issue
+    scale = 1000 if m[3].lower()=="kev" else 1
+    bounds=[float(x.replace("−","-"))*scale for x in (m[1],m[2])]
+    if not all(math.isfinite(v) for v in bounds) or not bounds[0]<bounds[1]:return issue
+    return {"mode":"saved_sample_x_range","x_range_eV":bounds,"request_unit":"keV" if scale==1000 else "eV",
+            "scope":"one existing verified two-layer SPI lens; preserve Y, detail window, linked legend and data",
+            "binding":"actual plotted X column, units and measured coverage require private Origin readback"}
+
+
+def _saved_axis_unit(units, label):
+    """Only evidence from the plotted X column. Do not guess eV for an unlabeled E."""
+    import re
+    if not isinstance(units,str) or not isinstance(label,str):
+        raise ValueError("Missing native X-column metadata")
+    units, label = units.strip(), label.strip()
+    match = re.fullmatch(r"(?:E|energy|photon energy|binding energy|能量|结合能|光子能量)\s*"
+                         r"(?:[_/]\s*([^\s]+)|\(\s*([^()]+?)\s*\)|\[\s*([^\[\]]+?)\s*\]|\s+(\S+))",label,re.I)
+    suffix = re.search(r"(?:\(([^()]+)\)|\[([^\[\]]+)\])$",label) if units else None
+    stated = next((v.strip() for v in (match or suffix).groups() if v), "") if match or suffix else ""
+    if units and units not in ("eV", "keV"):
+        raise ValueError("Unsupported plotted X-column units; eV or keV must be explicit")
+    if stated and stated not in ("eV","keV"):
+        raise ValueError("Unverified or conflicting energy unit on the plotted X column label")
+    named = stated
+    if units and named and units != named:
+        raise ValueError("Conflicting energy units on the actual X column")
+    if not units and not named:
+        raise ValueError("No verified energy unit on the actual plotted X column")
+    return units or named
+
+
+def _saved_plot_binding(op, graph, bounds):
+    # The helper is loaded only in the isolated saved-range path. Its inability
+    # to compile/read any particular native format is a refusal, not a guessed unit.
+    fields = ("spiLensPlotX","spiLensPlotY","spiLensPlotRows","spiLensPlotUnit","spiLensPlotLabel")
+    original = {k:op.get_lt_str(k) for k in (*fields,"spiLensRangeHelper")}
+    try:
+        op.set_lt_str("spiLensRangeHelper",str(Path(__file__).with_name("origin_lens_range.c").resolve()))
+        if op.lt_float('run.LoadOC("%(spiLensRangeHelper$)",16)') != 0:
+            raise ValueError("Cannot verify native plotted X/Y bindings for the saved sampling range")
+        layers = []
+        for layer in graph:
+            layer.activate()
+            if (layer.axis("x").scale!=1 or layer.get_int("x.reverse")!=0 or layer.get_int("x.breaks.count")!=0):
+                raise ValueError("Saved-range edits require ordinary, increasing, unbroken linear X axes")
+            plots=layer.plot_list()
+            if not 1<=len(plots)<=8:
+                raise ValueError("Expected one to eight original SPI line plots per layer")
+            rows = []
+            for i in range(len(plots)):
+                if layer.get_int(f"plot{i+1}.pid")!=200 or op.lt_float(f"spi_saved_lens_plot({i},0,0,0)")!=1:
+                    raise ValueError("Cannot verify an ordinary line and its actual worksheet bindings")
+                xn,yn,rr,units,label = (op.get_lt_str(k) for k in fields)
+                unit = _saved_axis_unit(units,label)
+                factor = 1000 if unit=="keV" else 1
+                lo,hi = [v/factor for v in bounds]
+                if (not xn or not yn or not rr or
+                        op.lt_float(f"spi_saved_lens_plot({i},1,{lo:.17g},{hi:.17g})")!=1):
+                    raise ValueError("Requested interval is not covered by distinct measured X positions on every selected plot")
+                rows.append((xn,yn,rr,units,label,unit))
+            layers.append(rows)
+        if (len(layers)!=2 or not layers[0] or layers[0]!=layers[1]
+                or len({(r[0],r[-1]) for r in layers[0]})!=1 or len({r[1] for r in layers[0]})!=len(layers[0])):
+            raise ValueError("Main and detail must have the same ordered X/Y bindings and one shared measured X")
+        return layers[0]
+    finally:
+        for k, v in original.items(): op.set_lt_str(k,v or "")
+
+
+def _saved_range_state(op, graph, bounds):
+    if len(graph)!=2:raise ValueError("Need one existing two-layer SPI lens")
+    main,detail=graph[0],graph[1]
+    if detail.get_int("unit")!=1:raise ValueError("Unverified detail-window coordinate convention")
+    state=_linked_state(graph)  # prove the known events and legend before inspecting worksheet bindings
+    binding=_saved_plot_binding(op,graph,bounds)
+    main.activate()
+    ring=main.label("SampleRing")
+    if ring.get_int("attach")!=2:
+        raise ValueError("SampleRing must use native scale coordinates")
+    event=ring.get_str("script").strip()
+    if event==EDGE_EVENT:
+        bx=[ring.get_float("x1"),ring.get_float("x2")]; by=sorted([ring.get_float("y1"),ring.get_float("y2")])
+    else:
+        bx=[ring.get_float("x")+k*ring.get_float("dx")/2 for k in (-1,1)]
+        by=[ring.get_float("y")+k*ring.get_float("dy")/2 for k in (-1,1)]
+    if not all(math.isfinite(v) for v in bx+by) or not (bx[0]<bx[1] and by[0]<by[1]):
+        raise ValueError("Unverified saved sampling ring bounds")
+    return dict(state, ring=bx+by, binding=binding, main_axes=[list(main.xlim),list(main.ylim)],
+                legend_text=main.label("Legend").text,
+                sample_event=ring.get_str("script").strip(), detail_event=detail.label("DetailRing").get_str("script").strip())
+
+
+def _set_ring_x(main, event, lo, hi, old_left):
+    # Change only X via the same native move/resize event used by a dragged ring.
+    if event == EVENT:
+        coordinates=f"SampleRing.dx={hi-lo:.17g};SampleRing.x={lo+(hi-lo)/2:.17g};"
+    elif event == EDGE_EVENT:
+        left,right=f"SampleRing.x1={lo:.17g};",f"SampleRing.x2={hi:.17g};"
+        coordinates=right+left if lo>old_left else left+right
+    else: raise ValueError("Unverified native sampling event")
+    main.activate()
+    main.lt_exec(coordinates+"SampleRing.run();")
+
+
+def _saved_native_session():
+    if os.name != "nt":
+        raise RuntimeError("A private Windows OriginPro session is required; no saved-project interval was edited")
+    return origin_session()
+
+
+def set_saved_xrange(source, output, bounds_eV, *, source_sha256):
+    """Edit only a disposable copy of an already identified native lens; no fallback upgrade."""
+    from hashlib import sha256
+    from shutil import copyfile
+    from origin_projects import fingerprint
+    source,output=Path(source).absolute(),Path(output).absolute()
+    if (not isinstance(bounds_eV,(list,tuple)) or len(bounds_eV)!=2 or
+            not all(type(v) in (float,int) and math.isfinite(v) for v in bounds_eV) or
+            not bounds_eV[0]<bounds_eV[1] or not math.isfinite(bounds_eV[1]-bounds_eV[0])):
+        raise ValueError("Expected one finite increasing energy interval")
+    if (source.suffix.lower()!=".opju" or not source.is_file() or output.suffix.lower()!=".opju"
+            or output.exists() or output.is_symlink() or output.resolve()==source.resolve()):
+        raise ValueError("Supply a trusted saved SPI lens and a new OPJU path")
+    with source.open("rb") as stream:
+        if stream.read(5)!=b"CPYUA":raise ValueError("Expected an identifiable saved OPJU")
+    if sha256(source.read_bytes()).hexdigest()!=source_sha256:raise ValueError("Source OPJU changed; rebind")
+    output.parent.mkdir(parents=True,exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        copy,candidate=Path(tmp)/"source.opju",Path(tmp)/"range.opju"
+        copyfile(source,copy)
+        if sha256(copy.read_bytes()).hexdigest()!=source_sha256:raise ValueError("Source changed during staging")
+        with _saved_native_session() as op:
+            op.new()
+            if not op.open(str(copy)) or len(graphs:=op.graph_list("p"))!=1:
+                raise ValueError("Cannot uniquely identify one saved SPI lens graph")
+            graph=graphs[0]; name=graph.name; graph.activate()
+            before=_saved_range_state(op,graph,bounds_eV); original=fingerprint(op)
+            unit=before["binding"][0][-1];scale=1000 if unit=="keV" else 1
+            lo,hi=[v/scale for v in bounds_eV]
+            xa,xb=before["main_axes"][0][:2]
+            tolerance=max(8*max(math.ulp(lo),math.ulp(hi)),(hi-lo)*1e-7)
+            if not xa<=lo<hi<=xb or tolerance>=(hi-lo)*.25:
+                raise ValueError("Interval outside the current main axis or insufficient numeric precision; no rescale")
+            def matches(region):return all(abs(a-b)<=tolerance for a,b in zip(region[:2],(lo,hi)))
+            if matches(before["region"]) and matches(before["ring"]):raise ValueError("Current native sampling range already matches; no edit")
+            def check(now):
+                if (not all(matches(now[k]) and now[k][2:]==before[k][2:] for k in ("region","ring")) or
+                        any(now[k]!=before[k] for k in before if k not in ("region","ring")) or fingerprint(op)!=original):
+                    raise ValueError("Requested native interval or protected window, axes, layers, scripts, sheets or legend changed")
+            _set_ring_x(graph[0],before["sample_event"],lo,hi,before["ring"][0])
+            check(_saved_range_state(op,graph,bounds_eV))
+            if not op.save(str(candidate)):raise RuntimeError("Cannot save native sampling range")
+            del graph,graphs
+            op.new()
+            if not op.open(str(candidate)) or len(graphs:=op.graph_list("p"))!=1 or graphs[0].name!=name:
+                raise ValueError("Cannot reopen the same unique graph")
+            graph=graphs[0];graph.activate()
+            after=_saved_range_state(op,graph,bounds_eV);check(after)
+            del graph,graphs
+        if sha256(source.read_bytes()).hexdigest()!=source_sha256:raise ValueError("Source changed before publication")
+        os.link(candidate,output)
+    return dict(mode="saved_sample_x_range",source_sha256=source_sha256,output_sha256=sha256(output.read_bytes()).hexdigest(),
+                graph=name,requested_x_eV=list(bounds_eV),actual_x_unit=unit,original_region=before["region"],
+                reopened_region=after["region"],reopened_ring=after["ring"],data_sha256=original,selection="unique pre-existing two-layer SPI lens",
+                written="sample ring X bounds on new copy",mouse_drag="not_tested",native_reopened=True)
+
+
 def upgrade(source, output):
     """Add independent window movement to a trusted previous SPI magnifier."""
     from shutil import copyfile
