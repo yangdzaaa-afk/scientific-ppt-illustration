@@ -161,10 +161,11 @@ def _parts(path, note=None):
                 raise ValueError("Word document protection is enforced; do not bypass it")
         root=xml(z.read("word/document.xml"))
         scope=None
+        tables=_style_tables(z)
         if note is not None:
             from word_comment_scope import resolve
-            scope=resolve(z,root,note)
-        return sha256(data).hexdigest(),root,_style_tables(z),scope
+            scope=resolve(z,root,note,tables)
+        return sha256(data).hexdigest(),root,tables,scope
 
 
 def bind(path, edit, expected):

@@ -23,7 +23,37 @@ def peel(request):
     return request,None
 
 
-def resolve(archive, root, literal):
+def _note_trace(note,tables):
+    """Read the visible scientific baseline, including saved style inheritance, without changing the note."""
+    from copy import deepcopy
+    from word_literal_revision import _one,_signature
+    if (len(note)!=1 or note[0].tag!=W+'p'
+            or any(n.tag not in (W+'pPr',W+'r') for n in note[0])):
+        raise ValueError("仅能核实普通单段批注文字；不从域、回复或复杂对象推断批注意思。")
+    paragraph=note[0]
+    prop=_one(paragraph,'pPr')
+    style=_one(prop,'pStyle')
+    if (style is not None and style.get(W+'val')=='CommentText'
+            and all(('paragraph','CommentText') not in styles for _,styles,_ in tables)):
+        # Common writers emit this conventional comment pStyle without a
+        # definition in either saved style part. It adds no saved overrides;
+        # retain the default paragraph/character style and document defaults.
+        paragraph=deepcopy(paragraph)
+        pp=_one(paragraph,'pPr');pp.remove(_one(pp,'pStyle'))
+    runs=[]
+    for run in paragraph.findall(W+'r'):
+        # The annotation number is native Word UI, not part of the quoted
+        # note. Never skip an annotation run that also contains text.
+        if any(c.tag not in (W+'rPr',W+'t',W+'annotationRef') for c in run):
+            raise ValueError("不能从批注中的域或非文字对象确认逐字引文。")
+        if run.find(W+'annotationRef') is not None:
+            if run.find(W+'t') is not None:raise ValueError("混合批注标号与正文的 run 无法核实。")
+            continue
+        runs.append(run)
+    return _signature(runs,paragraph,tables,'t')
+
+
+def resolve(archive, root, literal, tables):
     """The backing revision writer uses word/comments.xml. Prove this is the linked part."""
     from office_output import xml
     from word_tracked_edits import _comment
@@ -38,37 +68,28 @@ def resolve(archive, root, literal):
     comments=xml(archive.read(target))
     if comments.tag!=W+'comments':
         raise ValueError("Invalid main-story Word comments part")
-    # Compare complete stored paragraph text; do not execute, paraphrase, search
-    # substrings or use an author/displayed comment ordinal to infer identity.
+    # Use the same saved scientific script/visibility proof as the target
+    # text, not just w:t. A quote in a note is literal: CO_{2} is not CO₂.
     from manuscript_semantics import _visible_text
-    skeleton=lambda value: ''.join(script_char(ch)[0] for ch in value)
-    key=skeleton(literal)
-    candidates=[]
+    wanted=tuple(script_char(ch) for ch in literal)
+    key=''.join(ch for ch,_ in wanted)
+    candidates=[]; possible_hidden=[]
     for n in comments.findall(W+'comment'):
         stored='\n'.join(_visible_text(p) for p in n.iter(W+'p'))
-        if skeleton(stored)==key:
-            candidates.append((n,stored))
+        flat=''.join(script_char(ch)[0] for ch in stored)
+        if flat==key:candidates.append(n)
+        elif len(flat)>len(key):
+            # A second note with omitted hidden characters could display the
+            # same quote. Check only text that can actually collapse to it.
+            it=iter(flat)
+            if all(c in it for c in key):possible_hidden.append(n)
     if len(candidates)!=1:
-        raise ValueError(f"所引批注全文需唯一，实际匹配或上下标字形近似 {len(candidates)} 条；不改同词的其他位置。")
-    note,stored=candidates[0]
-    if stored!=literal:
-        raise ValueError("所引文字与保存的批注字形并非精确匹配。")
-    if (len(note)!=1 or note[0].tag!=W+'p'
-            or any(n.tag not in (W+'pPr',W+'r') for n in note[0])
-            or any(n.tag not in (W+'rPr',W+'t',W+'annotationRef') for r in note[0].findall(W+'r') for n in r)):
-        raise ValueError("仅能核实普通单段批注文字；不从域、回复或复杂对象推断批注意思。")
-    for r in note[0].findall(W+'r'):
-        if r.find(W+'t') is None:
-            continue
-        rp=r.find(W+'rPr')
-        if rp is None:
-            continue
-        safe={'vertAlign':{'baseline'}, 'position':{'0'}, 'vanish':{'0','off','false'},
-              'webHidden':{'0','off','false'}, 'specVanish':{'0','off','false'}}
-        for prop, values in safe.items():
-            nodes=rp.findall(W+prop)
-            if len(nodes)>1 or nodes and nodes[0].get(W+'val','') not in values:
-                raise ValueError("批注文字本身有特殊字位或可见性设置，不能据此确认所引批注。")
+        raise ValueError(f"所引批注全文及科学字形须唯一，匹配或近似 {len(candidates)} 条；不退回作者或序号。")
+    note=candidates[0]
+    if _note_trace(note,tables)!=wanted:
+        raise ValueError("所引批注与保存的实际上下标不符；不改正文。")
+    for other in possible_hidden:
+        _note_trace(other,tables)  # unresolved or concealed text prevents a unique visible-note claim
     identity=note.get(W+'id','')
     if not re.fullmatch(r'(?:0|[1-9][0-9]{0,9})',identity) or int(identity)>2147483647:
         raise ValueError("批注标识不是可核实的唯一整数")
