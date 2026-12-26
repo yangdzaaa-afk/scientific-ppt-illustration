@@ -98,7 +98,7 @@ def test_unified_linked_revision_needs_explicit_host_and_writes_candidates(tmp_p
     request = save(tmp_path / "changes.json", {"order": ["Warm", "Cold"]})
     destination = tmp_path / "candidate"
     args = dict(sources=[manifest, request], destination=destination)
-    text = "修改 Figure 3 后同步正文"
+    text = "修改 Figure 1 后同步正文"
     assert run_request(text, **args)["status"] == "needs_input"
     incomplete = run_request(text + "和 SI", **args, allow_host=True)
     assert incomplete["status"] == "failed" and "si" in incomplete["nodes"][2]["error"]
@@ -150,7 +150,7 @@ def verify_linked(root):
     sources = linked_sources(root)
     before = {p: sha256(p.read_bytes()).digest() for p in root.iterdir() if p.is_file()}
     out = root / "candidate"
-    state = run_request("修改 Figure 3 后同步正文、SI 和汇报", sources=sources,
+    state = run_request("修改 Figure 1 后同步正文、SI 和汇报", sources=sources,
                         destination=out, allow_host=True)
     assert state["status"] == "succeeded", [n.get("error") for n in state["nodes"]]
     report = state["artifacts"]["result_1"]["metadata"]["report"]
@@ -823,7 +823,7 @@ def test_caption_link_route_rejects_missing_and_additional_registered_targets(tm
     from scientific_ppt import run_request
     manifest, changes = linked_sources(tmp_path)
     cfg = json.loads((tmp_path / "linked-config.json").read_text())
-    request = "请先调整图 3 的面板顺序，然后同步主文及补充信息的题注"
+    request = "请先调整图 1 的面板顺序，然后同步主文及补充信息的题注"
     sources = [manifest, changes]
     dest = tmp_path / "candidate"
     def execute():

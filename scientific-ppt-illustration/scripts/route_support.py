@@ -677,6 +677,28 @@ def figure_targets(text: str) -> list[dict[str, str]]:
     return found
 
 
+def linked_figure_number(text, *, declared=False):
+    """Bounded upstream Figure selection, not an unrelated downstream citation."""
+    upstream = re.split(r"同步|联动|再更新|然后更新", actionable_text(text), maxsplit=1)[0]
+    if re.search(r"(?<![a-z])(?:figure|fig\.?|图)(?:s[0-9]+|0[0-9]*)", upstream, re.I):
+        raise ValueError("Review required: cannot infer a main Figure from this numbering scheme")
+    matches = list(_FIGURE_TARGET.finditer(upstream))
+    # An explicitly illustrative example is not the selected artwork. Do not
+    # require a fixed edit-verb spelling for the remaining numbered targets.
+    if not declared:
+        matches = [m for m in matches if not (
+            re.search(r"(?:以|拿|用)$", upstream[:m.start()]) and re.match(r"(?:作为?|为)(?:示例|例子?)", upstream[m.end():])
+            or re.search(r"(?:参考|参照|仿照|借鉴)$", upstream[:m.start()])
+            and re.match(r"的(?:配色|样式|风格|格式)", upstream[m.end():]))]
+    numbers = {m.group("num") or m.group("cnum") for m in matches}
+    if len(numbers) > 1 or any(re.match(r"(?:[.．,，、/–—~至到与及和或-])\s*[1-9]\d*", upstream[m.end():])
+                               for m in matches):
+        raise ValueError("Review required: one registered series cannot select multiple or compound Figure numbers")
+    if declared and not numbers:
+        raise ValueError("Review required: no unambiguous main Figure number in this artwork selection")
+    return next(iter(numbers), None)
+
+
 _SAMPLE_SCOPE = re.compile(
     r"(?:全文|整篇(?:论文|文章|稿件)?|全部|所有|这几张图(?:里|中)?|这些图(?:里|中)?|图中|图里)"
     r"(?:的|中|里)*的?(?P<body>[^。；;]+?)(?:的)?(?:颜色|配色|色彩)"
