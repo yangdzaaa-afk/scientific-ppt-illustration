@@ -932,7 +932,8 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
     cfg, defaults, style_project = _request(config, purpose)
     if group_panel is not None:
         if (config.suffix.lower() not in {".csv", ".tsv", ".txt", ".xlsx"}
-                or not isinstance(group_panel, dict) or set(group_panel) != {"group_curves", "kind", "axes"}
+                or not isinstance(group_panel, dict) or set(group_panel)-{"reverse_x"} != {"group_curves", "kind", "axes"}
+                or ("reverse_x" in group_panel and type(group_panel["reverse_x"]) is not bool)
                 or group_panel["kind"] != "line" or group_panel["group_curves"] != "require"
                 or not isinstance(group_panel["axes"], list) or len(group_panel["axes"]) != 2
                 or not all(isinstance(v, str) and v.strip() for v in group_panel["axes"])):

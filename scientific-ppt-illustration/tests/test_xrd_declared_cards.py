@@ -101,3 +101,17 @@ def test_portable_still_uses_one_bounded_calculated_reference(tmp_path):
         assert xrd_peak_figure_parameters(q)=={"phases":ids(["CuO"]),"radiation":"CuKa-doublet"}
     for q in [PPT.replace("CuO","LaB7"),PPT.replace("内置参考卡片","ICDD PDF 卡"),PPT+"，再给出物相含量"]:
         assert xrd_peak_figure_parameters(q).get("missing")
+
+def test_doublet_annotation_preserves_evidence_and_does_not_merge_ambiguous_peaks():
+    from origin_spectra import _radiation_labels
+    refs = [dict(phase="a", phase_name="A", hkl="111", angle=x, wavelength=w, d=2)
+            for x, w in [(45, 1.54), (45.2, 1.55)]]
+    peaks = [dict(phase="A", hkl="111", angle=x, label="111", height=y, x=x)
+             for x, y in [(45, 10), (45.2, 23)]]
+    kept, siblings = _radiation_labels(peaks, refs)
+    assert kept == peaks[1:] and siblings == [dict(peaks[0], wavelength=1.54, representative_x=45.2)]
+    for change in [dict(d=3), dict(phase="b"), dict(wavelength=1.54), dict(wavelength=None)]:
+        assert _radiation_labels(peaks, [refs[0], dict(refs[1], **change)]) == (peaks, [])
+    for change in [dict(shared=True), dict(composite=True), dict(substrate=True), dict(label="other")]:
+        assert not _radiation_labels([peaks[0], dict(peaks[1], **change)], refs)[1]
+    assert _radiation_labels(peaks, refs + refs[:1]) == (peaks, [])

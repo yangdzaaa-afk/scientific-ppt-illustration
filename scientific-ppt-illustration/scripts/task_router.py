@@ -37,7 +37,7 @@ from route_support import (  # noqa: E402
     journal_scope,
     origin_decks_parameters,
     origin_group_palette_intent,
-    origin_group_build_intent, explicit_xrd_card_request,
+    origin_group_build_intent, explicit_xrd_card_request, xps_overlay_intent,
     xanes_report_parameters,
     xrd_peak_figure_intent,
     request_documents,
@@ -1041,7 +1041,7 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         choice = next(item for item in ROUTES if item["route"] == "style_audit")
         return _advice(query_text, [_route_summary(choice, ["inspect_style"], 9000)],
                        constraints, matches, "只读清点原生对象，配位关系需对照输入核实。")
-    if (not comparing and not checking and "scientific_data_plot" not in blocked
+    if (not comparing and (not checking or xps_overlay_intent(query_text)) and "scientific_data_plot" not in blocked
             and origin_group_build_intent(query_text)):
         item = next(x for x in ROUTES if x["route"] == "scientific_data_plot")
         return _advice(query_text, [_route_summary(item, ["native_grouped_raw_lines"], 8700)],

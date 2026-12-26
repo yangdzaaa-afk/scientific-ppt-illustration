@@ -183,7 +183,10 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
         "output": str(output),
         "pipeline": ["peak_finding", "phase_screening", "native_plot", "annotate_hkl", "reference_sticks"],
         "peaks": len(scan_result.get("peaks", [])),
-        "candidates": [{k: c.get(k) for k in ("name", "phase", "status", "score")} for c in candidates[:top or 5]],
+        "candidates": [{k: c.get(k) for k in (
+            "name", "phase", "status", "score", "id", "matched_count",
+            "independent_non_substrate_reflections", "strongest_reference_missing",
+            "missing_strong", "missing_count")} for c in candidates[:top or 5]],
         "assessment": assessment,
         "radiation": radiation if radiation is not None else "CuKa",
         "radiation_source": "explicit" if radiation is not None else "default_assumption",

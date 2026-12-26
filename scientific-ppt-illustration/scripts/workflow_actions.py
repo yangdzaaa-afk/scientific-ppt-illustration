@@ -197,6 +197,9 @@ def _missing_parameters(action, execution):
         fields = []
     if route == "scientific_data_plot" and (args.get("native_grouped_raw") or {}).get("missing"):
         fields.append(args["native_grouped_raw"]["missing"])
+    if (route == "scientific_data_plot" and (args.get("native_grouped_raw") or {}).get("xps")
+            and args.get("destination") and Path(args["destination"]).suffix.lower() != ".opju"):
+        return ["XPS overlay requires a new .opju project"]
     if (route=="scientific_data_plot" and (args.get("native_grouped_raw") or {}).get("delivery")=="embedded_origin_bundle"
             and args.get("destination") and Path(args["destination"]).suffix):
         return ["An embedded Origin PPT build needs a new bundle directory (figures.pptx and index.json), not a standalone file"]
@@ -1242,7 +1245,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             grouped=args.get("native_grouped_raw") or {}
             from route_support import _group_ppt_delivery, grouped_raw_request, origin_group_build_intent
             text=manifest.metadata.get("request_text","")
-            if (grouped.get("delivery")=="embedded_origin_bundle"
+            from route_support import xps_overlay_intent
+            if grouped.get("xps") or xps_overlay_intent(text):
+                if (not grouped.get("xps") or destination.suffix.lower() != ".opju"
+                        or set(frozen) != {source} or grouped_raw_request(text,source) != grouped):
+                    raise ValueError("Unbound XPS source, axis or measurement roles")
+                target = _origin_build(source, destination, group_panel=group_panel)
+                report = dict(xps=grouped["xps"],table=grouped["table"],source_sha256=frozen[source],
+                              review_required=True, visual_validation="not_run")
+            elif (grouped.get("delivery")=="embedded_origin_bundle"
                     or (origin_group_build_intent(text) and _group_ppt_delivery(text)[1])):
                 if (grouped.get("delivery")!="embedded_origin_bundle" or set(frozen)!={source}
                         or grouped_raw_request(text,source)!=grouped):

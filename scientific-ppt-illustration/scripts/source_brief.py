@@ -217,6 +217,10 @@ def describe_binding(mode, plan, args, *, inspect_content):
                     raise ValueError("The grouped Origin table changed during inspection")
                 receipt.update(source_sha256=digest,table=group["table"])
                 parameters={"panel":group["panel"],"series_in_source_order":group["table"]["columns"][1:]}
+                if group.get("xps"):
+                    parameters["xps"] = {k: group["xps"][k] for k in (
+                        "region", "source_reference_eV", "measured_column", "supplied_envelope", "boundary")}
+                    receipt["run_output"] = "--output <new OPJU>"
                 if group.get("delivery"):
                     parameters["delivery"]=group["delivery"]
                     receipt["run_output"]="--output <new directory containing figures.pptx and index.json>"

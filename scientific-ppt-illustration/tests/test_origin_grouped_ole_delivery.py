@@ -220,3 +220,56 @@ def test_real_host_grouped_project_reopened_from_the_new_deck(tmp_path):
     assert actual["group"]["legend_entries"] == LINKS
     assert scan(folder/"figures.pptx")["1/panel1"]["contents_sha256"] == actual["contents_sha256"]
     assert index["activation"] == index["edit_writeback"] == "not tested"
+
+XPS = ("核查XPS C 1s，第一列为结合能（eV），MS 为实测计数，SC 为来源拟合包络，"
+       "来源基准 285.0 eV，报告实测最高点，用 Origin 原生分组叠绘，不重新分峰。")
+DATA = "Binding Energy (eV),MS,SC\n286,3,51\n285,5,4\n284,5,3\n"
+
+
+def test_xps_explicit_roles_and_tied_observed_maxima(tmp_path):
+    path = tmp_path / "xps.csv"
+    path.write_text(DATA)
+    query = XPS.replace("报告实测最高点，用 Origin 原生分组叠绘", "用Origin原生分组叠绘；报告实测峰顶")
+    plan = plan_request(query, sources=[path])["source_binding"]
+    assert plan["mode"] == "origin_grouped_raw"
+    assert plan["parameters"]["xps"]["source_reference_eV"] == 285
+    group = grouped_raw_request(query, path)
+    assert group["panel"]["reverse_x"] and group["xps"]["max_counts"] == 5
+    assert group["xps"]["maxima_eV"] == [285, 284] and group["xps"]["edge_maximum"]
+    with patch("workflow_actions._origin_build") as native:
+        for host, suffix in [(False, ".opju"), (True, ".pptx")]:
+            result = run_request(query, sources=[path], destination=tmp_path / ("out" + suffix), allow_host=host)
+            assert result["status"] == "needs_input"
+        native.assert_not_called()
+
+
+@pytest.mark.parametrize("data,query", [
+    (DATA.replace("Binding", "Kinetic"), XPS), (DATA.replace("eV", "keV"), XPS),
+    (DATA.replace("MS,SC", "SC,MS"), XPS), (DATA.replace("284,", "285,"), XPS),
+    (DATA.replace("3,51", "-1,51"), XPS), (DATA.replace("3,51", "3,nan"), XPS),
+    (DATA, XPS.replace("来源基准 285.0 eV，", "")), (DATA, XPS + "同时替换 Word 插图"),
+    (DATA, XPS + "来源基准 284 eV"), (DATA, XPS.replace("不重新分峰", "重新分峰")),
+])
+def test_xps_rejects_unbound_science(tmp_path, data, query):
+    path = tmp_path / "xps.csv"
+    path.write_text(data)
+    assert "missing" in grouped_raw_request(query, path)
+
+
+def test_xps_large_plateau_retains_tie_warning_in_brief(tmp_path):
+    from scientific_ppt import _brief_result
+    path = tmp_path / "flat.csv"
+    path.write_text("BE (eV),MS,SC\n" + "".join(f"{n},1,2\n" for n in range(500)))
+
+    def record(src, dest, *, group_panel):
+        assert group_panel["reverse_x"] and src == path
+        dest.write_bytes(b"test adapter")
+        return dest
+
+    with patch("workflow_actions._origin_build", side_effect=record):
+        state = run_request(XPS, sources=[path], destination=tmp_path / "test.opju", allow_host=True)
+    assert state["status"] == "succeeded"
+    report = _brief_result(state)["result"]["metadata"]["report"]
+    assert report["xps"]["maximum_count"] == 500 and report["xps"]["edge_maximum"]
+    assert report["xps"]["maxima_examples_eV"] == list(range(5))
+    assert len(state["artifacts"]["result_1"]["metadata"]["report"]["xps"]["maxima_eV"]) == 500

@@ -2915,6 +2915,35 @@ def _weight_text(rows):
     return ", ".join(f"{r['label']} {r['weight']:g}" for r in rows)
 
 
+def _radiation_labels(matches, references):
+    """Keep one native label per resolved multi-wavelength reflection."""
+    lookup = {}
+    for ref in references:
+        if all(ref.get(k) for k in ("phase", "phase_name", "hkl", "d", "wavelength")):
+            key = (ref["phase_name"], ref["hkl"], ref["angle"], bool(ref.get("substrate")))
+            lookup.setdefault(key, []).append(ref)
+    families = {}
+    for i, match in enumerate(matches):
+        key = (match.get("phase"), match.get("hkl"), match.get("angle"), bool(match.get("substrate")))
+        refs = lookup.get(key, [])
+        if len(refs) != 1 or match.get("shared") or match.get("composite"):
+            continue
+        ref = refs[0]
+        family = (ref["phase"], ref["hkl"], ref["d"], key[-1], match["label"])
+        families.setdefault(family, []).append((i, ref["wavelength"]))
+    omitted = set()
+    siblings = []
+    for members in families.values():
+        if len(members) < 2 or len({wave for _, wave in members}) != len(members):
+            continue
+        keep = max(members, key=lambda pair: matches[pair[0]]["height"])[0]
+        for i, wave in members:
+            if i != keep:
+                omitted.add(i)
+                siblings.append(dict(matches[i], wavelength=wave, representative_x=matches[keep]["x"]))
+    return [m for i, m in enumerate(matches) if i not in omitted], siblings
+
+
 def match_peaks(x, y, references, tolerance, prominence, *, assign="unique", zero_shift=0.0,
                 apex_refine=True, resolve=DEFAULT_RESOLVE, co_label=True):
     """Match XRD reference lines to peaks of a monotone scan.
@@ -3701,6 +3730,8 @@ def edit(source, spec, output):
                     resolve=resolve, co_label=co_label,
                 )
 
+        matches, radiation_siblings = _radiation_labels(matches, sample_refs + sub_refs)
+
         # ---- Planned axes, physical size, font size for label layout.
         cur_xlim = [float(v) for v in layer.xlim[:2]]
         cur_ylim = [float(v) for v in layer.ylim[:2]]
@@ -4085,6 +4116,8 @@ def edit(source, spec, output):
         "review_required": True,
         "data_verified": True,
     }
+    if radiation_siblings:
+        report["radiation_siblings"] = radiation_siblings
     if shared_report:
         report["shared"] = shared_report
     if substrate_summary is not None:

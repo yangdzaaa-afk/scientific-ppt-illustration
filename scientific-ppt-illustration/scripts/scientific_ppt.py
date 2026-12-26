@@ -1552,6 +1552,17 @@ def _brief_result(state):
             ) if k in report}
             if state["metadata"]["route"] == "analysis_jobs_prepare" and "wt_condition_summary" in report:
                 summary["wt_condition_summary"] = report["wt_condition_summary"]
+            if state["metadata"]["route"] == "scientific_data_plot" and report.get("xps"):
+                xps = report["xps"]
+                maxima = xps["maxima_eV"]
+                summary["xps"] = {k: v for k, v in xps.items() if k != "maxima_eV"}
+                summary["xps"].update(maximum_count=len(maxima), maxima_examples_eV=maxima[:5])
+                summary["source_sha256"] = report["source_sha256"]
+            if report.get("technique") == "XRD" and "screening_range_deg" in report:
+                summary.update({k: report[k] for k in ("peaks", "screening_range_deg", "radiation",
+                    "phase_confirmation", "phase_selection_note", "labels_added") if k in report})
+                summary["candidates"] = [{k:v for k,v in c.items() if k != "missing_strong"}
+                                         for c in report["candidates"]]
             if report.get("mode")=="native_publication_grid" and report.get("print_type_review"):
                 summary["print_type_review"]=report["print_type_review"]
             if report.get("display_contacts"):

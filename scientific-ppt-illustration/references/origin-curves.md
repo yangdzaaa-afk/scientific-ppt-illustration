@@ -77,3 +77,11 @@ python scripts/origin_figures.py build work/series/request.json work/series/seri
 此明确嵌入模式在公布新目录前，从实际保存的 PPTX 提取原生 OLE 内容并以私有 Origin 会话重开，检查原始 `PanelData` 表的列名、每个数值、组序和原生颜色递增表，以及可见图例的系列链接。如果只有独立线条、缺工作表/组或图例断开，就不公布。结果索引的 `embedded_group_check` 是这个重开检查；**不是** PowerPoint 双击、修改并回写的实机证明。已有 PPT 的编辑另用已绑定的面板修订入口；独立 OPJU 的整组换色见[工程修订](origin-changes.md)。未明确嵌入的原有 OPJU 构建、普通多线、放大圈和外部工程恢复路径不变。
 
 仅对这条明确的原生分组 PPT 请求，复制页时在私有 Origin 会话里临时启用完整工作表（[OriginLab FAQ‑843，@SOW](https://docs.originlab.com/quick-help/how-to-save-column-label-with-graph/)），再恢复原值；不更改用户偏好。手动验收时请在装有注册 Origin 的 Windows PowerPoint 中双击图，或选择“Origin Graph 对象 → 打开/编辑”，在 Origin 中修改组调色板、更新文档并重新打开 PPT。Office 原位编辑可隐藏工作表窗口，不能替代完整 Origin 打开（[OriginLab OLE 编辑说明](https://docs.originlab.com/origin-help/paste-embed-ole/)）。
+
+## XPS 实测与来源包络
+
+已核对谱区、能量基准和来源列定义时，可通过 scientific_ppt.py 的 --request 使用以下表述，--source 指向单张三列表，--output 指向新 .opju。执行需 --execute --allow-host 和独立的 Windows OriginPro。
+
+> 核查 XPS C 1s，第一列为结合能（eV），MS 为实测计数，SC 为来源拟合包络，来源基准 285.0 eV，报告实测最高点，用 Origin 原生分组叠绘，不重新分峰。
+
+用实际谱区、列名和来源基准替换示例值。第一列表头须明确标出 Binding Energy、BE 或结合能及 eV，严格单调。第二、三列依次为实测计数与同单位的来源包络。只反向显示横轴，不调整数值。完整报告列出所有并列最高点，标记端点命中。不能用峰顶替代分峰中心。未核实的原始动能、校准或分量问题须单独处理。
