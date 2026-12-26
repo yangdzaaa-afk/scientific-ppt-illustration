@@ -326,6 +326,7 @@ class ClipEngine:
                 node['children']=children
                 return node
             if not active:
+                if node['type']=='text':return node  # a separate clipped symbol does not clip this label
                 if context['rule']!='nonzero':raise ValueError('SVG only nonzero fill-rule is supported without clipping')
                 return node
             style=node['style']

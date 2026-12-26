@@ -1291,12 +1291,13 @@
           "test_scene_workflow.py",
           "test_scientific_ppt.py",
           "test_svg_physical_viewport.py",
+          "test_svg_symbol_viewport.py",
           "test_task_router.py",
           "test_template_profile.py",
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 72,
+        "file_count": 73,
         "run_request_examples": [
           {
             "test": "test_native_cube_surface.py",
@@ -2981,6 +2982,14 @@
           {
             "test": "test_svg_physical_viewport.py",
             "request": "按这张参考图原样重建为可编辑原生PPT"
+          },
+          {
+            "test": "test_svg_symbol_viewport.py",
+            "request": "按这张参考图原样重建为可编辑原生PPT"
+          },
+          {
+            "test": "test_svg_symbol_viewport.py",
+            "request": "按参考图重建可编辑PPT"
           }
         ]
       }
