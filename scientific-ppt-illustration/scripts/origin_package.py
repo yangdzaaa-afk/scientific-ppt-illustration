@@ -308,7 +308,7 @@ def isolate_previews(path):
         write(temp.read_bytes(), path, overwrite=True, source=path)
 
 
-def _private_references(z, selected, inventory):
+def _private_references(z, selected, inventory, equivalent_blips):
     """A picture or group can share the same rId; one relationship isn't one displayed owner."""
     by_part={}
     for key in selected:
@@ -323,6 +323,9 @@ def _private_references(z, selected, inventory):
             for attr,rid in node.attrib.items():
                 if not attr.startswith(R) or rid not in rids:continue
                 key,role,row=rids[rid]
+                if (role=="emf" and node.tag==A+"blip" and attr==R+"embed" and equivalent_blips
+                        and (part,node.getroottree().getpath(node)) in equivalent_blips):
+                    continue  # Attested branch of this same display slot, not an ordinary second picture.
                 if role=="ole" and node.tag==P+"oleObj" and attr==R+"id":
                     owner=node
                 elif role=="emf" and node.tag==A+"blip" and attr==R+"embed":
@@ -336,7 +339,7 @@ def _private_references(z, selected, inventory):
                     raise ValueError(f"{key}: shared {role} reference outside selected Origin frame; use a private OLE and preview")
 
 
-def private_targets(z, selected, inventory):
+def private_targets(z, selected, inventory, *, paired_previews=False, coverage=None):
     """Require both a private package part and a single rendered owner of each selected pair."""
     private = {role:Counter(row[role] for row in inventory.values()) for role in ("ole","emf")}
     uses = Counter()
@@ -349,7 +352,13 @@ def private_targets(z, selected, inventory):
             target=inventory[key][role]
             if uses[target]!=1 or private[role][target]!=1:
                 raise ValueError(f"{key}: shared {role}, isolate before replacing")
-    _private_references(z,selected,inventory)
+    from origin_alternate_views import attest
+    equivalent_blips = set()
+    extra = attest(z, selected, inventory, private=True, same_part_occurrences=equivalent_blips, coverage=coverage)
+    _private_references(z,selected,inventory,equivalent_blips)
+    if any(extra.values()) and not paired_previews:
+        raise ValueError("Selected Origin slot has a separate alternate preview; use a verified fixed-frame pair replacement")
+    return extra
 
 
 def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
@@ -379,9 +388,13 @@ def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
     changes = {}
     target_boxes = {}
     with ZipFile(base) as z, ZipFile(donor) as fresh:
-        private_targets(z,selected,source)
+        extra = private_targets(z,selected,source,paired_previews=True)
+        from origin_alternate_views import attest
+        attest(fresh,selected.values(),other)
         for k, new in selected.items():
             prev, nxt = source[k], other[new]
+            if extra[k] and (donor_box or k in alignments):
+                raise ValueError(f"{k}: separate alternate preview requires fixed-frame replacement, not a reflow")
             w, h = prev["box_mm"][2:]
             nw, nh = nxt["box_mm"][2:]
             if prev["progId"] != nxt["progId"] or (
@@ -397,6 +410,8 @@ def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
                 aligned = _plot_box(nxt, alignments[k], _canvas(z))
                 move_box(z, fresh, changes, prev, nxt, k, new, aligned=aligned)
                 target_boxes[k] = [n / 36000 for n in aligned]
+            for asset in extra[k]:
+                changes[asset] = fresh.read(nxt["emf"])
             for role in ("ole", "emf"):
                 target = prev[role]
                 changes[target] = fresh.read(nxt[role])
@@ -405,6 +420,9 @@ def replace(base, donor, pairs, output, *, donor_box=False, reuse_source=False):
         out = BytesIO()
         rewrite(z, out, changes)
         result = scan(out)
+        with ZipFile(out) as check:
+            if attest(check, selected, result, private=True) != extra:
+                raise ValueError("Alternate Origin preview ownership changed")
         if result.keys() != source.keys():
             raise ValueError("Origin object identities changed")
         for k, row in result.items():

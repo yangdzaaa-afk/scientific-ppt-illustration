@@ -1603,8 +1603,14 @@ def compare(before, after, *, preserve=False, edited=()):
         if allowed:
             from zipfile import ZipFile
             from origin_package import private_targets
+            from origin_alternate_views import attest
+            prior_views, current_views = {}, {}
+            with ZipFile(before) as z:
+                attest(z, allowed, a, coverage=prior_views)
             with ZipFile(after) as z:
-                private_targets(z, allowed, b)
+                private_targets(z, allowed, b, paired_previews=True, coverage=current_views)
+            if prior_views != current_views:
+                raise ValueError("Selected Origin alternate picture representation added or removed")
     return changes
 
 

@@ -74,7 +74,7 @@ def bind(paths,edit,pins):
         raise ValueError("Install lxml and olefile to inspect real Origin OLE/EMF pairs; no edit was made") from e
     from workflow_engine import _digest
     try:
-        rows=[]
+        rows=[];target_views=[]
         for path,key in ((base,edit['target_key']),(donor,edit['donor_key'])):
             if not pins[path] or _digest(path)!=pins[path]:raise ValueError("A selected PPTX has changed; rebind both sources")
             _ordinary(path);inventory=scan(path)
@@ -91,7 +91,10 @@ def bind(paths,edit,pins):
                     hidden(s.find(P+'nvGraphicFramePr/'+P+'cNvPr')) or
                     any(hidden(g.find(P+'nvGrpSpPr/'+P+'cNvPr')) for g in s.iterancestors(P+'grpSp')) for s in frames)):
                     raise ValueError("Hidden slide, group or frame; no Origin replacement is bound")
-                if path==base:private_targets(z,[key],inventory)
+                if path==base:target_views=private_targets(z,[key],inventory,paired_previews=True)[key]
+                else:
+                    from origin_alternate_views import attest
+                    attest(z,[key],inventory)
             rows.append(row)
         old,new=rows;w,h=old['box_mm'][2:];nw,nh=new['box_mm'][2:]
         if min(w,h,nw,nh)<=0 or old['progId']!=new['progId'] or abs(w*nh/(h*nw)-1)>.003:
@@ -99,6 +102,7 @@ def bind(paths,edit,pins):
         if old['contents_sha256']==new['contents_sha256'] or old['emf_sha256']==new['emf_sha256']:
             raise ValueError("Need a distinct verified Origin Contents stream and EMF preview; no partial/no-op replacement")
         return base,donor,{**edit,"base_sha256":pins[base],"donor_sha256":pins[donor],
+                    **({"target_alternate_previews":target_views} if target_views else {}),
                     "target_box_mm":old['box_mm'],"prog_id":old['progId'],
                     "before_contents_sha256":old['contents_sha256'],"after_contents_sha256":new['contents_sha256'],
                     "before_preview_sha256":old['emf_sha256'],"after_preview_sha256":new['emf_sha256']}
@@ -117,7 +121,7 @@ def apply(paths,edit,pins,binding,target):
     with TemporaryDirectory(dir=target.parent)as tmp:
         staged=Path(tmp)/'chart.pptx';key=edit['target_key']
         rows=replace(base,donor,{key:edit['donor_key']},staged);compare(base,staged,edited=[key])
-        allowed={rows[key]['ole'],rows[key]['emf'],'docProps/core.xml'}
+        allowed={rows[key]['ole'],rows[key]['emf'],'docProps/core.xml',*checked.get('target_alternate_previews',[])}
         with ZipFile(base)as a,ZipFile(staged)as b:
             if set(a.namelist())!=set(b.namelist()) or any(a.read(k)!=b.read(k) for k in a.namelist() if k not in allowed):
                 raise ValueError("An unselected package part changed; candidate not published")

@@ -350,3 +350,5 @@ XANES 输入支持标明 eV 或 keV 的能量轴；分析和放大窗统一使�
 对本工具创建且可信的双层放大图，运行
 `python scripts/origin_lens.py lens.opju moved.opju --check-move`。
 程序在私有 Origin 实例中打开副本，先移动放大窗，再平移取样圈，保存新 OPJU 后重新打开。报告包含前后取样范围、放大窗位置、数据集名、联动图例及文件摘要。使用 LabTalk 触发原生图形事件，`mouse_drag` 为 `not_tested`，鼠标命中与拖动手感需要另测。原始工程不写入。仅使用可信的自有工程，勿载入陌生的可执行脚本或工程。
+
+**整幅替换与兼容预览。** PowerPoint 可以在同一位置给不同版本保存不同的表示。固定框位替换时，若所选 Origin 对象还带一个同 ID、同名的静态 EMF 备用图，只有当它在同一兼容槽内、EMF 原字节与 OLE 对应的导出预览相同、图片几何及外观一致且无其他对象共用待写媒体时，才会把该备用图一并同步。共享同一预览关系但只有这一逻辑槽使用它时，无需额外复制数据；为备用图改变过裁剪/内容、选中了另一工程、无法确认来源、或普通图形也引用该预览时，保留原件并停下。不会新增作者未提供的兼容版本，也不把不同条件下显示的两个对象擅自合并。独立静态兼容图不与框位重排组合执行；输出后需在目标 PowerPoint/Origin 版本确认实际显示与激活。[Open XML 的兼容性分支](https://learn.microsoft.com/en-us/office/open-xml/general/introduction-to-markup-compatibility)
