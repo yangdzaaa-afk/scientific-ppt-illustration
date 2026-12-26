@@ -165,6 +165,8 @@ def _missing_parameters(action, execution):
     fields = ["source", *source_fields(route, args.get("source"))]
     if route == "reference_figure_reconstruction" and args.get("reference_spec") and not args.get("reference_plan"):
         fields = ["source"]
+    if route == "word_document_revision" and "word_figure_image" in args:
+        fields = ["source", "replacement_image"] if args.get("word_image_binding") else ["verified Word Figure image binding"]
     if route == "word_document_revision" and args.get("word_literal_revision"):
         fields=["source"] if args.get("word_revision_binding") else ["unique source-bound text or revision pair"]
     if route == "origin_curve_style" and args.get("ordered_group_palette") and not args.get("spec"):
@@ -630,7 +632,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from word_literal_revision import intent, apply_bound
         request = manifest.metadata.get("request_text","")
         literal = intent(request) if route=="word_document_revision" else None
-        if literal or args.get("word_literal_revision"):
+        from word_figure_image import intent as image_intent, apply_bound as replace_figure
+        figure = image_intent(request, doc_context="word_figure_image" in args) if route == "word_document_revision" else None
+        if figure or "word_figure_image" in args:
+            image = source_path("replacement_image")
+            if (not figure or figure.get("issue") or figure != args.get("word_figure_image")
+                    or set(frozen) != {source, image}):
+                raise ValueError("Unbound Word Figure edit or unexpected companion")
+            report = replace_figure(source, image, target, figure["figure"], frozen, args.get("word_image_binding"))
+        elif literal or args.get("word_literal_revision"):
             if literal is None or literal!=args.get("word_literal_revision") or set(frozen)!={source} or literal.get("issue"):
                 raise ValueError("Unbound Word text revision or unexpected companion")
             report=apply_bound(source,target,literal,frozen[source],args.get("word_revision_binding"))

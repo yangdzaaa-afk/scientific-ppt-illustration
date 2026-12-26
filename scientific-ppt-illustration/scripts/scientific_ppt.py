@@ -256,9 +256,23 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if entity_aliases is not None and not isinstance(entity_aliases, dict):
         raise ValueError("entity_aliases must be an object mapping IDs to aliases")
     parts = _chain_parts(request)
-    stages = [_stage_route(part, secondary=i > 0) for i, part in enumerate(parts)]
-    chain = _print_chain(parts, stages)
-    routed = route(chain[0] if chain else request)
+    from saved_figure_print import binding as saved_print_binding
+    saved_print=(saved_print_binding(request,source_paths[0]) if len(parts)==1 and len(source_paths)==1
+                 and source_paths[0].suffix.lower()==".pptx" else None)
+    if saved_print is not None:
+        # The attachment supplies only the missing deck type, not the print specification.
+        # Reuse the registered host route; replace its discovery-example parameters entirely.
+        stages=["figure_print"];chain=None
+        routed=route("把 PPT 整页导出")
+        routed.update(query=request,source_context="attached_saved_figure",parameters={})
+        if "options" in saved_print:routed["parameters"]["print"]=saved_print["options"]
+        routed["support"].update(required_inputs=["当前 PPTX、新输出目录、明确允许 Windows 桌面 PowerPoint"],
+                                 missing_inputs=([saved_print["issue"]] if saved_print.get("issue") else [])+
+                                                ["new output directory","--allow-host (Windows desktop PowerPoint)"])
+    else:
+        stages = [_stage_route(part, secondary=i > 0) for i, part in enumerate(parts)]
+        chain = _print_chain(parts, stages)
+        routed = route(chain[0] if chain else request)
     pending_chain = None
     if not chain and len(parts) >= 2 and all(parts):
         # The generic discovery route often covers a bare “导出 PDF”; classify
@@ -310,11 +324,20 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed = route("执行谱图修改")
     contact_policy = None
     reference_inspection = None
-    source_role_issue = None
+    source_role_issue = saved_print.get("issue") if saved_print else None
     raster_types = {".png", ".jpg", ".jpeg"}
     has_raster = any(p.suffix.lower() in raster_types for p in source_paths)
     has_structure = any(p.suffix.lower() in {".cif", ".mcif", ".vasp", ".poscar"}
                         or p.name.upper() in {"POSCAR", "CONTCAR"} for p in source_paths)
+    if (not chain and not pending_chain and len(source_paths)==2 and has_raster
+            and any(p.suffix.lower()==".docx" for p in source_paths)
+            and "scoped_word_figure_image" not in routed.get("matched_triggers", ())):
+        from word_figure_image import intent as word_image_intent
+        if word_image_intent(request, doc_context=True):
+            # Only this source pair can disambiguate "图 2" as a Word figure.
+            routed=route("把 Word 图1换成这张新图")
+            routed.update(query=request,source_context="word_figure_raster_pair")
+
     # A POSCAR/CONTCAR is a coordinate source, not a reconstruction JSON.
     # Lattice edges are not chemical bonds. Never call atom markers and
     # cell outlines a completed ball-and-stick model.
@@ -354,7 +377,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                              "For a local revision use the deck with scoped object edits reviewed against the image. "
                              "For a separate rebuild use the image with its source-bound reviewed plan. "
                              "No combined image-to-deck edit is bound; neither file was changed.")
-    if (not pending_chain and not source_role_issue and source_paths and source_paths[0].suffix.lower() in raster_types):
+    if (not pending_chain and not source_role_issue and source_paths and source_paths[0].suffix.lower() in raster_types
+            and "scoped_word_figure_image" not in routed.get("matched_triggers", ())):
         # A raster attachment tells us the role when the text-only route
         # mistook a depicted crystal for a coordinate file. "Don't infer
         # coordinates" and "don't redraw" negate different operations.
@@ -574,6 +598,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"contact_policy":contact_policy} if contact_policy else {}),
         **({"reference_anchor_move":anchor_edit} if anchor_edit else {}),
         **({"saved_panel_order":panel_order} if panel_order else {}),
+        **({"saved_figure_print":saved_print, "source_binding":{"mode":"saved_figure_print",
+            "executor":"figure_print.print_figures","delivery_boundary":"Whole pages from the original PPTX. No new desktop PowerPoint render on Linux; no alternate renderer substituted."}}
+           if saved_print is not None else {}),
         **({"analysis_jobs":analysis_jobs} if analysis_jobs else {}),
         **({"pdf_type_review":pdf_type} if pdf_type else {}),
         **({"native_panel_grid":native_grid} if native_grid else {}),
@@ -624,6 +651,25 @@ def _source_args(plan):
             except (OSError, ValueError) as exc:
                 args["source_role_issue"] = str(exc)
             return args
+    if "scoped_word_figure_image" in plan["route"].get("matched_triggers", []):
+        from word_figure_image import bind, intent
+        from zipfile import BadZipFile
+        edit = intent(request, doc_context=True) or {}
+        args = {"word_figure_image": edit}
+        docs = [p for p in paths if Path(p).suffix.lower() == ".docx"]
+        images = [p for p in paths if Path(p).suffix.lower() in {".png", ".jpg", ".jpeg"}]
+        if edit.get("issue"):
+            args["source_role_issue"] = edit["issue"]
+        elif len(paths) != 2 or len(docs) != 1 or len(images) != 1:
+            args["source_role_issue"] = "Supply one saved DOCX manuscript and one replacement PNG/JPEG, with no other attachments"
+        else:
+            args.update(source=docs[0], replacement_image=images[0])
+            pins = {Path(v["path"]).resolve(): v["sha256"] for v in plan["workflow"]["artifacts"].values() if v.get("path")}
+            try:
+                args["word_image_binding"] = bind(docs[0], images[0], edit["figure"], pins)
+            except (KeyError, OSError, ValueError, BadZipFile) as error:
+                args["source_role_issue"] = str(error)
+        return args
     if "scoped_word_text_revision" in plan["route"].get("matched_triggers",[]):
         from word_literal_revision import bind, intent, BadZipFile
         edit=intent(request) or {}
@@ -867,6 +913,10 @@ def _describe_source(plan, args=None):
                 support["host_boundary"] = "Source and requested intent only; execution needs a new directory and remains guarded."
             if mode=="analysis_jobs_prepare":
                 routed["parameters"]=binding.get("parameters",{})
+            if mode == "word_figure_image":
+                routed["parameters"] = binding.get("parameters", {})
+                routed["documents"] = ["references/manuscript-workflow.md"]
+                support["host_boundary"] = binding["delivery_boundary"]
             if mode=="pdf_type_review":
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/pdf-review.md"]
@@ -1038,7 +1088,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         # optional spec JSON second source overrides them in the handoff).
         from route_support import figure_print_parameters
 
-        stated = figure_print_parameters(request)
+        stated = (plan["saved_figure_print"].get("options",{}) if "saved_figure_print" in plan
+                  else figure_print_parameters(request))
         if stated:
             args["figure_print"] = stated
     if route_id == "template_style" and paths:
