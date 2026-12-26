@@ -21,15 +21,22 @@ from reference_scene import decompose, label_risks
 MODES = {"Native", "Hybrid", "Rendered"}
 
 
-def inspect_reference(path: Path) -> dict:
-    path = Path(path)
-    info = describe(path.read_bytes())
+def _measure_reference(data):
+    # All pixel-derived observations describe the very same bytes.
+    from io import BytesIO
     from reference_style import source_style
+    info = describe(data)
+    return {**info, "style_policy":source_style(BytesIO(data)),
+            "scene_candidates":decompose(BytesIO(data))}
+
+
+def inspect_reference(path: Path) -> dict:
+    from reference_observations import observe
+
+    path = Path(path)
     return {
-        "style_policy":source_style(path),
         "source": path.name,
-        **info,
-        "scene_candidates": decompose(path),
+        **observe(path.read_bytes(), _measure_reference),
         "workflow": "reference_figure_reconstruction",
         "requires_explicit_objects": True,
         "supported_delivery_modes": ["Native", "Hybrid"],

@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 
 from cli_runtime import configure_utf8_output
+from reference_observations import inspection_scope
 from task_router import route
 from workflow_engine import WorkflowEngine
 
@@ -1197,6 +1198,7 @@ def _named_atom_edit(request, source):
     return [{"slide": slides[0]["slide"], "batch_edit": change}]
 
 
+@inspection_scope()
 def run_request(request, *, sources=(), destination=None, operations=None, allow_host=False, assemble=False, renderer=None, brief=False):
     """Run the primary task with frozen inputs in user-supplied order."""
     plan = _discover(request, sources=sources)
@@ -1415,6 +1417,11 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
 
 def _brief_result(state):
     artifact = state["artifacts"].get("result_1")
+    if (artifact and state["metadata"]["route"] == "manuscript_lint"
+            and isinstance(artifact.get("metadata", {}).get("report"), dict)):
+        from manuscript_lint_brief import compact
+        meta = artifact["metadata"]
+        artifact = dict(artifact, metadata=dict(meta, report=compact(meta["report"])))
     if artifact and state["metadata"]["route"] == "entity_provenance":
         meta = artifact["metadata"]
         if meta["report"].get("schema") == "scientific-entity-source-scan-v1":
@@ -1508,7 +1515,16 @@ def main(argv=None):
     parser.add_argument("--source", action="append", default=[], help="source file to freeze in the workflow plan")
     parser.add_argument("--entity-label", action="append", default=[], help="label to resolve during source scanning")
     parser.add_argument("--entity-aliases", type=Path, help="JSON mapping of entity IDs to aliases")
+    parser.add_argument("--audit-json", type=Path, help="optional new full report JSON for a host-free read-only --brief --execute; inputs stay unchanged")
     args = parser.parse_args(argv)
+    if args.audit_json is not None:
+        if not args.brief or not args.execute or args.output or args.operations or args.allow_host or args.assemble or args.renderer:
+            parser.error("--audit-json is for host-free read-only --brief --execute, not a new edit or output deck")
+        from readonly_report_file import new_target
+        try:
+            args.audit_json = new_target(args.audit_json)
+        except ValueError as exc:
+            parser.error(str(exc))
     if args.brief and not args.execute:
         if args.operations or args.output or args.entity_label or args.entity_aliases or args.allow_host or args.assemble or args.renderer:
             parser.error("brief discovery takes request, source files and limit only")
@@ -1561,8 +1577,16 @@ def main(argv=None):
             parser.error("--operations must contain a nonempty JSON list")
         state = run_request(args.request, sources=args.source, destination=args.output,
                             operations=operations, allow_host=args.allow_host,
-                            assemble=args.assemble, renderer=args.renderer, brief=args.brief)
+                            assemble=args.assemble, renderer=args.renderer, brief=args.brief and args.audit_json is None)
         result = _brief_result(state) if args.brief else state
+        if args.audit_json is not None and state["status"] == "succeeded":
+            artifact = state["artifacts"].get("result_1") or {}
+            report = artifact.get("metadata", {}).get("report")
+            from workflow_actions import _READ_ONLY
+            if state["metadata"]["route"] not in _READ_ONLY or artifact.get("path") is not None or not isinstance(report, dict):
+                parser.error("No read-only structured report to export")
+            from readonly_report_file import save
+            result["audit_json"] = save(args.audit_json, report)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         if state["status"] != "succeeded":
             raise SystemExit(2)
