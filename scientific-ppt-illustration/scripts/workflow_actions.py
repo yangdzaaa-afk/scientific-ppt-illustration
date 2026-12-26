@@ -631,6 +631,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from entity_source_scanner import scan_sources
 
         report = scan_sources(list(frozen))
+        if {Path(row["path"]):row["sha256"] for row in report["sources"]} != frozen:
+            raise ValueError("An entity-provenance source changed since freezing; scan the current sources again")
+        if args.get("brief_entity_evidence") is True:
+            from entity_provenance_brief import compact
+            report = compact(report)  # before the workflow snapshot duplicates large logical artifacts
         report["automatic_confirmation"] = False
     elif route == "research_talk":
         from research_talk import build

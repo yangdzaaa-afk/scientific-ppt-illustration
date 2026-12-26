@@ -110,3 +110,5 @@ python scripts/delivery_protocol.py publish delivery.json
 - review、pending、failed 和 blocked 项
 
 结构审计、文件存在和 Python 测试不能代替 PowerPoint、Origin、VESTA、Word 或 ChemDraw 的视觉验收。
+
+对已附来源的“样品身份 / 别名冲突”请求，统一入口的 `--brief` 先列出实际绑定的来源；`--brief --execute` 只读扫描全部来源，逐文件列哈希、跳过原因与候选行数，最多给 8 条可定位示例（优先不同来源和有歧义的位置）。数字统计的是候选行，不是已确认样品或独立实验；确认身份仍需人工复核。需要每一行证据，保留相同请求、相同来源和 `--execute`，只去掉 `--brief`。

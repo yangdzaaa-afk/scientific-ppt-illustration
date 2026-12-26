@@ -957,6 +957,10 @@ def _describe_source(plan, args=None):
             support = routed["support"]
             support.update(required_inputs=binding["required_inputs"], missing_inputs=binding["missing_inputs"],
                            execution_boundary=binding["executor"])
+            if mode == "entity_candidate_scan":
+                routed["primary"] = routed["entry"] = "scripts/entity_source_scanner.py"
+                routed["parameters"] = {}  # pins are already shown once in the binding
+                support["host_boundary"] = binding["delivery_boundary"]
             if mode == "particle_repeat_frequencies":
                 routed["parameters"] = binding.get("parameters", {})
                 routed["documents"] = ["references/visual-micro.md"]
@@ -1089,7 +1093,7 @@ def _named_atom_edit(request, source):
     return [{"slide": slides[0]["slide"], "batch_edit": change}]
 
 
-def run_request(request, *, sources=(), destination=None, operations=None, allow_host=False, assemble=False, renderer=None):
+def run_request(request, *, sources=(), destination=None, operations=None, allow_host=False, assemble=False, renderer=None, brief=False):
     """Run the primary task with frozen inputs in user-supplied order."""
     plan = _discover(request, sources=sources)
     request = plan.get("source_request", request)
@@ -1104,6 +1108,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if brief and route_id == "entity_provenance":
+        args["brief_entity_evidence"] = True
     _describe_source(plan,args)
     from workflow_actions import _READ_ONLY, _is_patch
     reference_inspection = plan.get("reference_inspection")
@@ -1294,6 +1300,11 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
 
 def _brief_result(state):
     artifact = state["artifacts"].get("result_1")
+    if artifact and state["metadata"]["route"] == "entity_provenance":
+        meta = artifact["metadata"]
+        if meta["report"].get("schema") == "scientific-entity-source-scan-v1":
+            from entity_provenance_brief import compact
+            artifact = dict(artifact,metadata=dict(meta,report=compact(meta["report"])))
     if artifact and state["metadata"]["route"] == "figure_source_inspection":
         meta = dict(artifact["metadata"])
         report = dict(meta["report"])
@@ -1423,7 +1434,7 @@ def main(argv=None):
             parser.error("--operations must contain a nonempty JSON list")
         state = run_request(args.request, sources=args.source, destination=args.output,
                             operations=operations, allow_host=args.allow_host,
-                            assemble=args.assemble, renderer=args.renderer)
+                            assemble=args.assemble, renderer=args.renderer, brief=args.brief)
         result = _brief_result(state) if args.brief else state
         print(json.dumps(result, ensure_ascii=False, indent=2))
         if state["status"] != "succeeded":

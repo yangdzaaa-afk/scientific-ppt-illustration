@@ -153,8 +153,8 @@ def _text_chunks(path: Path) -> tuple[list[dict[str, Any]], str | None]:
             return [], "pypdf unavailable"
         reader = PdfReader(str(path))
         return [
-            {"text": page.extract_text() or "", "object": {"page": index + 1}}
-            for index, page in enumerate(reader.pages) if (page.extract_text() or "").strip()
+            {"text": text, "object": {"page": index + 1}}
+            for index, page in enumerate(reader.pages) if (text := page.extract_text() or "").strip()
         ], None
 
     return [], f"unsupported extension: {suffix or '<none>'}"
