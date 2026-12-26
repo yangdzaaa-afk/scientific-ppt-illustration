@@ -1040,7 +1040,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                               request_text=manifest.metadata["request_text"])
     elif route == "manuscript_lint":
         from manuscript_lint import lint
-        from caption_bindings import requested_roles, native_refs_requested
+        from caption_bindings import requested_roles, native_refs_requested, journal_ref_roles
 
         lint_roles=requested_roles(manifest.metadata["request_text"])
         if lint_roles=="conflict" or (lint_roles in {"main","si"} and (args.get("companion") or len(frozen)!=1)):
@@ -1050,10 +1050,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             if (len(paths)!=2 or paths[0]==paths[1] or source!=paths[0] or not args.get("companion")
                     or source_path("companion")!=paths[1]):
                 raise ValueError("Frozen joint review roles differ; do not substitute a single-file lint")
-        report = lint(source, native_refs=native_refs_requested(manifest.metadata["request_text"]),
+        request = manifest.metadata["request_text"]
+        field_roles = journal_ref_roles(request) if lint_roles == "joint" else None
+        report = lint(source, native_refs=("main" in field_roles if field_roles is not None else native_refs_requested(request)),
+                      companion_native_refs=("si" in field_roles if field_roles is not None else None),
                       spec=source_path("spec") if args.get("spec") else None,
                       spec_name=args.get("profile"),
                       companion=source_path("companion") if args.get("companion") else None)
+        if field_roles is not None:
+            report["document_scope"]["native_ref_roles"] = [r for r in ("main", "si") if r in field_roles]
         if lint_roles in {"main","si"}:
             report["document_scope"]={"mode":"single_read_only","documents":[{"role":lint_roles,"file":source.name,
                                        "source_sha256":report["source_sha256"],"profile":report["spec"]}]}

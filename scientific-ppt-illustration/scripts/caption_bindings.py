@@ -42,14 +42,50 @@ def resolve(records, kind, label):
     return "parent_only_unverified",parents,base
 
 
+_NATIVE_REF_TERMS = r"(?:(?<![a-z0-9_])(?:pageref|ref)(?![a-z0-9_])|书签|bookmarks?\b|交叉引用|cross[- ]references?\b)"
+_READ = r"(?:检查|核查|核对|审核|审查|审阅|校对|复核|读取|查看|\b(?:inspect|check|review)\b)"
+_NO = r"(?:不要|不必|不用|无需|别|不|do not\s+)"
+_ROLES = {"main": r"(?:正文|主文|主稿|main manuscript|main text)",
+          "si": r"(?:SI|补充(?:材料|信息)|supplementary (?:information|materials)|supporting information)"}
+
+
+def _read_clauses(request):
+    # “图注和书签” is one list. “检查两稿图注并仅核查 SI 的书签”
+    # has two checks, each owning its own role words.
+    return re.split(r"[,，;；。!?！？]|(?:并且|并|同时|随后|然后|且)(?=\s*(?:(?:仅|只|另|再)|"+_NO+r")*\s*(?:"
+                    + _READ + r"|保留|保护|不改|不刷新|不要刷新))", request, flags=re.I)
+
+
+def _local_ref_only(clause):
+    """A field-only subtask is not permission to include/exclude an entire manuscript."""
+    lead = re.match(
+        r"^\s*(?:(?:另行|另外|另|然后|再|同时|并|但|只|仅|不要|不必|不用|无需|不|别)\s*)*"
+        + _READ + r"\s*(?:" + "|".join(_ROLES.values()) + r")"
+        r"(?:\s*(?:文档|文稿|里|中|内|的))*\s*", clause, re.I)
+    if not lead:
+        return False
+    rest = clause[lead.end():]
+    if not re.search(_NATIVE_REF_TERMS, rest, re.I):
+        return False
+    # Require the *whole* object list to be field-specific; a request not to
+    # inspect SI itself or additional SI content cannot be reinterpreted.
+    return not re.sub(r"原生|现有|本地|已保存|Word|PAGEREF|REF|交叉引用|书签|字段|域|缓存|结果|目标|"
+                      r"[的和与及、/\s]", "", rest, flags=re.I)
+
+
 def requested_roles(request):
     """Joint means check both, not 'check the main only, do not inspect SI'."""
-    from route_support import request_documents
+    from route_support import request_documents, unquoted_text
+    request = unquoted_text(request)
     if not {"main","si"}<=set(request_documents(request)):return None
-    role={"main":r"(?:正文|主文|主稿|main manuscript|main text)",
-          "si":r"(?:SI|补充(?:材料|信息)|supplementary (?:information|materials)|supporting information)"}
-    check=r"(?:检查|核查|审核|审查|审阅|读取|查看)"
-    no=r"(?:不要|不必|不用|无需|不|别)"
+    clauses = _read_clauses(request)
+    # Only narrow a secondary field check if another affirmative clause
+    # actually asks to inspect both manuscripts. Whole-document exclusions win.
+    if any({"main", "si"} <= set(request_documents(c))
+           and re.search(_READ, c, re.I) and not re.search(_NO + r"\s*" + _READ, c, re.I)
+           for c in clauses):
+        request = "；".join(c for c in clauses if not _local_ref_only(c))
+    role, check, no = _ROLES, _READ, _NO
     excluded=set()
     for k,n in role.items():
         if re.search(no+check+r"\s*"+n+r"(?![A-Za-z])|"+n+r"\s*"+no+check,request,re.I):
@@ -59,7 +95,6 @@ def requested_roles(request):
     return ("conflict" if len(excluded)==2 else "si" if "main" in excluded else "main" if "si" in excluded else "joint")
 
 
-_NATIVE_REF_TERMS = r"(?:(?<![a-z0-9_])(?:pageref|ref)(?![a-z0-9_])|书签|bookmarks?\b|交叉引用|cross[- ]references?\b)"
 _EXCLUDED_NATIVE_REFS = re.compile(r"(?:不必|不用|无需|不要|别|不|skip|ignore|do not|without)\s*(?:(?:检查|核查|核对|查看|校验|验证|查|看|check(?:ing)?|inspect(?:ing)?)\s*)?(?:Word\s*)?" + _NATIVE_REF_TERMS, re.I)
 
 
@@ -87,10 +122,9 @@ def journal_ref_roles(request):
     """REF evidence is opt-in in the review stage, not a formatting/protection instruction."""
     from route_support import request_documents, unquoted_text
     request = unquoted_text(request)
-    wanted, excluded = set(), set()
-    for clause in re.split(r"[,，;；。!?！？]|(?:并|且|同时)(?=保留|保护|不改|不刷新|不要刷新)", request):
-        check = re.search(r"(?P<no>不必|不用|无需|不要|别|不)?(?:再)?\s*"
-                          r"(?:核查|检查|核对|审查|校对|复核|\b(?:inspect|check|review)\b)", clause, re.I)
+    wanted, excluded, limited = set(), set(), set()
+    for clause in _read_clauses(request):
+        check = re.search(r"(?P<no>"+_NO+r")?(?:再)?\s*"+_READ, clause, re.I)
         if not check or not re.search(_NATIVE_REF_TERMS, clause[check.end():], re.I):
             continue
         named = set(request_documents(clause)) & {"main", "si"}
@@ -99,7 +133,12 @@ def journal_ref_roles(request):
         if named == {"si"} and re.search(r"(?:和|与|同|连同).{0,12}(?:一起|一并|联合)", clause):
             named.add("main")
         (excluded if check["no"] else wanted).update(named or {"main","si"})
-    return wanted - excluded
+        if (not check["no"] and len(named) == 1 and _local_ref_only(clause)
+                and re.search(r"(?:只|仅)\s*"+_READ, clause, re.I)):
+            # A later specific “但只检查 SI 的原生 REF 域” qualifies a broad
+            # joint cross-reference check. Do not widen the expensive native audit.
+            limited.update(named)
+    return (wanted & limited if limited else wanted) - excluded
 
 
 def journal_field_refresh(unquoted):

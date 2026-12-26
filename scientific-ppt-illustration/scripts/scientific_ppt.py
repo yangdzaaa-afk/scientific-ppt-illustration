@@ -330,13 +330,15 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             routed = route(parts[0])
     field_refresh_issue = None
     if (not chain and not pending_chain and source_paths
-            and all(p.suffix.lower()==".docx" for p in source_paths)
+            and (all(p.suffix.lower()==".docx" for p in source_paths) or
+                 (routed["route"] == "manuscript_lint" and any(p.suffix.lower()==".docx" for p in source_paths)
+                  and all(p.suffix.lower() in {".docx", ".json"} for p in source_paths)))
             and (routed["route"] in {"manuscript_lint", "word_document_revision", "scientific_ppt_illustration",
                                      "paper_linked_revision"} or (routed["route"] == "manuscript_format"
                                      and routed.get("parameters", {}).get("journal")))):
         from caption_bindings import requested_field_refresh, journal_field_refresh
         terms = _unquoted_text(request)
-        refresh = (journal_field_refresh(terms) if routed["route"] == "manuscript_format"
+        refresh = (journal_field_refresh(terms) if routed["route"] in {"manuscript_format", "manuscript_lint"}
                    else requested_field_refresh(terms))
         if refresh:
             field_refresh_issue = ("请求包含实际刷新 Word 原生域，不能用只读报告或普通文字替换代替。"

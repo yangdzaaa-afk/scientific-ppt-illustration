@@ -376,16 +376,18 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 parameters["calibrated_nm_per_px"]=micro["calibration"]["step_nm"]
             receipt["delivery_boundary"]="Hybrid preserves original photograph; annotations only, not particle counts"
         elif mode=="explicit_joint_lint":
-            from caption_bindings import native_refs_requested
+            from caption_bindings import journal_ref_roles
+            native = journal_ref_roles(plan["request"])
             receipt["delivery_boundary"]="Read-only; declared order is main then SI. No figure, Word field refresh or journal compliance is certified."
-            if native_refs_requested(plan["request"]):
-                receipt["delivery_boundary"] += " Inspect saved local main-story REF/PAGEREF bookmarks separately in each DOCX; never resolve across files."
+            if native:
+                receipt["delivery_boundary"] += " Inspect saved local main-story REF/PAGEREF only in the listed roles; never resolve across files."
             if args.get("companion") and not args.get("source_role_issue"):
                 roles=[]
                 for i,role in enumerate(("main","si"),1):
                     a=plan["workflow"]["artifacts"]["source_"+str(i)]
                     roles.append({"role":role,"file":Path(a["path"]).name,"source_sha256":a["sha256"]})
                 parameters={"role_basis":"explicit positional order","documents_in_order":roles,
+                            "native_ref_roles":[r for r in ("main","si") if r in native],
                             "journal":plan["route"].get("parameters",{}).get("journal")}
         elif mode == "bound_micrograph_edit":
             parameters=plan.get("bound_scale_edit") or {}
