@@ -234,7 +234,10 @@ def _scene_snapshot(value, compiler=None):
     for identity, dependencies in layout.dependencies.items():
         for dependency in dependencies:
             edges.append({'object': identity, 'depends_on': dependency, 'kind': 'layout'})
-    for index, connection in enumerate(scene.get('connections', []), len(scene['objects'])):
+    scoped={}
+    for connection in scene.get('connections', []):
+        scope=connection.get('within_group')
+        scoped.setdefault(scope,[]).append(connection)
         identity = connection['id']
         geometry = {k: connection.get(k, default) for k, default in
                     (('source', None), ('target', None), ('source_site', 3),
@@ -250,17 +253,22 @@ def _scene_snapshot(value, compiler=None):
                       'width_pt': parameters.numeric(connection.get('width_pt', 1.2)),
                       'tail': connection.get('tail', 'triangle')},
             'native3d': {}, 'metadata': connection.get('metadata', {}),
-            'hierarchy': {'parent': None, 'index': index, 'children': []},
+            'hierarchy': {'parent': scope, 'index': None, 'children': []},
             'parameters': sorted(_references(connection.get('width_pt', 1.2), parameters)),
         }
         raw_nodes[identity] = connection
         for key in ('source', 'target'):
             edges.append({'object': identity, 'depends_on': connection[key], 'kind': 'connection'})
-    if any('paint_before' in c for c in scene.get('connections',())):
-        from scene_compiler import root_paint_order
-        for index,ident in enumerate(root_paint_order([n.identity for n in prepared],scene['connections'])):
-            nodes[ident]['hierarchy']['index']=index
-        for c in scene['connections']:
+        if scope is not None:
+            edges.extend([{'object': identity, 'depends_on': scope, 'kind': 'parent'},
+                          {'object': scope, 'depends_on': identity, 'kind': 'group_bounds'}])
+    from scene_compiler import root_paint_order
+    for scope, own in scoped.items():
+        siblings=([n.identity for n in prepared] if scope is None else nodes[scope]['hierarchy']['children'])
+        order=root_paint_order(siblings,own)
+        if scope is not None:nodes[scope]['hierarchy']['children']=order
+        for index,ident in enumerate(order):nodes[ident]['hierarchy']['index']=index
+        for c in own:
             if 'paint_before' in c:nodes[c['id']]['hierarchy']['paint_before']=c['paint_before']
     if record is not None:
         mapping = record.get('objects')

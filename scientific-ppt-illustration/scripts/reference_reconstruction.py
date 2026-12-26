@@ -242,14 +242,17 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         deferred=[r for r in all_routes if optical.intersection(r.get('parameters',()))]
         packet['capability_handoffs']=[r for r in all_routes if r not in deferred]
         packet['optional_for_changed_style_or_separate_data']=[r['entry'] for r in deferred]
-    if re.search(r'引线|标注线|leader',request,re.I) and re.search(r'遮挡|叠放|前后|occlu|paint order',request,re.I):
+    layered_leader=(re.search(r'引线|标注线|leader',request,re.I) and re.search(r'遮挡|叠放|前后|occlu|paint order',request,re.I))
+    grouped_link=(re.search(r'引线|标注线|连接符|连接线|箭头|leader|connector|arrow',request,re.I) and
+                  re.search(r'同一组|同组|成组|一起分组|组内|同一个组|same group|group together|grouped (?:arrow|connector|leader)',request,re.I))
+    if layered_leader or grouped_link:
         packet['attached_leader_layers']={
-            'plan':'For reviewed scene_ir.connections use explicit root rect/ellipse or fixed unrotated text-frame endpoint IDs and native site indices; tail:none for an arrowless leader. paint_before names an existing root foreground object/group immediately ABOVE the line.',
+            'plan':'Use reviewed scene_ir.connections with explicit rect/ellipse or fixed unrotated text-frame IDs and native sites; tail:none for a leader. Endpoints are at the root by default. If the line and endpoints must move as one authored group, within_group names their direct parent. paint_before names a foreground sibling immediately above the line.',
             'boundary':'Never infer hidden geometry, link ownership or scientific direction. A real editable connector remains behind the foreground. Without a reviewed layer, ordinary connections retain overlay order.',
             'doc':'references/native-connections.md'}
     if re.search(r'标签|标注|caption|label',request,re.I) and re.search(r'引线|leader',request,re.I):
         packet['text_leader_anchor']={
-            'reviewed_plan':'A fixed unrotated root text node (explicit text_alignment, width and height) can be a source or target in scene_ir.connections. Use its rectangle frame sites 0 top / 1 left / 2 bottom / 3 right, not inferred glyph edges. Multiple declared leaders can share it.',
+            'reviewed_plan':'A fixed unrotated text node (explicit text_alignment, width and height) can be a source or target in scene_ir.connections. Use its rectangle frame sites 0 top / 1 left / 2 bottom / 3 right, not inferred glyph edges. Multiple declared leaders can share it in the same container.',
             'scope':'Keep a bare label as text; no plaque, proxy or automatic connection for nearby labels. Use tail:none when the observed leader has no arrow. A literal edit on its saved text box need not edit each line.',
             'doc':'references/native-connections.md'}
     return packet

@@ -656,12 +656,15 @@ class SceneCompiler:
         if shape_count+len(connections)>self.max_shapes:
             raise ValueError('scene declared shapes/connections exceed budget')
         result=[];root_ids={node.identity for node in nodes}
-        def endpoint(identity,site):
-            if not isinstance(identity,str) or identity not in root_ids:
-                raise ValueError('connector target must be a known root object')
+        members={n.identity:{c.identity for c in n.children} for n in prepared.values() if n.kind=='group'}
+        def endpoint(identity,site,siblings,scope):
+            if not isinstance(identity,str) or identity not in siblings:
+                raise ValueError('connector target must be a known root object' if scope is None else
+                                 'both connector endpoints must be direct children of within_group')
             node=prepared[identity]
             if node.kind not in ('rect','ellipse','text') or node.native:
-                raise ValueError('connector target must be an ordinary root 2D rectangle, ellipse or fixed text box')
+                frame='root' if scope is None else 'group-local'
+                raise ValueError(f'connector target must be an ordinary {frame} 2D rectangle, ellipse or fixed text box')
             if node.kind=='text':
                 # Canvas.text sets noAutofit, no-wrap, zero margins and an explicit
                 # rectangle for these frames. With default autofit, Office may
@@ -674,15 +677,19 @@ class SceneCompiler:
                     raise ValueError('Text anchor needs visible content in an unrotated fixed frame with explicit text_alignment')
             return scene_connection_site(node.kind,node.geometry.payload,site)
         for raw in connections:
-            _keys(raw,('id','source','target','source_site','target_site','kind','color','width_pt','tail','metadata','paint_before'),
+            _keys(raw,('id','source','target','source_site','target_site','kind','color','width_pt','tail','metadata','paint_before','within_group'),
                   'connection',('id','source','target'))
             identity=_text(raw['id'],'connection id',128)
             if not identity.strip() or identity in ids:raise ValueError('empty or duplicate object/connection id')
             ids.add(identity)
-            if 'paint_before' in raw and (not isinstance(raw['paint_before'],str) or raw['paint_before'] not in root_ids):
-                raise ValueError('paint_before must name one existing root object or group, not a child, connector or inferred layer')
+            scope=raw.get('within_group')
+            if 'within_group' in raw and (not isinstance(scope,str) or scope not in members):
+                raise ValueError('within_group must identify a declared native group')
+            siblings=root_ids if scope is None else members[scope]
+            if 'paint_before' in raw and (not isinstance(raw['paint_before'],str) or raw['paint_before'] not in siblings):
+                raise ValueError('paint_before must name an existing object or group in the same immediate drawing container')
             source_site=raw.get('source_site',3);target_site=raw.get('target_site',1)
-            begin=endpoint(raw['source'],source_site);end=endpoint(raw['target'],target_site)
+            begin=endpoint(raw['source'],source_site,siblings,scope);end=endpoint(raw['target'],target_site,siblings,scope)
             if begin==end:raise ValueError('connection endpoints coincide at EMU precision')
             if (raw.get('kind','straight') not in ('straight','elbow') or
                     not isinstance(raw.get('tail','triangle'),str) or raw.get('tail','triangle') not in ENDS):
@@ -696,7 +703,8 @@ class SceneCompiler:
                            'source_site':source_site,'target_site':target_site,
                            'kind':raw.get('kind','straight'),'color':_rgb(raw.get('color','526976')),
                            'width_pt':width,'tail':raw.get('tail','triangle'),'metadata':metadata,
-                           **({'paint_before':raw['paint_before']} if 'paint_before' in raw else {})})
+                           **({'paint_before':raw['paint_before']} if 'paint_before' in raw else {}),
+                           **({'within_group':scope} if scope is not None else {})})
         theme=scene.get('theme')
         if theme is not None:
             from pptx_primitives import THEME_SLOTS
@@ -728,7 +736,12 @@ class SceneCompiler:
             for child in node.children: cleanup(child)
         def count_shapes():return len(canvas.slide._element.xpath('.//p:sp | .//p:grpSp | .//p:pic | .//p:cxnSp'))
         def emit(node):
-            if node.kind=='group':shape=canvas.group(node.identity,[emit(child) for child in node.children])
+            if node.kind=='group':
+                children=[emit(child) for child in node.children]
+                # Attach while both endpoints are still native siblings on the canvas;
+                # then the existing contiguous grouping preserves their IDs and layering.
+                children.extend(emit_edges(node.children,node.identity))
+                shape=canvas.group(node.identity,children)
             else:
                 prior=set(canvas.slide.shapes._spTree)
                 prior_order=tuple(canvas.slide.shapes._spTree)
@@ -784,12 +797,24 @@ class SceneCompiler:
             set_semantic_metadata(shape,frame)
             objects[node.identity]=shape
             return shape
-        try:
-            for node in nodes:emit(node)
+        scoped={}
+        for edge in connections:scoped.setdefault(edge.get('within_group'),[]).append(edge)
+        def emit_edges(siblings,scope):
+            edges=scoped.get(scope)
+            if not edges:return []
             # Registered generators must actually emit the geometry/identity used in
             # preflight; never attach a supposedly bare text label to a supplied proxy.
-            text_nodes={n.identity:n for n in nodes if n.kind=='text'} if connections else {}
-            for ident in {c[k] for c in connections for k in ('source','target')} & text_nodes.keys():
+            targets={c[k] for c in edges for k in ('source','target')}
+            text_nodes={n.identity:n for n in siblings if n.kind=='text'}
+            if scope is not None:
+                for n in siblings:
+                    if n.identity not in targets:continue
+                    obj=objects[n.identity];e=obj._element
+                    if (not e.xpath('self::p:sp') or e.xpath('p:spPr/a:prstGeom/@prst')!=['rect' if n.kind=='text' else n.kind] or
+                            e.xpath('p:spPr/a:custGeom|p:spPr/a:scene3d|p:spPr/a:sp3d|p:spPr/a:xfrm[@flipH="1" or @flipH="true" or @flipV="1" or @flipV="true"]') or obj.rotation or
+                            (obj.left,obj.top,obj.width,obj.height)!=tuple(round(v*U) for v in n.geometry.payload[:4])):
+                        raise ValueError('Emitted group endpoint differs from the declared ordinary 2D geometry')
+            for ident in targets & text_nodes.keys():
                 obj=objects[ident];e=obj._element
                 if (not e.xpath('self::p:sp[p:nvSpPr/p:cNvSpPr[@txBox="1" or @txBox="true"]]') or
                         not e.xpath('p:spPr/a:prstGeom[@prst="rect"]') or not e.xpath('p:spPr/a:noFill') or
@@ -797,7 +822,7 @@ class SceneCompiler:
                         not e.xpath('p:txBody/a:bodyPr[@wrap="none"]/a:noAutofit') or
                         obj.rotation or (obj.left,obj.top,obj.width,obj.height)!=tuple(round(v*U) for v in text_nodes[ident].geometry.payload[:4])):
                     raise ValueError('Emitted text anchor is not the declared fixed native text box')
-            for connection in connections:
+            for connection in edges:
                 shape=connect_shapes(canvas,connection['id'],objects[connection['source']],objects[connection['target']],
                     source_site=connection['source_site'],target_site=connection['target_site'],kind=connection['kind'],
                     color=connection['color'],width=connection['width_pt'],tail=connection['tail'])
@@ -809,6 +834,10 @@ class SceneCompiler:
                     # A z-order change only. Preserve the one native connector, its actual
                     # endpoint refs/site indices, full shaft & styling underneath the foreground.
                     objects[connection['paint_before']]._element.addprevious(shape._element)
+            return [objects[e['id']] for e in edges]
+        try:
+            for node in nodes:emit(node)
+            emit_edges(nodes,None)
         finally:
             for node in nodes: cleanup(node)
         return CompiledScene(canvas,MappingProxyType(objects),MappingProxyType(dict(parameters.values)),
