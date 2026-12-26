@@ -1707,6 +1707,14 @@ def _brief_result(state):
                 summary["event_declarations"]={k:ev[k] for k in ("source_sha256","required_events","only_named_events","declaration_count","other_steps_or_pages","boundary")}
             meta["report"] = summary
             artifact = dict(artifact, metadata=meta)
+    raw_native = ((state["artifacts"].get("result_1") or {}).get("metadata") or {}).get("report")
+    if (artifact and state["metadata"]["route"] in {"localized_style_edit","figure_local_revision","figure_reflow","scientific_text_formatting"}
+            and isinstance(raw_native,dict) and raw_native.get("checked_unchanged")
+            and raw_native.get("file_effect") in ("byte_identical_copy","edited_copy")):
+        # Preserve the distinction (and warnings) in a long repeated/partial
+        # edit; only stage timings can be omitted in this brief.
+        artifact=dict(artifact,metadata=dict(artifact["metadata"],report={
+            k:v for k,v in raw_native.items() if k!="timings_ms"}))
     if artifact and state["metadata"]["route"] in {"word_figure_sync", "origin_peer_style"}:
         raw = state["artifacts"]["result_1"]["metadata"]["report"]
         keep = ("stage","review","review_sha256","visual_status","candidate_written","input_sha256","images","continuation",

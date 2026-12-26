@@ -43,6 +43,12 @@ IDENTITY_PATHS = {
 FILL_TAGS = {"noFill", "solidFill", "gradFill", "blipFill", "pattFill", "grpFill"}
 SELECTORS = {"slide", "shape_id", "name", "semantic_id", "within", "within_semantic_id", "metadata",
              "text_equals", "text_contains", "role"}
+# Only fields whose entire write footprint is local to these property subtrees
+# in _edit/_edit_line/_replace_runs; never infer this for structural commands.
+_LOCAL_SCALAR_PARTS = (({"fill_rgb","opacity"},"p:spPr/a:solidFill"),
+                       ({"line_rgb","line_pt"},"p:spPr/a:ln"),
+                       ({"text","formula","run"},"p:txBody"))
+_LOCAL_SCALARS = frozenset().union(*(keys for keys,_ in _LOCAL_SCALAR_PARTS))
 BATCH_SELECTORS = SELECTORS | {"name_prefix", "name_suffix", "name_contains", "element"}
 RGB = re.compile(r"#?[0-9a-fA-F]{6}")
 
@@ -1108,6 +1114,25 @@ def _patch_input(data, operations):
         return {name: package.read(name) for name in required}, pages
 
 
+def _scalar_state(shape,fields):
+    if not fields or not fields<=_LOCAL_SCALARS:
+        return None
+    result=[]
+    for keys,path in _LOCAL_SCALAR_PARTS:
+        if fields & keys:
+            node=shape.find(path,N)
+            result.append(None if node is None else E.tostring(node,with_tail=False))
+    return tuple(result)
+
+
+def _file_sha256(path):
+    digest=hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda:stream.read(1024*1024),b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def patch_pptx(source, destination, operations, expected_sha256=None):
     """Apply validated targeted edits to a new file; return a traceable report.
 
@@ -1154,6 +1179,7 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
     by_index = {index: (part, root) for index, part, root in slides}
     changed = set()
     changes = []
+    checked_unchanged = []
     indexes = {}
     started = time.perf_counter()
     for operation in operations:
@@ -1250,7 +1276,14 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         elif fields == {"ungroup"} and operation["ungroup"] is True:
             change["member_ids"] = _ungroup(root, shape)
         else:
+            # Run the real writer and *all* eligibility checks. A matching
+            # display string/color is not enough (runs, baseline, alpha, etc.).
+            # Compare the complete affected properties, not unrelated freeform paths.
+            before = _scalar_state(shape,fields)
             _edit(shape, row, operation)
+            if before is not None and before == _scalar_state(shape,fields):
+                checked_unchanged.append(change)
+                continue
         changed.add(part)
         changes.append(change)
     timings["apply_operations_ms"] = round((time.perf_counter() - started) * 1000, 3)
@@ -1261,7 +1294,7 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
     from office_output import EDITOR, serialize, username
 
     core_part = "docProps/core.xml"
-    if core_part in members:
+    if changed and core_part in members:
         core = _parse(members[core_part])
         editor = core.find(EDITOR)
         author = username()
@@ -1277,8 +1310,14 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         candidate = Path(folder) / "candidate.pptx"
         from office_zip import rewrite
 
-        with ZipFile(io.BytesIO(data)) as original:
-            rewrite(original, candidate, replacements, verified=True)
+        if changes:
+            with ZipFile(io.BytesIO(data)) as original:
+                rewrite(original, candidate, replacements, verified=True)
+        else:
+            # The caller still requested a new file. Preserve even ZIP metadata
+            # and original editor; audit/reopen and no-overwrite publication below
+            # are identical to the changed-file path.
+            candidate.write_bytes(data)
         check = audit(candidate)
         check["warnings"].extend(script_warnings)
         structural_errors = [
@@ -1289,14 +1328,19 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             raise RuntimeError("Patched output failed structural audit: " + repr(structural_errors))
         from pptx import Presentation
         Presentation(candidate)  # Read only: do not serialize the package through the library.
-        if hashlib.sha256(source.read_bytes()).hexdigest() != source_hash:
+        output_hash=_file_sha256(candidate)  # final audited inode; link it, do not reserialize
+        if not changes and output_hash!=source_hash:
+            raise RuntimeError("Unchanged copy differs from the frozen source")
+        if _file_sha256(source) != source_hash:
             raise RuntimeError("Source changed during patching; no destination was published")
         os.link(candidate, destination)  # Atomic create without replacing an existing path.
     timings["zip_write_validation_publish_ms"] = round((time.perf_counter() - started) * 1000, 3)
     timings["total_ms"] = round((time.perf_counter() - total_started) * 1000, 3)
     return {"source_sha256": source_hash,
-            "output_sha256": hashlib.sha256(destination.read_bytes()).hexdigest(),
+            "output_sha256": output_hash,
             "changed_parts": sorted(changed), "changes": changes,
+            **({"checked_unchanged": checked_unchanged,
+                "file_effect": "edited_copy" if changes else "byte_identical_copy"} if checked_unchanged else {}),
             "untouched_parts": "Original uncompressed member bytes retained",
             "validation": {"selected_ooxml_audit": "pass", "warnings": check["warnings"],
                            "python_pptx_read": "pass", "powerpoint": "not performed"},
