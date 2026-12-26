@@ -64,3 +64,10 @@ transform 列表按 SVG 属性矩阵顺序累计，包含嵌套组和旋转中�
 描边裁剪基准使用 `examples/build_svg_stroke_benchmark.py --out-dir <新目录>`。[第四轮记录](../assets/validation/round4-svg-stroke-macos-20261203.json) 的 `svg-clipped-strokes` 覆盖管线、薄膜导电轨迹、分离窗口纤维三类各两变体的 PowerPoint 16.115.2 显示与保存重开，以及四个代表性 paint 叶在独立副本解除祖先分组后的移动、改色与独立重开。范围限列明案例，不代表全部 SVG 语义、跨平台资格、理想偏移或显示等价性。
 
 算法依据：[SVG2 视口变换](https://www.w3.org/TR/SVG2/coords.html#ComputingAViewportsTransform)、[SVG1.1 transform 属性语法](https://www.w3.org/TR/SVG11/coords.html#TransformAttribute)、[SVG2 填充与描边](https://www.w3.org/TR/SVG2/painting.html)。
+
+
+### 非等比描边：保留线宽，还是保留投影外形？
+
+把斜视管线、孔口或装置剖面的 SVG 转成 PPT 时，原轮廓上不同方向的投影宽度可能不同。一条普通 PowerPoint 线不能用一个线宽表示这种变化。默认拒绝，不取近似平均值。明确接受可编辑**填充轮廓**时说：**“按参考图重建可编辑PPT，非等比描边展开为独立可编辑轮廓”**（或 `compile_svg.py --svg source.svg --output new.pptx --affine-strokes outline`）。只有不等比或剪切的可见描边切换；旋转、等比缩放、反射相似变换的普通线照旧。
+
+这个选项先按源局部线宽、端帽和连接计算笔迹面积，再做完整仿射变换；不会创建虚拟裁剪边界。源填充先画，独立笔迹轮廓后画，原有前景/背景顺序不变。源组可用唯一的 `svg:<源ID>` 定位，组内 `role:stroke`（有原填充时另有 `role:fill`）可单独修改**填充色**和顶点。它不再是可调线宽的中心线；要改原线宽，应改 SVG 后重新编译。简报的 `affine_stroke_outlines.count` 是此方式展开的实例数。沿用现有可选几何后端和预算，只接受可验证原生网格精度的轮廓；虚线、奇异变换、复杂复合填充/渐变叠加描边、过细或量化坍缩的曲线不猜测、不栅格化。源曲线采样误差与原生导出/实际显示误差不同。

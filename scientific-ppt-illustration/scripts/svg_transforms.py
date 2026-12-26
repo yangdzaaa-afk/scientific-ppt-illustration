@@ -149,7 +149,7 @@ def viewport_transform(viewbox,width,height,preserve='xMidYMid meet'):
     return _matrix((scale,0,0,scale,tx,ty))
 
 
-def similarity_scale(matrix):
+def similarity_scale(matrix,*,allow_affine=False):
     """Return the scale of a rotation/reflection similarity, else reject.
 
     SVG strokes can be emitted with one width only for matrices whose columns
@@ -159,7 +159,9 @@ def similarity_scale(matrix):
     first,second=hypot(a,b),hypot(c,d)
     if first==0 or second==0:raise ValueError('SVG stroked transform is singular')
     if abs(first-second)>1e-10*max(first,second):
+        if allow_affine:return None
         raise ValueError('SVG stroked transform must have uniform scale')
     if abs((a/first)*(c/second)+(b/first)*(d/second))>1e-10:
+        if allow_affine:return None
         raise ValueError('SVG stroked transform cannot contain shear')
     return _number((first+second)/2,'similarity scale')

@@ -47,6 +47,8 @@ def main(argv=None):
     parser.add_argument('--palette-bindings', type=Path,
         help='JSON binding explicit SVG object IDs to semantic palette entities')
     parser.add_argument('--width',type=float);parser.add_argument('--height',type=float)
+    parser.add_argument('--affine-strokes',choices=('strict','outline'),default='strict',
+        help='explicitly expand non-similarity strokes into editable fill contours, not live native line widths')
     parser.add_argument('--gradient-mode',choices=('strict','native-approximation'),default='strict',
         help='strict rejects gradients; native-approximation accepts uncalibrated PowerPoint interpolation')
     parser.add_argument('--clip-tolerance',type=float,default=.05,
@@ -73,7 +75,7 @@ def main(argv=None):
         from vector_palette import recolor
 
         source, palette = recolor(source, args.palette_bindings, "svg", compile_svg=True)
-    scene=import_svg(source,width=args.width,height=args.height,gradient_mode=args.gradient_mode,
+    scene=import_svg(source,width=args.width,height=args.height,gradient_mode=args.gradient_mode,affine_strokes=args.affine_strokes,
         clip_options=ClipOptions(tolerance=args.clip_tolerance,min_feature=args.clip_min_feature,
             max_points=args.clip_max_points,max_instances=args.clip_max_instances,
             max_output_commands=args.clip_max_output_commands,stroke_round_tolerance=args.stroke_round_tolerance,

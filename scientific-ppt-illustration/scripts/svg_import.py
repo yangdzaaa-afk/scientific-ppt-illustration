@@ -247,7 +247,7 @@ def _text_geometry(node, properties, matrix):
 
 
 def _scene_style(properties,matrix,*,gradient_registry=None,commands=None,viewport=None,gradient_mode='strict',
-                 stroke_outline=False):
+                 stroke_outline=False,affine_strokes="strict"):
     evidence={}
     def paint(key):
         value=properties[key].lower()
@@ -269,13 +269,21 @@ def _scene_style(properties,matrix,*,gradient_registry=None,commands=None,viewpo
     embedded_alpha=(stroke[1]/100 if isinstance(stroke,list) else 1) if stroke is not None else 0
     visible_stroke=(stroke is not None and width>0 and embedded_alpha>0
                     and _alpha(properties['stroke-opacity'],'stroke-opacity')>0)
+    needs_outline=False
     if visible_stroke:
-        if not stroke_outline:width*=similarity_scale(matrix)
+        if not stroke_outline:
+            scale=similarity_scale(matrix,allow_affine=True)
+            if scale is None:
+                if affine_strokes!='outline':
+                    raise ValueError('SVG stroked transform is not a similarity; a single native pen width cannot match. '
+                                     'To accept editable filled outlines instead, request: 按参考图重建可编辑PPT，非等比描边展开为独立可编辑轮廓')
+                needs_outline=True
+            else:width*=scale
     else:stroke=None;width=0
     return {'fill':fill,'stroke':stroke,'line_width':width,
         'line_cap':{'butt':'flat','round':'round','square':'square'}[properties['stroke-linecap']],
         'line_join':properties['stroke-linejoin'],
-        'miter_limit':_number(properties['stroke-miterlimit'],'stroke-miterlimit')},evidence
+        'miter_limit':_number(properties['stroke-miterlimit'],'stroke-miterlimit')},evidence,needs_outline
 
 
 def _geometry(node,tag):
@@ -308,7 +316,7 @@ def _geometry(node,tag):
 
 
 def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000,
-               gradient_mode='strict',clip_options=None):
+               gradient_mode='strict',clip_options=None,affine_strokes='strict'):
     """Return a validated Scene IR from SVG XML content, without I/O.
 
     Missing viewport dimensions use the corresponding viewBox size, or 300x150
@@ -327,6 +335,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     fill and stroke remain independently painted in default SVG order.
     """
     validate_gradient_mode(gradient_mode)
+    if affine_strokes not in ('strict','outline'):raise ValueError('affine_strokes requires strict or outline')
     if clip_options is None:clip_options=ClipOptions()
     if not isinstance(clip_options,ClipOptions):raise ValueError('clip_options must be ClipOptions')
     for value,limit,label in ((max_elements,2000,'elements'),(max_depth,16,'depth'),(max_path_commands,20000,'path commands')):
@@ -575,7 +584,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if state==1:raise ValueError('SVG circular local reference is unsupported')
             if state==0:pending.append((child,0))
 
-    compound_work=0;resolved_fills=0;unbound_fills=0
+    compound_work=0;resolved_fills=0;unbound_fills=0;affine_count=0
     sequence=1;expanded_nodes=1
     contexts={'svg_root':{'matrix':matrix,'clip':clip_reference(root_properties['clip-path'])}}
     def next_id(*,scene_node=True):
@@ -593,7 +602,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         return result
 
     def walk(node,parent_matrix,inherited,depth,instance_path=(),clipped=False,symbol_view=None,in_symbol=False):
-        nonlocal commands,compound_work,resolved_fills,unbound_fills
+        nonlocal commands,compound_work,resolved_fills,unbound_fills,affine_count
         if not isinstance(node.tag,str):return None
         if depth>max_depth:raise ValueError('SVG expanded nesting depth budget exceeded')
         tag=_tag(node)
@@ -655,14 +664,21 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             contexts[identity].update(commands=parsed,rule=properties['fill-rule'])
             commands+=len(parsed)
             if commands>max_path_commands:raise ValueError('SVG expanded path command budget exceeded')
-            style,paint_evidence=_scene_style(properties,current,gradient_registry=gradients,
-                commands=parsed,viewport=viewbox,gradient_mode=gradient_mode,stroke_outline=clipped)
+            style,paint_evidence,affine=_scene_style(properties,current,gradient_registry=gradients,
+                commands=parsed,viewport=viewbox,gradient_mode=gradient_mode,stroke_outline=clipped,
+                affine_strokes=affine_strokes)
+            if affine:
+                contexts[identity]['affine_stroke']=True
+                affine_count+=1
             if clipped and isinstance(style['fill'],dict):
                 raise ValueError('SVG clipped gradients are unsupported; original paint frame must be preserved')
             result.update(type='svg_path',geometry={'d':data,'matrix':list(current)},style=style)
             if paint_evidence:result['metadata']['paint_gradient']=paint_evidence
             compound=sum(row[0]=='M' for row in parsed)>1
-            if not clipped and style['fill'] is not None:
+            if affine and style['fill'] is not None:
+                if compound or isinstance(style['fill'],dict):
+                    raise ValueError('SVG uncut affine stroke with compound or gradient fill needs a separate verified paint plan')
+            elif not clipped and style['fill'] is not None:
                 rule=properties['fill-rule']
                 if compound and not properties.get('_source_fill_rule'):
                     unbound_fills+=1
@@ -703,11 +719,19 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             'width':root.get('width'), 'height':root.get('height'),
             'applied_axes':[k for k,override in (('width',width),('height',height)) if override is None],
             'logical_pixels_per_inch':90}
-    if clip_refs:
+    if clip_refs or affine_count:
         scene=ClipEngine(clips,clip_options,max_depth=max_depth,max_commands=max_path_commands).apply(scene,contexts)
+    if clip_refs:
         scene['metadata']['viewport_policy']='outermost viewport maps to the slide; local clipPath becomes native contours; off-page geometry otherwise retained'
         if any(key.startswith('symbol-viewport-') and key not in ids for key in clip_refs):
             scene['metadata']['viewport_policy']='outermost viewport maps to the slide; explicit symbol viewport and local clipPath become static native contours; off-page geometry otherwise retained'
+    if affine_count:
+        scene['metadata']['affine_stroke_outlines']={'count':affine_count,'mode':'explicit-editable-fill-outline',
+            'boundary':'Non-similarity strokes are editable filled contours, not live centerlines or native pen widths; change source stroke width to regenerate.'}
+        if not clip_refs:
+            # Do not claim a real clipPath existed just because both paths
+            # share the same bounded region engine and cumulative ledger.
+            scene['metadata']['outline_work']=scene['metadata'].pop('clipping')['cost']
     if resolved_fills or unbound_fills:
         scene['metadata']['compound_fills']={'source_rule_resolved':resolved_fills,
             'unbound_legacy_paths':unbound_fills,

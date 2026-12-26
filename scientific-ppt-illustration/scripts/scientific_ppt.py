@@ -215,19 +215,8 @@ def execute_plan(plan: dict, *, registry=None, strict: bool = True,
 
 
 def _authored_svg_request(request):
-    """Only an explicit conversion; do not quietly discard an additional chemistry edit."""
-    compact = "".join(request.lower().split())
-    zh = (r"(?:请)?(?:把|将)?(?:这张|这幅|此|这份)?(?:有机反应|反应|化学|催化)?"
-          r"(?:机理图?|方案|图稿|矢量图)?svg(?:矢量图|原图|文件)?(?:原样|忠实)?"
-          r"(?:转成|转换成|转换为|转为|导入为)(?:可编辑)?(?:的)?(?:原生)?(?:pptx?|powerpoint)"
-          r"(?:原生对象|原生图形)?[。.]?")
-    en = (r"(?:please )?(?:convert|import) (?:this |the )?(?:chemical |reaction )?"
-          r"svg(?: file)? (?:to|as|into) (?:an? )?(?:editable |native ){1,2}(?:pptx?|powerpoint)"
-          r"(?: shapes| deck| slide)?[.]?")
-    reference = (r"(?:请)?(?:按|根据|照着)(?:这张|这幅)?(?:参考图|矢量原图|原图)(?:原样|忠实)?"
-                 r"(?:复刻|重建|重绘|转换)(?:为|成)?可编辑(?:的)?(?:原生)?(?:pptx?|powerpoint)[。.]?")
-    return bool(re.fullmatch(zh,compact) or re.fullmatch(reference,compact)
-                or re.fullmatch(en,request.strip(),re.I))
+    from svg_conversion_request import conversion_mode
+    return conversion_mode(request) is not None
 
 
 def _saved_edits(text):
@@ -1636,8 +1625,8 @@ def _brief_result(state):
             report={k:report[k] for k in ("mode","object_count","material_swatch") if k in report}
             meta["report"]=report;artifact=dict(artifact,metadata=meta)
         if (isinstance(report,dict) and state["metadata"]["route"]=="scene_compile"
-                and "compound_fills" in report):
-            report={k:report[k] for k in ("mode","object_count","source_svg_sha256","compound_fills",
+                and ("compound_fills" in report or "affine_stroke_outlines" in report)):
+            report={k:report[k] for k in ("mode","object_count","source_svg_sha256","compound_fills","affine_stroke_outlines",
                     "sidecar_required","sidecar_object_count") if k in report}
             meta["report"]=report;artifact=dict(artifact,metadata=meta)
         if isinstance(report,dict) and "authored_native_export" in report:

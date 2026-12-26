@@ -279,7 +279,7 @@ class ClipEngine:
         if stroke_evidence:node['metadata']['stroke_outline']=stroke_evidence
         return node
 
-    def paint_source(self,node,context,active,chain):
+    def paint_source(self,node,context,active,chain,*,uncut=False):
         """One semantic source group; independently painted fill then stroke."""
         style=node['style'];identity=node['id'];children=[];mapping=[]
         for role in ('fill','stroke'):
@@ -289,16 +289,33 @@ class ClipEngine:
                       'paint_role':role,'source_paint_id':entity_id}
             entry={'paint_role':role,'scene_id':entity_id,'emitted':False}
             mapping.append(entry)
+            if uncut:metadata['role']=role
+            if uncut and role=='fill' and node['metadata']['source_tag']=='line':
+                # SVG <line> has no enclosed area even when fill defaults to black.
+                paint=None
             if paint is None:
                 self.omissions.append(dict(id=entity_id,source=metadata,paint_role=role,reason='no '+role+' paint'))
                 continue
             entity={'id':entity_id,'metadata':metadata,
                 'style':{**style,'fill':deepcopy(paint),'stroke':None,'line_width':0}}
             evidence=None
+            if uncut and role=='fill':
+                # Validate the one closed simple fill, but keep the ORIGINAL
+                # native cubic controls. Only the stroke was requested as an
+                # area; do not tessellate the center fill or repaint the group.
+                if not self.fill(context['commands'],context['matrix'],context['rule']).island_count:
+                    raise ValueError('SVG uncut affine stroke needs a nonempty single source fill')
+                self.charge('paint_entities',1,self.options.max_paint_entities)
+                self.charge('output_commands',len(context['commands']),self.options.max_output_commands)
+                entity.update(type=node['type'],geometry=deepcopy(node['geometry']))
+                children.append(entity);entry['emitted']=True
+                continue
             if role=='fill':region=self.fill(context['commands'],context['matrix'],context['rule'])
             else:region,evidence=self.stroke(context['commands'],context['matrix'],style)
             result=self.emit(entity,context,region,active,chain,role=role,stroke_evidence=evidence)
-            if result is not None:children.append(result);entry['emitted']=True
+            if result is not None:
+                if uncut:result['metadata']['outline_region']=result['metadata'].pop('svg_clip')
+                children.append(result);entry['emitted']=True
         if not children:return None
         return {'id':identity,'type':'group','children':children,
             'metadata':{**node['metadata'],'paint_order':['fill','stroke'],'paint_entities':mapping}}
@@ -326,6 +343,8 @@ class ClipEngine:
                 node['children']=children
                 return node
             if not active:
+                if context.get('affine_stroke'):
+                    return self.paint_source(node,context,(),(),uncut=True)
                 if node['type']=='text':return node  # a separate clipped symbol does not clip this label
                 return node
             style=node['style']

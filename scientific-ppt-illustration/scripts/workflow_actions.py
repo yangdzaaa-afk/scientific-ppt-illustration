@@ -1438,7 +1438,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             from svg_import import import_svg, MAX_BYTES
 
             if source.stat().st_size > MAX_BYTES: raise ValueError("SVG source exceeds 1 MB limit")
-            loaded = import_svg(source.read_bytes())
+            from svg_conversion_request import conversion_mode
+            mode=conversion_mode(manifest.metadata.get("request_text","")) if manifest else None
+            loaded = import_svg(source.read_bytes(),affine_strokes=mode or "strict")
             if loaded['metadata']['source_sha256'] != frozen[source]:
                 raise ValueError('Supplied SVG differs from the frozen source')
         elif args.get("authored_scene"):
@@ -1463,6 +1465,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         elif source.suffix.lower() == ".svg":
             report.update(source_svg_sha256=loaded["metadata"]["source_sha256"],
                           source_boundary="Editable authored vector geometry and text, not an inferred chemical structure")
+            if "affine_stroke_outlines" in loaded["metadata"]:
+                report["affine_stroke_outlines"] = loaded["metadata"]["affine_stroke_outlines"]
             if "compound_fills" in loaded["metadata"]:
                 report["compound_fills"] = loaded["metadata"]["compound_fills"]
     elif route == "crystal_structure":
