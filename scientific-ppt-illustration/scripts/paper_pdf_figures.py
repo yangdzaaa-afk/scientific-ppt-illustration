@@ -75,7 +75,7 @@ def _compare(doc, placed, src):
     )
 
 
-def _find(doc, images, src, rule, report, min_ppi):
+def _find(doc, images, src, rule, report, min_ppi, *, ordinary_print=False):
     tol = rule.get("tolerance_pt", 1)
     box = rule.get("box_pt")
     cache = {}
@@ -95,6 +95,10 @@ def _find(doc, images, src, rule, report, min_ppi):
 
     selected = [i for i in images if position(i)]
     issues = report["issues"]
+    if ordinary_print and len(selected)>1 and any(
+            i["pixels"]==list(src.size) and result(i)["content"]=="unavailable" for i in selected):
+        issues.append("unverified_same_size_placement")
+        return
     if len(selected) != 1:
         matches = [i for i in selected if possible(i)]
         if not matches and ("page" in rule):
@@ -133,17 +137,18 @@ def _find(doc, images, src, rule, report, min_ppi):
         )
     ):
         issues.append("physical_size_changed")
-    if None in image["ppi"] or (min_ppi and min(image["ppi"]) < min_ppi):
+    from paper_pdf_review import effective_ppi
+    actual = effective_ppi(image["pixels"], image["transform"])
+    if None in actual or (min_ppi and min(actual) < min_ppi):
         issues.append("image_resolution")
+        report["effective_ppi_unrounded"] = actual
 
 
-def check_figures(archive, root, doc, report, figures):
+def check_figures(archive, root, doc, report, figures, *, ordinary_print=False):
     _rules(figures)
     nodes, _, _, bookmarks = _structure(root)
     rels = relationships(archive, MAIN)
-    images = [
-        dict(page=p["page"], **img) for p in report["pages"] for img in p["images"]
-    ]
+    images = None  # source bookmark/representation must be valid before scanning a scoped PDF
     results = []
     for key, rule in figures.items():
         record = dict(bookmark=key, expected=rule, issues=[])
@@ -152,7 +157,13 @@ def check_figures(archive, root, doc, report, figures):
         if not entry:
             record["issues"].append("missing_or_ambiguous_bookmark")
             continue
-        pictures = [n for n in nodes[entry[1] + 1 : entry[2]] if n.tag == PICTURE]
+        scope_nodes=nodes[entry[1] + 1 : entry[2]]
+        pictures = [n for n in scope_nodes if n.tag == PICTURE]
+        if ordinary_print:
+            record["saved_bookmark"]=entry[0]
+            if (sum(n.tag==W+"drawing" for n in scope_nodes)!=1 or any(n.tag==W+"object" for n in scope_nodes)):
+                record["issues"].append("ambiguous_word_image_scope")
+                continue
         part, role = (
             rels.get(pictures[0].get(R + "embed"), (None, None))
             if len(pictures) == 1
@@ -161,6 +172,33 @@ def check_figures(archive, root, doc, report, figures):
         if role != "image" or part not in archive.namelist():
             record["issues"].append("missing_or_ambiguous_image")
             continue
+        if ordinary_print:
+            from office_pictures import PIC, WP, ordinary_inline_docpr
+            from native_scripts import protected_runs
+            from figure_pdf import _picture
+            blip = pictures[0]
+            para = next(blip.iterancestors(W+"p"), None)
+            pic = next(blip.iterancestors(PIC+"pic"), None)
+            inline = next(blip.iterancestors(WP+"inline"), None)
+            prop = ordinary_inline_docpr(para)
+            ext = inline.find(WP+"extent") if inline is not None else None
+            try:
+                rect = _picture(pic, namespace=PIC) if pic is not None else None
+                frame = tuple(int(ext.get(k))/12700 for k in ("cx","cy")) if ext is not None else ()
+                protected = next(blip.iterancestors(W+"r"), None) in protected_runs(root)
+                if (prop is None or protected or not rect
+                        or any(n.get("hidden","0") not in ("0","false","off") for n in inline.iter(WP+"docPr",PIC+"cNvPr"))
+                        or not frame or min(frame)<=0 or rect[1] != (0, 0, *frame)
+                        or any(n.tag.rsplit("}",1)[-1] in {"sizeRelH","sizeRelV","AlternateContent"}
+                               for n in inline.iter())
+                        or any(n.tag.endswith("}AlternateContent") for n in inline.iterancestors())):
+                    raise ValueError("unverified")
+            except (AttributeError, TypeError, ValueError):
+                record["issues"].append("unverified_word_inline_frame_or_crop")
+                continue
+            if archive.getinfo(part).file_size > 32*1024**2:
+                record["issues"].append("word_image_inspection_limit")
+                continue
         payload = archive.read(part)
         record.update(part=part, image_sha256=sha256(payload).hexdigest())
         drawing = next(pictures[0].iterancestors(W + "drawing"), None)
@@ -170,12 +208,21 @@ def check_figures(archive, root, doc, report, figures):
             )
             if extent is not None:
                 record["word_size_pt"] = [
-                    round(int(extent.get(k)) / 12700, 3) for k in ("cx", "cy")
+                    (int(extent.get(k)) / 12700 if ordinary_print else round(int(extent.get(k)) / 12700, 3))
+                    for k in ("cx", "cy")
                 ]
-            if any(n.attrib for n in drawing.findall(".//{*}srcRect")):
+            crops = drawing.findall(".//{*}srcRect")
+            if any(n.attrib for n in crops) and (not ordinary_print or
+                    any(v != "0" for n in crops for v in n.attrib.values())):
                 record["issues"].append("check_word_crop")
         try:
             with Image.open(BytesIO(payload)) as src:
+                if ordinary_print and (src.format not in {"PNG","JPEG"} or src.width*src.height>16_000_000
+                                       or src.mode not in {"RGB","L"} or "transparency" in src.info
+                                       or src.info.get("icc_profile") or getattr(src,"is_animated",False)
+                                       or src.getexif().get(274,1)!=1):
+                    record["issues"].append("unverified_word_raster")
+                    continue
                 if src.mode not in {"RGB", "L"} or "transparency" in src.info:
                     record["issues"].append("check_color_or_transparency")
                 record.update(word_pixels=list(src.size), word_format=src.format)
@@ -183,5 +230,7 @@ def check_figures(archive, root, doc, report, figures):
         except (OSError, ValueError):
             record["issues"].append("unsupported_word_image")
             continue
-        _find(doc, images, image, rule, record, report["min_ppi"])
+        if images is None:
+            images = [dict(page=p["page"], **img) for p in report["pages"] for img in p["images"]]
+        _find(doc, images, image, rule, record, report["min_ppi"], ordinary_print=ordinary_print)
     return results

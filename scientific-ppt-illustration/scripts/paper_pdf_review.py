@@ -20,17 +20,23 @@ def _normal(text):
     return "".join(unicodedata.normalize("NFKC", text).split())
 
 
+def effective_ppi(pixels, transform):
+    """Measure along the placed image axes; never apply a limit to rounded labels."""
+    a, b, c, d, *_ = transform
+    return [n * 72 / size if size else None for n, size in
+            zip(pixels, (math.hypot(a, b), math.hypot(c, d)))]
+
+
 def _image(info):
-    a, b, c, d, *_ = info["transform"]
     dims = [info["width"], info["height"]]
-    lengths = [math.hypot(a, b), math.hypot(c, d)]
     return {
         "xref": info["xref"],
         "box_pt": info["bbox"],
         "transform": info["transform"],
         "pixels": dims,
         "ppi": [
-            round(n * 72 / size, 1) if size else None for n, size in zip(dims, lengths)
+            round(ppi, 1) if ppi is not None else None
+            for ppi in effective_ppi(dims, info["transform"])
         ],
     }
 
@@ -381,9 +387,10 @@ def review(
                 if min_pt is not None and run["size_pt"] < min_pt:
                     notes.append(dict(page=number, issue="small_type", span=run))
             for image in images:
-                if None in image["ppi"] or (min_ppi and min(image["ppi"]) < min_ppi):
+                actual = effective_ppi(image["pixels"], image["transform"])
+                if None in actual or (min_ppi and min(actual) < min_ppi):
                     notes.append(
-                        dict(page=number, issue="image_resolution", image=image)
+                        dict(page=number, issue="image_resolution", image=image, effective_ppi_unrounded=actual)
                     )
             if destination and (pages is None or number in pages):
                 folder = Path(tmp) / f"page-{number}"

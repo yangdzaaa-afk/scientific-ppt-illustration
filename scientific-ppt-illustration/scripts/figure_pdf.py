@@ -10,11 +10,11 @@ from paper_pdf_restore import compare_image, placements, replace_verified
 from PIL import Image
 
 
-def _picture(pic):
+def _picture(pic, *, namespace=P):
     """Allow only ordinary, uncropped, untransformed rectangular pictures."""
-    fill = pic.find(P + "blipFill")
-    shape = pic.find(P + "spPr")
-    if fill is None or shape is None or pic.find(P + "style") is not None:
+    fill = pic.find(namespace + "blipFill")
+    shape = pic.find(namespace + "spPr")
+    if fill is None or shape is None or pic.find(namespace + "style") is not None:
         return None
     if any(node.tag not in (A + "xfrm", A + "prstGeom") for node in shape):
         return None

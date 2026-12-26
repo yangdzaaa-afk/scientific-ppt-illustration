@@ -1,0 +1,7 @@
+# Independent Word-bookmarked image versus final PDF print placement
+
+Exact integration base a09bed11c2b1bdc76d131d9ffa0648e4246fc93f; patch SHA256 0e690880fb40fff7c363f37555b6504e70d0e2eb35c92c7473ef50cfb1c6ee55.
+
+Root independently replayed 22 main/SI cases and 21 more source/scope/threshold/clip controls (12 refusal, seven placement, two archived LO checks), six actual established lower-level CLI precision tests, and two new actual LibreOffice source exports checked via unified CLI. Independent pypdf/EMU/PDF placement matrices and image RGB matches verified. A 50.8×25.4 mm Word image placed at 101.6×25.4 mm in PDF has 150 horizontal /300 vertical effective ppi; original tag or Word frame not substituted for PDF placement. 299.96 vs 300.00 vs 300.04 ppi remains distinct before presentation rounding; threshold provided by user. Target rotation can report measured density, crop/unmatched/repeated/occluded/nonorthogonal/unverified mappings do not falsely claim pass. Other nearby images at 36ppi do not contaminate the target. Root fresh Poppler controls: clipping 1496 changed target-frame pixels; later overlay 458; unrelated narrower clip and behind paint both zero. Fresh LibreOffice direct exports from original synthetic docs confirmed matching 50.8×25.4 and 76.2×38.1 mm, each 300×300 ppi. This is not live desktop Word or visible appearance certification.
+
+Root326 regression tests passed, agent329 no skip. All read-only, original manuscripts protected, no DPI tag inference, no automatic journal rule.

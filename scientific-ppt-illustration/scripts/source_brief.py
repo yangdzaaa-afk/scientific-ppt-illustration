@@ -6,6 +6,7 @@ import json
 
 
 def source_mode(plan):
+    if plan.get("word_pdf_figure"):return "word_pdf_figure"
     if plan.get("pdf_type_review"):return "pdf_type_review"
     if plan.get("saved_panel_order"):return "saved_panel_order"
     if plan.get("shared_chart_series_edit"):return "shared_chart_series_edit"
@@ -99,6 +100,7 @@ _DESCRIPTIONS = {
                                  ["saved OPJU", "one uniform width in pt on one existing line group", "private Windows OriginPro"]),
     "origin_saved_group_palette": ("origin_projects.edit", "new .opju",
                                    ["saved OPJ/OPJU", "ordered #RRGGBB group palette", "private Windows OriginPro"]),
+    "word_pdf_figure": ("word_pdf_print.inspect",None,["one final PDF", "one DOCX with a named embedded raster", "explicit positive minimum effective PPI"]),
     "pdf_type_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive point-size threshold"]),
     "saved_panel_order": ("edit_native.patch_pptx","new .pptx",["one saved native PPTX","explicit slide, complete ordered panel identities and companion labels","one existing row or column; retain current sizes"]),
     "shared_chart_series_edit": ("shared_chart_series_edit.execute","new directory",["issued native chart figure.pptx and matching reconstruction.json","all panels and shared legend; one exact series; explicit RGB or stroke preset"]),
@@ -270,6 +272,15 @@ def describe_binding(mode, plan, args, *, inspect_content):
                     receipt["run_output"]="--output <new directory containing figures.pptx and index.json>"
             receipt["delivery_boundary"]=("A new editable Origin OLE PPT bundle requires private Windows OriginPro and PowerPoint, including clipboard use; verification reopens the embedded project. Desktop double-click and write-back are separate, untested."
                 if group.get("delivery") else "A native project requires Windows OriginPro; a PPT bundle additionally requires PowerPoint and the clipboard. No native host was started by discovery.")
+        elif mode=="word_pdf_figure":
+            from word_pdf_print import BOUNDARY
+            parameters=dict(plan["word_pdf_figure"])
+            if args.get("source_role_issue"):
+                receipt["input_issue"]=args["source_role_issue"]
+            else:
+                artifacts={a["path"]:a["sha256"] for a in plan["workflow"]["artifacts"].values() if a.get("path")}
+                parameters["inputs"]={k:{"file":Path(args[k]).name,"sha256":artifacts[args[k]]} for k in ("source","word")}
+            receipt["delivery_boundary"]=BOUNDARY
         elif mode=="pdf_type_review":
             parameters=plan['pdf_type_review']
             receipt.update(args.get('pdf_type_binding',{}))

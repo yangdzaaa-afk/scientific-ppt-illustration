@@ -1757,7 +1757,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route == "publication_pdf_review":
         from paper_pdf_review import review
 
-        if args.get("pdf_type_review"):
+        if args.get("word_pdf_figure"):
+            from word_pdf_print import inspect as inspect_figure, parameters, paths as pdf_word_paths
+            pdf, word = pdf_word_paths(frozen)
+            scope = parameters(manifest.metadata["request_text"])
+            if (scope != args["word_pdf_figure"] or not scope or scope.get("issue") or pdf != source
+                    or word != source_path("word") or args.get("allow_host") or args.get("destination")):
+                raise ValueError("Frozen print-review request, PDF or Word source differs")
+            report = inspect_figure(pdf, word, scope, frozen)
+        elif args.get("pdf_type_review"):
             from route_support import pdf_type_parameters
             stated=pdf_type_parameters(manifest.metadata.get("request_text",""))
             if stated!=args["pdf_type_review"] or not stated or 'min_pt' not in stated or set(frozen)!={source}:
