@@ -956,6 +956,13 @@ _TEMPLATE_REFUSED = re.compile(
 def _local_route(query_text, matches, aliases, blocked, constraints):
     source, compact = _normalise(query_text)
     candidates = []
+    if ("word_document_revision" not in blocked and re.search(r"word|docx",query_text,re.I)
+            and re.search(r"换图|替换|换成|换为|更换", query_text)):
+        from word_figure_image import intent as word_picture_intent
+        if word_picture_intent(query_text):
+            item = next(x for x in ROUTES if x["route"] == "word_document_revision")
+            return _advice(query_text, [_route_summary(item, ["scoped_word_figure_image"], 8600)], constraints, matches,
+                           "只替换一份 Word 稿件中题注身份和图位都唯一的内嵌图，不改图注、REF 域或其他图。")
     if "修订" in query_text and "word_document_revision" not in blocked and re.search(r'[“"]',query_text):
         from word_literal_revision import intent
         if intent(query_text):

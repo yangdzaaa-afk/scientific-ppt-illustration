@@ -11,6 +11,8 @@ def source_mode(plan):
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
     if "scoped_word_text_revision" in plan["route"].get("matched_triggers",[]):return "scoped_word_text_revision"
+    if "scoped_word_figure_image" in plan["route"].get("matched_triggers", ()):
+        return "word_figure_image"
     if route == "origin_curve_style":
         from route_support import origin_group_palette_intent
         if origin_group_palette_intent(plan.get("source_request", plan["request"])):
@@ -76,6 +78,7 @@ _DESCRIPTIONS = {
     "portable_sphere_issue": ("scene_delivery.compile_scene_ir","new .pptx or output directory",["authored Scene IR with supported top-level sphere or ball-and-stick owners"]),
     "manuscript_semantics": ("manuscript_semantics.build_index", None, ["one saved DOCX manuscript"]),
     "manuscript_lint": ("manuscript_lint.lint", None, ["saved DOCX; optional companion/spec for a separate joint check"]),
+    "word_figure_image": ("word_figure_image.apply_bound", "new .docx", ["one saved DOCX", "one replacement PNG/JPEG", "one verified Arabic Figure caption adjacent to one inline picture"]),
     "native_shape_fill": ("edit_native.patch_pptx","new .pptx",
                           ["existing PPTX","explicit slide and unique shape name or semantic ID","six-digit fill RGB"]),
     "native_label_edit": ("edit_native.patch_pptx","new .pptx",
@@ -298,6 +301,14 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 receipt["input_kind"] = "DOCX with Word main part; contents not audited in discovery"
             if args.get("front_fields"):
                 parameters["requested_fields"] = list(args["front_fields"])
+        elif mode == "word_figure_image":
+            bound = args.get("word_image_binding")
+            if args.get("source_role_issue"):
+                receipt["input_issue"] = args["source_role_issue"]
+            if bound:
+                receipt["source_sha256"] = bound["source_sha256"]
+                parameters = dict(bound)
+            receipt["delivery_boundary"] = "New DOCX; only a verified embedded raster occurrence. No caption rewrite, REF/SEQ refresh or desktop Word verification."
         elif mode == "xanes_report":
             from route_support import xanes_source_table
             parameters = args.get("xanes") or {}

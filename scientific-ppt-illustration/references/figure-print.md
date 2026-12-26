@@ -16,3 +16,5 @@ python scripts/origin_figures.py print SI_Figures.pptx si-pages --formats pdf
 - --quick 在输出就绪时返回。后续启动 Office 或交付前按[预览清理规则](quality-gates.md)确认 cleanup.json 的 cleanup 为 complete。普通同步调用会等私有实例退出。重建时始终使用新目录。
 
 **先制图、再导出时中途失败。** 若首步已生成 PPTX，统一入口会报告其路径及 SHA-256；若印刷失败，在首件旁以独占方式保存小型 `*.print-input.json`。在同一可信工作目录用相同制图请求、选项与原输入重试，只把核对过的 PPTX 交给原印刷阶段（仍需本次 `--allow-host`）。也可单独纠正下游页码/尺寸；这不会重新制作首件。源文件、产物、必需的 Scene 旁件或凭据不符时会拒绝，不覆盖旧内容。印刷输出目录已存在时不会自动使用或删除其中内容。移动至另一台 Windows 电脑或确需另存时，先对照已报告的 PPTX 摘要，再按 `print_continuation.manual_print` 指定页/宽度/格式/dpi 单独打印到新目录。该本地凭据是可恢复性检查，不是来源认证；不要使用不受信任的文件和凭据来续印。该功能只处理明确的两步制图→打印，不恢复任意外部工作流。
+
+**已附成品 PPTX，但原话只说“科研图”。** 例如 `scientific_ppt.py --brief --request "把科研图导出为 90 mm 宽 300 dpi 的 PDF 和 PNG。" --source figure.pptx` 在不打开 Office 的情况下给出已绑定的规格。正式执行同一请求，增加 `--execute --output 新目录 --allow-host`；只读源稿，逐页印刷，不需另写模板规则或 JSON。这一单文件、单步简写需要明确印刷宽度和目标格式；PNG/TIFF 还要给 300 或 600 dpi。只出 PDF 不因未写位图 DPI 而阻塞。不同规格备选项或未支持的附加操作要先澄清，不能默认套 90 mm/300 dpi。默认仅导出可见页，明确页号可单独选页。需要在 Origin 内改变曲线、另行排版、先生成图稿或打印一个选区，并非本简写执行的整页导出。Linux 不会替换为其他渲染器冒充 Windows PowerPoint。
