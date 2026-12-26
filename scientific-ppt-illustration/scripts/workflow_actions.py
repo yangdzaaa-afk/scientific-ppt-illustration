@@ -40,6 +40,7 @@ _READ_ONLY = {"xanes_report", "document_comparison", "publication_pdf_review", "
 _PANEL_ROUTES = {"field_panels", "microscopy", "rendered_3d_scene"}
 _FIGURE_PRINT_OPTIONS = {"slides", "width_mm", "formats", "dpi"}
 _EXTRA_SOURCES = {
+    "word_xanes_briefing": ("companion","spectrum"),
     "origin_embedded_replacement": ("donor",),
     "origin_curve_style": ("spec",),
     "origin_spectra": (),
@@ -57,6 +58,7 @@ _OPTIONAL_SOURCES = {"native_cube_surface": ("volume_options",), "manuscript_lin
                      "origin_decks": ("report",), "origin_batch": ("reuse",),
                      "scene_workflow": ("baseline_pptx", "edited_pptx")}
 _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
+    "word_xanes_briefing",
     "graphical_abstract", "image_placement", "native_scene", "experimental_device_scene",
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
     "word_document_revision", "scientific_text_formatting", "chemdraw_revision", "manuscript_format",
@@ -110,6 +112,15 @@ def _missing_parameters(action, execution):
         return [args["source_role_issue"]]
     if args.get("unsupported_followup"):
         return ["explicit inter-step bindings required (no changes made): " + " -> ".join(args["unsupported_followup"])]
+    if route == "word_xanes_briefing":
+        required = [k for k in ("source","companion","spectrum","destination") if not args.get(k)]
+        if args.get("destination") and (Path(args["destination"]).suffix or not Path(args["destination"]).parent.is_dir()):
+            required.append("new bundle directory under an existing parent")
+        if args.get("ppt_review") == "required" and not args.get("allow_host"):
+            required.append("explicit --allow-host for required private PowerPoint verification")
+        if args.get("allow_host") and not args.get("ppt_review"):
+            required.append("explicit private PowerPoint review request")
+        return required
     if route=="reference_figure_reconstruction" and args.get("reference_anchor_move"):
         return [k for k in ("source","anchor_receipt","destination") if not args.get(k)]
     if route=="scene_compile" and args.get("material_swatch"):
@@ -612,6 +623,10 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         report = build(route, source, destination, allow_host=args.get("allow_host") is True)
         target = destination / "figures.pptx"
+    elif route == "word_xanes_briefing":
+        from word_xanes_report import build
+        report = build(manifest.metadata["request_text"], list(frozen), frozen, destination, allow_host=bool(args.get("allow_host")))
+        target = destination/"briefing.pptx"
     elif route=="origin_embedded_replacement":
         from saved_origin_pair import apply,requested
         edit=requested(manifest.metadata.get("request_text",""));target=Path(args["destination"])
@@ -1637,6 +1652,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         route == "reference_figure_reconstruction" and report.get("delivery_mode") != "Native"
     ):
         metadata.update(status="candidate_written")
+    if route == "word_xanes_briefing":
+        metadata.update(bundle=True, review_required=True, host_started=report["powerpoint_validation"]!="not_run")
     if route == "manuscript_format" and args.get("joint_journal"):
         metadata.update(bundle=True, review_required=True, host_started=False)
     if route == "paper_visual_consistency":

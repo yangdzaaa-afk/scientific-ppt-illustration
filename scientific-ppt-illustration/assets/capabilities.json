@@ -6081,6 +6081,7 @@
       "native_support": "algorithm-or-workflow",
       "implementation_status": "implemented",
       "implementation": [
+        "scripts/word_xanes_report.py",
         "scripts/manuscript_visual_semantics.py",
         "scripts/manuscript_semantics.py",
         "scripts/manuscript_lint.py",

@@ -4131,6 +4131,13 @@ def edit(source, spec, output):
 
 def raw_xanes_report(source, *, expected_sha256, energy_unit=None, declared_absorption=False, question="edge_shift", sample_count=None):
     """Use the existing numerical solver on a frozen *absorption* trace, not detector counts."""
+    report, _ = raw_xanes_report_with_table(source, expected_sha256=expected_sha256, energy_unit=energy_unit,
+                        declared_absorption=declared_absorption, question=question, sample_count=sample_count)
+    return report
+
+
+def raw_xanes_report_with_table(source, *, expected_sha256, energy_unit=None, declared_absorption=False, question="edge_shift", sample_count=None):
+    """Report and the same validated input table for source-bound native charts."""
     from hashlib import sha256
     from route_support import xanes_source_table
     source = Path(source)
@@ -4168,7 +4175,7 @@ def raw_xanes_report(source, *, expected_sha256, energy_unit=None, declared_abso
                     energy_scale_to_eV=factor, analysis_unit="eV", crossings=results,
                     method="All crossings of 0.5 by linear interpolation in ascending energy. First rise is a convention, not a unique edge.",
                     assumption="Half-height only for absorption normalized to a 0–1 edge step. Verify normalization.",
-                    review_required=True)
+                    review_required=True), table
     x_name, y_name = table["header"]
     xs, ys = table["columns"]
     result = xanes_zoom(np.asarray(xs) * factor, ys, {"question": question})
@@ -4179,7 +4186,7 @@ def raw_xanes_report(source, *, expected_sha256, energy_unit=None, declared_abso
             "source_x_unit": "keV" if factor == 1000 else "eV", "analysis_unit": "eV",
             "edge_eV": result["analysis"]["edge"]["energy"], "analysis": result["analysis"],
             "recommended_lens_region": result["lens_region"], "region_reason": result["reason"],
-            "review_required": True}
+            "review_required": True}, table
 
 
 def main(argv=None):

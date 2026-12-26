@@ -46,6 +46,13 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "execution": "xrd_pipeline.portable_peak_figure", "host_boundary": "原生 PPT 图表含工作簿；不是 Origin OLE，不确认物相或定量。",
         "evidence_level": "point/workbook and label bindings", "missing_defaults": ["raw scan, candidate names and radiation"],
     },
+    "word_xanes_briefing": {
+        "implementation_status": "partial", "required_inputs": ["main DOCX, SI DOCX, shared-X XANES CSV/TSV, new directory"],
+        "produces": ["one native editable PPTX, complete local REF and crossing audits, source-bound receipt"],
+        "execution": "word_xanes_report.build", "evidence_level": "portable package and numerical readback",
+        "host_boundary": "No Word or Origin. Optional private PowerPoint validation only with explicit request and --allow-host.",
+        "missing_defaults": ["named or role-bound sources; spectrum count, unit and new directory"],
+    },
     "xanes_report": {
         "implementation_status": "partial", "required_inputs": ["energy/absorption table with known units (shared X for half-height, otherwise one spectrum)"],
         "produces": ["source-bound edge/white-line analysis or conditional half-height crossings, not an Origin or PowerPoint file"],
