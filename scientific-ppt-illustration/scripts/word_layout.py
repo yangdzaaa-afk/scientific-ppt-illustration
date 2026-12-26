@@ -434,8 +434,8 @@ def _append_story_paragraph(story):
 
 
 def _has_page_field(story):
-    from manuscript_semantics import _fields_report
-    return any(row["keyword"] == "PAGE" for row in _fields_report(story))
+    from word_page_fields import has_standalone_page
+    return has_standalone_page(story)
 
 
 def apply_layout(raw, rules):

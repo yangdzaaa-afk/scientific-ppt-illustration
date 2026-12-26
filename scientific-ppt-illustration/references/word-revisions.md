@@ -53,3 +53,7 @@ python scripts/manuscript_objects.py responses article.docx revised.docx replies
 `responses` 对照原稿批注和修订稿书签，返回原意见、原选区、修订后段落序号、书签可见文字和回复。公式文字仅供定位，以 DOCX 的原生公式为准。缺失或歧义项和未关联批注会单独列出。工具只整理映射，回复内容及是否解决问题由作者决定。
 
 `compare` 按段落和带书签的题注报告差异，并逐个比较 `word/media/` 路径和文件指纹。重新打包或重命名图片也可能产生记录。替换图号、条件或数值后，结合实验台账复核变化。
+
+## 页脚里有 PAGE，不等于已经单独显示页码
+
+本地规范指定 `layout.sections[].page_number: true` 时，核实的是目标页脚里**独立保存的 Word PAGE 域**，不按缓存里的数字或指令字符串搜索。比如 `{ IF { PAGE } > 0 "Chapter" "Appendix" }` 用页码选择标签；内层 PAGE 只是计算用的参数。若没有独立 PAGE，可添加一个新的原生页码域，原 IF、指令、缓存和协作文字不动。独立的简单域、指令拆在多个 run 的完整复杂域和已有的字段开关均不需重建；PAGEREF、NUMPAGES、SECTIONPAGES 不是 PAGE。若 PAGE 只在另一域的**结果缓存**、待决修订、兼容分支或独立文本框里，不能凭此确定是否还需另加；若域起止或分隔符不配对，也不交付候选。可先在 Word 查看域代码、核对原有页脚后再决定，不要为消除提示直接接受修订。本检查不刷新、解锁或认证已有缓存的页码数值或所有显示设置。[Microsoft：复杂域的嵌套、指令和结果分隔符](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.fieldchar)
