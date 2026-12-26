@@ -614,13 +614,14 @@
         "files": [
           "test_catalog_snapshot_cache.py",
           "test_edit_native.py",
+          "test_raster_depicted_apparatus.py",
           "test_route_discovery.py",
           "test_scene_workflow.py",
           "test_scientific_components.py",
           "test_source_region_views.py",
           "test_task_router.py"
         ],
-        "file_count": 7,
+        "file_count": 8,
         "run_request_examples": [
           {
             "test": "test_scene_compiler_entry.py",
@@ -4243,10 +4244,11 @@
           "test_graphical_abstract.py",
           "test_native_panel_grid.py",
           "test_raster_crystal_route.py",
+          "test_raster_depicted_apparatus.py",
           "test_reference_workflow.py",
           "test_route_discovery.py"
         ],
-        "file_count": 5,
+        "file_count": 6,
         "run_request_examples": [
           {
             "test": "test_direct_execution.py",

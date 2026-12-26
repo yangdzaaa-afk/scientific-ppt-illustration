@@ -361,6 +361,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         consent_to_draw = not any(re.search(negative+r".{0,12}"+draw,x,re.I) and
                                   (not style_veto.search(x) or re.search(negative+r"\s*(?:重绘|重画|重建|复原|复刻)",x))
                                   for x in clauses)
+        no_ppt = any(re.search(negative+r"\s*(?:再)?(?:生成|创建|输出|制作)\s*(?:新的?|任何|原生)?\s*(?:PPTX?|PowerPoint)",x,re.I)
+                     for x in clauses)
+        consent_to_draw = consent_to_draw and not no_ppt
         explicit_ref_draw = any(re.search(ref, x, re.I) and re.search(draw, x, re.I) for x in positive)
         placement = any(re.search(r"(?:插入|放到|放进|放入|置入|粘贴).{0,12}(?:图片|原图|PPT)|仅放原图|只放原图", x, re.I) for x in positive)
         inspect_only = any(re.search(r"只(?:做)?(?:检查|看|分析|核对)|仅(?:检查|核对|分析)|inspect only|read.only", x, re.I) for x in clauses)
@@ -387,19 +390,33 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         # separately requested chemical model must retain its own contract.
         visual_sources = (len(source_paths) == 1 or
                           (len(source_paths) == 2 and source_paths[1].suffix.lower() == ".json"))
+        # "复刻这张扫描电镜的装置图" refers to the attached picture even when
+        # the depicted subject separates 这张 from 图. Do not promote every
+        # mention of an apparatus or label into a reconstruction request.
+        redraw_verb = r"(?:重绘|重画|复原|复刻|重建|重构|还原)"
+        typed_picture = r"这[张幅](?:[\u3400-\u9fffA-Za-z0-9 /-]{0,18}?)(?:装置图|剖面图|结构图|原理图|示意图|流程图|机理图)"
         depicted_redraw = visual_sources and any(
-            re.search(ref, x, re.I) and re.search(r"重绘|重画|复原|复刻|重建|重构|重新(?:绘制|画)|(?:画|绘制|做)成|redraw|recreate|reconstruct", x, re.I)
+            (re.search(ref, x, re.I) and re.search(r"重绘|重画|复原|复刻|重建|重构|重新(?:绘制|画)|(?:画|绘制|做)成|redraw|recreate|reconstruct", x, re.I))
+            or re.search(redraw_verb+r"\s*"+typed_picture, x)
+            or re.search(r"(?:把|将)\s*"+typed_picture+r"\s*(?:原样|忠实|整体)?\s*"+redraw_verb,x)
             for x in positive)
         model_requested = any(re.search(
             r"SMILES|ChemDraw|\bCDX(?:ML)?\b|(?:补全|推断|推测|反推|猜测|猜出).{0,12}(?:机理|中间体|分子(?:结构|身份)|键级|立体化学)"
             r"|(?:修改|改变|更改|替换).{0,5}(?:化学键|键级|取代基|立体化学)", x, re.I)
             for x in positive)
+        device_preset = route_id == "experimental_device_scene" and any(
+            re.search(r"(?:套用|使用|采用|改用|换成|改成|按照|按)(?:已有|内置|默认)?(?:装置)?(?:模板|预设)",x)
+            for x in positive)
         candidate = (route_id in raster_routes or
                      (route_id == "localized_style_edit" and explicit_ref_draw and
                       (negated_coordinates or preserve_redraw)) or
-                     (depicted_redraw and route_id in {"localized_style_edit", "organic_mechanism", "organic_synthesis_route"}))
+                     (depicted_redraw and not device_preset and route_id in {
+                         "localized_style_edit", "organic_mechanism", "organic_synthesis_route", "experimental_device_scene"}))
         local_only = any(re.search(r"(?:只|仅)\s*(?:修改|改动|调整|改|把.{0,16}改)|(?:单独|局部)(?:重绘|重画|重建)|(?:其[他余]|其余部分)不改|不(?:要)?改其[他余]", x) for x in clauses)
-        if candidate and placement and (not consent_to_draw or not explicit_ref_draw) and not inspect_only:
+        local_only = local_only or any(re.search(redraw_verb+r"\s*"+typed_picture+
+            r"(?:中|里|上|内)的(?:单个|一个|一条|局部|标签|标注|光路)",x) for x in positive)
+        if ((candidate or (visual_sources and route_id=="experimental_device_scene")) and placement
+                and (not consent_to_draw or not explicit_ref_draw) and not inspect_only and not no_ppt):
             routed = route("只插入图片")
             routed["query"] = request
         elif depicted_redraw and model_requested and (candidate or route_id == "chemdraw_revision"):
@@ -424,6 +441,10 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                 routed["source_context"] = "raster_reference"
         if routed["route"] == "crystal_structure" and not source_role_issue:
             source_role_issue = "The supplied raster is not a CIF/POSCAR; no crystal coordinates will be inferred."
+        if routed["route"] == "experimental_device_scene" and not source_role_issue:
+            source_role_issue = ("An attached raster is not an apparatus scene configuration. For a redraw, "
+                                 "bind the image to a reviewed reference plan; for a preset, use the device "
+                                 "request or its explicit JSON, not the PNG/JPEG as configuration.")
         if chain and routed["route"] == "reference_figure_reconstruction":
             # After source-aware disambiguation the producer is a reviewed
             # bundle, not the single-deck local patch required by _print_chain.
