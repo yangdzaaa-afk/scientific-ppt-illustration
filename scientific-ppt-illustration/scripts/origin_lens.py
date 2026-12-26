@@ -133,6 +133,66 @@ def _move_sample(main):
     main.lt_exec("SampleRing.x=SampleRing.x+(SampleRing.x2-SampleRing.x1)*0.05;")
 
 
+def _linked_state(graph):
+    """Capture the actual layer bindings, not the shape names alone."""
+    main, detail = graph[0], graph[1]
+    region = verify(graph)
+    box = _window_box(detail)
+    main.activate()
+    label = main.label("Legend")
+    names = [p.name for p in main.plot_list()]
+    entries = [line.strip() for line in label.text.splitlines() if line.strip()] if label else []
+    if not names or entries != [rf"\l({i}) %({i})" for i in range(1, len(names)+1)]:
+        raise ValueError("Expected a linked legend for every SPI curve")
+    return dict(region=region, window=box, datasets=names, legend=entries)
+
+
+def check_saved_move(source, output):
+    """Exercise native events on a trusted SPI lens copy. No pointer input."""
+    from hashlib import sha256
+    from shutil import copyfile
+    from origin_projects import fingerprint
+
+    source, output = Path(source).absolute(), Path(output).absolute()
+    if (source.suffix.lower() != ".opju" or not source.is_file()
+            or output.suffix.lower() != ".opju" or output.exists() or output.is_symlink()):
+        raise ValueError("Supply a trusted SPI lens and a new OPJU destination")
+    original = sha256(source.read_bytes()).hexdigest()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        copy = Path(tmp) / "source.opju"
+        moved = Path(tmp) / "moved.opju"
+        copyfile(source, copy)
+        if sha256(copy.read_bytes()).hexdigest() != original:
+            raise ValueError("Source changed before the check")
+        with origin_session() as op:
+            op.new()
+            if not op.open(str(copy)) or len(graphs := op.graph_list("p")) != 1 or len(graphs[0]) != 2:
+                raise ValueError("Expected one two-layer SPI lens")
+            graph = graphs[0]
+            graph.activate()
+            before = _linked_state(graph)
+            baseline = fingerprint(op)
+            check_window_drag(graph)
+            changed = _linked_state(graph)
+            if not op.save(str(moved)):
+                raise RuntimeError("Could not save the moved copy")
+            op.new()
+            if not op.open(str(moved)) or fingerprint(op) != baseline:
+                raise ValueError("Data, formulas or plot bindings changed")
+            graph = op.graph_list("p")[0]
+            graph.activate()
+            reopened = _linked_state(graph)
+            if changed != reopened or any(before[k] != reopened[k] for k in ("legend","datasets")):
+                raise ValueError("Saved lens movement or legend did not survive reopen")
+        if sha256(source.read_bytes()).hexdigest() != original:
+            raise ValueError("Source changed during the check")
+        os.link(moved, output)
+    return dict(source_sha256=original, output_sha256=sha256(output.read_bytes()).hexdigest(),
+                method="LabTalk native move events", mouse_drag="not_tested", data_sha256=baseline,
+                before=before, after=reopened)
+
+
 def read_xy(source):
     with source.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.reader(stream)
@@ -414,7 +474,8 @@ def build(source, output, region, window, *, axes=None, columns=None):
             check_window_drag(graph)
         os.link(candidate, output)
     return {"graph": name, "region": initial, "series": len(data)-1, "axes": axes or {},
-            "move_test": "passed", "window_drag": "passed"}
+            "move_test": "passed", "window_drag": "passed",
+            "test_method": "LabTalk native events on a reopened copy", "mouse_drag": "not_tested"}
 
 
 def magnify_from_data(source, output, *, technique="XANES", question=None, spec=None,
@@ -593,6 +654,7 @@ if __name__ == "__main__":
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--upgrade", action="store_true")
+    parser.add_argument("--check-move", action="store_true", help="Verify native move events and save/reopen on a new SPI lens copy")
     parser.add_argument("--region", type=float, nargs=4, metavar=("XMIN", "XMAX", "YMIN", "YMAX"))
     parser.add_argument("--window", type=float, nargs=3, metavar=("LEFT", "TOP", "WIDTH"))
     parser.add_argument("--xanes", action="store_true", help="recommend the region from XANES analysis")
@@ -604,7 +666,11 @@ if __name__ == "__main__":
     parser.add_argument("--columns", type=int, nargs="+", default=None, metavar="COL",
                         help="0-based X column followed by one or more Y columns; default: all columns")
     args = parser.parse_args()
-    if args.upgrade and not (args.window or args.region):
+    if args.check_move:
+        if args.upgrade or args.xanes or args.region or args.window or args.columns or args.reference or args.question:
+            parser.error("--check-move accepts only an existing SPI lens and new OPJU")
+        print(json.dumps(check_saved_move(args.source, args.output)))
+    elif args.upgrade and not (args.window or args.region):
         print(json.dumps(upgrade(args.source, args.output)))
     elif args.xanes:
         print(json.dumps(magnify_from_data(
