@@ -970,7 +970,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             if (len(paths)!=2 or paths[0]==paths[1] or source!=paths[0] or not args.get("companion")
                     or source_path("companion")!=paths[1]):
                 raise ValueError("Frozen joint review roles differ; do not substitute a single-file lint")
-        report = lint(source, native_refs=(lint_roles == "joint" and native_refs_requested(manifest.metadata["request_text"])),
+        report = lint(source, native_refs=native_refs_requested(manifest.metadata["request_text"]),
                       spec=source_path("spec") if args.get("spec") else None,
                       spec_name=args.get("profile"),
                       companion=source_path("companion") if args.get("companion") else None)

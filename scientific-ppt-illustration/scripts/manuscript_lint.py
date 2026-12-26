@@ -367,8 +367,11 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
     if native is not None:
         for item in native["fields"]:
             if item["status"] != "saved_text_matches":
+                detail = (f"literal {item['literal_kind']} points to SEQ {item['target_sequence_kind']}; "
+                          "same cached number does not verify identity" if item["status"] == "caption_kind_mismatch"
+                          else item["status"])
                 findings.append(_finding("word_ref_" + item["status"], "warning",
-                    f"{item['field']} {item.get('bookmark', '')}: {item['status']}",
+                    f"{item['field']} {item.get('bookmark', '')}: {detail}",
                     paragraph=item["paragraph"], document_role=document_role))
         if native["unbalanced_fields"]:
             findings.append(_finding("word_ref_incomplete_field_structure", "warning",

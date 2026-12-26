@@ -63,3 +63,19 @@ _EXCLUDED_NATIVE_REFS = re.compile(r"(?:不必|不用|无需|不要|别|不|skip
 
 def native_refs_requested(text):
     return bool(re.search(_NATIVE_REF_TERMS, text, re.I) and not _EXCLUDED_NATIVE_REFS.search(text))
+
+
+def requested_field_refresh(unquoted):
+    """An imperative field refresh is not a read-only check of an earlier update."""
+    target = r"(?:(?<![a-z0-9_])(?:SEQ|REF|PAGEREF)(?![a-z0-9_])|交叉引用|cross[- ]reference|图表(?:题注|编号)?域)"
+    verb = r"^(?:(?:请|帮我|先|再|只|仅)\s*)*(?:(?:检查|核查|核对)(?:并|后再)\s*)?(?:更新|刷新)|^(?:please\s+)?(?:check\s+and\s+)?(?:refresh|update)\b"
+    for clause in re.split(r"[,，;；。!?！？]", unquoted):
+        clause = clause.strip()
+        m = re.match(verb, clause, re.I)
+        if (re.match(r"^(?:请|帮我|先|再)?(?:将|把)", clause)
+                and re.search(target+r".{0,12}(?:刷新|更新)(?:一下|一遍|到当前编号)?$",clause,re.I)):
+            return True
+        if m and not re.match(r"(?:后|前|过|完|了|后的|是否|有没有)", clause[m.end():].lstrip()):
+            if re.search(target, clause[m.end():], re.I):
+                return True
+    return False

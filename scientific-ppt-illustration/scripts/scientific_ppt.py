@@ -293,6 +293,26 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                 and routed["route"] not in {"paper_linked_revision", "word_document_revision"})):
             pending_chain = [{"request": p, "route": r} for p, r in zip(parts, stages)]
             routed = route(parts[0])
+    field_refresh_issue = None
+    if (not chain and not pending_chain and source_paths
+            and all(p.suffix.lower()==".docx" for p in source_paths)
+            and routed["route"] in {"manuscript_lint", "word_document_revision", "scientific_ppt_illustration",
+                                    "paper_linked_revision"}):
+        from caption_bindings import requested_field_refresh
+        if requested_field_refresh(_unquoted_text(request)):
+            field_refresh_issue = ("请求包含实际刷新 Word 原生域，不能用只读报告或普通文字替换代替。"
+                                   "请先在每份 DOCX 核对本地目标书签；刷新不会纠正错绑，也不跨文件绑定。"
+                                   "现有 manuscript_objects.py refresh INPUT NEW.docx 是单文档 Windows Word "
+                                   "刷新工具，不是仅改指定图号的补丁。本入口未刷新域或写出新稿。")
+            routed = route("更新 Word 原生题注和交叉引用")
+            routed.update(query=request, source_context="explicit_word_field_refresh")
+            routed["support"].update(missing_inputs=[field_refresh_issue], host_boundary=field_refresh_issue)
+        elif (routed["route"] == "scientific_ppt_illustration"
+              and re.fullmatch(r"(?:请)?(?:只读|仅|只)(?:核查|核对|检查)[^，,。；;]{0,90}(?<![a-z0-9_])(?:page)?ref\s*域(?:缓存|书签)?"
+                               r"(?:[，,；;]\s*(?:不修改|不写入|不刷新)(?:任何)?(?:文件|文档|原稿|域))?[。.]?", _unquoted_text(request), re.I)):
+            routed = route("只读核查 Word 正文和 SI 的交叉引用")
+            routed.update(query=request, source_context="explicit_saved_ref_inspection")
+
     # A pure vector-conversion request has an authoritative drawing source. Do
     # not route an authored reaction SVG to SMILES inference or raster tracing.
     svg_source = (len(source_paths)==1 and source_paths[0].suffix.lower()==".svg" and not pending_chain
@@ -324,7 +344,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed = route("执行谱图修改")
     contact_policy = None
     reference_inspection = None
-    source_role_issue = saved_print.get("issue") if saved_print else None
+    source_role_issue = field_refresh_issue or (saved_print.get("issue") if saved_print else None)
     raster_types = {".png", ".jpg", ".jpeg"}
     has_raster = any(p.suffix.lower() in raster_types for p in source_paths)
     from periodic_display_contacts import coordinate_source, wants_contacts
@@ -643,6 +663,8 @@ def _source_args(plan):
         args["source"] = paths[0]
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
+    if plan["route"].get("source_context") == "explicit_word_field_refresh":
+        return {**args, "source_role_issue": plan["source_role_issue"]}
     if route_id == "analysis_jobs_prepare":
         args.update(analysis_jobs=plan.get("analysis_jobs",{}))
         if plan.get("source_role_issue"):
