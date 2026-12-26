@@ -69,7 +69,7 @@ def _projected_plan(appearance, parsed, values, context, budget, PreparedGeometr
 
 
 def _emit_projected(canvas, identity, payload):
-    from projected_illustration import sphere, SphereAppearance, _new_shapes_transaction
+    from projected_illustration import sphere, SphereAppearance, _ellipse_light_unit, _new_shapes_transaction
     from pptx_primitives import radial_gradient
     from edit_native import set_semantic_metadata
 
@@ -85,8 +85,9 @@ def _emit_projected(canvas, identity, payload):
             # A curved reflected light strip, entirely inside the projected
             # silhouette. All control points lie within its convex ellipse.
             x,y,rx=payload['x'],payload['y'],payload['radius']
-            ry=rx*payload['aspect_y'];length=hypot(*direction)
-            ux,uy=(v/length for v in direction)
+            ry=rx*payload['aspect_y']
+            # Controls live on a unit disk before its unequal page radii apply.
+            ux,uy=_ellipse_light_unit(direction,payload['aspect_y'])
             def pt(radial,tangent):
                 return (x+rx*(radial*ux-tangent*uy),y+ry*(radial*uy+tangent*ux))
             a=pt(.63,-.54);b=pt(.67,.50)

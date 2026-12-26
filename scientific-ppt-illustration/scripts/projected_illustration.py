@@ -44,6 +44,21 @@ SPHERE_APPEARANCES={
 }
 
 
+def _ellipse_light_unit(direction, aspect_y):
+    """Pull a page-space ray back into the ellipse's unit-disk coordinates.
+
+    A fixed fraction of the ellipse boundary then stays on the requested ray
+    in page space; multiplying a page unit vector by the two radii does not.
+    Normalize first to avoid overflow/underflow at extreme vector magnitudes.
+    """
+    dx,dy=direction
+    scale=max(abs(dx),abs(dy))
+    if not scale:raise ValueError("Supply a nonzero page-space light direction")
+    x,y=dx/scale,(dy/scale)/aspect_y
+    length=hypot(x,y)
+    return x/length,y/length
+
+
 def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
            shadow=True,specular=0.80,edge_mix=0.35,appearance=None,light_from=None,
            aspect_y=1.0, tinted_body=False, rim_fraction=0.0):
@@ -59,8 +74,10 @@ def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
         finite_numbers(light_from, "light_from")
         if len(light_from) != 2 or not hypot(*light_from):
             raise ValueError("Supply nonzero light_from [dx, dy]")
-        dx, dy = (v/hypot(*light_from) for v in light_from)
-        focus, shade = (.5+.30*dx, .5+.30*dy), degrees(atan2(-dy, -dx)) % 360
+        dx,dy = _ellipse_light_unit(light_from,aspect_y)
+        focus = (.5+.30*dx, .5+.30*dy)
+        # DrawingML shadow direction already uses page coordinates.
+        shade = degrees(atan2(-light_from[1],-light_from[0])) % 360
     droplet = appearance == 'water_drop'
     if appearance is not None:
         if isinstance(appearance,str):
