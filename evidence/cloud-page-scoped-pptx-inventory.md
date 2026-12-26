@@ -1,0 +1,22 @@
+# Finding the right object before a native edit: one slide, one read-only run
+
+Baseline `24daa149616591d4d7f7ec8d777b1e75b688ead7`. Two frozen, independently generated four-slide PPTX files, each with a real chart/workbook, native ellipse shapes and editable text. One dense deck contains 667 objects (662 synthetic site markers). No private measurements or desktop application. Frozen source/prompt manifest SHA-256: `3c8297524f509dd7399f6e8c7ed0386ff3da49e613a834c95b64b257a665a99a`.
+
+Actual starting request: **“请先清点这份 PPTX 第2页的原生图表和图片，不修改原文件。”** Old unified CLI selected generic illustration and returned `needs_input`. The successful old workaround through the same entry was to remove “第2页”, inspect all four pages, and discard three. Its `--brief` expanded all 662 ellipse names and gave a count but not the chart name. Discovery also listed unrelated primitive/material/catalog entries despite an exact inventory operation.
+
+| Real CLI execution, dense source | Saved slide content XML + slide relationship XML read | Native rows walked | stdout bytes |
+|---|---:|---:|---:|
+| Old successful whole-deck fallback | 4 + 4 | 667 | 30,812 |
+| New same whole-deck request | still all four slides | still 667 | 3,424 |
+| New explicitly scoped page 2 request | 1 + 1 | 4 | 1,997 |
+| New explicitly scoped dense page 3 | only page 3 requested | 221 shapes reported | 2,159 |
+
+The first and third rows perform **different requested scopes**, not a claim that a full-deck audit can skip pages. Transparent wrappers counted native row visits and slide/slide-relationship ZIP reads during the real exact CLI entry. ZIP index, presentation order/relationships and the whole-file SHA are still checked. Times vary with interpreter startup and concurrent load; these are output bytes and work counts, **not measured model tokens, cost savings or a wall-clock speed guarantee**.
+
+**What changed.** A complete English/Chinese read-only request may select one positive slide number in presentation order. Discovery advertises the runnable unified entry rather than unrelated drawing recipes. On execution the existing original-package object and embedded-object checks run for the nominated page only. The short response retains actual page count and explicit scope, chart/picture counts and up to six frame names/shape IDs for each kind. Large generic ellipse listings become first/last examples plus total/omitted counts; native chart/workbook access, double-click, locking and scientific identity remain unverified. Declared OLE vs recognized packaged compound rows, hidden slides, unsupported alternate containers and scientific limits are not sampled away.
+
+**Independent next edit.** `--audit-json NEW.json` on the same read-only scoped execution wrote *all* page-2 rows and bound the full report's hash. It identified chart frame `result-panel`, shape ID 5, and the native label `panel-2-label`. A **separate** explicit name/slide/old-source-bound request produced a new PPTX with just the label changed. Chart part, native workbook, other slides and relationships stayed byte-identical. Inverting the one authorized text change restored the entire original slide's canonical XML. The inventory itself produced no deck or host activation.
+
+**Controls.** Small and dense sources with the same target page return the same four objects despite very different off-page complexity. Presentation-order reindexing selects the correct saved XML rather than treating “slide2.xml” as page 2. An out-of-range page never substitutes page 1 or the whole deck. A corrupt *other* slide body does not appear audited by a scoped read; full inspection still fails on it. A wrong source digest, failed selected-page relationship, unavailable workbook/Origin-host proof, or an independently authorized editor's ambiguity must not be promoted to successful target verification. A range, compound edit or contradictory all-pages wording is not a match for this selector. Full default selection remains whole-deck; detail is not silently deleted from saved JSON. No visual acceptance or live Office outcome is implied by a structural check.
+
+Independent integration on `b7730e8`: replayed all five read-only CLI cases, traced exactly four rows and slide 2 XML plus its relationships on the page request, confirmed 1,997-byte scoped / 3,424-byte all-slide briefs, audit JSON and separately authorized text-only edit with chart/workbook and other package members unchanged.

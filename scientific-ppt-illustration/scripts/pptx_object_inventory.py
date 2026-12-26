@@ -5,7 +5,7 @@ import re
 import unicodedata
 
 
-def requested(text):
+def intent(text):
     """Consume the whole request. Quoted commands, other tasks and domain-specific checks do not match."""
     s=unicodedata.normalize("NFKC",str(text or "")).casefold().strip().rstrip(".。!?！？")
     deck=r"(?:pptx?|powerpoint|幻灯片|演示文稿)"
@@ -13,24 +13,33 @@ def requested(text):
             r"(?:origin(?:ole)?(?:嵌入(?:式)?(?:的)?)?(?:图表|图形|对象|图)|嵌入(?:式)?(?:的)?origin(?:ole)?(?:图表|图形|对象|图)?)|"
             r"嵌入(?:式)?(?:的)?(?:ole)?对象|ole(?:对象)?|矢量路径|自定义路径|形状组|分组|组|图片|连接线|文本框)")
     items=target+rf"(?:(?:以及|还有|和|与|及|、|,){target})*"
-    scope=rf"(?:(?:这份|这套|这个|此|当前|现有|所附|附件(?:中|里)的)?{deck}(?:文件)?(?:中|内|里面|里)?(?:的)?)"
+    page=r"(?P<page>[1-9][0-9]{0,3})"
+    scope=rf"(?:(?:这份|这套|这个|此|当前|现有|所附|附件(?:中|里)的)?{deck}(?:文件)?(?:中|内|里面|里)?(?:的?第{page}页)?(?:的)?)"
     tail=(r"(?:[,;]?(?:(?:先)?(?:不要|不用|无需|勿|不|别)(?:改动|修改|改|更改)"
           r"(?:源文件|原文件|原稿|文件|任何内容)?|保持(?:原稿|源文件|原文件)不变))?")
     zh=(rf"(?:请)?(?:帮我)?(?:先|只|仅|只读)?(?:清点|盘点|列出|统计)(?:一下)?{scope}"
-        rf"(?:所有|全部|各页的|每页的)?{items}{tail}")
+        rf"(?:所有|全部|(?P<across>各页的|每页的))?{items}{tail}")
     question=(rf"(?:请问|(?:请)?(?:帮我)?(?:看看|查看))?{scope}(?:包含哪些|有哪些|哪些是|有多少){target}"
               rf"(?:(?:、|,|以及|及|和)(?:哪些是|有多少|有哪些)?{target})*{tail}")
-    if len(s)>512:return False
+    if len(s)>512:return None
     compact=re.sub(r"\s+","",s)
-    if re.fullmatch(zh,compact) or re.fullmatch(question,compact):return True
+    match=re.fullmatch(zh,compact) or re.fullmatch(question,compact)
+    if match:
+        if match["page"] and match.groupdict().get("across"):return None
+        return {"slide":int(match["page"]) if match["page"] else None}
     obj=r"(?:editable (?:figures?|charts?|shapes?|objects?)|native (?:shapes?|groups?|charts?)|vector paths?|pictures?|(?:embedded )?origin (?:ole )?(?:objects?|charts?|figures?)|embedded ole objects?)"
     en=(rf"(?:please )?(?:list|inventory|enumerate) (?:the |all )?{obj}(?:(?:, | and |, and ){obj})*"
-        r" (?:in|from) (?:this|the|my|the attached) (?:pptx|powerpoint(?: presentation)?|slide deck)"
+        rf" (?:(?:in|from) |on slide {page} of )(?:this|the|my|the attached) (?:pptx|powerpoint(?: presentation)?|slide deck)"
         r"(?:[,;]? (?:read[- ]only|(?:do not|don't) (?:edit|modify|change)(?: it| the file)?|without (?:editing|modifying)(?: it| the file)?))?")
-    return bool(re.fullmatch(en," ".join(s.split())))
+    match=re.fullmatch(en," ".join(s.split()))
+    return {"slide":int(match["page"]) if match["page"] else None} if match else None
 
 
-def inspect(path, expected_sha256):
+def requested(text):
+    return intent(text) is not None
+
+
+def inspect(path, expected_sha256, *, slide=None):
     """Reuse native inventory rows and the package audit's embed/signature checks, without a host."""
     from hashlib import sha256
     from pathlib import PurePosixPath
@@ -54,7 +63,14 @@ def inspect(path, expected_sha256):
             size=z.getinfo(part).file_size;work+=size
             if size>32_000_000 or work>128_000_000:raise ValueError("PPTX inventory XML read budget exceeded")
             return z.read(part)
-        for index,part in _slide_order(names,read_xml):
+        ordered=_slide_order(names,read_xml)  # Presentation order, not slideNN.xml.
+        if slide is not None:
+            if type(slide) is not int or not 1<=slide<=len(ordered):
+                raise ValueError(f"Requested slide is outside presentation order (1..{len(ordered)}); no substitute slide inspected")
+            report["page_selection"]={"slide":slide,"total_slides":len(ordered),
+                "boundary":"Object evidence is for this slide in presentation order only. The full file was hashed; other slides and native chart data/workbooks were not inspected."}
+            ordered=[ordered[slide-1]]
+        for index,part in ordered:
             root=_parse(read_xml(part));slide_part=PurePosixPath(part)
             rp=str(slide_part.parent/"_rels"/(slide_part.name+".rels"))
             xml={part:root}
@@ -68,11 +84,15 @@ def inspect(path, expected_sha256):
                 rows.append(row);typ=row["type"];name=row["name"];sid=row["shape_id"]
                 key={"grpSp":"groups","sp":"native_shapes","cxnSp":"connectors","pic":"picture_shapes"}.get(typ)
                 if key:structure[key]+=1
+                if slide is not None and typ=="pic" and structure["picture_shapes"]<=6:
+                    structure.setdefault("picture_examples",[]).append({"shape_id":sid,"name":name})
                 if typ=="sp" and (row.get("text") or "").strip():structure["native_text_shapes"]+=1
                 if node.find("p:spPr/a:custGeom",N) is not None:structure["custom_path_shapes"].append(name)
                 if typ=="graphicFrame":
                     if node.find(".//{http://schemas.openxmlformats.org/drawingml/2006/chart}chart") is not None:
                         structure["chart_frames"]+=1
+                        if slide is not None and structure["chart_frames"]<=6:
+                            structure.setdefault("chart_frame_examples",[]).append({"shape_id":sid,"name":name})
                     if node.find(".//a:tbl",N) is not None:structure["table_frames"]+=1
                 if "ole" in row:
                     structure["declared_ole_frames"].append({"name":name,"shape_id":sid,**row["ole"]})

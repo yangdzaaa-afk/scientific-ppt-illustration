@@ -1182,8 +1182,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from origin_figures import inventory
 
         if source.suffix.lower() == ".pptx":
-            from pptx_object_inventory import requested, inspect as inspect_objects
-            report = (inspect_objects(source,frozen[source]) if requested(manifest.metadata["request_text"])
+            from pptx_object_inventory import intent, inspect as inspect_objects
+            selection = intent(manifest.metadata["request_text"])
+            report = (inspect_objects(source,frozen[source],**selection) if selection is not None
                       else read_inventory(source))
         elif source.suffix.lower() in {".opj", ".opju"}:
             report = inventory(source, objects=True)

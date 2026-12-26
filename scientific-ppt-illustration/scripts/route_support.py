@@ -2032,6 +2032,10 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
     if route == "figure_source_inspection":
         task = (result.get("matched_triggers") or ["unspecified_position"])[0]
         if task == "pptx_object_inventory":
+            from pptx_object_inventory import intent as inventory_intent
+            selection=inventory_intent(request)
+            if selection and selection["slide"] is not None:
+                parameters["requested_slide"]=selection["slide"]
             required = ["One original PPTX; read-only package inventory, no output path, calibration or host"]
             missing = ["original PPTX"]
         else:

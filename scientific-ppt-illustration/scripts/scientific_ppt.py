@@ -1614,7 +1614,17 @@ def _brief_result(state):
                         if "unresolved_alternate_shape_containers" in page["object_structure"] else {})}
                     if "object_structure" in page else {})}
                 for page in report["slides"]]
-            report["details"] = ("Omit --brief for per-shape IDs, parent groups and custom-path names; "
+            if "editability_boundary" in report:
+                # Full mode keeps every name. Short inventories must not expand every
+                # generic ellipse in an atom cloud, especially on unrequested pages.
+                for item,page in zip(report["slides"],meta["report"]["slides"]):
+                    names=item["ellipses"]
+                    if len(names)>6:
+                        item.update(ellipse_count=len(names),ellipse_names_omitted=len(names)-6,
+                                    ellipses=names[:3]+names[-3:])
+                    for key in ("chart_frame_examples","picture_examples"):
+                        if key in page["object_structure"]:item[key]=page["object_structure"][key]
+            report["details"] = ("For exact per-shape IDs, parent groups and all names, add --audit-json NEW.json to the same read-only --brief --execute call, or omit --brief; "
                                  "origin_figures.py inspect SOURCE --full separately checks embedded project/EMF streams"
                                  if "editability_boundary" in report else
                                  "edit_native.py inventory SOURCE --slide N, origin_figures.py inspect SOURCE --full")
@@ -1771,6 +1781,10 @@ def main(argv=None):
             "candidates": [{k: row[k] for k in ("id", "entry", "doc", "command") if k in row}
                            for row in routed["matches"][:args.limit]],
         }
+        if "pptx_object_inventory" in routed.get("matched_triggers",()):
+            # This read-only operation already has an exact entry. Generic drawing
+            # primitives from the catalog search aren't alternate inventory commands.
+            brief.update(entry="scripts/scientific_ppt.py",executor="scripts/pptx_object_inventory.py",candidates=[])
         # Parsed arguments and protected scope are what an agent needs to keep
         # a compound edit inside the stated range; omit them when empty.
         for key in ("parameters", "missing_inputs"):
