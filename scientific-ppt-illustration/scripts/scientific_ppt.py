@@ -665,6 +665,22 @@ def _source_args(plan):
 
     if plan["route"].get("source_context") == "explicit_word_field_refresh":
         return {**args, "source_role_issue": plan["source_role_issue"]}
+    if "saved_origin_project_inventory" in plan["route"].get("matched_triggers",()):
+        from saved_origin_inventory import requested
+        if requested(request) is not True:
+            args["source_role_issue"]="此入口只做全工程只读清点；未绑定指定层或其他编辑，请先确认范围。"
+        elif len(paths)!=1 or Path(paths[0]).suffix.lower() not in (".opj",".opju"):
+            args["source_role_issue"]="请附上一份已保存的 .opj/.opju；PPT 预览不能证明内部图层、工作表或曲线组身份。"
+        return args
+    if route_id=="origin_embedded_replacement":
+        from saved_origin_pair import bind,requested
+        edit=requested(request)
+        pins={Path(v["path"]).resolve():v["sha256"] for v in plan["workflow"]["artifacts"].values() if v.get("path")}
+        try:
+            base,donor,binding=bind(paths,edit,pins)
+            args.update(source=str(base),donor=str(donor),origin_pair_binding=binding)
+        except (ValueError,OSError) as error:args["source_role_issue"]=str(error)
+        return args
     if route_id == "analysis_jobs_prepare":
         args.update(analysis_jobs=plan.get("analysis_jobs",{}))
         if plan.get("source_role_issue"):
@@ -997,6 +1013,12 @@ def _describe_source(plan, args=None):
                 routed["primary"] = routed["entry"] = "scripts/entity_source_scanner.py"
                 routed["parameters"] = {}  # pins are already shown once in the binding
                 support["host_boundary"] = binding["delivery_boundary"]
+            if mode=="origin_project_inventory":
+                routed["parameters"]={}
+                support["host_boundary"]=binding["delivery_boundary"]
+            if mode == "origin_embedded_replacement":
+                routed["parameters"]={}
+                support["host_boundary"]=binding["delivery_boundary"]
             if mode == "particle_repeat_frequencies":
                 routed["parameters"] = binding.get("parameters", {})
                 routed["documents"] = ["references/visual-micro.md"]
@@ -1144,6 +1166,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if route_id=="origin_embedded_replacement" and (operations is not None or assemble or renderer):
+        args["source_role_issue"]="Only one existing Origin pair replacement is bound; remove other edit/build options"
+        operations=None
     if brief and route_id == "entity_provenance":
         args["brief_entity_evidence"] = True
     _describe_source(plan,args)

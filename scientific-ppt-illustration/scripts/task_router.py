@@ -956,6 +956,22 @@ _TEMPLATE_REFUSED = re.compile(
 def _local_route(query_text, matches, aliases, blocked, constraints):
     source, compact = _normalise(query_text)
     candidates = []
+    if "figure_source_inspection" not in blocked and re.search(r"origin|opju?",query_text,re.I):
+        from saved_origin_inventory import requested as existing_inventory
+        if existing_inventory(query_text) is not None:
+            item={"route":"figure_source_inspection","primary":"scripts/origin_figures.py","documents":("references/origin-figures.md",),
+                  "secondary":("scripts/origin_projects.py",),"verification":"review","required_mode":"metadata_or_manual",
+                  "forbid_full_slide_picture":False,"capability_ids":("C017",)}
+            return _advice(query_text,[_route_summary(item,["saved_origin_project_inventory"],8600)],constraints,matches,
+                           "在有授权的 Windows Origin 上清点已保存工程的全部实际图页、图层、曲线组及工作表；不把 PPT 预览当工程数据。")
+    if "origin_embedded_replacement" not in blocked and re.search(r"Origin",query_text,re.I):
+        from saved_origin_pair import requested as saved_origin_pair
+        if saved_origin_pair(query_text):
+            item={"route":"origin_embedded_replacement","primary":"scripts/origin_figures.py","documents":("references/origin-figures.md",),
+                  "secondary":("scripts/origin_package.py",),"verification":"review","required_mode":"native_or_hybrid",
+                  "forbid_full_slide_picture":True,"capability_ids":("C017",)}
+            return _advice(query_text,[_route_summary(item,["saved_origin_ole_pair"],8600)],constraints,matches,
+                           "仅按明确的两份 PPTX、页码和对象名交换已有 OLE/EMF 对；不是原生工程内部编辑。")
     if ("word_document_revision" not in blocked and re.search(r"word|docx",query_text,re.I)
             and re.search(r"换图|替换|换成|换为|更换", query_text)):
         from word_figure_image import intent as word_picture_intent
