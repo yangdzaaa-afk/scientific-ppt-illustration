@@ -148,6 +148,23 @@ def _metal_bounds(x,y,r):
     if round(encoded[0])<1:raise ValueError('metal sphere diameter collapses at EMU precision')
 
 
+def _metal_contact_ellipse(x,y,r):
+    # Center and radii in page units; the native shadow is a separate child.
+    return x,y+r*.68,r*.98,r*.38
+
+
+def native_metal_layout_bounds(x,y,r,*,shadow):
+    """Union of editable native 2D frames, not a bound on 3D rendered pixels.
+
+    Keep the conservative encoder range check in _metal_bounds separate.
+    A transparent shadow still occupies its native selection frame.
+    """
+    body=(x-r,y-r,x+r,y+r)
+    if not shadow:return body
+    sx,sy,rx,ry=_metal_contact_ellipse(x,y,r)
+    return min(body[0],sx-rx),min(body[1],sy-ry),max(body[2],sx+rx),max(body[3],sy+ry)
+
+
 @contextmanager
 def _new_shapes_transaction(canvas):
     tree=canvas.slide.shapes._spTree
@@ -187,8 +204,8 @@ def native_metal_sphere(canvas,name,x,y,r,base,*,material='metal',
         children=[]
         if shadow:
             shadow_color=blend(base,'07101A',.74)
-            children.append(contact_shadow(canvas,name+' / contact shadow',x,y+r*.68,
-                                           r*.98,r*.38,shadow_color,shadow_opacity))
+            children.append(contact_shadow(canvas,name+' / contact shadow',
+                                           *_metal_contact_ellipse(x,y,r),shadow_color,shadow_opacity))
         body=canvas.ellipse(name+' / 3D body',x-r,y-r,2*r,2*r,(base,opacity))
         # Canvas geometry is 90 logical px per inch, so 1 px maps to 0.8 pt.
         bevel_pt=2*r*.8*bevel_fraction

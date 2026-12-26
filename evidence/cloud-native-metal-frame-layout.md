@@ -1,0 +1,7 @@
+# Native metal sphere editable-frame layout regression
+
+Original base `2583770052b884ccad967a3ac5746555ebe0e0db`. Explicit synthetic scene geometry in page units, not automatic reconstruction or a calibrated bound on 3D rendered pixels. The editable 2D frames of a native body and its optional separate contact-shadow ellipse are layout evidence; a fully transparent editable shadow remains part of that native group. Encoder safety range checks remain conservative.
+
+The prior geometry returned a 4r square for a 2r native body. Actual source-defined 5px right clearance of a 54px sphere in saved PPTX was 59px, and the 8px gap of the 34/22px pair measured 64px. After using the native frame union, independently decoded PPTX bounds agree with the explicit layout to at most 0.00010 logical px. The separately frozen old/fixed auxiliary LO raster confirms the no-shadow gap 59→5px, rather than a change to the original sphere radius, light/material, bevel or shadow. Ordinary flat, projected-gloss, and unbound controls are preserved. The compiled layout is static, not a claim that a later mouse drag automatically reflows other objects.
+
+Integration on `049591c`: all eight geometry CLI cases and two local edit/negative CLI cases replayed from independent frozen scene inputs. Reader verified original centers, native group bounds, exact declared position rules including nested and fractional scales, and negative-color absence of output. Source files unchanged. Candidate remains native editable; no PowerPoint desktop host or measured real scientific scale was used.

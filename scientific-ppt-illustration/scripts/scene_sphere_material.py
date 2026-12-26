@@ -151,6 +151,7 @@ def register_sphere_material_scene(registry, PreparedGeometry, *, kind='sphere_m
                                  + ', '.join(sorted(unsupported | (set(parsed)-{'center','radius'}))))
             if values['material'] != 'metal':
                 raise ValueError('native_metal requires material=metal; select a native preset under appearance.material')
+            from projected_illustration import native_metal_layout_bounds
             center = parsed['center']
             radius = parsed['radius']
             return PreparedGeometry(
@@ -164,8 +165,8 @@ def register_sphere_material_scene(registry, PreparedGeometry, *, kind='sphere_m
                  'light': appearance.get('light', 'threePt'),
                  'direction': appearance.get('direction', 'tl'),
                  'light_rotation': tuple(appearance.get('light_rotation', (0, 0, 25)))},
-                (center[0] - 2 * radius, center[1] - 2 * radius,
-                 center[0] + 2 * radius, center[1] + 2 * radius), 0, 3 if appearance.get('shadow',True) else 2)
+                native_metal_layout_bounds(*center,radius,shadow=appearance.get('shadow',True)),
+                0, 3 if appearance.get('shadow',True) else 2)
         plan = prepare_sphere(SphereFrame.from_record(parsed), SphereMaterial.from_record(values), budget=effective)
         return PreparedGeometry(plan, plan.bounds, plan.cost.commands, plan.cost.shapes)
 
