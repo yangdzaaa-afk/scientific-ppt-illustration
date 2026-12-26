@@ -60,5 +60,5 @@
 
 - OLS 图保留各观测的采集顺序及重复值，拟合线用单独的升序 Reference 列。
 - calibration 以 x 为标准浓度等已知量、y 为响应值。可附 `"responses":{"SampleA":0.52}` 反算。反算值超出实测标定区间时标记 outside_calibration 并置空。slope_ci_includes_zero 为真时检查校准有效性。OLS 输出斜率的双侧 95% t 区间、截距标准误和残差标准差，假定独立同方差正态残差与固定自变量。斜率区间不等同于反算样品浓度的不确定度。
-- cdl 同时报 F cm⁻² 和 mF cm⁻²。kl 在斜率、截距为正时报告动力学电流绝对值，单位与输入一致。mott 输出拟合直线的横截距，平带电位需另外考虑温度和模型。rrde 的盘、环输入均为总电流，默认同单位。若单位不同，同时指定 disk_unit 与 ring_unit，如 mA 与 µA，也支持 A、nA。收集效率 collection 取 (0,1]。rrde 记录超出二电子与四电子模型范围的行，partial_current 记录总 FE 超过 100% 的行。两种行号从零开始，保留实测结果。
+- cdl 同时报 F cm⁻² 和 mF cm⁻²。kl 在斜率、截距为正时报告动力学电流绝对值，单位与输入一致。mott 输出拟合直线的横截距，平带电位需另外考虑温度和模型。rrde 要求盘、环的**总电流**，不接受分别归一化的电流密度或已除以收集效率的环电流。两个通道单位可由原始被选列标题明确标注（如 `Disk (mA)`、`Ring [µA]`），或指定 `disk_unit`、`ring_unit`（A/mA/µA/nA）。同单位可在单个 job 或 jobs.json 顶层用 `current_unit` 声明；如果确知同单位但不知道具体单位，单个 job 可设 `same_current_unit: true`，此时公共尺度抵消，不会标记为 A。声明与源标题必须一致，位置映射的 XLSX 列别名不是原表单位证据。默认盘负环正；仅对已确认反号的仪器设 `current_sign: "disk_positive_ring_negative"`，对两个非负总电流幅值设 `"magnitudes"`。零环电流合法；不得忽略相反极性、自动扣背景或由数值大小猜单位。收集效率 collection 取 (0,1]。rrde 记录超出二电子与四电子模型范围的行，partial_current 记录总 FE 超过 100% 的行。两种行号从零开始，保留实测结果。
 - xanes_lcf 用首条参考谱作差并缩放数值目标，降低微弱信号的数值误差。condition_number 描述参考差谱矩阵的条件数。xanes_edge 与 peak_track 可使用降序 X，遇到并列或边界最大值需重选窗口。NMR 内标定量需给不重叠积分区域，色谱积分与独立标定配合使用。

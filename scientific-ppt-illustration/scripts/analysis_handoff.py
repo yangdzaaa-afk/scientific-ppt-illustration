@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 # Only a complete instruction to prepare the supplied jobs. Never infer a
 # scientific model, choose between multiple jobs, or discard extra outputs.
 _CONFIG = r"(?:jobs\.json|分析任务(?:配置|清单)|任务(?:配置|清单)|分析配置|配置)"
-_ANALYSIS = r"(?:先)?(?:只|仅)?(?:做|运行|执行|计算)?(?:数据|数值)?分析(?:任务)?"
+_ANALYSIS = r"(?:先)?(?:只|仅)?(?:做|进行|运行|执行|计算)?(?:数据|数值)?分析(?:任务)?"
 _BOUNDARY = r"(?:先|暂时)?(?:不要|不用|无需|不)(?:画图|绘图|出图|启动origin(?:pro)?|打开origin(?:pro)?|建(?:立)?origin(?:pro)?(?:工程|项目))"
 _RESULT = r"(?:分析报告|报告|派生(?:数据)?表|派生数据|建图请求|绘图请求)"
 _DELIVERY = rf"(?:先)?(?:只|仅)?(?:输出|保存|生成|导出){_RESULT}(?:(?:和|及|与|、){_RESULT})*"
@@ -40,11 +40,11 @@ def intent(text):
         return bool(clauses and any(re.fullmatch(_BOUNDARY,v) for v in clauses)
                     and all(re.fullmatch(_BOUNDARY,v) or re.fullmatch(report,v) for v in clauses))
     if not (re.search(_CONFIG, t) and '分析' in t and
-            (re.search(_BOUNDARY, t) or re.search(r'(?:只|仅)(?:做|运行|执行)?(?:数值|数据)?分析', t)
+            (re.search(_BOUNDARY, t) or re.search(r'(?:只|仅)(?:做|进行|运行|执行)?(?:数值|数据)?分析', t)
              or re.search(r'(?:只|仅)(?:输出|导出|保存)(?:分析报告|派生)', t))):
         return None
     # One explicit config declaration, optionally separated from its scope.
-    base = re.match(rf'(?:请)?(?:根据|依据|按照|按|使用|用|运行|执行)(?:这份|这套|提供的|已有的)?{_CONFIG}', t)
+    base = re.match(rf'(?:请)?(?:根据|依据|按照|按|使用|用|运行|执行)(?:这份|这套|该|提供的|已有的)?{_CONFIG}', t)
     if not base:
         return False
     clauses = [v for v in re.split(r'[,;。]', t[base.end():]) if v]
@@ -100,6 +100,9 @@ def inputs(config, supplied=()):
                 rels.append(rel)
             if len(rels)>256:
                 raise ValueError('Analysis exceeds 256 different source tables')
+        if job["mode"] == "rrde":
+            from rrde_currents import conditions
+            conditions(job, cfg)  # request missing/conflicting declarations before publishing results
     declared = [config.parent/p for p in rels]
     if any(Path(x).resolve() not in {f.resolve() for f in declared} for x in supplied):
         raise ValueError('An attached file is not used by the declared analysis jobs')

@@ -120,6 +120,8 @@ def test_quantitative_electrochemistry():
         dict(x=[0, 1, 2], d=[3, 3, 3], r=[0.5, 0.5, 0.5]),
         x="x",
         disk="d",
+        current_unit="mA",
+        current_sign="magnitudes",
         ring="r",
         collection=0.5,
     )

@@ -55,7 +55,8 @@ step 为每像素长度，unit 为单位。沿用可靠的等距标定，可指�
 
 - afm 用原始高度矩阵，给 height_unit。输出相对全图均值的 Sa、Sq，不做平整。可选 profile 如 [[0,10],[100,10]]，沿线双线性采样到 Profile.csv。可选 tile 为同时整除宽高的方块边长，Sq.csv 按块记录相对于各自均值的均方根粗糙度。非恒定、至少两行两列时生成等值图请求。坐标为相对左上块中心的偏移，Y 沿图像向下递增。
 - particles 给原始显微图 source 和配准的二值 mask，或给灰度图及 threshold。默认取大于阈值的前景，dark 为真时取小于等于阈值。四连通，默认 exclude_border 为真，可用 min_pixels 排除小颗粒。先排除标尺、文字并检查 mask.png，显式选择 watershed 时再拆分黏连颗粒。输出 labels.npy、particles.csv。质心为像素坐标，面积为单位平方，等效圆直径为长度，长宽比用像素二阶矩，圆度用四方向 Crofton 周长估计，小颗粒可有离散偏差。整数 bins 至少为 2，生成等宽计数柱图。仅显式要求 fit 为 lognormal 时拟合固定零位置的对数正态分布，以每个区间的累计概率差乘样本量计算期望计数。
-- repeats 汇总独立的 particles.csv，先确认标定单位一致。按共同分箱分别除以各组样本数转为百分比，仅生成 Origin 请求和统计结果。若同目录保留原测量报告，自动核对其长度单位。
+- repeats 按共同分箱**逐次**统计：每列分母是该次测量保留的颗粒数，不按总颗粒数合并，也不计算均值曲线、误差棒或置信区间。例：“比较多次独立重复的粒径分布，按相同分箱分别输出各组频率，不合并样本。”给统一入口一份已有 repeats JSON 和新的输出目录，原始粒径表保持不变。`measurements.json` 记录每列对应的来源、单位依据、表的 SHA-256、颗粒数及共同边界；`Repeats.csv` 与可迁移的 `request.json` 供后续原生 Origin 制图，本步不生成 OPJU/PPTX。
+- 新的 particles 输出会把 particles.csv 的整文件 SHA-256 写入同目录的测量报告。改名后只要报告与字节仍匹配，校验仍有效。与报告或可选逐表 `unit` 冲突不会自动换算；μ/µ 仅等价于同一微前缀拼写。旧版无表摘要的报告只按标准文件名和相邻约定核对并标明 legacy；不能用它验证改名的旧表。没有测量报告的独立 CSV 可沿用显式 `diameter_unit` 声明，但报告会标出它不是已核验的标定。不能用同一表或同一张已记录的原图冒充两个独立重复；不同文件、不同摘要本身也不能证明实验设计的独立性。若表字节恰好相同，须有可匹配且记载不同原图指纹的测量报告。
 
 ```json
 {"mode":"repeats","diameter_unit":"nm","bins":12,"replicates":[{"name":"R1","source":"run1/particles.csv"},{"name":"R2","source":"run2/particles.csv"}]}

@@ -976,6 +976,12 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
             item = next(x for x in ROUTES if x["route"] == "organic_mechanism")
             return _advice(query_text, [_route_summary(item, ["named_authored_electron_event"], 8600)], constraints, matches,
                            "以作者完整反应步骤中声明的事件为准；不从普通箭头、标题、分子名或所求图型补机理。")
+    from particle_repeats import particle_repeat_intent
+    if "microscopy" not in blocked and particle_repeat_intent(query_text) is not None:
+        item = next(x for x in ROUTES if x["route"] == "microscopy")
+        return _advice(query_text, [_route_summary(dict(item, required_mode="metadata_or_manual"),
+                        ["per_repeat_particle_frequencies"], 8600)], constraints, matches,
+                       "使用已有 repeats 配置按共同粒径分箱分别报告各独立重复的频率；不合并，不生成误差棒或打开 Origin。")
     if "修订" in query_text and "word_document_revision" not in blocked and re.search(r'[“"]',query_text):
         from word_literal_revision import intent
         if intent(query_text):
