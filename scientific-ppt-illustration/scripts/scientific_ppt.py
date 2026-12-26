@@ -512,7 +512,12 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     liquid_edit=requested_optical_edit(request) if saved_scope else None
     arrow_edit=requested_arrow_edit(request) if saved_scope else None
     from named_group_move import requested_move
-    group_move=requested_move(request) if saved_scope else None
+    from coordination_group_move import requested as requested_coordination_move
+    coordination_move = requested_coordination_move(request) if not chain and not pending_chain else None
+    group_move = coordination_move or (requested_move(request) if saved_scope else None)
+    if coordination_move and (coordination_move.get("issue") or not saved_scope):
+        source_role_issue = (coordination_move.get("issue") or
+                             "请提供一份已经保存的原生配位 PPTX；不从 JSON、截图或多份稿件重建或猜选。")
     from named_shape_fill import requested_fill
     shape_fill=requested_fill(request) if saved_scope else None
     if group_move or shape_fill:
@@ -808,6 +813,9 @@ def _source_args(plan):
         else:
             from named_arrow_edit import bind_saved_arrow as bind
             edit=plan["native_arrow_edit"]; key="native_arrow_binding"
+        if edit.get("coordination") and plan.get("source_role_issue"):
+            args["source_role_issue"] = plan["source_role_issue"]
+            return args
         try:
             bound=bind(paths[0],edit)
             frozen=(plan["workflow"]["artifacts"].get("source_1") or {}).get("sha256")

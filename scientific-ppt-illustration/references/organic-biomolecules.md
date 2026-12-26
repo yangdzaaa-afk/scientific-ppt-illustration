@@ -53,3 +53,5 @@ python scripts/scientific_ppt.py --brief --execute --request "画桥联配体和
 自行调整配体标签，使配位原子靠近中心。例如羰基在左写 `OC`，在右写 `CO`。氨配体可写 `H_{3}N` 或 `NH_{3}`。示例给出 [PtCl₄]²⁻、Ni(CO)₄ 和 [Co(NH₃)₆]³⁺ 的理想化几何。绘制时不推断氧化态、价态、配位方式或异构体。参考 [OpenStax Chemistry 2e 第 19.2 节](https://openstax.org/books/chemistry-2e/pages/19-2-coordination-chemistry-of-transition-metals)和 [IUPAC 无机化学命名红皮书](https://iupac.org/what-we-do/books/redbook/)。
 
 顺反、面式和经式必须有可辨认的同配体对或三元组；如 [PtCl₄]²⁻ 或 [CoCl₆]³⁻ 不得标这类异构。校验回读实际配体文字及上下标、中心、电荷、槽位、几何标签和虚线路径端点。移动整组或编辑后若桥端点失配会拒绝通过；旋转或缩放后的组合不在自动验收范围内。结果不代表已推断结构或核实实验构型。
+
+**续改已保存的原生配位图。** 例如“把第 2 页的顺式 Pt 配位组整体向右移动 1 mm，反式保持不变”；同一金属的两个顺式组可用“把第 1 页含 Br 配体的顺式 Pd 配位组整体向上移动 1 mm”。也可说 “Move the trans Pt coordination group on slide 2 left by 1 mm.” 一次提供一份已有 PPTX、一页、一个方向和毫米距离。简报会列出唯一命中的组 ID、作者记录的中心、构型和配体；执行仅平移该组，不移动其余组或改动化学内容。组名不必唯一；元数据必须与可见标签、上下标和位点位置吻合。未声明构型、多个匹配或有独立桥联线的页面不会靠左右位置猜选。配体按原始标签匹配（不将 CO 与 OC 当作同一个）。不支持新推断构型或联动重绘。

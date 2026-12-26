@@ -609,6 +609,41 @@ def _coord_bridge_path(group_shape, line):
             for pt in path.xpath("./*/a:pt")]
 
 
+def _coord_entry_sites(grp, entry):
+    """Verify actual visible native labels, charge and relative sites against an authored entry."""
+    slots = {}
+    shapes = {s.name: s for s in grp.shapes}
+    centre = shapes["Centre"]
+    _coord_text(centre, entry["centre"])
+    kind = entry["geometry"]
+    geometry = kind.replace("_", " ").capitalize()
+    if entry.get("stereochemistry"):
+        geometry += " · " + entry["stereochemistry"]
+    _coord_text(shapes["Geometry"], geometry)
+    charge = entry["charge"]
+    if bool(charge) != ("Total charge" in shapes):
+        raise ValueError("Native coordination charge changed")
+    if charge:
+        magnitude = str(abs(charge)) if abs(charge) > 1 else ""
+        _coord_text(shapes["Total charge"], "^{" + magnitude + ("+" if charge > 0 else "−") + "}")
+    def center(shape):
+        return _group_point(grp, shape.left + shape.width / 2, shape.top + shape.height / 2)
+    cx, cy = center(centre)
+    for j, (ligand, (dx, dy, _)) in enumerate(zip(entry["ligands"], GEOMETRIES[kind], strict=True)):
+        value = ligand if isinstance(ligand, str) else (
+            ligand.get("notation", "") + " " + ligand["label"]).strip()
+        shape = shapes[f"Site {j + 1} ligand"]
+        _coord_text(shape, value)
+        x, y = center(shape)
+        if hypot(x - cx - dx, y - cy - dy) > .1:
+            raise ValueError("Visible coordination site position changed")
+        pt = shape.text_frame.paragraphs[0].runs[0].font.size
+        if pt is None:
+            raise ValueError("No explicit ligand font size for bridge verification")
+        slots[j] = (x, y, *_extent(value, pt.pt))
+    return slots
+
+
 def verify_coordination(path, pages):
     """Read back ligand labels, relative sites, centre/charge/stereo, and drawn bridges."""
     from edit_native import _identity, _metadata
@@ -625,35 +660,7 @@ def verify_coordination(path, pages):
         for i, (grp, entry) in enumerate(zip(groups[:len(page["entries"])], page["entries"], strict=True)):
             if _metadata(_identity(grp._element)).get("entry") != entry:
                 raise ValueError("Coordination sites changed")
-            shapes = {s.name: s for s in grp.shapes}
-            centre = shapes["Centre"]
-            _coord_text(centre, entry["centre"])
-            kind = entry["geometry"]
-            geometry = kind.replace("_", " ").capitalize()
-            if entry.get("stereochemistry"):
-                geometry += " · " + entry["stereochemistry"]
-            _coord_text(shapes["Geometry"], geometry)
-            charge = entry["charge"]
-            if bool(charge) != ("Total charge" in shapes):
-                raise ValueError("Native coordination charge changed")
-            if charge:
-                magnitude = str(abs(charge)) if abs(charge) > 1 else ""
-                _coord_text(shapes["Total charge"], "^{" + magnitude + ("+" if charge > 0 else "−") + "}")
-            def center(shape):
-                return _group_point(grp, shape.left + shape.width / 2, shape.top + shape.height / 2)
-            cx, cy = center(centre)
-            for j, (ligand, (dx, dy, _)) in enumerate(zip(entry["ligands"], GEOMETRIES[kind], strict=True)):
-                value = ligand if isinstance(ligand, str) else (
-                    ligand.get("notation", "") + " " + ligand["label"]).strip()
-                shape = shapes[f"Site {j + 1} ligand"]
-                _coord_text(shape, value)
-                x, y = center(shape)
-                if hypot(x - cx - dx, y - cy - dy) > .1:
-                    raise ValueError("Visible coordination site position changed")
-                pt = shape.text_frame.paragraphs[0].runs[0].font.size
-                if pt is None:
-                    raise ValueError("No explicit ligand font size for bridge verification")
-                slots[i, j] = (x, y, *_extent(value, pt.pt))
+            slots.update({(i, j): slot for j, slot in _coord_entry_sites(grp, entry).items()})
         if bridges:
             grp = groups[-1]
             if _metadata(_identity(grp._element)).get("bridges") != bridges:
