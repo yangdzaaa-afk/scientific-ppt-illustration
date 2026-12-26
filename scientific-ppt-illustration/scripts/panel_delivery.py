@@ -157,7 +157,7 @@ def _matrix(canvas, panel, values, info, w, h):
             shape.text_frame.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
 
 
-def _chart(canvas, panel, names, values, w, h):
+def _chart(canvas, panel, names, values, w, h, *, xy_data=None):
     """Build editable Office charts using the exact column pairs resolved by Origin's reader."""
     from pptx.chart.data import CategoryChartData, XyChartData
     from pptx.dml.color import RGBColor
@@ -187,7 +187,9 @@ def _chart(canvas, panel, names, values, w, h):
         "line": ChartType.XY_SCATTER_LINES_NO_MARKERS,
         "scatter": ChartType.XY_SCATTER,
     }
-    data = CategoryChartData() if kind == "column" else XyChartData()
+    if xy_data is not None and kind == "column":
+        raise ValueError("An XY workbook cannot back a category chart")
+    data = CategoryChartData() if kind == "column" else (XyChartData() if xy_data is None else xy_data)
     for curve in curves:
         x, y = curve["x"], curve["y"]
         name = names[y]

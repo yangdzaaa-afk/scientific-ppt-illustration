@@ -90,6 +90,8 @@ def bind(request, sources):
         if re.fullmatch(r"(?:里是|中是|附件是|附上)(?:我的|两份)?(?:论文样稿|论文稿|正文和si)和" +
                         count_pat + r"(?:归一化|已归一化)?xanes(?:光)?谱", c):
             continue
+        if re.fullmatch(r"(?:原生图(?:中|的)?)?(?:(?:各|所有)(?:条)?|" + count_pat + r")谱线(?:共用|共享)(?:同一|一)列(?:光子)?能量", c):
+            continue
         if re.fullmatch(r"(?:第一列|首列|横轴)(?:为|是|的)?(?:光子)?能量(?:单位)?(?:为|是|:|=)?\(?(?:kev|ev)\)?", c):
             continue
         if re.fullmatch(r"(?:(?:请)?另存|保存|附上|保留|导出)(?:一份)?(?:所有|全部|完整)(?:半高)?交点(?:记录|明细|报告|数据)?", c):
@@ -164,6 +166,7 @@ def _write_deck(path, audit, report, table):
     import numpy as np
     from pptx_primitives import Canvas, U
     from panel_delivery import _chart
+    from shared_axis_xy import SharedAxisXY
     from reference_chart_figure import verify_chart_tables
 
     c = Canvas(1280,720,portable=True)
@@ -190,7 +193,10 @@ def _write_deck(path, audit, report, table):
         panel["drawing"] = {"xlim":(max(source_min,tick*floor(xmin/tick)),min(source_max,tick*ceil(xmax/tick)),tick)}
     c.text("Plot label", "XANES  |  交点邻域（工作簿保留全谱）" if zoom else "XANES  |  源表曲线",
            30,86,620,45,18,bold=True)
-    chart = _chart(c, panel, names, rows, 650,425)
+    # Source is contractually a shared-X table. Independent copies would look
+    # identical until a scientist edited a single energy cell in PowerPoint.
+    x_title = "Photon energy (eV)"
+    chart = _chart(c, panel, names, rows, 650,425, xy_data=SharedAxisXY(x_title))
     chart.left,chart.top,chart.width,chart.height = [round(v*U) for v in (26,142,622,410)]
     c.text("Audit label","Word  |  原生域与题注引用",690,86,555,42,18,bold=True)
     ref_rows = [["文件","域不符","未寻见¹","待核域","待核题注²"]]
@@ -219,7 +225,7 @@ def _write_deck(path, audit, report, table):
     c.text("Interpretation","仅当边阶已归一至 0–1 时，0.5 交点可解释为半高。多次穿越不代表唯一边位；详见 crossings.json。",30,600,1215,40,14)
     c.text("Scope","¹ 仅核查本文件活动主文档故事，未寻见不等于断链。² 题注文字的目标缺失、歧义或分面待核，非原生域统计。逐条证据见 references.json。",30,648,1215,52,13)
     c.save(path)
-    verify_chart_tables(path, [(panel,names,rows)])
+    verify_chart_tables(path, [(panel,names,rows)], shared_x_title=x_title)
     return len(rows), (list(map(float,panel["drawing"]["xlim"][:2])) if zoom else "full_spectrum")
 
 
@@ -262,6 +268,8 @@ def build(request, sources, frozen, destination, *, allow_host=False):
             files=["briefing.pptx","references.json","crossings.json","receipt.json"],
             deck_sha256=sha256(deck.read_bytes()).hexdigest(), chart_rows=nrows, chart_series=len(report["crossings"]),
             display_energy_range_eV=viewport,
+            chart_data_binding="one_shared_energy_column_eV",
+            crossing_table_updates="static_snapshot_rerun_from_sources",
             powerpoint_validation=host_check, word_or_origin_started=False, references_refreshed=False)
         for name,obj in (("references.json",audit),("crossings.json",report),("receipt.json",summary)):
             (stage/name).write_text(json.dumps(obj,ensure_ascii=False,allow_nan=False,indent=2)+"\n",encoding="utf-8")

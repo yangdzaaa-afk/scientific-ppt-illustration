@@ -59,6 +59,9 @@ def _ordered_paths(paths,names):
 
 
 def request_grid(text,paths):
+    from native_panel_reference import request as reference_request
+    reference=reference_request(text,paths)
+    if reference is not None:return reference
     if not paths or not all(Path(p).suffix.lower()=='.pptx' for p in paths):return None
     from native_panel_pages import CUE,selection,nonfirst_donor_pages
     single=len(paths)==1
@@ -103,6 +106,9 @@ def request_grid(text,paths):
 
 
 def requested_edit(text):
+    from native_panel_reference import edit_request
+    scoped=edit_request(text)
+    if scoped:return scoped
     # Exact, scoped operation only. Never infer the target from colour,
     # position, title similarity or an unrelated drawing in another panel.
     bg=re.fullmatch(r'\s*(?:请)?(?:只)?(?:把|将)?\s*(?:面板|子图|panel)\s*([a-z])\s*(?:的)?(?:原生)?背景(?:填充)?(?:颜色|色)?\s*(?:改为|改成|设为|换成)\s*(#[0-9a-f]{6})\s*[。.]?\s*',text,re.I)
@@ -131,10 +137,19 @@ def panel_operations(donor,edit):
     found=[]
     for r in inv['slides'][0]['shapes']:
         if r['type']!='sp' or r['name']!=edit['name']:continue
+        if edit.get('within') and (not r['parent_path'] or r['parent_path'][-1]['name']!=edit['within']):continue
         if any(expected.fullmatch(i) for parent in r['parent_path'] for i in parent.get('semantic_ids',())):
             found.append(r)
     if len(found)!=1:return None
     r=found[0]
+    if 'protected_panel' in edit:
+        rows=inv['slides'][0]['shapes']
+        group=edit['protected_panel']
+        pattern=re.compile(r'figure-panel:'+re.escape(group)+r':block-[1-9]\d*$')
+        other=[q for q in rows if q['type']=='sp' and q['name']==edit['name'] and
+               any(pattern.fullmatch(i) for parent in q['parent_path'] for i in parent.get('semantic_ids',()))]
+        peer=[q for q in rows if q['type']=='sp' and q['name']==edit['protected_sibling'] and q['parent_path']==r['parent_path']]
+        if len(other)!=1 or len(peer)!=1:return None
     if not r['fill']['locally_editable_rgb'] or r['fill'].get('transforms'):return None
     return [{'slide':1,'shape_id':r['shape_id'],'fill_rgb':edit['rgb']}]
 
@@ -169,13 +184,28 @@ def build_grid(paths,target,grid,frozen):
     from audit_pptx import validate_delivery_mode
     target=Path(target);paths=[Path(p).resolve(strict=True) for p in paths]
     if (target.exists() or target.is_symlink()):raise FileExistsError(target)
-    n,m=grid['rows'],grid['columns'];single='source_pages' in grid
-    if (type(n) is not int or type(m) is not int or not 1<=n<=8 or not 1<=m<=8 or
-        type(grid.get('labels')) is not bool or type(grid.get('uppercase')) is not bool or not 2<=n*m<=26 or
-        len(set(paths))!=len(paths) or grid.get('missing') or target.suffix.lower()!='.pptx' or
-        (single and (len(paths)!=1 or 'source_filename_order' in grid)) or (not single and len(paths)!=n*m)):
-        raise ValueError('Expected a complete native PPTX rectangular grid and a new PPTX destination')
-    if 'source_filename_order' in grid:paths=_ordered_paths(paths,grid['source_filename_order'])
+    reference=grid.get('reference_layout');single='source_pages' in grid
+    if reference:
+        from native_panel_reference import extract
+        named={p.name:p for p in paths}
+        names=[name for k,name in reference['donors']];markers=[k for k,name in reference['donors']]
+        if (set(frozen)!=set(paths) or len(named)!=len(paths) or len(names)+1!=len(paths) or
+                markers!=[chr(97+i) for i in range(len(names))] or not 2<=len(names)<=26 or
+                {reference['template'],*names}!=set(named) or target.suffix.lower()!='.pptx' or single or grid.get('missing')):
+            raise ValueError('Incomplete reference layout role binding')
+        template=named[reference['template']]
+        if _digest(template)!=frozen[template]:raise ValueError('Template changed after source freeze')
+        measured,label_bodies=extract(template,reference,grid['labels'])
+        if measured!=grid.get('bound_reference'):raise ValueError('Reference geometry or labels changed since binding')
+        paths=[named[n] for n in names];n,m=None,None
+    else:
+        n,m=grid['rows'],grid['columns']
+        if (type(n) is not int or type(m) is not int or not 1<=n<=8 or not 1<=m<=8 or
+            type(grid.get('labels')) is not bool or type(grid.get('uppercase')) is not bool or not 2<=n*m<=26 or
+            len(set(paths))!=len(paths) or grid.get('missing') or target.suffix.lower()!='.pptx' or
+            (single and (len(paths)!=1 or 'source_filename_order' in grid)) or (not single and len(paths)!=n*m)):
+            raise ValueError('Expected a complete native PPTX rectangular grid and a new PPTX destination')
+        if 'source_filename_order' in grid:paths=_ordered_paths(paths,grid['source_filename_order'])
     donors={}
     for p in paths:
         if p.suffix.lower()!='.pptx' or frozen.get(p)!=_digest(p):raise ValueError('Panel source changed or was not frozen')
@@ -191,19 +221,27 @@ def build_grid(paths,target,grid,frozen):
     sizes=[[donors[p].slide_width,donors[p].slide_height] for p in seq]
     # Fixed publication width, allow the art aspect (not a stretch) to set
     # the figure height. Reserve a label strip outside panel contents.
-    w=grid.get('width_mm',180.);margin=5.;gap=3.;pt=9.;head=(pt*1.4/PT+1.) if grid['labels'] else 0.
-    if type(w) not in (int,float) or not 50<=w<=500:raise ValueError('Native grid width must be 50..500 mm')
-    cell=(w-2*margin-(m-1)*gap)/m;h=2*margin+n*(cell*median(y/x for x,y in sizes)+head)+(n-1)*gap
-    if cell<8 or h<26 or h>560:raise ValueError('Panel aspect/row count needs an explicit physical page layout')
-    page=[w,h];layout={'page_mm':page,'layout':{'mode':'grid','columns':m,'margin_mm':margin,'gap_mm':gap}}
-    cells=_auto_panel_boxes(layout,page,[{} for p in seq])
+    if reference:
+        page=[v/36000 for v in measured['page_emu']];w=page[0];head=0.;pt=9.
+        cells=[[v/36000 for v in measured['slots_emu'][k]] for k in markers]
+    else:
+        w=grid.get('width_mm',180.);margin=5.;gap=3.;pt=9.;head=(pt*1.4/PT+1.) if grid['labels'] else 0.
+        if type(w) not in (int,float) or not 50<=w<=500:raise ValueError('Native grid width must be 50..500 mm')
+        cell=(w-2*margin-(m-1)*gap)/m;h=2*margin+n*(cell*median(y/x for x,y in sizes)+head)+(n-1)*gap
+        if cell<8 or h<26 or h>560:raise ValueError('Panel aspect/row count needs an explicit physical page layout')
+        page=[w,h];layout={'page_mm':page,'layout':{'mode':'grid','columns':m,'margin_mm':margin,'gap_mm':gap}}
+        cells=_auto_panel_boxes(layout,page,[{} for p in seq])
     panels=[];frames={};labels={}
     for i,(p,size,box) in enumerate(zip(seq,sizes,cells,strict=True)):
         key=chr(ord('a')+i);ident='panel-'+key;x,y,cw,ch=box
         frame=[x,y+head,cw,ch-head];frames[ident]=frame;labels[ident]=[x,y,cw,head]
-        panels.append({'id':ident,'panel_key':key,'label':key.upper() if grid['uppercase'] else key,
+        panels.append({'id':ident,'panel_key':key,'label':key.upper() if grid.get('uppercase') else key,
                        'native':str(p),'_source':str(p),'slide':pages[i],'size':size,
                        'frame':[0,0,*size],'ink':[0,0,*size]})
+        if reference:panels[-1]['_reference_chart_scale']=True
+        if reference and grid['labels']:
+            lab=measured['labels'][key];labels[ident]=[v/36000 for v in lab['box_emu']]
+            panels[-1].update(label=lab['text'],_ref_label_body=label_bodies[key],_ref_label_box=lab['box_emu'])
     sheet={'panels':panels,'layout':{'frames':frames,'label_boxes_mm':labels},'options':{'page':page,'labels':grid['labels'],'label_pt':pt,'shared_native_theme':True}}
     target.parent.mkdir(parents=True,exist_ok=True)
     with TemporaryDirectory(dir=target.parent) as folder:
@@ -228,16 +266,29 @@ def build_grid(paths,target,grid,frozen):
                 if a!=b:raise ValueError('Embedded native chart data changed during assembly')
                 # The corresponding series cache is copied as XML, not redigitized.
                 c='{http://schemas.openxmlformats.org/drawingml/2006/chart}';from lxml import etree as ET
-                series=lambda chart:[ET.tostring(v,method='c14n',exclusive=True) for v in chart.part._element.iter(c+'ser')]
-                if series(old.chart)!=series(new.chart):raise ValueError('Native chart series cache changed during assembly')
-                evidence.append({'chart':name,'series_cache_unchanged':True,'workbook_sha256':sha256(b).hexdigest()})
+                source_tree=old.chart.part._element;scale_receipt={}
+                if reference:
+                    from copy import deepcopy
+                    from native_panel_charts import scale_explicit_paint
+                    source_tree=deepcopy(source_tree);factor=item['page_box_mm'][2]*36000/item['size'][0]
+                    scale_receipt={'explicit_native_style_scale':factor,'scaled_attributes':scale_explicit_paint(source_tree,factor)}
+                series=lambda tree:[ET.tostring(v,method='c14n',exclusive=True) for v in tree.iter(c+'ser')]
+                if series(source_tree)!=series(new.chart.part._element):raise ValueError('Native chart series data or validated display style changed unexpectedly')
+                evidence.append({'chart':name,'series_cache_unchanged':True,'workbook_sha256':sha256(b).hexdigest(),**scale_receipt})
             item['chart_evidence']=evidence
-        if any(_digest(p)!=frozen[p] for p in donors):raise ValueError('Source changed during native panel assembly')
+        if reference:
+            from native_panel_reference import verify_labels
+            verify_labels(result,measured)
+        if any(_digest(p)!=digest for p,digest in frozen.items()):raise ValueError('Source changed during native panel assembly')
         report={'mode':'native_publication_grid','delivery_mode':'Native','grid':[n,m],'page_mm':page,
                 'visual_validation':'not_run','theme':'shared donor theme and effective colour map','panel_order':('explicit source slide order, row major' if single else 'explicit filename order, row major' if 'source_filename_order' in grid else 'explicit source order, row major'),'panels':[
                 {'id':i['id'],'label':i['label'] if grid['labels'] else None,'source':p.name,'source_sha256':frozen[p],
                  **({'source_slide':records[ix]} if single else {}),'art_box_mm':i['page_box_mm'],'label_box_mm':labels[i['id']] if grid['labels'] else None,
                  'native_objects':i['native_objects'],'charts':i['chart_evidence']} for ix,(i,p) in enumerate(zip(panels,seq,strict=True))]}
+        if reference:
+            report.pop('grid')
+            report.update(mode='native_reference_layout',panel_order='explicit template slot to donor name, not attachment order',
+                          reference_layout={**measured,'source_sha256':frozen[template]})
         if single:report['selected_source_pages']={'file':paths[0].name,'source_sha256':frozen[paths[0]],'pages':pages,'slide_ids':[r['slide_id'] for r in records]}
         backdrops=[{'panel':i['panel_key'],'source':i['native_objects']['background']['source_level'],
                     'fill':i['native_objects']['background']['fill_kind']} for i in panels if 'background' in i['native_objects']]

@@ -102,7 +102,7 @@ def _remap_ids(nodes, ids):
                 el.set("id", ids_by_old[el.get("id")])
 
 
-def _rebind(nodes, original, slide, ids):
+def _rebind(nodes, original, slide, ids, *, chart_scale=1.):
     """Reassign local shape IDs and copy the referenced original binary parts."""
     from pptx.opc.constants import RELATIONSHIP_TYPE as RT
     from pptx.opc.package import Part
@@ -121,7 +121,7 @@ def _rebind(nodes, original, slide, ids):
                         from native_panel_charts import copy_chart
                         if el.tag!='{http://schemas.openxmlformats.org/drawingml/2006/chart}chart':
                             raise ValueError('Native chart relationship on unexpected element')
-                        imported=copy_chart(rel.target_part,slide)
+                        imported=copy_chart(rel.target_part,slide,physical_scale=chart_scale)
                         new_rels[rid]=slide.part.relate_to(imported,RT.CHART)
                         el.set(attr,new_rels[rid])
                         continue
@@ -207,7 +207,7 @@ def _copy_slide(item, original, slide, ids):
                 raise ValueError(
                     "Use top-level ChemDraw drawings. Select Origin via embedded_panel."
                 )
-    _rebind(nodes, original, slide, ids)
+    _rebind(nodes, original, slide, ids,chart_scale=item["page_box_mm"][2]*EMU/item["size"][0] if item.get('_reference_chart_scale') else 1.)
     backdrop=None
     if "panel_key" in item:
         from native_panel_backdrop import prepare
@@ -361,7 +361,10 @@ def assemble(path, sheets, *, fresh):
                 else:
                     number = int(item["embedded_panel"].split("/", 1)[0])
                     _copy_origin(item, cache[src].slides[number - 1], slide, ids)
-            if fresh and opts.get("labels", True):
+            if fresh and '_ref_label_body' in item:
+                from native_panel_reference import add_label
+                add_label(slide,item)
+            elif fresh and opts.get("labels", True):
                 x, y, w, _ = frame
                 pos = (x, tops[y] - opts.get("label_pt", 9) * 1.4 / PT, w)
                 label_box = sheet["layout"].get("label_boxes_mm", {}).get(

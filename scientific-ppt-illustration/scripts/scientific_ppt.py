@@ -1167,6 +1167,13 @@ def _source_args(plan):
             from zipfile import BadZipFile
             try:grid['bound_pages']=selected_parts(Path(paths[0]),grid['source_pages'])
             except (ValueError,OSError,KeyError,BadZipFile) as e:grid['missing']=str(e)
+        if grid.get('reference_layout') and not grid.get('missing'):
+            from native_panel_reference import extract
+            from zipfile import BadZipFile
+            try:
+                spec=grid['reference_layout'];t=next(Path(p) for p in paths if Path(p).name==spec['template'])
+                grid['bound_reference'],_=extract(t,spec,grid['labels'])
+            except (ValueError,OSError,KeyError,BadZipFile) as error:grid['missing']=str(error)
         args['native_panel_grid']=grid
         extras=tuple('panel_'+str(i+1) for i in range(1,len(paths)))
     if plan.get("joint_journal"):
@@ -1447,7 +1454,7 @@ def _describe_source(plan, args=None):
                     if ranked.get("route") == routed["route"]:
                         ranked.update(primary=routed["primary"], required_mode="native")
                 routed["documents"] = ["references/graphical-abstract.md"]
-                support["host_boundary"] = binding["delivery_boundary"] if "source_pages" in binding.get("parameters", {}) else "Ordered one-slide PPTX sources; original objects stay editable. No host starts in discovery."
+                support["host_boundary"] = binding["delivery_boundary"] if any(k in binding.get("parameters", {}) for k in ("source_pages","reference_layout")) else "Ordered one-slide PPTX sources; original objects stay editable. No host starts in discovery."
             for node in plan["workflow"]["nodes"]:
                 if node["action"] == "route:" + routed["route"]:
                     node["metadata"]["entry"] = routed["primary"]
@@ -1899,6 +1906,12 @@ def _brief_result(state):
                     "phase_confirmation", "phase_selection_note", "labels_added") if k in report})
                 summary["candidates"] = [{k:v for k,v in c.items() if k != "missing_strong"}
                                          for c in report["candidates"]]
+            if report.get("mode")=="native_reference_layout":
+                ref=report["reference_layout"]
+                summary.update(mode=report["mode"],page_mm=report["page_mm"],template=ref["template"],
+                               template_sha256=ref["source_sha256"],panel_bindings=[
+                                   {"panel":p["id"],"source":p["source"],"art_box_mm":p["art_box_mm"],
+                                    "native_charts":len(p["charts"])} for p in report["panels"]])
             if report.get("mode")=="native_publication_grid" and report.get("selected_source_pages"):
                 summary["selected_source_pages"]=report["selected_source_pages"]
             if report.get("mode")=="native_publication_grid" and report.get("native_panel_backgrounds"):

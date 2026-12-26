@@ -73,7 +73,27 @@ def _check_workbook(blob,formulas):
                 raise ValueError('External workbook relationships cannot be imported')
 
 
-def copy_chart(source, slide):
+def scale_explicit_paint(root, scale):
+    """Scale only authored absolute lengths, never worksheet/chart values or relative positions."""
+    from math import isfinite
+    if not isfinite(scale) or scale<=0:raise ValueError('Invalid physical scaling of a native chart')
+    if abs(scale-1)<1e-10:return {}
+    a='{http://schemas.openxmlformats.org/drawingml/2006/main}';counts={}
+    def change(node,attr,key,lo,hi):
+        old=node.get(attr)
+        if old is None:return
+        if not re.fullmatch('[0-9]+',old):raise ValueError('Invalid native chart '+key)
+        val=round(int(old)*scale)
+        if not lo<=val<=hi:raise ValueError('Scaled chart '+key+' outside native display limits; enlarge panel or review explicitly')
+        node.set(attr,str(val));counts[key]=counts.get(key,0)+1
+    for el in root.iter():
+        if el.tag in (a+'rPr',a+'defRPr',a+'endParaRPr'):change(el,'sz','font_size',100,400000)
+        elif el.tag==a+'ln':change(el,'w','line_width',0,20116800)
+        elif el.tag==C+'size' and el.getparent().tag==C+'marker':change(el,'val','marker_size',2,72)
+    return counts
+
+
+def copy_chart(source, slide, *, physical_scale=1.):
     from pptx.opc.constants import RELATIONSHIP_TYPE as RT
     from pptx.opc.package import Part
     from pptx.parts.chart import ChartPart
@@ -116,6 +136,7 @@ def copy_chart(source, slide):
     for el in chart._element.iter():
         for k,v in list(el.attrib.items()):
             if k.startswith(R):el.set(k,remap[v])
+    scale_explicit_paint(chart._element,physical_scale)
     return chart
 
 

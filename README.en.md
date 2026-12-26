@@ -14,7 +14,7 @@ If automatic selection misses the scientific workflow, prefix the original reque
 
 <!-- counts:start -->
 
-**130** capability records · **94** indexed techniques · **416** Python script modules
+**130** capability records · **94** indexed techniques · **418** Python script modules
 
 <!-- counts:end -->
 

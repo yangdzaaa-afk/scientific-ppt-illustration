@@ -406,7 +406,13 @@ def describe_binding(mode, plan, args, *, inspect_content):
             from native_panel_grid import require_one_slide,print_type_handoff
             if "width_mm" in plan["native_panel_grid"]:receipt["print_type_review"]=print_type_handoff(plan["native_panel_grid"]["width_mm"])
             parameters = {k:v for k,v in plan["native_panel_grid"].items() if k != "missing"}
-            if 'source_pages' in parameters:
+            if 'reference_layout' in parameters:
+                actual=args.get('native_panel_grid',{})
+                receipt['required_inputs']=['one specifically named one-page layout with native panel frames','one named native donor per slot','new .pptx']
+                receipt['delivery_boundary']='Reference page geometry only, and exactly the named labels if requested; no reference artwork, master, notes or data are copied. Author images are not auto-segmented.'
+                if actual.get('missing'):receipt['input_issue']=actual['missing']
+                else:parameters['bound_reference']=actual.get('bound_reference',{})
+            elif 'source_pages' in parameters:
                 actual=args.get('native_panel_grid',{})
                 receipt['required_inputs']=['one native PPTX','complete ordered list of visible source slides','rows × columns and a new output file']
                 receipt['delivery_boundary']='Actual presentation order only; no unselected slides or notes are imported; native contents and themes verified at execution.'

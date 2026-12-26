@@ -351,7 +351,7 @@ def build_chart_reference(request,output,spec):
         publish_new_directory(stage,out)
     return report
 
-def verify_chart_tables(deck,entries):
+def verify_chart_tables(deck,entries, *, shared_x_title=None):
     """Verify the data cache AND the referenced cells in each embedded workbook."""
     from io import BytesIO
     from openpyxl import load_workbook
@@ -369,9 +369,18 @@ def verify_chart_tables(deck,entries):
         if [s.name for s in chart.series]!=header[1:]:raise ValueError("Series bindings changed")
         with BytesIO(chart.part.chart_workbook.xlsx_part.blob) as f:
             book=load_workbook(f,read_only=False,data_only=False)
+            if shared_x_title is not None and (book.sheetnames != ["Sheet1"] or
+                    book.active.max_row != len(rows)+1 or book.active.max_column != len(header) or
+                    book.active["A1"].value != shared_x_title):
+                raise ValueError("Shared-X workbook header or table shape differs from its source binding")
             for n,series in enumerate(chart.series,1):
                 ct="{http://schemas.openxmlformats.org/drawingml/2006/chart}"
                 label_formula=series._element.findtext(ct+"tx/"+ct+"strRef/"+ct+"f")
+                if shared_x_title is not None:
+                    from openpyxl.utils.cell import get_column_letter
+                    y_col = get_column_letter(n+1)
+                    if label_formula != f"Sheet1!${y_col}$1":
+                        raise ValueError("Shared-X series name is not bound to its own column")
                 label_sheet,label_cell=label_formula.split("!",1)
                 if book[label_sheet.strip("'")][label_cell.replace("$","")].value != header[n]:
                     raise ValueError("Native workbook series label differs from chart cache")
@@ -379,6 +388,10 @@ def verify_chart_tables(deck,entries):
                 for role,col in zip(keys,(0,n),strict=True):
                     ref=series._element.xpath("./c:"+role+"/*")[0]
                     formula=ref.findtext(ct+"f")
+                    if shared_x_title is not None:
+                        target = "A" if role=="xVal" else y_col
+                        if formula != f"Sheet1!${target}$2:${target}${len(rows)+1}":
+                            raise ValueError("Expected one shared energy range and a separate Y column for each series")
                     sheet,cell_range=formula.split("!",1)
                     col1,row1,col2,row2=range_boundaries(cell_range)
                     if col1!=col2 or row2-row1+1!=len(rows):raise ValueError("Workbook range changed")
