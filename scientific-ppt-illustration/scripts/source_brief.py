@@ -10,6 +10,8 @@ def source_mode(plan):
     if plan.get("saved_panel_order"):return "saved_panel_order"
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
+    if route == "entity_provenance" and plan["sources"]:
+        return "entity_candidate_scan"
     if "scoped_word_text_revision" in plan["route"].get("matched_triggers",[]):return "scoped_word_text_revision"
     if "scoped_word_figure_image" in plan["route"].get("matched_triggers", ()):
         return "word_figure_image"
@@ -86,6 +88,7 @@ _DESCRIPTIONS = {
     "portable_sphere_issue": ("scene_delivery.compile_scene_ir","new .pptx or output directory",["authored Scene IR with supported top-level sphere or ball-and-stick owners"]),
     "manuscript_semantics": ("manuscript_semantics.build_index", None, ["one saved DOCX manuscript"]),
     "manuscript_lint": ("manuscript_lint.lint", None, ["saved DOCX; optional companion/spec for a separate joint check"]),
+    "entity_candidate_scan": ("entity_source_scanner.scan_sources", None, ["one or more source files for a read-only candidate scan"]),
     "word_figure_image": ("word_figure_image.apply_bound", "new .docx", ["one saved DOCX", "one replacement PNG/JPEG", "one verified Arabic Figure caption adjacent to one inline picture"]),
     "saved_electron_relink": ("organic_links.relink", "new .pptx", ["one saved chemical PPTX", "one explicit slide with existing atom/bond bindings and translated frames"]),
     "named_organic_events": ("organic_synthesis.build", "new .pptx", ["one authored mechanism JSON", "matching explicit HAT/SET/PCET event(s) with complete reactants and products"]),
@@ -134,7 +137,11 @@ def describe_binding(mode, plan, args, *, inspect_content):
     # These existing source validators are also used by the actual builders.
     # Do not run the solver/mesh extractor, compile scenes, or open a desktop.
     try:
-        if mode == "scoped_word_text_revision":
+        if mode == "entity_candidate_scan":
+            receipt["delivery_boundary"] = "Read-only candidate evidence, not confirmed identity or a written graph. Unsupported source types are reported as skipped; no Office or Origin host."
+            parameters["sources"] = [{"name":Path(path).name, "sha256":plan["workflow"]["artifacts"]["source_"+str(i)]["sha256"]}
+                                     for i,path in enumerate(plan["sources"],1)]
+        elif mode == "scoped_word_text_revision":
             receipt["delivery_boundary"]="New DOCX copy; native inline tracked text only. Keep other fields, formats and prior revisions. No desktop activation or refresh."
             bound=args.get("word_revision_binding")
             if bound:
