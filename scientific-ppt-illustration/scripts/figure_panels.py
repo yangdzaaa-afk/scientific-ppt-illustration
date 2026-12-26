@@ -326,9 +326,10 @@ def assemble(path, sheets, *, fresh):
         prs.slide_width, prs.slide_height = map(Mm, page)
     cache = {}
     if fresh and sheets[0]["options"].get("shared_native_theme"):
-        from native_panel_charts import share_figure_theme
-        cache={i["_source"]:Presentation(i["_source"]) for sheet in sheets for i in sheet["panels"]}
-        share_figure_theme(prs,cache.values())
+        from native_panel_charts import share_selected_themes
+        selected=[i for sheet in sheets for i in sheet['panels']]
+        cache={src:Presentation(src) for src in dict.fromkeys(i['_source'] for i in selected)}
+        share_selected_themes(prs,(cache[i['_source']].slides[i.get('slide',1)-1] for i in selected))
     for index, sheet in enumerate(sheets):
         slide = (
             prs.slides.add_slide(prs.slide_layouts[6]) if fresh else prs.slides[index]

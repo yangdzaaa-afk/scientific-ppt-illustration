@@ -1383,7 +1383,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         if route=='graphical_abstract' and args.get('native_panel_grid'):
             from native_panel_grid import build_grid
             grid=args['native_panel_grid']
-            ordered=[source]+[source_path('panel_'+str(i+1)) for i in range(1,grid['rows']*grid['columns'])]
+            ordered=([source] if 'source_pages' in grid else [source]+[source_path('panel_'+str(i+1)) for i in range(1,grid['rows']*grid['columns'])])
             report=build_grid(ordered,target,grid,frozen)
         elif route == "image_placement" and source.suffix.lower() in {".png", ".jpg", ".jpeg"}:
             from PIL import Image

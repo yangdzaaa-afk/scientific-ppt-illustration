@@ -343,7 +343,13 @@ def describe_binding(mode, plan, args, *, inspect_content):
             from native_panel_grid import require_one_slide,print_type_handoff
             if "width_mm" in plan["native_panel_grid"]:receipt["print_type_review"]=print_type_handoff(plan["native_panel_grid"]["width_mm"])
             parameters = {k:v for k,v in plan["native_panel_grid"].items() if k != "missing"}
-            if inspect_content and not receipt["missing_inputs"]:
+            if 'source_pages' in parameters:
+                actual=args.get('native_panel_grid',{})
+                receipt['required_inputs']=['one native PPTX','complete ordered list of visible source slides','rows × columns and a new output file']
+                receipt['delivery_boundary']='Actual presentation order only; no unselected slides or notes are imported; native contents and themes verified at execution.'
+                if actual.get('missing'):receipt['input_issue']=actual['missing']
+                else:parameters['bound_pages']=actual.get('bound_pages',[])
+            elif inspect_content and not receipt["missing_inputs"]:
                 for item in plan["sources"]:
                     require_one_slide(Path(item))
         elif mode == "raw_micrograph":

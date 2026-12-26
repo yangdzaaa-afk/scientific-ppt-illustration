@@ -141,9 +141,12 @@ def same_theme(original,slide):
 
 def share_figure_theme(new_deck,donors):
     """Adopt one verified common local theme, not donor masters, notes or slides."""
-    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    return share_selected_themes(new_deck,(d.slides[0] for d in donors))
+
+def share_selected_themes(new_deck,slides):
     from pptx.opc.package import Part
-    themes=[_theme_info(d.slides[0]) for d in donors]
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    themes=[_theme_info(s) for s in slides]
     part,mapping=themes[0]
     if any(t.blob!=part.blob or m!=mapping for t,m in themes[1:]):
         raise ValueError('Native panel sources use different themes or colour maps. Use one matching theme; do not silently recolour series')

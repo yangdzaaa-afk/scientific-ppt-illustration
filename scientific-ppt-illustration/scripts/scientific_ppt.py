@@ -1047,7 +1047,13 @@ def _source_args(plan):
     if plan.get("bound_scale_edit"):args["bound_scale_edit"]=plan["bound_scale_edit"]
     if plan.get("raw_micrograph"):args["raw_micrograph"]=plan["raw_micrograph"]
     if plan.get("native_panel_grid"):
-        args['native_panel_grid']=plan['native_panel_grid']
+        grid=dict(plan['native_panel_grid'])
+        if grid.get('source_pages') and not grid.get('missing'):
+            from native_panel_pages import selected_parts
+            from zipfile import BadZipFile
+            try:grid['bound_pages']=selected_parts(Path(paths[0]),grid['source_pages'])
+            except (ValueError,OSError,KeyError,BadZipFile) as e:grid['missing']=str(e)
+        args['native_panel_grid']=grid
         extras=tuple('panel_'+str(i+1) for i in range(1,len(paths)))
     if plan.get("joint_journal"):
         if len(paths)>2 or len(paths)==2 and Path(paths[0]).resolve()==Path(paths[1]).resolve():
@@ -1323,7 +1329,7 @@ def _describe_source(plan, args=None):
                     if ranked.get("route") == routed["route"]:
                         ranked.update(primary=routed["primary"], required_mode="native")
                 routed["documents"] = ["references/graphical-abstract.md"]
-                support["host_boundary"] = "Ordered one-slide PPTX sources; original objects stay editable. No host starts in discovery."
+                support["host_boundary"] = binding["delivery_boundary"] if "source_pages" in binding.get("parameters", {}) else "Ordered one-slide PPTX sources; original objects stay editable. No host starts in discovery."
             for node in plan["workflow"]["nodes"]:
                 if node["action"] == "route:" + routed["route"]:
                     node["metadata"]["entry"] = routed["primary"]
@@ -1398,6 +1404,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         else:
             operations=panel_operations(paths[0],plan["native_panel_edit"])
             if not operations:args["source_role_issue"]="Need a unique full-frame native panel backdrop with an editable solid RGB fill; preserve inherited paper, gradients and theme colors rather than guessing"
+    if (plan.get("native_panel_grid") or {}).get("source_pages") and (operations is not None or assemble or renderer or allow_host):
+        args['source_role_issue']='Do not combine explicit slide selection with other edits, host execution, renderer or assembly overrides'
+        operations,assemble,renderer,allow_host=None,False,None,False
     if plan.get("native_grouping") and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="Grouping cannot include other operations, assembly, renderer or host authorization"
         operations,assemble,renderer,allow_host=None,False,None,False
@@ -1760,6 +1769,8 @@ def _brief_result(state):
                     "phase_confirmation", "phase_selection_note", "labels_added") if k in report})
                 summary["candidates"] = [{k:v for k,v in c.items() if k != "missing_strong"}
                                          for c in report["candidates"]]
+            if report.get("mode")=="native_publication_grid" and report.get("selected_source_pages"):
+                summary["selected_source_pages"]=report["selected_source_pages"]
             if report.get("mode")=="native_publication_grid" and report.get("native_panel_backgrounds"):
                 summary["native_panel_backgrounds"]=report["native_panel_backgrounds"]
             if report.get("mode")=="native_publication_grid" and report.get("print_type_review"):
