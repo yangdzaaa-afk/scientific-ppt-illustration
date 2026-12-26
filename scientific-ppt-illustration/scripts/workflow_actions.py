@@ -1040,17 +1040,28 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                               request_text=manifest.metadata["request_text"])
     elif route == "manuscript_lint":
         from manuscript_lint import lint
-        from caption_bindings import requested_roles, native_refs_requested, journal_ref_roles
+        from caption_bindings import native_refs_requested, journal_ref_roles
+        from journal_document_roles import bind_lint_pair, lint_declaration, lint_roles as read_roles, lint_text
 
-        lint_roles=requested_roles(manifest.metadata["request_text"])
+        raw = manifest.metadata["request_text"]
+        request = lint_text(raw)
+        lint_roles=read_roles(raw)
+        if lint_declaration(raw) and lint_roles != "joint":
+            raise ValueError("Named main/SI roles require a verified joint review")
         if lint_roles=="conflict" or (lint_roles in {"main","si"} and (args.get("companion") or len(frozen)!=1)):
             raise ValueError("Only the requested single DOCX may be inspected")
         if lint_roles=="joint":
-            paths=[Path(r["path"]).resolve() for r in manifest.metadata["sources"] if r.get("path") and Path(r["path"]).suffix.lower()==".docx"]
-            if (len(paths)!=2 or paths[0]==paths[1] or source!=paths[0] or not args.get("companion")
-                    or source_path("companion")!=paths[1]):
-                raise ValueError("Frozen joint review roles differ; do not substitute a single-file lint")
-        request = manifest.metadata["request_text"]
+            paths=[r["path"] for r in manifest.metadata["sources"] if r.get("path")]
+            main, si, rule, basis = bind_lint_pair(raw, paths)
+            if (source != main or not args.get("companion") or source_path("companion") != si
+                    or (source_path("spec") if args.get("spec") else None) != rule
+                    or args.get("lint_role_basis") != basis):
+                raise ValueError("Frozen joint review document or rules-file roles differ")
+            if rule:
+                from hashlib import file_digest
+                with rule.open("rb") as f:
+                    if file_digest(f, "sha256").hexdigest() != frozen[rule]:
+                        raise ValueError("Supplied joint review rules changed since binding")
         field_roles = journal_ref_roles(request) if lint_roles == "joint" else None
         report = lint(source, native_refs=("main" in field_roles if field_roles is not None else native_refs_requested(request)),
                       companion_native_refs=("si" in field_roles if field_roles is not None else None),
@@ -1058,6 +1069,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                       spec_name=args.get("profile"),
                       companion=source_path("companion") if args.get("companion") else None)
         if field_roles is not None:
+            if report["source_sha256"] != frozen[main] or report["companion"]["source_sha256"] != frozen[si]:
+                raise ValueError("Bound manuscript changed since joint review request")
+            if basis != "explicit positional order":
+                report["document_scope"]["role_basis"] = basis
+            if rule:
+                with rule.open("rb") as f:
+                    if file_digest(f, "sha256").hexdigest() != frozen[rule]:
+                        raise ValueError("Supplied joint review rules changed during the audit")
+                report["document_scope"]["rule_file"] = {"file": rule.name, "sha256": frozen[rule]}
             report["document_scope"]["native_ref_roles"] = [r for r in ("main", "si") if r in field_roles]
         if lint_roles in {"main","si"}:
             report["document_scope"]={"mode":"single_read_only","documents":[{"role":lint_roles,"file":source.name,

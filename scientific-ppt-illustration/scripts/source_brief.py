@@ -56,8 +56,8 @@ def source_mode(plan):
         return "native_label_edit"
 
     if route=="manuscript_lint":
-        from caption_bindings import requested_roles
-        if requested_roles(plan.get("source_request",plan["request"]))=="joint":return "explicit_joint_lint"
+        from journal_document_roles import lint_roles
+        if lint_roles(plan["request"])=="joint":return "explicit_joint_lint"
     if plan.get("native_grouping"):return "native_grouping"
     if plan.get("native_group_move"):
         return "native_group_move"
@@ -135,7 +135,7 @@ _DESCRIPTIONS = {
                             ["scalar .cube/.cub", "explicit isovalue or source-bound options JSON"]),
     "xrd_peak_figure": ("xrd_pipeline.portable_peak_figure","new output directory",
                         ["measured 2theta/intensity table", "candidate phases and radiation"]),
-    "explicit_joint_lint": ("manuscript_lint.lint", None, ["main DOCX first", "a distinct SI DOCX second"]),
+    "explicit_joint_lint": ("manuscript_lint.lint", None, ["two distinct main/SI DOCX, ordered or explicitly named", "at most one optional rule JSON"]),
     "xanes_report": ("origin_spectra.raw_xanes_report",None,["one energy/absorption table with known unit"]),
     "crystal_structure": ("periodic_display_contacts.build_scene","new .pptx or output directory",
                           ["supported CIF or POSCAR/CONTCAR coordinates", "explicit periodic display-contact rule"]),
@@ -377,18 +377,23 @@ def describe_binding(mode, plan, args, *, inspect_content):
             receipt["delivery_boundary"]="Hybrid preserves original photograph; annotations only, not particle counts"
         elif mode=="explicit_joint_lint":
             from caption_bindings import journal_ref_roles
-            native = journal_ref_roles(plan["request"])
-            receipt["delivery_boundary"]="Read-only; declared order is main then SI. No figure, Word field refresh or journal compliance is certified."
+            from journal_document_roles import lint_text
+            native = journal_ref_roles(lint_text(plan["request"]))
+            receipt["delivery_boundary"]="Read-only; use verified names or main-then-SI order. No figure, Word field refresh or journal compliance is certified."
             if native:
                 receipt["delivery_boundary"] += " Inspect saved local main-story REF/PAGEREF only in the listed roles; never resolve across files."
             if args.get("companion") and not args.get("source_role_issue"):
                 roles=[]
-                for i,role in enumerate(("main","si"),1):
-                    a=plan["workflow"]["artifacts"]["source_"+str(i)]
+                artifacts = {a["path"]: a for a in plan["workflow"]["artifacts"].values() if a.get("path")}
+                for role, field in (("main","source"), ("si","companion")):
+                    a=artifacts[args[field]]
                     roles.append({"role":role,"file":Path(a["path"]).name,"source_sha256":a["sha256"]})
-                parameters={"role_basis":"explicit positional order","documents_in_order":roles,
+                spec = artifacts.get(args.get("spec"))
+                parameters={"role_basis":args["lint_role_basis"],"documents_in_order":roles,
                             "native_ref_roles":[r for r in ("main","si") if r in native],
-                            "journal":plan["route"].get("parameters",{}).get("journal")}
+                            "journal":None if spec else plan["route"].get("parameters",{}).get("journal")}
+                if spec:
+                    parameters["rule_file"]={"file":Path(spec["path"]).name,"sha256":spec["sha256"]}
         elif mode == "bound_micrograph_edit":
             parameters=plan.get("bound_scale_edit") or {}
             if inspect_content and path and not receipt["missing_inputs"]:

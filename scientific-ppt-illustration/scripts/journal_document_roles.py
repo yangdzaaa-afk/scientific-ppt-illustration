@@ -86,3 +86,79 @@ def comparison_pair(request, paths):
         assign(key(match[1]), hits[0])
     old = slots[0] if 0 in slots else (1-slots[1] if 1 in slots else 0)
     return paths[old], paths[1-old]
+
+
+# A name declaration is input metadata, not a journal, manuscript type or
+# instruction (e.g. “Science Review REF.docx”). Syntax alone authorizes no read.
+_LINT_ROLE = r"(?:正文|主文|主稿|SI|补充材料|补充信息)"
+_DOC_NAME = r'(?:“[^”\n]{1,255}”|"[^"\n]{1,255}"|`[^`\n]{1,255}`|[^,，;；。\n]{1,255}?\.docx)'
+_TERM = _LINT_ROLE + r"\s*[:：=]\s*" + _DOC_NAME
+_LINT_PREFIX = re.compile(r"^\s*"+_TERM+r"\s*[,，;；]\s*"+_TERM+r"\s*[,，;；。]\s*", re.I)
+_LINT_DECL = re.compile(r"(?:^|[,，;；。])\s*"+_LINT_ROLE+r"\s*([:：=])", re.I)
+_LINT_HELP = "联合检查需要两份不同 DOCX；默认依次传正文、SI。显式声明请在开头写“正文=实际文件名，SI=实际文件名；”，只允许另外一份规则 JSON。"
+
+
+def lint_text(request):
+    match = _LINT_PREFIX.match(request)
+    return request[match.end():] if match else request
+
+
+def lint_declaration(request):
+    from route_support import unquoted_text
+    # “正文：检查标题” is ordinary prose; “正文=Missing.docx” is a role
+    # declaration even if the name is unknown. Do not inspect a quoted example.
+    for match in _LINT_DECL.finditer(unquoted_text(request)):
+        if match[1] == "=":
+            return True
+        value = re.match(_DOC_NAME+r"(?=\s*[,，;；。]|\s*$)", request[match.end():].lstrip(), re.I)
+        if value and value[0].strip('“”"`').lower().endswith((".docx", ".json")):
+            return True
+    return False
+
+
+def lint_roles(request):
+    from caption_bindings import requested_roles
+    from route_support import request_documents, unquoted_text
+    rest = lint_text(request)
+    if rest == request:
+        return requested_roles(request)
+    rest = unquoted_text(rest)
+    named = set(request_documents(rest)) & {"main", "si"}
+    # File declarations do not override a single-document or excluded-part request.
+    if len(named) == 1:
+        return named.pop() if not re.search(r"(?:不要|不|无需|别)(?:检查|读取|核查|核对)", rest) else "conflict"
+    return requested_roles(rest) if named else "joint"
+
+
+def bind_lint_pair(request, paths):
+    from route_support import unquoted_text
+    paths = [Path(p).resolve(strict=True) for p in paths]
+    docs = [p for p in paths if p.suffix.lower() == ".docx"]
+    specs = [p for p in paths if p.suffix.lower() == ".json"]
+    if (len(docs) != 2 or len(specs) > 1 or len(paths) != 2+len(specs)
+            or len(set(paths)) != len(paths) or docs[0].samefile(docs[1])):
+        raise ValueError(_LINT_HELP)
+    rest = lint_text(request)
+    if lint_declaration(rest):
+        raise ValueError(_LINT_HELP)  # malformed, incomplete, repeated or misplaced declaration
+    if rest != request:
+        main, si, parsed = bind_pair(request, docs)
+        if parsed != rest or not rest.strip():
+            raise ValueError(_LINT_HELP)
+        basis = "explicit exact main/SI filenames"
+    else:
+        if paths[:2] != docs:
+            raise ValueError(_LINT_HELP)
+        # Different files, even byte-identical independent copies, may be checked
+        # under different policies using the established read-only positional contract.
+        main, si = docs
+        basis = "explicit positional order"
+    # One supplied spec may itself define an independent supplement_spec.
+    # The runner cannot merge it with *another explicitly requested* catalog.
+    if specs:
+        task = unquoted_text(rest)
+        if (re.search(r"同时|分别|两套", task) and re.search(r"内置|离线(?:期刊|目录)|目录(?:规则|规范)", task)
+                and re.search(r"(?:所附|本地|附件)(?:的)?(?:规则|规范|样式|\s*JSON)", task, re.I)
+                and not re.search(r"(?:不使用|不用|不采用|不按|排除|忽略)(?:该|所附|本地|内置|离线)", task)):
+            raise ValueError("本次只能按一份明确规则源联合核查：请选择内置期刊规范或提供的 JSON，不能声称已合并两份独立规范。")
+    return main, si, (specs[0] if specs else None), basis

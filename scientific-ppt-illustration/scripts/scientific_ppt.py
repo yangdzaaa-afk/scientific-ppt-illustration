@@ -254,6 +254,25 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                     break
     from journal_local_typography import candidate as local_journal_candidate
     local_journal = local_journal_candidate(request, source_paths)
+    from journal_document_roles import lint_text
+    raw_lint = lint_hint = None
+    semantic = lint_text(request)
+    typed_pair = (any(f.suffix.lower() == ".docx" for f in source_paths)
+                  and (semantic != request or (any(f.suffix.lower() == ".json" for f in source_paths)
+                       and re.search(r"正文|主文|主稿|main", semantic, re.I)
+                       and re.search(r"补充|(?<![a-z])SI(?![a-z])|supplement", semantic, re.I)))
+                  and re.search(r"检查|核查|核对|审查|\bcheck\b", semantic, re.I))
+    if not local_journal and semantic.strip() and (semantic != request or typed_pair):
+        candidate = route(semantic)
+        if typed_pair and candidate["route"] == "scientific_ppt_illustration":
+            # A DOCX can supply the Word type, never the task or a different set of rules.
+            hinted = route("Word " + semantic)
+            if hinted["route"] == "manuscript_lint" and {"main","si"} <= set(hinted["parameters"].get("documents", ())):
+                lint_hint = candidate = dict(hinted, query=semantic, source_context="attached_joint_word_rules")
+        if candidate["route"] == "manuscript_lint":
+            lint_hint = candidate
+            if semantic != request:
+                raw_lint, request = request, semantic  # full authorization remains in frozen manifest
     labels = [str(item).strip() for item in (entity_labels or []) if str(item).strip()]
     if entity_aliases is not None and not isinstance(entity_aliases, dict):
         raise ValueError("entity_aliases must be an object mapping IDs to aliases")
@@ -294,7 +313,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                                  missing_inputs=([saved_print["issue"]] if saved_print.get("issue") else [])+
                                                 ["new output directory","--allow-host (Windows desktop PowerPoint)"])
     elif parts == [request]:
-        routed = route(request)
+        routed = lint_hint or route(request)
         stages, chain = [routed['route']], None
     else:
         stages = [_stage_route(part, secondary=i > 0) for i, part in enumerate(parts)]
@@ -414,6 +433,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
 
     if repeated_attachments and routed["route"] == "document_comparison" and any(p.suffix.lower() == ".docx" for p in source_paths):
         source_role_issue = "请分别提供一份旧稿和一份新稿，不要多次附上同一路径。"
+
+    if repeated_attachments and routed["route"] == "manuscript_lint":
+        source_role_issue = "联合检查不能将重复的同一路径当作不同的文稿或规范。"
 
     # A CIF/POSCAR is a coordinate source, not a reconstruction JSON.
     # Lattice edges are not chemical bonds. Never call atom markers and
@@ -689,13 +711,14 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     route_plan["matches_reference"] = "capabilities"
     return {
         "schema": "scientific-ppt-task-plan-v1",
-        "request": request,
+        "request": raw_lint or request,
+        **({"source_request": request} if raw_lint else {}),
         "advisory": True,
         "route": route_plan,
         "capabilities": capabilities,
         "sources": [str(path) for path in source_paths],
         "entity_labels": labels,
-        "workflow": _workflow_plan(request, routed, source_paths, labels, entity_aliases, chain[1] if chain else None),
+        "workflow": _workflow_plan(raw_lint or request, routed, source_paths, labels, entity_aliases, chain[1] if chain else None),
         **({"source_request": chain[0], "print_request": chain[1],
             "requested_deliverables": ["edited_pptx", "print_exports"]} if chain else {}),
         **({"scoped_edit_print":print_scope} if print_scope else {}),
@@ -740,6 +763,9 @@ def _source_args(plan):
     paths = plan["sources"]
     route_id = plan["route"]["route"]
     request = plan.get("source_request", plan["request"])
+    if route_id == "manuscript_lint":
+        from journal_document_roles import lint_text
+        request = lint_text(plan["request"])
     args = {}
     if (plan.get("native_shape_fill") or {}).get("gradient_stop") and (len(paths)!=1 or Path(paths[0]).suffix.lower()!=".pptx"):
         return {"source_role_issue":plan.get("source_role_issue") or "Attach one saved native PPTX for this gradient stop"}
@@ -1008,22 +1034,28 @@ def _source_args(plan):
         if issue:
             args["source_role_issue"] = issue
             return args
-    from caption_bindings import requested_roles
-    lint_roles=requested_roles(request) if route_id=="manuscript_lint" else None
+    from journal_document_roles import bind_lint_pair, lint_declaration, lint_roles as read_roles
+    lint_roles=read_roles(plan["request"]) if route_id=="manuscript_lint" else None
+    if route_id == "manuscript_lint" and lint_declaration(plan["request"]) and lint_roles != "joint":
+        args["source_role_issue"] = "两份文件的角色声明不能用于未核实的单稿检查；请只附明确选中的文稿，或明确联合检查。"
+        return args
     if lint_roles in {"main","si","conflict"}:
         args["explicit_lint_part"]=lint_roles
         if lint_roles=="conflict" or len(paths)!=1 or Path(paths[0]).suffix.lower()!=".docx":
             args["source_role_issue"]="单稿检查请只提供明确选中的一份 DOCX；不会读取要求排除的另一份稿件。"
         return args
     if lint_roles=="joint":
-        docs=[Path(p) for p in paths]
         args["explicit_joint_lint"]=True
-        if (len(docs) not in (2,3) or any(p.suffix.lower()!=".docx" for p in docs[:2])
-                or docs[0].resolve()==docs[1].resolve() or (len(docs)==3 and docs[2].suffix.lower()!=".json")):
-            args["source_role_issue"]="联合检查需要两份不同 DOCX：按正文在前、SI 在后传入，不能把缺少的文件当成已检查。"
+        if plan.get("source_role_issue"):
+            args["source_role_issue"] = plan["source_role_issue"]
             return args
-        args["companion"]=paths[1]
-        if len(paths)==3:args["spec"]=paths[2]
+        try:
+            main, si, spec, basis = bind_lint_pair(plan["request"], paths)
+        except (ValueError, OSError) as error:
+            args["source_role_issue"] = str(error)
+            return args
+        args.update(source=str(main), companion=str(si), lint_role_basis=basis)
+        if spec: args["spec"] = str(spec)
         return args
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
     if plan.get("portable_sphere_issue"):
@@ -1493,7 +1525,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
                     journal_scope_issue=joint_journal_scope(args.get("review_request", request), plan["route"]["parameters"]))
     elif route_id == "manuscript_lint" and not args.get("spec"):
         from journal_library import lint_profile
+        from journal_document_roles import lint_text
 
+        request = lint_text(plan["request"])
         args["profile"] = lint_profile(request, part=args.get("explicit_lint_part") or ("main" if args.get("companion") else None)) if args.get("explicit_lint_part")!="conflict" else None
         if args.get("profile") and args.get("companion"):
             args["profile"]["supplement_spec"] = lint_profile(request, part="si")
