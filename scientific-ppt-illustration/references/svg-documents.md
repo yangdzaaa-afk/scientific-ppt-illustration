@@ -15,19 +15,19 @@ CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；�
 | --- | --- | --- |
 | 文档 | 外层 svg、title/desc 元数据 | 嵌套 svg、DOCTYPE、实体、处理指令、SVG 外的元素命名空间 |
 | 几何 | path、rect及圆角、circle、ellipse、line、polyline、polygon、纯文本 text 和直接 tspan | image、滤镜、遮罩 |
-| 层级 | g 的实际层级、绘制顺序、原始 ID 元数据；根级 defs、受限 use 与 clipPath 本地引用 | symbol 视口、外部引用、悬空/循环引用 |
-| 坐标 | viewBox、九种 meet 对齐、none；受限 paint-server 映射及 clipPath 的 userSpaceOnUse/objectBoundingBox | slice、子视口裁剪、几何百分比/物理长度 |
+| 层级 | g 的实际层级、绘制顺序、原始 ID 元数据；根级 defs、受限 use、symbol 与 clipPath 本地引用 | 隐式 symbol 视口、外部引用、悬空/循环引用 |
+| 坐标 | viewBox、九种 meet 对齐、none；受限 paint-server 映射及 clipPath 的 userSpaceOnUse/objectBoundingBox | slice、普通嵌套 SVG 视口、几何百分比/物理长度 |
 | 变换 | matrix/translate/scale/rotate/skewX/skewY | 完整 CSS transform 语法、奇异矩阵 |
 | 颜色 | #RGB/#RRGGBB、原有基本色、currentColor/inherit、受限逗号 rgb()/rgba() 数值/百分数；独立 alpha 与 fill-opacity 合成 | CSS4 空格/slash 语法、HSL/颜色配置文件、未知颜色 token |
 | 渐变 | 默认 strict 拒绝；显式 native-approximation 可解析本地线性/受限径向渐变与 stop/href 并编码原生填充，显示误差未认证 | SVG 显示等价性、外部 paint server、重复/循环/悬空引用、渐变描边、pad 以外扩展、不合几何约束的径向场 |
 | 样式 | presentation 属性继承、局部 inline style 覆盖、stop-opacity/fill-opacity 合成、描边宽度/端帽/连接/miter limit；裁剪适配器中的 nonzero/evenodd 填充与 clip-rule | CSS 样式表、class、未走裁剪适配器的 evenodd、dash、vector-effect、非1对象/组 opacity |
-| 裁剪 | 根级 defs 中的本地 clipPath、直接基本几何/use 子项的并集、嵌套交集、纯色填充与受支持纯色描边实体的孔岛轮廓 | 被裁渐变、dash/markers/vector-effect/paint-order/context paint、零长度点端帽、mask/filter、任意交叉/相接填充环、live clip 关系 |
+| 裁剪 | 根级 defs 中的本地 clipPath、直接基本几何/use 子项的并集、嵌套交集、显式 symbol 视口的静态裁剪、纯色填充与受支持纯色描边实体的孔岛轮廓 | 被裁渐变、dash/markers/vector-effect/paint-order/context paint、零长度点端帽、mask/filter、任意交叉/相接填充环、live clip 关系 |
 
 未知元素、属性和样式字段均拒绝。空组、零尺寸几何和无可绘制路径也拒绝。SVG 内的 title/desc 保存为元数据，不会变成页面可见文字；非空白文本不会被静默丢弃。要加标注，使用已有原生文本对象。
 
 原生文字可使用直接 `tspan` 插入多段格式，并保留普通文字和片段间的尾部文字。输出逐段保存字体族、字级、粗斜体及实色，合成颜色内嵌透明度、`fill-opacity` 与允许的文字透明度。`fill="none"` 写入透明文字。文字沿旋转后的文本框对齐，逻辑像素按 90 px/in 换算为 pt。基线位置与字体回退受 PowerPoint 字体度量影响，需比较导出页。当前片段使用连续排版，独立 x/y/dx/dy、嵌套片段、裁剪文字、文字描边及渐变需要另外处理。
 
-仅在涉及组件复用时读取 [svg-local-references.md](svg-local-references.md)：根级 `defs` 保存定义，`use` 通过一个 `href="#id"` 或 `xlink:href="#id"` 引用同文档的 `g` 或基本几何，每次展开为独立原生实例。use 的 unitless/px x/y、变换和继承样式参与计算；`symbol`、其他 use 或 svg 不能作为引用目标。所有定义也先验证，未显示的循环或未知语义不会被跳过。
+仅在涉及组件复用时读取 [svg-local-references.md](svg-local-references.md)：根级 `defs` 保存定义，`use` 通过一个 `href="#id"` 或 `xlink:href="#id"` 引用同文档的 `g`、基本几何或受限 `symbol`，每次展开为独立原生实例。use 的 unitless/px x/y、变换和继承样式参与计算；其他 use 或 svg 不能作为引用目标。受限 symbol 必须明确 viewBox 和实例正数宽高，默认视口裁剪需要可选几何后端。所有定义也先验证，未显示的循环或未知语义不会被跳过。
 
 需要颜色解析、渐变模式、paint-server 继承和实机插值差异时，读取 [svg-gradients.md](svg-gradients.md)。渐变矩阵与色标参数编码不代表真实 PowerPoint 插值和 SVG 相同；黑白线性/径向 probe 已证实显示不等价，因此默认拒绝，近似输出必须显式选择。
 
@@ -39,9 +39,9 @@ CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；�
 
 原 SVG 同时声明 `viewBox` 和两条物理尺寸时，根画布的 `mm`、`cm`、`in`、`pt`、`pc` 可按真实印刷尺寸导入，原始宽高和实际采用的轴写入元数据。例：`width="120mm" height="4cm" viewBox="0 0 1200 400"` 得到 120 × 40 mm 的幻灯片。没有明确 viewBox、混合物理/px 或缺少一边的物理画布不推断；百分比和内部几何的物理长度仍不支持。
 
-原有 unitless/px 继续按 Canvas 逻辑 px（90/in）处理。页面每边须在90–5040逻辑 px之间。没有物理尺寸时，缺失的宽或高可用对应 viewBox 尺寸；没有 viewBox 时缺省300×150。显式 width/height 覆盖源页面尺寸。该变更不放宽对渐变、symbol、CSS 或元数据元素的支持。
+原有 unitless/px 继续按 Canvas 逻辑 px（90/in）处理。页面每边须在90–5040逻辑 px之间。没有物理尺寸时，缺失的宽或高可用对应 viewBox 尺寸；没有 viewBox 时缺省300×150。显式 width/height 覆盖源页面尺寸。根物理尺寸不放宽对渐变、CSS 或元数据元素的支持；symbol 仅按上文限定的本地实例规则导入。
 
-viewBox 默认 xMidYMid meet，等比例居中；支持其他八种对齐及 none。根视口映射整个 PPT 页面，页外几何保留以便编辑，导出按页面边界裁切；不实现子视口裁剪，也不宣称 overflow/slice 兼容。
+viewBox 默认 xMidYMid meet，等比例居中；支持其他八种对齐及 none。根视口映射整个 PPT 页面，页外几何保留以便编辑，导出按页面边界裁切；除上述明确 symbol 实例的静态视口裁剪外，不实现普通嵌套 SVG 视口，也不宣称完整 overflow/slice 兼容。
 
 transform 列表按 SVG 属性矩阵顺序累计，包含嵌套组和旋转中心。此入口采用 SVG1.1 transform 属性的逗号/空白分隔语法；路径数字的紧凑符号写法不适用于 transform 列表。每个列表最多64个变换、4096字符，数值及乘积有限且有界。
 

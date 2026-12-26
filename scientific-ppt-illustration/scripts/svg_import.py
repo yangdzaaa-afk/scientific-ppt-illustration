@@ -315,7 +315,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     Depth includes the root SVG group. Text input accepts no encoding declaration
     or UTF-8 only; bytes retain their XML-declared encoding. Empty shapes/groups,
     external references and nonunit object opacity fail. Local use
-    references expand g/path/basic-shape targets into fresh nodes.
+    references expand g/path/basic-shape targets and explicit local symbol viewports into fresh nodes.
     Gradients reject by default; native-approximation explicitly opts into
     native output whose rendered interpolation is not calibrated to SVG.
     Local clipPath references use optional bounded sampled-region geometry;
@@ -373,6 +373,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     # Index and validate the entire source tree before expanding any reference.
     # Definitions stay inert until a local <use> instantiates them.
     references={};transforms={};source_paths={};source_commands=0;source_properties={root:root_properties}
+    symbol_boxes={};symbol_uses={}
     clip_nodes=[];clip_uses=set()
     def index(node,parent_tag,depth,inherited):
         nonlocal source_commands
@@ -404,12 +405,23 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if parent_tag not in GRADIENT_TAGS:raise ValueError('SVG stop is supported only inside a gradient')
             allowed=STOP_ATTRS
         elif tag=='g':allowed=_COMMON
+        elif tag=='symbol':
+            if parent_tag!='defs' or not node.get('id') or 'viewBox' not in node.attrib:
+                raise ValueError('SVG symbol requires an id and explicit viewBox inside root defs')
+            allowed=(_COMMON-{'transform','clip-path'})|{'viewBox','preserveAspectRatio','overflow'}
+            box=_numbers(node.get('viewBox'),'symbol viewBox')
+            if len(box)!=4:raise ValueError('SVG symbol viewBox requires four numbers')
+            preserve=node.get('preserveAspectRatio','xMidYMid meet')
+            viewport_transform(box,1,1,preserve)  # validate even unused definitions
+            overflow=node.get('overflow','hidden')
+            if overflow not in ('hidden','visible'):raise ValueError('SVG unsupported symbol overflow')
+            symbol_boxes[node]=(box,preserve,overflow)
         elif tag in ('title','desc'):
-            if parent_tag not in ('svg','g'):raise ValueError('SVG title/desc are unsupported in definitions')
+            if parent_tag not in ('svg','g','symbol'):raise ValueError('SVG title/desc are unsupported in definitions')
             allowed={'id'}
         elif tag in _GEOMETRY:allowed=_COMMON|_GEOMETRY[tag]
         elif tag=='text':allowed=_COMMON|{'x','y','width','height'}
-        elif tag=='use':allowed=_COMMON|{'href','x','y',XLINK_HREF}
+        elif tag=='use':allowed=_COMMON|{'href','x','y','width','height',XLINK_HREF}
         else:allowed=None
         if allowed is None:raise ValueError('SVG unsupported element: '+tag)
         if parent_tag=='clipPath' and tag not in _GEOMETRY and tag!='use':
@@ -433,9 +445,11 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         if tag=='stop':raise ValueError('SVG stop is unsupported outside gradients')
         if tag!='text' and node.text and node.text.strip():raise ValueError('SVG nonwhitespace text is unsupported')
         if tag=='defs':properties=inherited
-        elif tag in ('g','use','clipPath','text') or tag in _GEOMETRY:
+        elif tag in ('g','use','clipPath','text','symbol') or tag in _GEOMETRY:
             properties=_properties(node,inherited,text=tag=='text')
             transforms[node]=parse_transform(node.get('transform',''))
+            if tag=='symbol' and properties['clip-path']!='none':
+                raise ValueError('SVG explicit clip-path on symbol is unsupported')
         else:properties=inherited
         source_properties[node]=properties
         if tag=='use':
@@ -467,7 +481,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             source_commands+=len(parsed)
             if source_commands>max_path_commands:raise ValueError('SVG source path command budget exceeded')
             source_paths[node]=(data,parsed)
-        if tag=='g' and not any(isinstance(child.tag,str) and _tag(child) not in ('title','desc')
+        if tag in ('g','symbol') and not any(isinstance(child.tag,str) and _tag(child) not in ('title','desc')
                                 for child in node):
             raise ValueError('SVG empty groups are unsupported')
         if tag in _GEOMETRY or tag in ('text','use','title','desc','stop'):return
@@ -484,8 +498,16 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         target=ids.get(target_id)
         if target is None:raise ValueError('SVG dangling local reference: #'+target_id)
         target_tag=_tag(target)
-        if target_tag!='g' and target_tag not in _GEOMETRY:
-            raise ValueError('SVG use reference target must be g or supported basic geometry')
+        if target_tag not in ('g','symbol') and target_tag not in _GEOMETRY:
+            raise ValueError('SVG use target must be g, a supported local symbol or basic geometry')
+        if target_tag=='symbol':
+            if any(k not in use.attrib for k in ('width','height')):
+                raise ValueError('SVG symbol use requires explicit width and height')
+            w,h=(_number(use.get(k),'symbol use '+k,unit=True) for k in ('width','height'))
+            box,preserve,overflow=symbol_boxes[target]
+            symbol_uses[use]=(w,h,viewport_transform(box,w,h,preserve),overflow)
+        elif 'width' in use.attrib or 'height' in use.attrib:
+            raise ValueError('SVG use width/height are supported only for symbol targets')
         if use in clip_uses and target_tag not in _GEOMETRY:
             raise ValueError('SVG clipPath use must directly reference basic geometry')
 
@@ -524,7 +546,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     def nested_references(node):
         if node not in nested_uses:
             found=[]
-            if _tag(node)=='g':
+            if _tag(node) in ('g','symbol'):
                 def collect(parent):
                     for child in parent:
                         if not isinstance(child.tag,str):continue
@@ -565,7 +587,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         if instance_path:result['instance_path']=list(instance_path)
         return result
 
-    def walk(node,parent_matrix,inherited,depth,instance_path=(),clipped=False):
+    def walk(node,parent_matrix,inherited,depth,instance_path=(),clipped=False,symbol_view=None,in_symbol=False):
         nonlocal commands
         if not isinstance(node.tag,str):return None
         if depth>max_depth:raise ValueError('SVG expanded nesting depth budget exceeded')
@@ -586,7 +608,8 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
                 reference_source_id=target_id,instance_id=identity)}
             contexts[identity]={'matrix':current,
                                 'clip':clip_reference(properties['clip-path'])}
-            child=walk(ids[target_id],current,properties,depth+1,instance_path+(identity,),clipped)
+            child=walk(ids[target_id],current,properties,depth+1,instance_path+(identity,),clipped,
+                       symbol_uses.get(node),in_symbol)
             if child is None:raise ValueError('SVG use reference produced no drawable geometry')
             result['children']=[child]
             return result
@@ -594,8 +617,26 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         identity=next_id()
         result={'id':identity,'metadata':source_metadata(node,tag,instance_path)}
         contexts[identity]={'matrix':current,'clip':clip_reference(properties['clip-path'])}
-        if tag=='g':
-            children=[value for child in node if (value:=walk(child,current,properties,depth+1,instance_path,clipped)) is not None]
+        if tag=='symbol':
+            if symbol_view is None:raise ValueError('SVG symbol must be instantiated by local use')
+            width_px,height_px,fit,overflow=symbol_view
+            in_symbol=True
+            result['metadata']['symbol_viewport']={'size':[width_px,height_px],'viewBox':symbol_boxes[node][0],
+                'preserveAspectRatio':symbol_boxes[node][1],'overflow':overflow}
+            if overflow=='hidden':
+                # The viewport is in the instance frame *before* the viewBox
+                # mapping. Use the existing bounded paint/clip engine; never
+                # pass cropped contours or glyphs through as complete shapes.
+                clip_id='symbol-viewport-'+identity
+                while clip_id in ids or clip_id in clips.definitions:clip_id+='_'
+                rect=(('M',0,0),('L',width_px,0),('L',width_px,height_px),('L',0,height_px),('Z',))
+                unit=(1,0,0,1,0,0)
+                clips.definitions[clip_id]=ClipDefinition('userSpaceOnUse',unit,(ClipShape(rect,unit,'nonzero',None),))
+                clip_refs.append(clip_id);contexts[identity]['clip']=clip_id;clipped=True
+            current=multiply(current,fit)
+        if tag in ('g','symbol'):
+            children=[value for child in node if (value:=walk(child,current,properties,depth+1,instance_path,clipped,
+                in_symbol=in_symbol)) is not None]
             if not children:raise ValueError('SVG empty groups are unsupported')
             result.update(type='group',children=children)
         elif tag=='text':
@@ -604,6 +645,8 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             result.update(_text_geometry(node,properties,current))
         else:
             data,parsed=source_paths[node]
+            if in_symbol and any(paint_reference(properties[k]) for k in ('fill','stroke')):
+                raise ValueError('SVG symbol paint servers require separate nested-viewport validation')
             contexts[identity].update(commands=parsed,rule=properties['fill-rule'])
             commands+=len(parsed)
             if commands>max_path_commands:raise ValueError('SVG expanded path command budget exceeded')
@@ -638,6 +681,8 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     if clip_refs:
         scene=ClipEngine(clips,clip_options,max_depth=max_depth,max_commands=max_path_commands).apply(scene,contexts)
         scene['metadata']['viewport_policy']='outermost viewport maps to the slide; local clipPath becomes native contours; off-page geometry otherwise retained'
+        if any(key.startswith('symbol-viewport-') and key not in ids for key in clip_refs):
+            scene['metadata']['viewport_policy']='outermost viewport maps to the slide; explicit symbol viewport and local clipPath become static native contours; off-page geometry otherwise retained'
     else:
         if any(p['fill-rule']!='nonzero' for p in source_properties.values()):
             raise ValueError('SVG only nonzero fill-rule is supported without clipping')
