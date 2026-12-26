@@ -14,7 +14,7 @@ from docx.oxml import OxmlElement
 from docx.shared import Mm
 from lxml import etree
 from manuscript_semantics import _CAPTION, A, M, W, _visible_text
-from word_tables import three_line
+from word_tables import three_line, select_table
 
 WP = "{http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing}"
 PIC = "{http://schemas.openxmlformats.org/drawingml/2006/picture}"
@@ -512,7 +512,7 @@ def apply_layout(raw, rules):
         i = spec["index"]
         if (
             type(i) is not int
-            or not 1 <= i <= len(doc.tables)
+            or i < 1
             or i in report["tables"]
             or spec.keys()
             - {
@@ -526,7 +526,7 @@ def apply_layout(raw, rules):
         ):
             raise ValueError("Use distinct top-level table indices")
         three_line(
-            doc.tables[i - 1]._tbl, **{k: v for k, v in spec.items() if k != "index"}
+            select_table(root.find(W+"body"), i), **{k: v for k, v in spec.items() if k != "index"}
         )
         report["tables"].append(i)
     for spec in rules.get("chapters", []):

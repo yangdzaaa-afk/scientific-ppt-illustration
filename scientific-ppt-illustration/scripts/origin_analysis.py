@@ -343,7 +343,7 @@ def deconvolve(x, y, spec, baseline=None, sigma=None):
     return baseline, parts, fit, info
 
 
-def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers=None):
+def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers=None, fe_points=None):
     mode = job["mode"]
 
     def col(k):
@@ -540,7 +540,7 @@ def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers
         from origin_measurements import MODES, measure
 
         if mode in MODES:
-            return graphs, measure(job, col, graph, graphs, rrde_config=rrde_config, rrde_headers=rrde_headers)
+            return graphs, measure(job, col, graph, graphs, rrde_config=rrde_config, rrde_headers=rrde_headers, fe_points=fe_points)
         from origin_screening import MODES as MODELS
         from origin_screening import evaluate
 
@@ -811,6 +811,11 @@ def analyze(config, folder):
                 elif job["mode"] == "rrde":
                     from eis_units import positional_headers
                     graphs, info = derive(job, names, data, rrde_config=cfg, rrde_headers=positional_headers(job, path, technique='RRDE'))
+                elif job["mode"] == "partial_current" and path.suffix.lower() == ".xlsx":
+                    from faradaic_percent import workbook_points
+                    points, basis = workbook_points(path, job, names, data)
+                    graphs, info = derive(job, names, data, fe_points=points)
+                    info["faradaic_efficiency_input"] = basis
                 else:
                     graphs, info = derive(job, names, data)
             if job["mode"] == "wt_exafs":

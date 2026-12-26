@@ -28,7 +28,7 @@ def grid(job, col):
     return x, y, z
 
 
-def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None):
+def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_points=None):
     m = job["mode"]
     axes = job.get("axes")
 
@@ -195,6 +195,14 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None):
         return dict(recovery_pct=s.tolist(), unaccounted_pct=(100 - s).tolist())
     if m == "partial_current":
         fe = series()
+        if job["current"] in fe:
+            raise ValueError("Provide separate total current and Faradaic-efficiency columns")
+        # Only explicitly selected Excel FE cells can have materialized percent-point
+        # arrays; never change the experimental X/current or cached raw source table.
+        if fe_points:
+            if not fe_points.keys() <= fe.keys():
+                raise ValueError("Unbound Faradaic-efficiency series")
+            fe.update(fe_points)
         if any((v < 0).any() or (v > 100).any() for v in fe.values()):
             raise ValueError("FE in percent required")
         graph("", axes, get("x"), {k: v * get("current") / 100 for k, v in fe.items()})

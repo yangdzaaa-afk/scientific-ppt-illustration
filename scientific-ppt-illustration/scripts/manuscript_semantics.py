@@ -777,6 +777,8 @@ def build_index(source, *, front_fields=(), native_refs=False, revision_prefligh
                     **({"needs_review": review} if review else {}),
                     "scope": "selected authored front matter; no rewriting, Word field refresh or full structural audit"}
         tables = _tables(root, paragraphs)
+        from word_tables import table_position_review
+        table_review = table_position_review(root.find(W+"body"))
         fields = _fields_report(root)
         refs = {}
         if revision_preflight:
@@ -812,6 +814,7 @@ def build_index(source, *, front_fields=(), native_refs=False, revision_prefligh
         "paragraphs": paragraphs,
         "front_matter": _front_matter(paragraphs, _FRONT_ROLES),
         "tables": tables,
+        **({"table_position_review":table_review} if table_review else {}),
         "fields": fields, **refs,
         "embedded_objects": embedded,
         "hyperlinks": hyperlinks,

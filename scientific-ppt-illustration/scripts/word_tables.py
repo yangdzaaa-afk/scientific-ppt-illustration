@@ -7,6 +7,109 @@ from lxml import etree
 from native_scripts import W
 
 
+# Block-level/row/cell content may sit in a content control, custom XML
+# element, revision wrapper or compatibility branch. A direct findall()
+# silently skips those members. Do not enter a different story, nested
+# table or property/history record while looking for positional siblings.
+_SCOPE_BOUNDARIES = {W+k for k in (
+    "p","tbl","tr","tc","txbxContent","drawing","pict","object","sectPr",
+    "tblPr","tblGrid","tblPrEx","trPr","tcPr","sdtPr","sdtEndPr","customXmlPr"
+)}
+
+
+def _tag(node):
+    return ("w:" if node.tag.startswith(W) else "") + etree.QName(node).localname
+
+
+def _slots(parent, kind):
+    target = W+kind
+    for child in parent:
+        if not isinstance(child.tag, str):
+            continue
+        if child.tag == target:
+            yield child, None
+            continue
+        todo = [child]
+        while todo:
+            node = todo.pop()
+            if node.tag in _SCOPE_BOUNDARIES:
+                continue
+            if node.tag == W+"altChunk" or any(c.tag == target for c in node):
+                yield None, _tag(child)
+                break
+            todo.extend(c for c in node if isinstance(c.tag,str))
+
+
+def _ambiguous_table(index, wrapper):
+    return (f"table_position_unverified: 第 {index} 个表之前或该位置有 {wrapper} 承载的表格/未展开内容；"
+            "不能按直接子表序号跳过它并修改后一张表。请在作者核实表序的独立副本中操作。")
+
+
+def select_table(body, index):
+    """Choose a direct body table only when no intervening structure can shift its ordinal."""
+    if type(index) is not int or index < 1:
+        raise ValueError("Select a positive one-based table index")
+    direct = 0
+    for table, wrapper in _slots(body, "tbl"):
+        if wrapper:
+            raise ValueError(_ambiguous_table(index, wrapper))
+        direct += 1
+        if direct == index:
+            return table
+    raise ValueError("Select an existing top-level table")
+
+
+def _grid_issue(table):
+    # Retain the existing conservative boundary for nested structural history.
+    structural = {W+k for k in ("tblPrChange","trPrChange","tcPrChange","cellIns","cellDel","cellMerge")}
+    changed = next((node for node in table.iter() if node.tag in structural), None)
+    if changed is not None:
+        return f"所选表范围内存在 {_tag(changed)} 结构修订"
+    if table.find(W+"tblGrid/"+W+"tblGridChange") is not None:
+        return "表格列网格有待处理的 w:tblGridChange 修订"
+    for row_index,(row,wrapper) in enumerate(_slots(table,"tr"),1):
+        if wrapper:
+            return f"行序位置 {row_index} 出现 {wrapper} 承载的行/未展开内容"
+        for name in ("ins","del"):
+            if row.find(W+"trPr/"+W+name) is not None:
+                return f"第 {row_index} 行的 w:trPr/w:{name} 是整行修订，显示视图会影响表头/数据行序"
+        if row.find(W+"tblPrEx/"+W+"tblPrExChange") is not None:
+            return f"第 {row_index} 行有待处理的 w:tblPrExChange 修订"
+        for cell_index,(_,wrapper) in enumerate(_slots(row,"tc"),1):
+            if wrapper:
+                return f"第 {row_index} 行第 {cell_index} 个单元格位置出现 {wrapper} 承载的单元格/未展开内容"
+    return None
+
+
+def require_stable_grid(table):
+    issue = _grid_issue(table)
+    if issue:
+        parent = table.getparent()
+        location = ""
+        if parent is not None and parent.tag == W+"body":
+            location = f"第 {1+sum(1 for _ in table.itersiblings(W+'tbl', preceding=True))} 个直接正文表："
+        raise ValueError("table_grid_unverified: " + location + issue +
+                         "；不能可靠定位重复表头或数值列。未解锁或接受修订。")
+
+
+def table_position_review(body):
+    """Compact warning for provisional direct-only inventory; do not guess skipped counts."""
+    if body is None:
+        return None
+    warnings, direct, first = [], 0, None
+    for table, wrapper in _slots(body,"tbl"):
+        if wrapper:
+            if first is None:
+                first = {"before_direct_index":direct+1,"container":wrapper}
+        else:
+            direct += 1
+            if reason := _grid_issue(table):
+                warnings.append({"direct_index":direct,"reason":reason})
+    if first or warnings:
+        return {"basis":"Stored direct body tables/rows/cells only; not a certificate of display order or editability.",
+                "first_unmapped_table_container":first,"tables_with_unverified_grid":warnings}
+
+
 def _child(parent, name, *, before=()):
     node = parent.find(W + name)
     if node is None:
@@ -176,25 +279,10 @@ def three_line(
     keep_rows=None,
 ):
     """Style a scientific table and optionally merge blank cells into labeled spans."""
+    require_stable_grid(table)
     rows = table.findall(W + "tr")
     if type(header_rows) is not int or not 1 <= header_rows < len(rows):
         raise ValueError("A three-line table needs header rows followed by data")
-    if any(
-        node.tag
-        in {
-            W + tag
-            for tag in (
-                "tblPrChange",
-                "trPrChange",
-                "tcPrChange",
-                "cellIns",
-                "cellDel",
-                "cellMerge",
-            )
-        }
-        for node in table.iter()
-    ):
-        raise ValueError("Resolve pending structural revisions in the selected table")
     if not isinstance(numeric_columns, (list, tuple)) or any(
         type(n) is not int or n < 1 for n in numeric_columns
     ):

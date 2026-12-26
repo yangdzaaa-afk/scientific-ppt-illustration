@@ -733,11 +733,11 @@ def _headers(table):
 
 
 def _tables(root, rules):
-    from word_tables import three_line
+    from word_tables import three_line, select_table, require_stable_grid
 
     if not isinstance(rules, list):
         raise ValueError("tables must be a list")
-    tables = root.find(W + "body").findall(W + "tbl")
+    body = root.find(W + "body")
     seen = set()
     for rule in rules:
         if not isinstance(rule, dict) or not {"index", "headers"} <= rule.keys() <= {
@@ -754,11 +754,13 @@ def _tables(root, rules):
                 "Select the table by one-based index with its expected headers"
             )
         index = rule["index"]
-        if type(index) is not int or not 1 <= index <= len(tables) or index in seen:
+        if type(index) is not int or index < 1 or index in seen:
             raise ValueError("Select distinct existing top-level tables")
         seen.add(index)
-        table = tables[index - 1]
+        table = select_table(body, index)
         if rule["headers"] != _headers(table):
+            # A skipped protected header row is not proof the author renamed it.
+            require_stable_grid(table)
             raise ValueError(f"Table {index}: headers changed")
         three_line(
             table, **{k: v for k, v in rule.items() if k not in {"index", "headers"}}
