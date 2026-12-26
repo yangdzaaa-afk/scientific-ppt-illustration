@@ -2144,18 +2144,76 @@ def xanes_report_parameters(request):
             "question": "white_line" if white else "edge_shift"}
 
 
-def ordered_origin_group_palette(request: str):
-    """Recognise only a complete, ordered group recolour (no hidden extra edits)."""
+def _unresolved_origin_palette(text, token):
+    """Refusal only: a clearly requested color-list edit may not fall back to an unrelated JSON.
+
+    No graph, dataset, color list or action is bound by this broader check.
+    Contextual color examples in ordinary axis/legend edits are not actions.
+    """
+    if not re.search(r"origin(?:pro)?|opju?", text, re.I):
+        return False
+    text = re.sub(r"\s+", "", text)
+    group = r"(?:组(?:内|的)?(?:折线|曲线|谱线)|(?:折线|曲线|谱线)组|组(?:配色|色表)|按组|组内批量)"
+    action = (r"(?:改(?:成|为|用)|换(?:成|为)|调(?:整)?(?:成|为)|设(?:置|定)?(?:成|为)|指定为|"
+              r"(?:改|换|调)(?:配色|色表|颜色|色)|套用|应用|采用|使用)"
+              r"(?:(?:按顺序|依次|以下|下列|新的|这套|颜色|配色|色表|顺序))*[:：]?")
+    for m in re.finditer(rf"{token}(?:[,、/;和与→|]*{token})+", text, re.I):
+        before = re.split(r"[;。!?！？]", text[:m.start()])[-1]
+        after = re.split(r"[;。!?！？]", text[m.end():])[0]
+        if not re.search(group, before + after):
+            continue
+        clause = re.split(r"[,，]", before)[-1]
+        if re.search(r"(?:不要|无需|禁止|不必|不再|(?<!分)别|不)(?:再)?(?:改|换|设|调|用|套用)", clause):
+            continue
+        if re.search(action + "$", clause):
+            return True
+        palette = r"(?:颜色|配色|色表|线色)"
+        # Less standard connecting words ("分别调成下面这几个色") must not
+        # make the file authoritative again. This branch only requests review.
+        operator = r"(?:更改|修改|改|换|替换|设置|设成|设为|调整|调成|套用|换用|请用|分别用|依次用)"
+        if (re.search(palette + r".{0,8}" + operator + r".{0,16}$", clause)
+                or re.search(operator + r".{0,8}" + palette + r".{0,8}$", clause)
+                or re.search(group + r".{0,6}" + operator + r".{0,12}$", clause)):
+            # An explicitly *existing* example in an independently requested
+            # axis/legend edit is not permission to edit the group palette.
+            if not re.search(r"(?:现有|原有|目前|当前|已有|原来)" + palette + r"(?:是|为|包括)?[:：]?$", clause):
+                return True
+        if re.match(r"(?:给|来给|用于|作为|设为).{0,16}" + group, after) and re.search(
+                r"换色|改色|配色|色表", after):
+            return True
+    return False
+
+
+def origin_group_palette_intent(request: str):
+    """A stated group color list is authoritative, even if a second file is supplied."""
     text = unicodedata.normalize("NFKC", request).strip()
-    token = r"#[\da-fA-F]{6}"
+    token = r"#[0-9a-fA-F]{6}"
     colors = rf"{token}(?:\s*[,、/，]\s*{token})+"
-    pattern = (r"(?:请\s*)?(?:(?:帮我|给我)\s*)?(?:把|将)?\s*(?:已有的?\s*)?"
-               r"(?:Origin(?:Pro)?|OPJU)\s*(?:工程|项目|图)?\s*(?:里|中)?\s*的?\s*"
-               r"(?:这组曲线|这组折线|同组曲线|曲线组|整组曲线)\s*(?:的)?\s*(?:配色|颜色|色表)?\s*"
-               r"(?:按顺序|依次)?\s*(?:改为|改成|换为|换成|设为|设置为)\s*[:：]?\s*"
-               rf"(?P<colors>{colors})\s*[。.]?")
-    match = re.fullmatch(pattern, text, re.I)
-    return [c.upper() for c in re.findall(token, match.group("colors"))] if match else None
+    core = (r"(?:请\s*)?(?:(?:帮我|给我)\s*)?(?:把|将)?\s*(?:(?:已有|已保存|保存好)的?\s*)?"
+            r"(?:Origin(?:Pro)?|OPJU)\s*(?:工程|项目|图)?\s*(?:里|中|内)?\s*的?\s*"
+            r"(?:这(?:一)?组(?:曲线|折线)|同组曲线|曲线组|整组曲线)\s*(?:的)?\s*(?:配色|颜色|(?:组)?色表)?\s*"
+            r"(?:按顺序|依次)?\s*(?:批量)?\s*(?:改为|改成|换为|换成|设为|设置为)\s*[:：]?\s*"
+            r"(?=#)")
+    match = re.match(core, text, re.I)
+    if not match:
+        if _unresolved_origin_palette(text, token):
+            return {"issue": "Unresolved Origin group-palette selection or wording; no JSON edit will run"}
+        return None
+    ordered = re.match(colors, text[match.end():])
+    if not ordered:
+        return {"issue": "Supply at least two complete, ordered #RRGGBB colors for the existing group"}
+    # Only protection of existing properties may follow the ordered colors.
+    # Do not drop an additional styling/axis/lens request or silently let a
+    # stale JSON stand in for an unverified compound operation.
+    what = r"(?:原始数据|原有数据|原数据|数据|原生图例|原有图例|原图例|图例|其他图页|其余图页|其他系列|其余系列)"
+    keep = rf"(?:[,;。]\s*(?:并)?(?:保留|保持)\s*{what}(?:\s*(?:和|与|及|、)\s*{what})*(?:不变)?)?"
+    if not re.fullmatch(rf"\s*{keep}\s*[。.]?", text[match.end() + ordered.end():]):
+        return {"issue": "Additional or unsupported group-palette instructions need review; no partial Origin edit"}
+    return {"colors": [c.upper() for c in re.findall(token, ordered[0])]}
+
+
+def ordered_origin_group_palette(request: str):
+    return (origin_group_palette_intent(request) or {}).get("colors")
 
 
 def _group_ppt_delivery(text):

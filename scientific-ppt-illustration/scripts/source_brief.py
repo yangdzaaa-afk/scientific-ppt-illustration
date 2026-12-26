@@ -10,6 +10,10 @@ def source_mode(plan):
     if plan.get("saved_panel_order"):return "saved_panel_order"
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
+    if route == "origin_curve_style":
+        from route_support import origin_group_palette_intent
+        if origin_group_palette_intent(plan.get("source_request", plan["request"])):
+            return "origin_saved_group_palette"
     if route == "origin_spectra":
         from route_support import explicit_xrd_card_request, _RAW_TABLE_SUFFIXES
         paths = plan["sources"]
@@ -54,6 +58,8 @@ _DESCRIPTIONS = {
     "origin_xrd_candidate_cards": ("xrd_pipeline.run", "new .opju",
                                   ["one measured 2theta/intensity table", "explicit candidate cards and radiation", "private Windows OriginPro"]),
     "origin_grouped_raw": ("origin_figures.build","new OPJU or new output directory",["one raw shared-X numeric table","declared X/Y column roles and common ordinate title","private registered Windows OriginPro; PowerPoint additionally for an embedded PPT"]),
+    "origin_saved_group_palette": ("origin_projects.edit", "new .opju",
+                                   ["saved OPJ/OPJU", "ordered #RRGGBB group palette", "private Windows OriginPro"]),
     "pdf_type_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive point-size threshold"]),
     "saved_panel_order": ("edit_native.patch_pptx","new .pptx",["one saved native PPTX","explicit slide, complete ordered panel identities and companion labels","one existing row or column; retain current sizes"]),
     "reference_anchor_move": ("reference_update.refresh","new directory",["exact saved flat native PPTX and its matching reconstruction.json","page, unique label, physical displacement and explicit logical-anchor intent; original reference raster optional"]),
@@ -113,6 +119,18 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 parameters = {"candidate_cards": card_receipts(cards),
                               "radiation":args["radiation"], "radiation_components_angstrom":radiation(args), "candidate_only":True}
                 receipt["source_sha256"] = digest
+        elif mode == "origin_saved_group_palette":
+            parameters = {"ordered_colors": args.get("ordered_group_palette"),
+                          "selection": args.get("declared_group_selector") or "one complete native line group; inventory required"}
+            if args.get("declared_group_selector"):
+                parameters["selection_basis"] = ("source-pinned selector; native membership check pending"
+                    if args.get("group_selector_source_pinned") else "unpinned selector; must match unique live group inventory")
+            if digest:
+                receipt["source_sha256"] = digest
+            if args.get("source_role_issue"):
+                receipt["input_issue"] = args["source_role_issue"]
+            receipt["delivery_boundary"] = ("Group membership and the saved worksheet/legend are not verified by discovery. "
+                "Private Windows OriginPro must inspect the selected group and reopen the new OPJU; no PPT or OLE write-back.")
         elif mode=="origin_grouped_raw":
             group=args.get("native_grouped_raw",{})
             if group.get("panel"):

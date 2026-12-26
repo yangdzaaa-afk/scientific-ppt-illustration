@@ -773,9 +773,40 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         target = destination
         config_file = source_path("spec") if args.get("spec") else None
+        from route_support import origin_group_palette_intent
+
+        intent = origin_group_palette_intent(manifest.metadata["request_text"]) or {}
+        if intent.get("issue"):
+            raise ValueError(intent["issue"])
+        colors = intent.get("colors")
+        if args.get("ordered_group_palette") != colors:
+            raise ValueError("Origin palette binding differs from the requested ordered colors")
         if config_file is not None:
-            report = origin_edit(source, json.loads(config_file.read_text("utf-8-sig")), target, base=config_file.parent)
-        elif colors := args.get("ordered_group_palette"):
+            data = config_file.read_bytes()
+            if colors:
+                from hashlib import sha256
+                if sha256(data).hexdigest() != frozen[config_file]:
+                    raise ValueError("The frozen group-palette selector changed")
+            config = json.loads(data.decode("utf-8-sig"))
+            if colors:
+                from origin_changes import agree_group_palette
+
+                supplied = config
+                config = agree_group_palette(supplied, colors, frozen[source])
+                if "source_sha256" not in supplied:
+                    # An older unpinned JSON is not a way to silently pick one
+                    # of several lookalike groups. Compare it to the same
+                    # unique live selection used when no selector is attached.
+                    from origin_figures import inventory
+                    from origin_series import bind_unique_group_palette
+
+                    observed = bind_unique_group_palette(inventory(source), colors)
+                    if (config.get("graph", observed["graph"]) != observed["graph"]
+                            or config["group_palette"]["datasets"] != observed["group_palette"]["datasets"]):
+                        raise ValueError("Unpinned selector differs from the unique group in the saved Origin project")
+                    config = observed | {"source_sha256": frozen[source]}
+            report = origin_edit(source, config, target, base=config_file.parent)
+        elif colors:
             from origin_figures import inventory
             from origin_series import bind_unique_group_palette
 

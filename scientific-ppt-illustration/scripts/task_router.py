@@ -36,7 +36,7 @@ from route_support import (  # noqa: E402
     figure_targets,
     journal_scope,
     origin_decks_parameters,
-    ordered_origin_group_palette,
+    origin_group_palette_intent,
     origin_group_build_intent, explicit_xrd_card_request,
     xanes_report_parameters,
     xrd_peak_figure_intent,
@@ -1120,22 +1120,23 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
     # Native Origin project edits driven by a patch JSON (colour, line width,
     # legend position, axis ranges).  "换数据" stays with the data-curve route;
     # PPT-only colour edits stay with localized_style_edit.
+    saved_group = origin_group_palette_intent(query_text)
     if (not comparing and not checking and "origin_spectra" not in blocked
-            and re.search(r"origin|opju|originpro", compact)
+            and (saved_group or (re.search(r"origin|opju|originpro", compact)
             and re.search(r"曲线|图例|坐标轴|线宽|颜色|配色|换数据|改图例|样式|图页|图层|轴标题|坐标范围", compact)
             and re.search(r"改|换|调整|调|设置|设为|移动|挪|移|统一|修改|编辑|重新|变", compact)
             and not re.search(r"xrd|xps|xanes|exafs|晶面|谱图|放大|饼图", compact)
             and not re.search(r"画出|绘制|画一张|画张|生成|作图|build|新建", compact)
-            and not re.search(r"(?:不要|别|禁止|不)(?:改|动|用)", compact)):
+            and not re.search(r"(?:不要|别|禁止|不)(?:改|动|用)", compact)))):
         item = {"route": "origin_curve_style", "primary": "scripts/origin_figures.py",
                 "documents": ("references/origin-research.md", "references/origin-figures.md"),
                 "secondary": ("scripts/origin_projects.py",), "verification": "scientific",
                 "required_mode": "native_or_hybrid", "forbid_full_slide_picture": True,
                 "capability_ids": ("C017",)}
         hits = ["origin_native_style"]
-        if ordered_origin_group_palette(query_text):
-            hits.append("ordered_group_palette")
-        if re.search(r"图例", compact):
+        if saved_group:
+            hits.append("ordered_group_palette" if saved_group.get("colors") else "group_palette_needs_review")
+        if "ordered_group_palette" not in hits and re.search(r"图例", compact):
             hits.append("legend_position")
         if re.search(r"线宽|颜色|样式", compact):
             hits.append("plot_style")

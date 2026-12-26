@@ -679,6 +679,33 @@ def _source_args(plan):
     elif route_id != "entity_provenance" and len(paths) > 1 + len(extras):
         raise ValueError("unexpected extra source for " + route_id)
     args.update(zip(extras, paths[1:]))
+    if route_id == "origin_curve_style":
+        from route_support import origin_group_palette_intent
+
+        intent = origin_group_palette_intent(request) or {}
+        if intent.get("issue"):
+            args["source_role_issue"] = intent["issue"]
+        colors = intent.get("colors")
+        if colors:
+            args["ordered_group_palette"] = colors
+        if colors and paths:
+            if Path(paths[0]).suffix.lower() not in {".opj", ".opju"}:
+                args["source_role_issue"] = "An ordered native group recolor needs the saved OPJ/OPJU, not a PPTX or table"
+            elif args.get("spec"):
+                from origin_changes import agree_group_palette
+
+                try:
+                    spec = Path(args["spec"])
+                    if spec.suffix.lower() != ".json":
+                        raise ValueError("The optional group selector must be an Origin edit JSON")
+                    supplied = json.loads(spec.read_text("utf-8-sig"))
+                    bound = agree_group_palette(supplied, colors,
+                                                plan["workflow"]["artifacts"]["source_1"]["sha256"])
+                    args["group_selector_source_pinned"] = "source_sha256" in supplied
+                    args["declared_group_selector"] = {"graph": bound.get("graph"), "layer": bound.get("layer", 0),
+                                                       "datasets": bound["group_palette"]["datasets"]}
+                except (OSError, ValueError, TypeError) as exc:
+                    args["source_role_issue"] = str(exc)
     if route_id == "native_cube_surface":
         from native_cube_surface import request_level
         try:
@@ -796,7 +823,7 @@ def _describe_source(plan, args=None):
                 routed["parameters"] = binding.get("parameters", {})
                 routed["documents"] = ["references/xrd-phases.md"]
                 support["host_boundary"] = binding["delivery_boundary"]
-            if mode == "origin_grouped_raw":
+            if mode in {"origin_grouped_raw", "origin_saved_group_palette"}:
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/origin-curves.md","references/origin-changes.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
@@ -936,12 +963,6 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         profile_plan = template_style_inputs(request, paths)
         args.update(profile_plan)
         args["template_style"] = profile_plan
-    if (route_id == "origin_curve_style" and len(paths) == 1
-            and Path(paths[0]).suffix.lower() in {".opj", ".opju"}):
-        from route_support import ordered_origin_group_palette
-
-        if colors := ordered_origin_group_palette(request):
-            args["ordered_group_palette"] = colors
     if route_id == "origin_decks":
         from route_support import origin_decks_parameters
 
