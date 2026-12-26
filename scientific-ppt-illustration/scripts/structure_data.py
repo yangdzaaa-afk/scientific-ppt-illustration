@@ -467,6 +467,58 @@ def parse_mol_v2000(text, *, length_unit=None, source_name=None,
     return data
 
 
+def read_single_sdf_v2000(path, *, length_unit, max_atoms=128, max_bonds=256, max_bytes=512_000):
+    """One *complete* 3-D V2000 SDfile record. SD values are archival text, not chemistry.
+
+    Parse the unchanged connection-table bytes through the existing strict MOL reader.
+    Keep BOTH source hashes and the whole, bounded source record. Never use a
+    first-record fallback, interpret a data property as a bond/charge, or infer units.
+    """
+    raw,text=_read(path,max_bytes)
+    if any(ord(c)<32 and c not in '\r\n\t' for c in text) or any(c in text for c in ('\u0085','\u2028','\u2029')):
+        raise ValueError('Unsupported SDfile controls or line separators')
+    pieces=text.splitlines(keepends=True)
+    if len(pieces)>8192:raise ValueError('SDfile line budget exceeded')
+    rows=[line.rstrip('\r\n') for line in pieces]
+    terminators=[i for i,line in enumerate(rows) if line=='$$$$']
+    if len(terminators)!=1 or any(line.strip() for line in rows[terminators[0]+1:]):
+        raise ValueError('Supply exactly one SDfile record ending in $$$$; choose a record explicitly, never the first by default')
+    stop=terminators[0]
+    try:end=rows.index('M  END',4,stop)+1
+    except ValueError as err:raise ValueError('Missing M  END in the single SDfile record') from err
+    ctab=''.join(pieces[:end])
+    # A data-item value never sets units, topology or charge. In the absence of
+    # an explicit request unit accept only a plainly labelled units statement
+    # in the CTAB's one comment line, not a filename, ID or SDF default.
+    decl=re.fullmatch(r'(?:(?:synthetic|non-optimized|illustrative) )*coordinates (?:in|units?[:=])\s*'
+                      r'(angstroms?|Å|nm|bohr)(?:[.;]\s*(?:explicit bonds[.]?)?)?',rows[2].strip(),re.I)
+    header_unit=None if not decl else {'angstrom':'angstrom','angstroms':'angstrom','å':'angstrom','nm':'nm','bohr':'bohr'}[decl[1].casefold()]
+    if header_unit and length_unit and _unit(header_unit)[1]!=_unit(length_unit)[1]:raise ValueError('Explicit request and SDfile coordinate header units conflict')
+    if not length_unit and not header_unit:raise ValueError('State the coordinate unit; no recognized explicit CTAB comment unit')
+    chosen=length_unit or header_unit
+    inner=parse_mol_v2000(ctab,length_unit=chosen,source_name=str(path),max_atoms=max_atoms,max_bonds=max_bonds,max_bytes=max_bytes)
+    i=end;names=[]
+    while i<stop:
+        if not rows[i].strip():i+=1;continue
+        m=re.fullmatch(r'>[ \t]*<([A-Za-z][A-Za-z0-9_. -]{0,63})>(?:[ \t]+\(\d{1,6}\))?[ \t]*',rows[i])
+        if not m or m[1].strip()!=m[1] or m[1] in names or len(names)>=32:
+            raise ValueError('Unsupported or duplicate SDfile data header; no extra connection table or field guessing')
+        names.append(m[1]);i+=1;start=i
+        while i<stop and rows[i].strip():
+            if (rows[i].startswith('>') or rows[i]=='M  END' or len(rows[i])>2048 or i-start>=64):
+                raise ValueError('Malformed or overbudget SDfile data value')
+            i+=1
+        if i==stop:raise ValueError('Terminate each SDfile data item with a blank line before $$$$')
+    digest=hashlib.sha256(raw).hexdigest()
+    data=_make(inner.atoms,inner.bonds,name=inner.name,source_format='single-sdf-v2000-3d',
+               source_unit=inner.source_unit,source_sha256=digest,source_name=str(path),
+               provenance=('Single SDfile record; geometry and charges from the explicit V2000 CTAB only.',
+                           'CTAB bytes SHA-256: '+inner.source_sha256),source_records=rows)
+    data.validate(max_atoms=max_atoms,max_bonds=max_bonds)
+    return data,{'records':1,'ctab_sha256':inner.source_sha256,'data_fields':names,'unit_evidence':'request' if length_unit else 'explicit CTAB comment',
+                 'field_policy':'SD data retained as inert source records, not interpreted as units, coordinates, charge or connectivity.'}
+
+
 def read_mol_v2000(path, *, length_unit=None, max_atoms=100000,
                    max_bonds=200000, max_bytes=64000000, provenance=()):
     raw, text = _read(path, max_bytes)

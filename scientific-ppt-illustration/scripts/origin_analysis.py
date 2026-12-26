@@ -758,6 +758,9 @@ def analyze(config, folder):
     if folder.exists():
         raise FileExistsError(folder)
     cfg = json.loads(config.read_text(encoding="utf-8-sig"))
+    from calibration_contract import settings as calibration_settings
+    for job in cfg["jobs"]:
+        if job.get("mode")=="calibration":calibration_settings(job,cfg)
     if "cdl_units" in cfg:
         raise ValueError("Declare cdl_units only on its individual Cdl job, not globally")
     if "correlation_axis_order" in cfg:

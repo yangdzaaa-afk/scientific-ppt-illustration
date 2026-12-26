@@ -549,7 +549,7 @@ def _scoped_native_pointer(text):
             except ValueError:pass
             else:return ("C019","finite_molecule_file","references/ball-stick-scene.md",
                          "tests/test_molecular_file_request.py","scripts/molecular_file_request.py",
-                         "明确单位的 V2000 MOL 或单帧 XYZ + 原始 SHA 绑定键表；不猜键、不生成构象。")
+                         "明确单位的单记录 3D V2000 SDF/MOL 或单帧 XYZ + 原始 SHA 绑定键表；不猜键、不生成构象。")
     if "材质样" in text:
         from native_material_swatch import requested
         parsed = requested(text)
@@ -582,7 +582,7 @@ def query(records, *, text='', category=None, status=None, identity=None, verifi
                              command='python scripts/scientific_ppt.py --brief --request "..."' +
                                      (" --source path/to/scene.json" if mode=="authored_native_scene" else
                                       (" --source path/to/structure.xyz --source path/to/bonds.json" if re.search(r"XYZ",text,re.I) else
-                                       " --source path/to/structure.mol") if mode=="finite_molecule_file" else ""),
+                                       " --source path/to/structure.sdf" if re.search(r"(?<![a-z])(?:sdf|sdfile)(?![a-z])",text,re.I) else " --source path/to/structure.mol") if mode=="finite_molecule_file" else ""),
                              execution_boundary="仅为可执行入口；validation 是目录历史证据，不代表本请求已运行或通过桌面验收。",
                              examples=[example], implementation=[entry, executor, doc], limitations=boundary)]
     terms, entity_context = _expanded_terms(text)

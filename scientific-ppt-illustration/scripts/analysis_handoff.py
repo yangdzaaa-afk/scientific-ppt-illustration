@@ -23,6 +23,11 @@ _WT_FIELD = r'(?:报告|派生矩阵|幅值矩阵|派生表|数值报告)'
 _PCA_FIELD = r'(?:得分|主轴系数|载荷|方差解释率|解释方差比)'
 
 
+_CAL_HEADER=r"(?:请)?(?:先)?(?:只|仅)(?:执行|运行|计算)(?:提供的|这份|已有的)?(?:(?:线性)?(?:色谱)?(?:外标(?:校准)?|标准曲线|标曲|校准曲线)|线性校准)(?:分析)?(?:任务)?配置"
+_CAL_FIELD=r"(?:报告|分析报告|派生表|校准表|绘图请求)"
+_CAL_CI=r"(?:保留|报告|使用|输出)([0-9]{1,2}(?:\.[0-9]+)?)%斜率置信区间"
+_CAL_MODEL=r"(?:不加权|非加权ols|自由截距|不外推)"
+
 _LCF_HEADER=r"(?:请)?(?:先)?(?:只|仅)(?:执行|运行|计算)(?:提供的|这份|已有的)?xanes(?:lcf|线性组合拟合)(?:分析|任务)?配置"
 _LCF_FIELD=r"(?:报告|分析报告|派生表|拟合表|残差表|绘图请求)"
 _LCF_UNIT=r"(?:保留|保持)原始(?:能量)?(?:单位)?(kev|ev)"
@@ -34,6 +39,7 @@ _XPS_NO_SHIFT = r"(?:不平移(?:结合能|能量)|保持原始结合能不变)"
 
 def requested_mode(text):
     compact=''.join(unicodedata.normalize('NFKC',text).lower().split())
+    if re.match(_CAL_HEADER,compact):return "calibration"
     if re.match(_LCF_HEADER,compact):return 'xanes_lcf'
     if re.match(_XPS_HEADER,compact):return 'xps_peak_track'
     if re.match(_WT_HEADER,compact):return 'wt_exafs'
@@ -41,6 +47,14 @@ def requested_mode(text):
 
 
 def check_modes(text, jobs):
+    if requested_mode(text)=="calibration":
+        from decimal import Decimal
+        if not jobs or any(j["mode"]!="calibration" or not j.get("calibration_contract") for j in jobs):
+            raise ValueError("An external-standard calibration-only request cannot execute unrelated analysis jobs")
+        compact="".join(unicodedata.normalize("NFKC",text).lower().split())
+        levels={Decimal(v)/100 for v in re.findall(_CAL_CI,compact)}
+        if len(levels)>1 or levels and any(Decimal(str(j["calibration_contract"]["slope_confidence"])) not in levels for j in jobs):
+            raise ValueError("The requested slope confidence level conflicts with the calibration configuration; no substitute interval")
     if requested_mode(text)=="xanes_lcf":
         if not jobs or any(j["mode"]!="xanes_lcf" or not j.get("lcf_source") for j in jobs):
             raise ValueError("XANES LCF-only request cannot execute another or unbound method")
@@ -62,13 +76,14 @@ def intent(text):
     t = ''.join(unicodedata.normalize('NFKC', text).lower().split()).strip('。.!')
     if requested_mode(t):
         mode=requested_mode(t)
-        header,field={"xanes_lcf":(_LCF_HEADER,_LCF_FIELD),"wt_exafs":(_WT_HEADER,_WT_FIELD),"pca":(_PCA_HEADER,_PCA_FIELD),
+        header,field={"calibration":(_CAL_HEADER,_CAL_FIELD),"xanes_lcf":(_LCF_HEADER,_LCF_FIELD),"wt_exafs":(_WT_HEADER,_WT_FIELD),"pca":(_PCA_HEADER,_PCA_FIELD),
                       "xps_peak_track":(_XPS_HEADER,_XPS_FIELD)}[mode]
         tail=re.sub('^'+header,'',t,count=1)
         clauses=[v for v in re.split(r'[,;。]',tail) if v]
         report=rf'(?:保留|输出|保存|导出)(?:派生的)?{field}(?:(?:、|及|和|与){field})*'
         return bool(clauses and any(re.fullmatch(_BOUNDARY,v) for v in clauses)
                     and all(re.fullmatch(_BOUNDARY,v) or re.fullmatch(report,v) or mode=="xps_peak_track" and re.fullmatch(_XPS_NO_SHIFT,v)
+                            or mode=="calibration" and (re.fullmatch(_CAL_CI,v) or re.fullmatch(_CAL_MODEL,v))
                             or mode=="xanes_lcf" and (re.fullmatch(_LCF_UNIT,v) or re.fullmatch(_LCF_AS_IS,v)) for v in clauses))
     if not (re.search(_CONFIG, t) and '分析' in t and
             (re.search(_BOUNDARY, t) or re.search(r'(?:只|仅)(?:做|进行|运行|执行)?(?:数值|数据)?分析', t)
@@ -103,6 +118,7 @@ def inputs(config, supplied=(), *, bind_wt=False):
     wt = {}
     xps = {}
     lcf = {}
+    calibrations = {}
     for job in cfg['jobs']:
         if not isinstance(job, dict) or not isinstance(job.get('mode'), str):
             raise ValueError('Each analysis job needs an explicit numerical mode')
@@ -162,6 +178,9 @@ def inputs(config, supplied=(), *, bind_wt=False):
                     raise ValueError("Bind the source reference and energy operations on the individual XPS job")
                 c=settings(selected)
                 xps[job["id"]]={"window_basis":c["window_basis"],"nonzero_offsets":any(c["offsets_eV"].values())}
+        if job["mode"]=="calibration":
+            from calibration_contract import settings as calibration_settings
+            calibrations[job["id"]]=calibration_settings(job,cfg)
         if job["mode"] == "xanes_lcf":
             from xanes_lcf_contract import check_location, settings, source_job
             check_location(cfg)
@@ -182,7 +201,7 @@ def inputs(config, supplied=(), *, bind_wt=False):
     declared = [config.parent/p for p in rels]
     if any(Path(x).resolve() not in {f.resolve() for f in declared} for x in supplied):
         raise ValueError('An attached file is not used by the declared analysis jobs')
-    return declared, [{'id':j['id'],'mode':j['mode'], **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {}), **({'lcf_source':lcf[j['id']]} if j['id'] in lcf else {})} for j in cfg['jobs']]
+    return declared, [{'id':j['id'],'mode':j['mode'], **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {}), **({'lcf_source':lcf[j['id']]} if j['id'] in lcf else {}), **({'calibration_contract':calibrations[j['id']]} if j['id'] in calibrations else {})} for j in cfg['jobs']]
 
 
 def peak_fit_summary(jobs, report):
@@ -330,12 +349,13 @@ def prepare(config, destination, frozen, *, request=""):
                     job["xps_fit_axis"] = {k:axis[k] for k in ("quantity","unit","quantity_basis","coordinate_transform")}
             if job["mode"] == "calibration":
                 fit = report[job["id"].lower()]["results"]
+                job["calibration"]={**job.pop("calibration_contract"),"standard_rows":fit["n"],
+                                    "fit_x_range":fit["fit_x_range"],"slope_interval":fit["slope_interval"]}
                 if "inverse" in fit:
-                    inverse = fit["inverse"]
-                    job["calibration"] = {"standard_rows": fit["n"], "sample_responses": len(inverse),
-                                          "outside_calibration": sum(v["outside_calibration"] for v in inverse.values()),
-                                          "fit_x_range": fit["fit_x_range"],
-                                          "slope_ci_includes_zero": fit["slope_ci_includes_zero"]}
+                    inverse=fit["inverse"]
+                    job["calibration"].update(sample_responses=len(inverse),
+                        outside_calibration=sum(v["outside_calibration"] for v in inverse.values()),
+                        slope_ci_includes_zero=fit["slope_ci_includes_zero"])
         receipt={'analysis':'analysis.json','figure_request':'request.json','jobs':jobs,'panels':[p['id'] for p in panels],
                  'source_sha256':{p.relative_to(config.parent).as_posix():frozen[p.resolve()] for p in paths},
                  'derived_sha256':{f.name:_digest(f) for f in sorted(out.iterdir())},

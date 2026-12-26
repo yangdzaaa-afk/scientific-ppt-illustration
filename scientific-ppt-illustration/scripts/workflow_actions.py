@@ -1541,7 +1541,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         svg_opacity_source=(svg_source_bytes if source is not None and source.suffix.lower()==".svg" and loaded.get("metadata",{}).get("svg_opacity") else None)
         if svg_opacity_source is not None and destination.suffix and destination.suffix.lower()!=".pptx":
             raise ValueError("Supply a new PPTX or extensionless directory for this native SVG conversion")
-        target, report = _compile_scene_ir(loaded, destination, **({"authored_svg_source":svg_opacity_source} if svg_opacity_source is not None else {}), **({"portable_spheres":True} if args.get("portable_spheres") is True else {}),
+        target, report = _compile_scene_ir(loaded, destination, **({"authored_svg_source":svg_opacity_source} if svg_opacity_source is not None else {}), **({"portable_spheres":True} if args.get("portable_spheres") is True or (args.get("finite_molecule") or {}).get("atom_paint_requested") is True else {}),
                                            **({"report_emitted_types":True} if args.get("authored_scene") or args.get("material_swatch") else {}),
                                            **({"verify_molecular_file":True} if args.get("finite_molecule") else {}))
         if args.get("finite_molecule"):

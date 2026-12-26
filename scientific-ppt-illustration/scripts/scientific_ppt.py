@@ -386,7 +386,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         if emf_conversion_requested(request):
             routed=route("编译 Scene IR")
             routed.update(query=request,source_context="provided_native_emf",documents=["references/emf-native.md"])
-    if not chain and not pending_chain and any(p.suffix.lower() in (".mol",".xyz") for p in source_paths) and molecule_candidate(request):
+    if not chain and not pending_chain and any(p.suffix.lower() in (".mol",".xyz",".sdf") for p in source_paths) and molecule_candidate(request):
         routed=route("编译 Scene IR")
         routed.update(query=request,source_context="provided_finite_molecule",matched_triggers=["finite_molecule_file"],
                       documents=["references/ball-stick-scene.md"])

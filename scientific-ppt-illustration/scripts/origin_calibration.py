@@ -18,6 +18,8 @@ def _axis(values):
 
 
 def calibration(job, x, y, graph):
+    from calibration_contract import settings
+    contract=settings(job);confidence=contract["slope_confidence"]
     if job["x"] == job["y"] or len(x) < 3 or not np.isfinite([x, y]).all():
         raise ValueError("Select distinct, finite standard X/response columns and at least three observations")
     lo, hi, sx, u = _axis(x)
@@ -40,7 +42,8 @@ def calibration(job, x, y, graph):
     se = (sem * sy) / sx
     # Standard error of the intercept at ORIGINAL x=0 (not at the centered origin).
     intercept_se = (sy * sd) * math.hypot(1 / math.sqrt(n), (lo / sx + ubar) / math.sqrt(xx))
-    half = float(t.ppf(0.975, n - 2)) * se
+    critical=float(t.ppf(0.975,n-2) if confidence==0.95 else t.isf((1.-confidence)/2,n-2))
+    half = critical * se
     bounds = [slope - half, slope + half]
     if (not all(math.isfinite(v) for v in [slope, intercept, se, intercept_se, *bounds, sy * sd])
             or (b != 0 and slope == 0)):
@@ -52,14 +55,17 @@ def calibration(job, x, y, graph):
     fitted = y0 + sy * (a + b * u[order])
     graph("", job["axes"], x, {"Observed": y, "OLS": fitted}, ["scatter", "line"], reference=x[order])
     umax = (hi - lo) / sx
-    model = {"x_origin": lo, "x_scale": sx, "y_origin": y0, "y_scale": sy,
+    model = {**contract, "x_origin": lo, "x_scale": sx, "y_origin": y0, "y_scale": sy,
              "scaled_intercept": a, "scaled_slope": b,
              "equation": "y = y_origin + y_scale * (scaled_intercept + scaled_slope * ((x - x_origin)/x_scale))",
              "fitted_response_at_x_limits": [float(fitted[0]), float(fitted[-1])],
              "scope": "Unweighted OLS on every supplied standard; inverse restricted to the measured X interval, not the observed response extrema. No limit of detection or inverse prediction interval inferred."}
     r = dict(slope=slope, intercept=intercept, r_squared=max(0., 1.-sse/math.fsum(dz*dz)),
-             slope_se=se, intercept_se=intercept_se, slope_ci95=bounds, residual_sd=sy*sd,
+             slope_se=se, intercept_se=intercept_se, residual_sd=sy*sd,
+             slope_interval={"confidence":confidence,"df":n-2,"bounds":bounds,
+                             "kind":"two_sided_student_t_slope","includes_zero":bool(bounds[0]<=0<=bounds[1])},
              n=n, fit_x_range=[lo, hi], calibration_model=model)
+    if confidence==0.95:r["slope_ci95"]=bounds  # default, backward-compatible exact meaning
     if "responses" not in job:
         return r
     if not isinstance(job["responses"], dict) or b == 0:

@@ -344,6 +344,13 @@ def request_issue(text):
 def request_edit(text):
     prefix = r"\s*(?:请)?(?:只)?(?:把|将)?\s*(?:第([1-9]\d{0,3})页(?:的)?)?\s*"
     name = r'[“"]([^”"\r\n]{1,120})[”"]'
+    # Explicit source index plus the optional element witness; never map by a similar paint.
+    tagged=re.fullmatch(r'\s*(?:请)?(?:在(?:已保存的\s*)?PPTX\s*副本中[，,]\s*)?(?:只)?(?:把|将)第\s*([1-9]\d{0,3})\s*页\s*'+name+
+                        r'组内源原子\s*([1-9]\d{0,6})\s*[（(]([A-Z][a-z]?)[)）]的基色(?:改为|改成|设为)\s*RGB\(\s*(\d{1,3}),\s*(\d{1,3}),\s*(\d{1,3})\s*\)(?:[，,]其他原子及所有键保持不变)?[。.]?\s*',text)
+    if tagged:
+        vals=[int(v) for v in tagged.groups()[-3:]]
+        if max(vals)>255:return None
+        return {'slide':int(tagged[1]),'owner':tagged[2],'atom':int(tagged[3]),'required_element':tagged[4],'rgb':bytes(vals).hex().upper()}
     colour = r"\s*(?:的)?基色\s*(?:改为|改成|设为)\s*#([0-9a-fA-F]{6})[。.]?\s*"
     m = re.fullmatch(prefix + r"球体\s*(?:" + name + r")?" + colour, text)
     if m:
@@ -418,6 +425,11 @@ def bind_saved_sphere(source, edit):
     chosen = row["shape_id"]
     pres = members["ppt/presentation.xml"]
     if "owner" in edit:
+        if "required_element" in edit:
+            info=meta(g).get('metadata');info=info.get('authored_finite_molecule') if isinstance(info,dict) else None
+            elements=info.get('source_elements') if isinstance(info,dict) else None
+            if not isinstance(elements,list) or not 1<=edit['atom']<=len(elements) or elements[edit['atom']-1]!=edit['required_element']:
+                raise ValueError('The supplied source atom number and element do not match this finite molecule')
         core = read(E.fromstring(pres, E.XMLParser(resolve_entities=False, no_network=True)))
         owner = one(
             [

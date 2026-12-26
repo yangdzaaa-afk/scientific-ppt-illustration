@@ -54,13 +54,21 @@ class BallStickCamera:
     origin: tuple = (0, 0)
     scale: float = 80
     screen_y_sign: int = 1
+    azimuth_frame: str = "native_y_polar"
 
     def __post_init__(self):
         object.__setattr__(self, 'azimuth', number(self.azimuth, 'azimuth', -360, 360))
         object.__setattr__(self, 'elevation', number(self.elevation, 'elevation', -90, 90))
         object.__setattr__(self, 'origin', vector(self.origin, 2, 'origin'))
         object.__setattr__(self, 'scale', number(self.scale, 'scale', .001, 10000))
+        if self.azimuth_frame not in ('native_y_polar','xy_from_x_toward_y'):
+            raise ValueError('Unknown explicit ball-stick azimuth frame')
         if type(self.screen_y_sign) is not int or self.screen_y_sign not in (-1,1):raise ValueError('screen_y_sign must be explicit +1 or -1')
+
+    def record(self):
+        r=asdict(self)
+        if self.azimuth_frame=='native_y_polar':r.pop('azimuth_frame')
+        return r
 
     @classmethod
     def from_spatial_camera(cls,camera):
@@ -71,6 +79,9 @@ class BallStickCamera:
     @property
     def basis(self):
         a, e = radians(self.azimuth), radians(self.elevation)
+        if self.azimuth_frame=='xy_from_x_toward_y':
+            right=(-sin(a),cos(a),0.);view=(cos(a)*cos(e),sin(a)*cos(e),sin(e))
+            return right,tuple(self.screen_y_sign*v for v in cross(view,right)),view
         right = (cos(a), 0., -sin(a))
         view = (sin(a)*cos(e), sin(e), cos(a)*cos(e))
         return right, tuple(self.screen_y_sign*v for v in cross(view, right)), view
@@ -171,9 +182,12 @@ class BallStickPlan:
     chemistry: str = 'none'
 
     @property
-    def sha256(self): return sha256(canonical(asdict(self)).encode()).hexdigest()
+    def sha256(self): return sha256(canonical(self._payload()).encode()).hexdigest()
 
-    def record(self): return json.loads(canonical(asdict(self)))
+    def _payload(self):
+        r=asdict(self);r['camera']=self.camera.record()
+        return r
+    def record(self): return json.loads(canonical(self._payload()))
 
 
 def _polygon_parts(geometry):
@@ -428,7 +442,7 @@ def emit_ball_stick(canvas,name,plan):
             shapes.append(shape)
         group=canvas.group(name,shapes)
         set_semantic_metadata(group,{'kind':'ball_stick_scene','plan_sha256':plan.sha256,'source_sha256':plan.structure.source_sha256,
-            'camera':asdict(plan.camera),'basis_right_down_view':plan.camera.basis,'world_light':plan.options.light,'cost':plan.cost})
+            'camera':plan.camera.record(),'basis_right_down_view':plan.camera.basis,'world_light':plan.options.light,'cost':plan.cost})
         # Check the whole original slide, including p:sld/spTree attributes.
         # Temporarily remove exactly this new group for the unchanged-tree
         # comparison; preserving only old shapes misses mutations to ancestors.

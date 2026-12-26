@@ -154,8 +154,14 @@ class CylinderBondPlan:
     chemistry_report: object = None
 
     @property
-    def sha256(self): return sha256(canonical(asdict(self)).encode()).hexdigest()
-    def record(self): return json.loads(canonical(asdict(self)))
+    def sha256(self): return sha256(canonical(self._payload()).encode()).hexdigest()
+    def _payload(self):
+        # Existing default camera records and signed legacy plan hashes stay byte-compatible.
+        r=asdict(self);r['camera']=self.camera.record()
+        if self.camera.azimuth_frame=='native_y_polar':
+            for c in r['cylinders']:c['surface']['camera'].pop('azimuth_frame',None)
+        return r
+    def record(self): return json.loads(canonical(self._payload()))
 
 
 class _Work:
@@ -217,6 +223,31 @@ def _native(geometry,budget):
     from shapely import set_precision
     if geometry.is_empty:return (),()
     snapped=set_precision(geometry,.001)
+    # Narrow, nearly collinear teeth on a SINGLE already-connected rod tip
+    # can be split into point-touching islands by snapping first. Apply half a
+    # grid of topology-preserving simplification BEFORE the same fixed grid,
+    # but only if the original components/holes survive independently. Never
+    # discard a tiny island, join two distinct rods, or repair invalid input.
+    parts=lambda g:list(g.geoms) if g.geom_type=='MultiPolygon' else [g]
+    if (geometry.is_valid and geometry.boundary.is_simple and snapped.geom_type=='MultiPolygon' and
+            not snapped.boundary.is_simple and len(parts(snapped))>len(parts(geometry))):
+        from shapely.geometry import Polygon
+        candidate=set_precision(geometry.simplify(.0005,preserve_topology=True),.001)
+        old=parts(geometry);new=parts(candidate)
+        def matches(a,bs):
+            # Two-way representative containment so a lost island/hole cannot
+            # be substituted by another coincidentally similar-sized one.
+            return [b for b in bs if b.covers(a.representative_point()) and a.covers(b.representative_point())]
+        def corresponding(a,b):
+            ah=[Polygon(h) for h in a.interiors];bh=[Polygon(h) for h in b.interiors]
+            return (len(ah)==len(bh) and all(len(matches(h,bh))==1 for h in ah)
+                    and all(len(matches(h,ah))==1 for h in bh))
+        if (candidate.geom_type in ('Polygon','MultiPolygon') and not candidate.is_empty and candidate.is_valid
+                and candidate.boundary.is_simple and len(old)==len(new)
+                and all(len(matches(a,new))==1 and corresponding(a,matches(a,new)[0]) for a in old)
+                and all(len(matches(b,old))==1 for b in new)
+                and geometry.boundary.hausdorff_distance(candidate.boundary)<=.0015):
+            snapped=candidate
     if snapped.is_empty or geometry.symmetric_difference(snapped).area>geometry.length*.002:
         raise ValueError('native precision changes visible area')
     for p in (geometry,) if geometry.geom_type=='Polygon' else geometry.geoms:
@@ -588,7 +619,7 @@ def emit_cylinder_bonds(canvas,name,plan):
             shapes.append(shape)
         group=canvas.group(name,shapes)
         set_semantic_metadata(group,{'kind':'cylinder_bond_scene','source_sha256':plan.structure.source_sha256,'plan_sha256':plan_sha256,
-            'camera':asdict(plan.camera),'basis_right_down_view':plan.camera.basis,'world_light':plan.options.light,'cost':plan.cost})
+            'camera':plan.camera.record(),'basis_right_down_view':plan.camera.basis,'world_light':plan.options.light,'cost':plan.cost})
         parent=group._element.getparent();index=parent.index(group._element);parent.remove(group._element);unchanged=_same(state);parent.insert(index,group._element)
         if not unchanged:raise ValueError('prior Canvas content or node identity mutated')
         return group
