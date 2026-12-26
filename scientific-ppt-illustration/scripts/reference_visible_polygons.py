@@ -25,7 +25,7 @@ def _deps():
     return np,ndimage,measure
 
 
-def _capture(source):
+def _capture(source, *, include_source_alpha=False):
     np,_,_=_deps();source=Path(source)
     if source.stat().st_size>16_000_000:raise ValueError('PNG exceeds flat-candidate file budget')
     from io import BytesIO
@@ -35,9 +35,12 @@ def _capture(source):
         if im.format!='PNG' or getattr(im,'n_frames',1)!=1 or not 90<=min(w,h) or max(w,h)>5040 or w*h>LIMITS[0]:
             raise ValueError('Candidates need a single PNG, minimum 90 px, within page and pixel limits')
         rgba=im.convert('RGBA')
+        alpha=rgba.getchannel('A') if include_source_alpha and ('A' in im.getbands() or 'transparency' in im.info) else None
+        if alpha is not None and alpha.getextrema()[0]==255:alpha=None
         rgb=Image.alpha_composite(Image.new('RGBA',im.size,'white'),rgba).convert('RGB')
     t=np.asarray(rgb,dtype=np.uint32)
-    return rgb,(t[:,:,0]<<16)|(t[:,:,1]<<8)|t[:,:,2],digest
+    capture=(rgb,(t[:,:,0]<<16)|(t[:,:,1]<<8)|t[:,:,2],digest)
+    return (*capture,alpha) if include_source_alpha else capture
 
 
 def _curve(mask,np,measure):

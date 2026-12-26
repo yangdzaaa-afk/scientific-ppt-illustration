@@ -150,7 +150,8 @@ def propose(source, output):
     source,output = Path(source),Path(output)
     if output.suffix.lower() != ".json" or output.exists():
         raise ValueError("Use a new candidate JSON")
-    image, codes, digest = _capture(source)
+    image, codes, digest, source_alpha = _capture(source,include_source_alpha=True)
+    if source_alpha is not None:source_alpha=np.asarray(source_alpha)
     w,h = image.size
     border = np.concatenate((codes[0],codes[-1],codes[:,0],codes[:,-1]))
     if not np.all(border==0xffffff):
@@ -161,6 +162,7 @@ def propose(source, output):
     yy,xx = np.ogrid[:h,:w]
     occupied = np.zeros((h,w),bool)
     rows, objects = [], []
+    paint_occluders=np.zeros((h,w),bool)
     for i in reversed(sequence):
         x,y,r = disks[i]
         u,v = (xx+.5-x)/r,(yy+.5-y)/r
@@ -170,11 +172,27 @@ def propose(source, output):
             raise ValueError("Hollow or insufficient visible surface")
         py,px = np.nonzero(core)
         fill,error = _paint(rgb[core],u[0,px],v[py,0],flat)
+        measured=None
+        if not flat or source_alpha is not None:
+            available=(d<max(0,1-2.2/r)**2)&~paint_occluders
+        if source_alpha is not None and np.any(source_alpha[available]!=255):
+            raise ValueError("Nonopaque source pixels inside a visible disk: review transparency explicitly instead of fitting opaque paint on white")
+        if not flat:
+            from reference_radial_tone import fit,predict
+            ry,rx=np.nonzero(available);xy=np.column_stack((rx+.5,ry+.5));box=(x-r,y-r,x+r,y+r)
+            radial=fit(xy,rgb[available],box,(fill,))
+            if radial is not None:
+                candidate,measured=radial
+                # Keep the existing absolute acceptance check on the very same visible core.
+                ce=float(np.abs(predict(candidate,np.column_stack((px+.5,py+.5)),box)-rgb[core]).mean())
+                if ce+1<error:fill,error=candidate,ce
+                else:measured=None
+        paint_occluders|=d<=(1+2.2/r)**2
         if error>18:
             raise ValueError("Surface texture exceeds native paint fit")
         occupied |= d<=1
         name = f"Disk{i+1}"
-        rows.append(dict(id=name,visible_fit_mae=round(float(error),3),samples=len(px)))
+        rows.append(dict(id=name,visible_fit_mae=round(float(error),3),samples=len(px),**({'radial_tone':measured} if measured else {})))
         objects.append(dict(id=name,type="ellipse",geometry=dict(x=x-r,y=y-r,width=2*r,height=2*r),
                             style=dict(fill=fill,stroke=None)))
     ink = np.min(rgb,axis=2)<240
@@ -196,4 +214,5 @@ def propose(source, output):
     with output.open("x",encoding="utf-8") as stream:
         json.dump(plan,stream,ensure_ascii=False,indent=2)
     return dict(status="review_required",disks=len(disks),overlaps=len(relations),
-                silhouette_iou=iou,plan=str(output),pptx_written=False)
+                silhouette_iou=iou,plan=str(output),pptx_written=False,
+                **({'measured_radial_disks':sum('radial_tone' in row for row in rows)} if any('radial_tone' in row for row in rows) else {}))

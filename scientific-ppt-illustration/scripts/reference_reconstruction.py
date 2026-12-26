@@ -263,6 +263,9 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
     if re.search(r'相互遮挡|交错遮挡|相交面|交叉遮挡|共同深度|共享深度|局部深度|相机深度|shared depth|interleav.*occlusion',request,re.I):
         packet['shared_opaque_mesh_guide']={'declaration':{'shared_opaque_depth':{'group':'<reviewed root group>','output':'editable_visible_faces'}},
             'scope':'For two or more reviewed opaque mesh components in the same orthographic world/camera. Their local depth is solved together; the PNG alone does not identify depth or hidden geometry. See references/scene-mesh.md.'}
+    if path.suffix.lower()=='.png' and re.search(r'球面|凸面|凹面|球形颗粒|微球|径向明暗|中心.{0,7}边缘.{0,5}明暗|radial (?:tone|shading)|shaded (?:disk|bead)',request,re.I):
+        packet['visible_radial_tone_guide']={'disk_only':'White-page circular marks only: disk-layers produces numbered candidates for human review; hidden arcs and ordering remain hypotheses.',
+            'mixed_scene':'For mixed shapes, review actual page-space ellipses/rectangles/convex faces and their order. Native face_paint:visible_opaque_faces can match an opaque centered tone from visible evidence. Not a light-source or 3D reconstruction.'}
     return packet
 
 

@@ -1851,6 +1851,8 @@ def _brief_result(state):
                                     "validation","untouched_parts","limitations") if k in report})
             if "native_gradient_stop" in report:summary["native_gradient_stop"]=report["native_gradient_stop"]
             if "shared_opaque_depth" in report:summary["shared_opaque_depth"]=report["shared_opaque_depth"]
+            if any(k in (report.get("face_paint") or {}) for k in ("centered_radial_count","unresolved_ellipse_count")):
+                summary["face_paint"]={k:report["face_paint"][k] for k in ("centered_radial_count","radial_id_examples","unresolved_ellipse_count","unresolved_id_examples","audit","audit_sha256") if k in report["face_paint"]}
             if report.get("method_flow"):
                 summary.update({k:report[k] for k in ("node_count","edge_count","conditions","order","graph","native_reopened","boundary")})
             if "review_copy" in report:

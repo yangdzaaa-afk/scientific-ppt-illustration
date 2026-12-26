@@ -155,6 +155,10 @@ def build_scene_reference(request, output, spec, *, expected_plan_sha256=None):
             paint_receipt={'face_paint':{**planned['face_paint'],'changed_faces':sum(
                 row['decision']!='kept' for row in measured['faces']),
                 'audit':audit.name,'audit_sha256':sha256(audit.read_bytes()).hexdigest()}}
+            radial_ids=[r['id'] for r in measured['faces'] if r['decision']=='centered_radial']
+            if radial_ids:paint_receipt['face_paint'].update(centered_radial_count=len(radial_ids),radial_id_examples=radial_ids[:4])
+            unresolved=[r['id'] for r in measured['faces'] if r.get('reason')=='unresolved_ellipse_tone_or_detail']
+            if unresolved:paint_receipt['face_paint'].update(unresolved_ellipse_count=len(unresolved),unresolved_id_examples=unresolved[:4])
         if 'line_profiles' in spec:
             from reference_line_profiles import resolve
             scene, measured=resolve(source,scene,planned['region_px'],spec['line_profiles'])

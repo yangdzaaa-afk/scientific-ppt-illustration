@@ -2,7 +2,7 @@
 """Match native paint to visible interiors of explicitly reviewed projected faces.
 
 This is not segmentation, depth recovery or texture synthesis. Only literal
-opaque convex polygons in declared back-to-front order are supported. The
+opaque convex polygons, rectangles and ellipses in declared back-to-front order are supported. The
 samples and model fits are diagnostics, not a claim about scientific identity.
 """
 from copy import deepcopy
@@ -48,9 +48,16 @@ def _faces(scene, policy):
             if node['type']=='group':
                 visit(node['children'],st,is_flat,look,depth+1);continue
             geom=node.get('geometry',{});cmd=geom.get('commands')
-            if (node['type']!='path' or set(geom)!={'commands'} or not isinstance(cmd,list)
+            bounded=node['type'] in ('rect','ellipse')
+            if bounded:
+                if set(geom)!={'x','y','width','height'} or not all(_number(v) for v in geom.values()):
+                    raise ValueError('Measured rect/ellipse faces need a literal x/y/width/height frame')
+                x,y,bw,bh=(geom[k] for k in ('x','y','width','height'))
+                if bw<=0 or bh<=0:raise ValueError('Measured rect/ellipse frame must have positive extent')
+                cmd=[['M',x,y],['L',x+bw,y],['L',x+bw,y+bh],['L',x,y+bh],['Z']]
+            if ((not bounded and (node['type']!='path' or set(geom)!={'commands'})) or not isinstance(cmd,list)
                     or not 4<=len(cmd)<=34 or cmd[-1]!=['Z'] or st.get('stroke') is not None):
-                raise ValueError('Face paint only supports closed, unoutlined convex path faces in groups; keep other scenes explicit')
+                raise ValueError('Face paint only supports opaque unoutlined convex paths, rectangles or ellipses in groups; keep other scenes explicit')
             pts=[]
             for i,row in enumerate(cmd[:-1]):
                 if not (isinstance(row,list) and len(row)==3 and row[0]==('L' if i else 'M')
@@ -73,9 +80,10 @@ def _faces(scene, policy):
             fill=st.get('fill','A8BBC6')
             if isinstance(fill,dict):
                 stops=fill.get('stops')
-                if (set(fill)-{'angle','stops'} or not _number(fill.get('angle',0)) or not isinstance(stops,list)
+                centered=(node['type']=='ellipse' and set(fill)=={'stops','focus','path'} and fill['path']=='circle' and fill['focus']==[.5,.5])
+                if ((not centered and set(fill)-{'angle','stops'}) or not _number(fill.get('angle',0)) or not isinstance(stops,list)
                         or not 2<=len(stops)<=32):
-                    raise ValueError('Face paint only supports existing opaque solid or linear gradient fills')
+                    raise ValueError('Face paint requires solid/linear paint, or a centered native circle field on an ellipse')
                 previous=-1
                 for stop in stops:
                     if (not isinstance(stop,list) or len(stop)!=3 or not _number(stop[0])
@@ -95,7 +103,7 @@ def declaration(spec, policy):
             or spec.get('portable_spheres')):
         raise ValueError('face_paint must be visible_opaque_faces on a Native preservation plan')
     return {'mode':MODE,'declared_faces':len(_faces(spec['scene_ir'],policy)),
-            'boundary':'Sample reviewed visible polygon interiors only; no shape, depth or material recovery.'}
+            'boundary':'Sample registered visible opaque faces only; shape, depth and physical material are not recovered.'}
 
 
 def resolve(source, scene, region, policy):
@@ -112,13 +120,21 @@ def resolve(source, scene, region, policy):
         l,t=region[:2]
         # Straight alpha assets are measured on the same white paper as the
         # reference review. Never read outside the bound source crop.
-        img=raw.convert('RGBA').resize(size,Image.Resampling.BOX,box=(l,t,l+rw,t+rh))
+        rgba=raw.convert('RGBA');alpha=None
+        if any(f[0]['type'] in ('rect','ellipse') for f in faces) and ('A' in raw.getbands() or 'transparency' in raw.info):
+            source_alpha=rgba.getchannel('A')
+            if source_alpha.getextrema()[0]<255:
+                # Separate binary evidence, before white compositing or downsampling: even an
+                # almost-opaque interior pixel is not a statement that the source shape is opaque.
+                opaque=source_alpha.point([0]*255+[255]);alpha=np.asarray(opaque.resize(size,Image.Resampling.BOX,box=(l,t,l+rw,t+rh)))
+        img=rgba.resize(size,Image.Resampling.BOX,box=(l,t,l+rw,t+rh))
         image=np.asarray(Image.alpha_composite(Image.new('RGBA',size,'white'),img).convert('RGB'))
     if min(size)<4:raise ValueError('Face paint region is too small for interior samples')
     sw,sh=scene['page']['width'],scene['page']['height'];sx,sy=size[0]/sw,size[1]/sh
     labels=Image.new('I',size,0);draw=ImageDraw.Draw(labels)
-    for i,(_,pts,_,_) in enumerate(faces,1):
-        draw.polygon([(x*sx,y*sy) for x,y in pts],fill=i)
+    for i,(shape,pts,_,_) in enumerate(faces,1):
+        if shape['type']=='ellipse':draw.ellipse((pts[0][0]*sx,pts[0][1]*sy,pts[2][0]*sx,pts[2][1]*sy),fill=i)
+        else:draw.polygon([(x*sx,y*sy) for x,y in pts],fill=i)
     labels=np.asarray(labels)
     c=labels[1:-1,1:-1];inside=c!=0
     for y in range(3):
@@ -138,6 +154,8 @@ def resolve(source, scene, region, policy):
         row={'id':node['id'],'interior_pixels':len(idx),'decision':'kept'};report.append(row)
         if len(idx)<18:
             row['reason']='hidden_or_insufficient_interior';continue
+        if alpha is not None and np.any(alpha[ys[idx],xs[idx]]!=255):
+            raise ValueError('Nonopaque source pixels inside a registered visible face: review transparency explicitly instead of fitting opaque paint on white')
         if len(idx)>2400:idx=idx[np.linspace(0,len(idx)-1,2400,dtype=int)]
         x,y=xs[idx],ys[idx];px=np.c_[(x+.5)/sx,(y+.5)/sy]
         colors=image[y,x].astype(float)
@@ -154,7 +172,10 @@ def resolve(source, scene, region, policy):
             return np.stack([np.interp(t,ts,colors[:,j]) for j in range(3)],axis=1)
         def err(v):return float(np.abs(v[val]-colors[val]).mean())
         def hexcolor(v):return ''.join('%02X'%int(x) for x in np.clip(np.rint(v),0,255))
-        if isinstance(old,dict):
+        if isinstance(old,dict) and old.get('path')=='circle':
+            from reference_radial_tone import predict
+            old_values=predict(old,px,(*lo,*hi))
+        elif isinstance(old,dict):
             old_values=interpolate([s[0]/100 for s in old['stops']],np.array([_rgb(s[1])for s in old['stops']]),position(old.get('angle',0)))
         else:old_values=np.broadcast_to(_rgb(old),colors.shape)
         if (uniform_border and np.median(np.max(np.abs(old_values-paper),axis=1))>32
@@ -174,10 +195,27 @@ def resolve(source, scene, region, policy):
                     middle=[[round(float(a*100),4),hexcolor(v),100]for a,v in zip(ts,cs)if 1e-5<a<1-1e-5]
                     best,kind=e,'linear'
                     fill={'angle':angle,'stops':[[0,hexcolor(cs[0]),100],*middle,[100,hexcolor(cs[-1]),100]]}
+        radial_record=None
+        if not flat and node['type']=='ellipse':
+            from reference_radial_tone import fit,predict
+            radial=fit(px[tr],colors[tr],(*lo,*hi),(old,fill))  # keep the original outer validation pixels untouched
+            if radial is not None:
+                candidate,evidence=radial;err_radial=err(predict(candidate,px,(*lo,*hi)))
+                if err_radial+1<best:best,kind,fill,radial_record=err_radial,'centered_radial',candidate,evidence
         row.update(samples=len(idx),before_sample_mae=round(initial,3),candidate_sample_mae=round(best,3))
+        if node['type']=='ellipse':
+            from reference_radial_tone import predict,unresolved_detail
+            # The polygon route predates this option; for newly admitted ellipses, never silently substitute
+            # a low-quality linear/flat fallback for a ring, a missing center, texture or a localized mark.
+            if best+1>=initial and initial<=6 and not unresolved_detail(px,colors,old_values,(*lo,*hi)):
+                row['reason']='registered_ellipse_paint_already_supported';continue
+            guess=predict(fill,px,(*lo,*hi));resid=np.abs(guess[val]-colors[val])
+            if (float(resid.mean())>6 or np.quantile(resid.max(axis=1),.9)>12 or unresolved_detail(px,colors,guess,(*lo,*hi))):
+                row['reason']='unresolved_ellipse_tone_or_detail';continue
         if best+1>=initial or best>19:
             row['reason']='no_supported_reduction_or_unmodelled_detail';continue
         node.setdefault('style',{})['fill']=fill
         row['decision']=kind
+        if radial_record is not None:row['radial_tone']=radial_record
     return resolved,{'mode':MODE,'working_raster_px':list(size),'faces':report,
                      'scope':'Measurements of visible interiors, not render similarity or intrinsic material. No geometry or overlap order changed.'}
