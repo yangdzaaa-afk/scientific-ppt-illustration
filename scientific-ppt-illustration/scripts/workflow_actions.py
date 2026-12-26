@@ -651,6 +651,13 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         if args.get("expected_sha256", frozen[source]) != frozen[source]:
             raise ValueError("source SHA256 conflict")
+        from named_native_grouping import requested as group_request,bind as group_bind
+        group_edit=group_request(manifest.metadata.get("request_text",""))
+        if group_edit or args.get("native_grouping_binding"):
+            if not group_edit or group_edit.get("issue") or set(frozen)!={source}:raise ValueError("No unique full grouping authorization")
+            bound=group_bind(source,group_edit)
+            if bound.pop("operations")!=args["operations"] or bound!=args.get("native_grouping_binding") or bound["source_sha256"]!=frozen[source]:
+                raise ValueError("Group/selected members changed after inspection")
         from coordination_group_move import requested as coordination_move
         declared = coordination_move(manifest.metadata.get("request_text", ""))
         receipt = args.get("native_group_binding") or {}

@@ -52,6 +52,7 @@ def source_mode(plan):
     if route=="manuscript_lint":
         from caption_bindings import requested_roles
         if requested_roles(plan.get("source_request",plan["request"]))=="joint":return "explicit_joint_lint"
+    if plan.get("native_grouping"):return "native_grouping"
     if plan.get("native_group_move"):
         return "native_group_move"
     if plan.get("native_arrow_edit"):
@@ -107,6 +108,7 @@ _DESCRIPTIONS = {
     "native_label_edit": ("edit_native.patch_pptx","new .pptx",
                           ["saved native PPTX","explicit slide and unique label","literal replacement or explicit native script markup"]),
 
+    "native_grouping": ("edit_native.patch_pptx","new .pptx",["one saved PPTX","one slide, exact member names/IDs and a new group name; for ungroup, one plain original group"]),
     "native_group_move": ("edit_native.patch_pptx","new .pptx",
                           ["saved PPTX","explicit slide and one unique native group","direction and distance in mm"]),
     "native_arrow_edit": ("edit_native.patch_pptx","new .pptx",
@@ -289,6 +291,12 @@ def describe_binding(mode, plan, args, *, inspect_content):
             if parameters.get('follow_leader'):
                 receipt["required_inputs"]=["saved PPTX","explicit slide and unique native label","direction/distance in mm","one verified two-ended native straight connector"]
                 receipt["delivery_boundary"]="Move this label and only its attached end of one native straight connector. Keep the other endpoint and both site bindings; no invented leader or layout."
+        elif mode == "native_grouping":
+            from named_native_grouping import BOUNDARY
+            parameters=plan[mode];bound=args.get("native_grouping_binding",{})
+            receipt.update({k:v for k,v in bound.items() if k!="parameters"})
+            if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
+            receipt["delivery_boundary"]=BOUNDARY
         elif mode == "native_group_move":
             bound=args.get("native_group_binding")
             parameters=bound["parameters"] if bound else plan["native_group_move"]
