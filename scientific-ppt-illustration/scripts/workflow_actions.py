@@ -1719,6 +1719,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         else:
             from presentation_compare import compare
         report = compare(source, revised)
+        if source.suffix.lower() == ".docx" and (report["source_sha256"] != frozen[source]
+                                                 or report["revised_sha256"] != frozen[revised]):
+            raise ValueError("Word version source changed since the comparison inputs were frozen")
     elif route == "publication_pdf_review":
         from paper_pdf_review import review
 

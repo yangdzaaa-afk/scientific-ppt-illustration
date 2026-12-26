@@ -1039,6 +1039,11 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
     comparing = any(term in compact for term in ("比较", "版本对比", "版本差异", "compare"))
     word = any(term in compact for term in ("word", "docx"))
     ppt = any(term in compact for term in ("ppt", "powerpoint"))
+    # “对比两版 Word” is a version read, not an Origin deck-building request.
+    if (word and not ppt and not any(term in positive_actions for term in action_terms)
+            and not re.search(r"(?:不|别|不要|无需|不需要|禁止)(?:再|进行)?(?:对比|对照)", compact)
+            and re.search(r"(?:对比|对照)(?:两(?:个)?版(?:本)?|新旧(?:两版)?|旧新(?:两版)?)", compact)):
+        comparing = True
     pdf = _present("pdf", source, compact)
     checking = any(term in compact for term in ("检查", "核查", "审查", "lint", "校对", "查查", "查一下", "看一下", "看看", "对不对"))
     plotting = any(term in compact for term in ("绘", "画", "图", "谱", "曲线", "plot", "figure"))

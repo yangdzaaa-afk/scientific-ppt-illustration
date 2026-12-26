@@ -410,6 +410,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if repeated_attachments and "scoped_word_figure_image" in routed.get("matched_triggers",()):
         source_role_issue="重复提供的源不能声明两个文稿角色或多个独立供图；请只提供每份所需附件一次。"
 
+    if repeated_attachments and routed["route"] == "document_comparison" and any(p.suffix.lower() == ".docx" for p in source_paths):
+        source_role_issue = "请分别提供一份旧稿和一份新稿，不要多次附上同一路径。"
+
     # A CIF/POSCAR is a coordinate source, not a reconstruction JSON.
     # Lattice edges are not chemical bonds. Never call atom markers and
     # cell outlines a completed ball-and-stick model.
@@ -740,6 +743,17 @@ def _source_args(plan):
         return {"source_role_issue":plan.get("source_role_issue") or "Attach one saved native PPTX for this gradient stop"}
     if paths:
         args["source"] = paths[0]
+    if route_id == "document_comparison" and any(Path(f).suffix.lower() == ".docx" for f in paths):
+        from journal_document_roles import comparison_pair
+        if plan.get("source_role_issue"):
+            return {"source_role_issue": plan["source_role_issue"]}
+        if len(paths) == 1:
+            return args  # retain the existing missing-revised-input contract
+        try:
+            args["source"], args["revised"] = comparison_pair(request, paths)
+        except ValueError as error:
+            args["source_role_issue"] = str(error)
+        return args
     if route_id == "origin_lens" and any(Path(f).suffix.lower() == ".opju" for f in paths):
         if len(paths)!=1:
             return {"source_role_issue":"已保存的联动工程需要一份已确认的 OPJU；不以附带的谱表或其他项目替代。"}

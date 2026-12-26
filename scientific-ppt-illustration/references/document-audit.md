@@ -27,3 +27,13 @@ python scripts/document_audit.py audit-request.json --output audit.json
 新版以这些状态替换旧版的 `clean`。系列清单中跨轮保留的科学复核事项会带着原编号进入总报告，便于追踪确认记录。
 
 **原生图源有没有变，不能只看图框。** 例如：`scientific_ppt.py --brief --execute --request "合并系列绑定、Word 版本和 PPT 版本的论文级审计" --source audit-request.json`。在已登记的普通 PPT 原生图表里，表格数据源和图中保存的系列缓存是不同证据：`workbook` 表示内嵌 XLSX 成员内容变化；`series_data` 表示系列身份、数据引用或缓存 XML 变化；`definition` 还包括图表的其他配置。仅凭工作簿哈希变化不能断定哪一格改了，或静态图必须更换。详细的文件/部件、页序、稳定 slide/shape ID、需复核的已登记正文/SI 图片及其当前哈希见 `checks.series.detected`、`checks.ppt.native_chart_changes`。旧登记缺该基线而图稿已变、外链/源部件不明时，会说未核实而不是冒充没有变化。本入口只读、不重算和换图；先核对来源，再决定是否另行更新稿件。
+
+### 单独比较两个 Word 版本，不用登记系列
+
+```sh
+python scripts/scientific_ppt.py --execute --brief --request '只对比两版 Word 补充材料，第一份是旧稿，第二份是新稿。报告嵌入 Origin 图的变化，不修改文档。' --source old.docx --source new.docx
+```
+
+默认附件顺序是旧稿、新稿。也可明确写“第一份是新稿，第二份是旧稿”或“旧稿=old.docx，新稿=new.docx；”。核对报告中的 `source_file`、`revised_file` 和两份 SHA-256；多余附件、相互矛盾或与附件不符的明确角色不会任选。传一个 `{"word":{"before":"old.docx","after":"new.docx"}}` 给原有论文级审计，也会使用同一比较。
+
+对普通嵌入的 Origin 对象，`origin_copy_changes` 将通过 Word 内部关系实际读取的项目 `contents_sha256` 与预览 `preview_sha256` 分开。只对照同一主文档部件中、两版都单独唯一且相互关联的原生 `ObjectID + ShapeID`；不以预览相似、文件名、编号、同名题注、段落/页面位置或附件时间猜对象。只有一版出现的身份只列作该版记录，不能据此认定科学图被添加、删除或换成另一幅。保留身份的相对次序可以核对，但不是分页、几何或排版比较。缺失、链接、歧义、受域/修订管理等情况列入 `unverified_origin_copies`，不是“数据已变”。源文档与修订保持原样；不等同于 Origin 打开验证、数值比较、图像像素等价或跨文档注册绑定。

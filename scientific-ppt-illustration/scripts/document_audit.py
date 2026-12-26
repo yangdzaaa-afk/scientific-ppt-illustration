@@ -71,6 +71,9 @@ def audit(request, *, root=None):
             "slide_count", {}
         ).get("after"):
             changed["slide_count"] = result["slide_count"]
+        if kind == "word" and result.get("unverified_origin_copies"):
+            report["review"].append({"source": label, "reason": "word_origin_copy_unverified",
+                                     "count": len(result["unverified_origin_copies"])})
         if kind=="ppt" and result.get("unverified_native_chart_sources"):
             report["review"].append({"source":label,"reason":"native_chart_source_unverified",
                                      "count":len(result["unverified_native_chart_sources"])})

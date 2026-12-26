@@ -378,6 +378,8 @@ def _paragraph_styles(archive):
 def compare(source, revised):
     """Compare text, figures, tables, equations and review markup across Word versions."""
 
+    from word_origin_copy import version_changes, version_snapshot
+
     def snapshot(path):
         _, data, archive = _archive(path)
         with archive:
@@ -412,6 +414,7 @@ def compare(source, revised):
                 "text": text,
                 "objects": objects,
                 "media": media,
+                "origin": version_snapshot(archive, root, nodes),
                 "equations": objects_report["equations"],
                 "tables": tables,
                 "references": objects_report["references"],
@@ -423,9 +426,11 @@ def compare(source, revised):
     before, after = snapshot(source), snapshot(revised)
     prior, final = before["text"], after["text"]
     return {
+        "source_file": Path(source).name, "revised_file": Path(revised).name,
         "source_sha256": before["sha256"],
         "revised_sha256": after["sha256"],
         "byte_identical": before["sha256"] == after["sha256"],
+        **version_changes(before["origin"], after["origin"]),
         "paragraph_changes": [
             {
                 "action": tag,
