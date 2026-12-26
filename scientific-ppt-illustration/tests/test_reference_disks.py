@@ -73,3 +73,14 @@ def test_ambiguous_inputs_do_not_write(tmp_path,kind):
     im.save(src)
     with pytest.raises(ValueError):propose(src,target)
     assert not target.exists()
+
+
+def test_dense_junctions_do_not_create_spurious_particles(tmp_path):
+    src, plan = tmp_path/"dense.png", tmp_path/"plan.json"
+    disks = [(160,124,56),(257,125,65),(363,135,67),(447,189,51),
+             (337,236,60),(232,222,59),(148,214,50)]
+    field(src, disks, size=(600,370))
+    report = propose(src, plan)
+    assert report["disks"] == 7 and report["overlaps"] == 8
+    assert report["silhouette_iou"] > .99
+    assert json.loads(plan.read_bytes())["scene_ir"]["metadata"]["review_required"]

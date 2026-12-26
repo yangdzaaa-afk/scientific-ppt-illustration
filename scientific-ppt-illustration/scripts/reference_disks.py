@@ -81,6 +81,14 @@ def _measure(image):
             r = np.sqrt(max(0,k+x*x+y*y))
         if r<9 or not (r+2<x<w-r-3 and r+2<y<h-r-3):
             continue
+        # At a junction several large contours can vote for a phantom
+        # circle. Require some independent edge pixels after removing the
+        # fitted rims, without discarding real small features inside a disk.
+        independent = np.abs(np.hypot(ex-x, ey-y)-r) < 1.2
+        for a,b,c in disks:
+            independent &= np.abs(np.hypot(ex-a, ey-b)-c) > 2
+        if independent.sum() < 8:
+            continue
         def rim(offset):
             return rgb[np.rint(y+dy*(r+offset)).astype(int),np.rint(x+dx*(r+offset)).astype(int)]
         support = np.max(abs(rim(-1.6)-rim(1.6)),axis=1)>32

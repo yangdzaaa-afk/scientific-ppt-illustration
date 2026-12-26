@@ -71,6 +71,12 @@ def _curve(mask,np,measure):
         coarse=np.delete(coarse,k,axis=0)
     # Re-anchor the ordered contour if its previous starting seed was removed.
     anchor=int(np.flatnonzero(np.all(c==coarse[0],axis=1))[0]);c=np.roll(c,-anchor,axis=0)
+    if len(coarse)>12:
+        # Only strongly re-entrant corners justify a partition. A convex
+        # circle must not pass by fitting two polygonal semicircles.
+        cross=prev[:,0]*nxt[:,1]-prev[:,1]*nxt[:,0]
+        if min(np.sum(cross>0),np.sum(cross<0))>=2:
+            return None,'complex_concave_face'
     if not 3<=len(coarse)<=12:return None,'too_many_or_few_corners'
     indices=[int(np.flatnonzero(np.all(c==p,axis=1))[0]) for p in coarse]+[len(c)]
     lines=[]
@@ -164,12 +170,43 @@ def _analyze(rgb,codes,digest):
             if clearance.max()<4.5:
                 rejected['small_or_thin']+=1;continue
             fit,why=_curve(mask,np,measure)
-            if fit is None:rejected[why]+=1;continue
-            pts,iou=fit;top,left=(s.start for s in sl);pts=pts+[left,top]
-            sy,sx=np.unravel_index(np.argmax(clearance),tuple(v+2 for v in mask.shape))
-            rows.append({'rgb':f'{color:06X}','visible_pixels':area,'mask_self_iou':iou,'label_xy':[int(left+sx-1),int(top+sy-1)],
-                         'polygon_px':np.round(pts,3).tolist(),'bbox_px':[left,top,sl[1].stop,sl[0].stop]})
-            if len(rows)>LIMITS[2]:return refuse('polygon_budget')
+            parts=[(mask,sl,fit)]
+            if why=="complex_concave_face" and max(mask.shape)>=64:
+                # One bounded cut for a concave visible face with several notches.
+                # Never fill a hole, bridge disconnected parts or emit a partial fit.
+                axis=int(np.argmax(mask.shape))
+                cut=mask.shape[axis]//2
+                halves=np.split(mask,[cut],axis=axis)
+                parts=[]
+                for index,half in enumerate(halves):
+                    bounds=ndi.find_objects(half.astype(np.uint8))
+                    if not bounds or half.sum()<min_area:
+                        break
+                    local=bounds[0]
+                    cropped=half[local]
+                    if min(cropped.shape)<7 or ndi.distance_transform_edt(np.pad(cropped,1)).max()<4.5:
+                        break
+                    half_fit,_=_curve(cropped,np,measure)
+                    if half_fit is None:
+                        break
+                    offset=[sl[0].start,sl[1].start]
+                    offset[axis]+=index*cut
+                    box=tuple(slice(v+t.start,v+t.stop) for v,t in zip(offset,local))
+                    parts.append((cropped,box,half_fit))
+                if len(parts)!=2:
+                    rejected[why]+=1
+                    continue
+            elif fit is None:
+                rejected[why]+=1
+                continue
+            for part,box,fit in parts:
+                pts,iou=fit;top,left=(s.start for s in box);pts=pts+[left,top]
+                dist=clearance if part is mask else ndi.distance_transform_edt(np.pad(part,1))
+                sy,sx=np.unravel_index(np.argmax(dist),dist.shape)
+                rows.append({'rgb':f'{color:06X}','visible_pixels':int(part.sum()),'mask_self_iou':iou,'label_xy':[int(left+sx-1),int(top+sy-1)],
+                             'polygon_px':np.round(pts,3).tolist(),'bbox_px':[left,top,box[1].stop,box[0].stop]})
+                if len(parts)>1:rows[-1]['partition']='visible_fragment'
+                if len(rows)>LIMITS[2]:return refuse('polygon_budget')
     rows.sort(key=lambda r:(r['bbox_px'][1],r['bbox_px'][0],r['rgb']))
     for i,row in enumerate(rows,1):row['id']=f'F{i:03d}'
     report.update(candidates=rows,rejections=dict(sorted(rejected.items())),

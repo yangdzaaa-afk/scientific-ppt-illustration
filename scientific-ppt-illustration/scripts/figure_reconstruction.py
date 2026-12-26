@@ -11,12 +11,8 @@ from tempfile import TemporaryDirectory
 
 from audit_pptx import validate_delivery_mode
 from drawingml import finite_numbers
-from edit_native import EMU_PER_MM, _rgb, read_inventory, set_semantic_metadata
 from native_scripts import scientific_segments
 from PIL import Image
-from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
-from pptx.util import Pt
-from pptx_primitives import Canvas, U, el, gradient, paint, transform_path
 
 
 def describe(data):
@@ -90,6 +86,7 @@ def _box(box, limit):
 
 
 def _points(commands, region):
+    from pptx_primitives import transform_path
     if (
         not isinstance(commands, list)
         or len(commands) < 2
@@ -155,6 +152,8 @@ def expand_objects(objects):
 
 
 def _fill(value):
+    from edit_native import _rgb
+    from pptx_primitives import gradient
     if not isinstance(value, dict):
         return _rgb(value, "fill")
     stops, angle = value.get("stops"), value.get("angle", 0)
@@ -168,6 +167,8 @@ def _fill(value):
 
 
 def _text(canvas, item, box):
+    from edit_native import _rgb
+    from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
     text, pt = item.get("text"), item.get("size_pt")
     finite_numbers([pt], "size_pt")
     if (
@@ -207,6 +208,9 @@ def _text(canvas, item, box):
 
 
 def _draw(canvas, item, region, scale, source, folder, binding=None, light_from=None):
+    from edit_native import _rgb, set_semantic_metadata
+    from pptx.util import Pt
+    from pptx_primitives import U, el, paint, transform_path
     if not isinstance(item, dict) or any(
         not isinstance(item.get(k), str) or not item[k].strip() for k in ("id", "kind")
     ):
@@ -440,6 +444,8 @@ def compare_regions(source, preview, region, regions=None, *, tone_regions=None,
 
 
 def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_review_app=None):
+    from edit_native import EMU_PER_MM, read_inventory
+    from pptx_primitives import Canvas, U
     config, output = Path(config), Path(output)
     if output.exists() or output.is_symlink():
         raise FileExistsError(output)

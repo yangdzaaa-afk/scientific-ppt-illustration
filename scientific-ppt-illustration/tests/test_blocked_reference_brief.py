@@ -136,3 +136,18 @@ def test_reference_measurements_saved_once_without_deck_or_second_inspection(tmp
         with pytest.raises(SystemExit):
             main([*args, "--reference-json", str(tmp_path/"bad.json"), *extra])
         assert not (tmp_path/"bad.json").exists()
+
+
+def test_reference_inspection_does_not_import_pptx_writer(tmp_path):
+    import subprocess
+
+    code = """
+import sys
+sys.path.insert(0, sys.argv[1])
+from scientific_ppt import main
+main(['--brief','--request','按参考图复原成原生可编辑 PPT','--source',sys.argv[2]])
+assert 'pptx' not in sys.modules
+"""
+    result = subprocess.run([sys.executable, "-X", "utf8", "-c", code, str(SCRIPTS), str(jpeg(tmp_path))],
+                            capture_output=True, check=True)
+    assert json.loads(result.stdout)["route"] == "reference_figure_reconstruction"

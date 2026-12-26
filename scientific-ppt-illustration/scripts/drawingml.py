@@ -11,6 +11,9 @@ from math import isfinite
 from numbers import Real
 
 
+EMU_PER_LOGICAL_PX = 10160  # 90 px/in
+EMU_PER_PT = 12700
+
 CAMERA_PRESETS = frozenset("""
 legacyObliqueTopLeft legacyObliqueTop legacyObliqueTopRight legacyObliqueLeft
 legacyObliqueFront legacyObliqueRight legacyObliqueBottomLeft legacyObliqueBottom

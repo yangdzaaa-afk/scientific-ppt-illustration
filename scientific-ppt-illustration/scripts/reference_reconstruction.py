@@ -95,8 +95,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
     """Give the calling agent evidence and concrete existing routes, not guessed science."""
     path = Path(path)
     inspected = inspect_reference(path)
-    from pptx.util import Pt
-    from pptx_primitives import U
+    from drawingml import EMU_PER_LOGICAL_PX, EMU_PER_PT
     style=inspected["style_policy"]
     w, h = inspected["size_px"]
     # Logical scene pixels are not necessarily the original image pixels.
@@ -128,7 +127,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
              "unit_contract": {
                  "basic_objects": {"width_pt":"final_slide_pt", "size_pt":"final_slide_pt"},
                  "advanced_scene_ir": {"style.line_width":"logical_scene_px", "style.font_size":"pt"},
-                 "emu_per_logical_scene_px":U, "emu_per_pt":int(Pt(1)),
+                 "emu_per_logical_scene_px":EMU_PER_LOGICAL_PX, "emu_per_pt":EMU_PER_PT,
                  "template_scene_px_per_reference_px":scale,
                  "use":"For the unmodified full-image advanced_plan_template, multiply measured reference stroke pixels by this uniform scale to obtain root-level style.line_width. Do not convert that width to points. Recompute mapping for a new crop, page or group transform. Font size is a nominal point size, not measured glyph ink height."},
              "boundary":"Start with the simplest source-matching native paint; no unobserved shadows, glossy highlights or bevels."},
