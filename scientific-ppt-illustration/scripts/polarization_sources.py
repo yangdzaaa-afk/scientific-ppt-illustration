@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""LSV/CV plot-only source/axis identity. Never calibrate a reference or normalize current."""
+"""LSV/CV plot-only source/axis identity and dispatch for GITT time traces. Never calibrate a reference or normalize current."""
 from copy import deepcopy
 import hashlib
 import json
@@ -9,7 +9,7 @@ import re
 from cdl_units import _norm, _unit as density_unit, _area_tag
 from rrde_potential import conditions as potential_conditions, _CROSS as OTHER_REFERENCE_OPERATIONS
 
-TYPES={"lsv","cv"}; EXT={".csv",".tsv",".txt",".xlsx"}
+TYPES={"lsv","cv","gitt"}; EXT={".csv",".tsv",".txt",".xlsx"}
 AMP={"pA":1e-9,"nA":1e-6,"uA":.001,"mA":1.,"A":1000.}
 BOUNDARY="LSV/CV 电压默认显示 V；只按已确认的源单位缩放电压坐标，保留原表、扫描顺序、电流及其误差；未执行参比、面积或 iR 换算及 Tafel 拟合。原生 OPJU 与交互效果须在 Windows Origin 验证。"
 CALIBRATE={"reference_offset","reference_offset_v","potential_offset_v","reference_conversion","reference_shift_v",
@@ -72,6 +72,8 @@ def _merge(role,items):
     if len(found)>1:raise ValueError(f"Polarization {role} conflict: {sorted(found)}; no numerical transformation is performed")
     return next(iter(found),None)
 def binding(p,x,y,err=None):
+    from gitt_trace import active as time_profile, binding as bind_time
+    if time_profile(p):return bind_time(p,x,y,err)
     if "axes" not in p:
         from origin_profiles import chart
         p=deepcopy(p);chart(p,{})
@@ -188,14 +190,22 @@ def inspect(path,supplied=(),request=""):
     from origin_profiles import chart
     from origin_native import table
     from zipfile import ZipFile,BadZipFile
-    check_intent(request)
     from polarization_voltage import requested,raw_technique,resolve
-    path=Path(path).resolve();mode=raw_technique(path,request);choice=requested(request)
-    if mode and mode not in ("CV","LSV"):raise ValueError("Give one technique for this two-column raw polarization table")
+    path=Path(path).resolve();mode=raw_technique(path,request)
+    if mode and mode not in ("CV","LSV","GITT"):raise ValueError("Give one technique for this two-column raw polarization table")
     cfg={"figures":[{"panels":[{"id":"panel1","source":path.name,"technique":mode}]}]} if mode else config(path)
     if cfg is None or not mode and path.stat().st_size>2_097_152:raise ValueError("Expected a bounded LSV/CV figures request (2 MiB) or two-column raw data")
     specs=[p for sh in cfg["figures"] if isinstance(sh,dict) and isinstance(sh.get("panels"),list) for p in sh["panels"] if isinstance(p,dict)]
     polar=[p for p in specs if active(p) and isinstance(p.get("source"),str) and Path(p["source"]).suffix.lower() in EXT]
+    from gitt_trace import active as time_profile,requested as time_request,check_intent as time_intent,BOUNDARY as TIME_BOUNDARY
+    chronos=[p for p in polar if time_profile(p)]
+    glic=time_request(request) if chronos else None
+    if chronos:time_intent(request)
+    choice=None
+    if len(chronos)!=len(polar):
+        check_intent(request);choice=requested(request)
+    if chronos and len(chronos)!=len(polar) and (choice or any(glic.values())):
+        raise ValueError("A voltage is X in CV/LSV and Y in GITT; declare display units on each panel of a mixed request")
     if not 1<=len(polar)<=64:raise ValueError("Check at most 64 polarization panels per request")
     ids=[p.get("id") for p in specs]
     if any(not isinstance(i,str) or not i for i in ids) or len({i.casefold() for i in ids})!=len(ids):raise ValueError("Supply unique panel identities")
@@ -227,7 +237,7 @@ def inspect(path,supplied=(),request=""):
                 except BadZipFile as exc:raise ValueError("Invalid polarization XLSX package") from exc
             pins[rel]=digest(src)
         if not isinstance(item.get("curves",[]),list) or len(item.get("curves",[]))>256:raise ValueError("Limit one polarization panel to 256 selected curves")
-        resolve(item,src,preset,choice,bare=bool(mode))
+        resolve(item,src,preset,choice,bare=bool(mode),time_options=glic)
         chart(item,preset)
         _,values=table(src,item,_polar_prepared=True)
         if digest(src)!=pins[rel]:raise ValueError("Polarization input changed during comparison")
@@ -254,10 +264,13 @@ def inspect(path,supplied=(),request=""):
             _,target=_label_ref(token)
             if any((v["source_reference"] or "").split(" [")[0]!=target for p in receipts for v in p["curves"]):
                 raise ValueError("A voltage-unit change cannot move a trace to a different reference electrode")
-    check_axis_instructions(request,receipts)
+    if chronos:
+        from gitt_trace import check_errors
+        check_errors(request,[p for p in receipts if time_profile(p)])
+    check_axis_instructions(request,[p for p in receipts if not time_profile(p)])
     if digest(path)!=origin:raise ValueError("Polarization configuration changed during preflight")
-    return {"source_sha256":origin,"table_sha256":pins,"panels":receipts,"raw_technique":mode,"requested_voltage_unit":choice,
-            "scope":BOUNDARY}
+    return {"source_sha256":origin,"table_sha256":pins,"panels":receipts,"raw_technique":mode,"requested_voltage_unit":choice,**({"gitt_display":glic} if chronos else {}),
+            "scope":TIME_BOUNDARY if len(chronos)==len(polar) else BOUNDARY+" "+TIME_BOUNDARY if chronos else BOUNDARY}
 
 
 def require_effective(config, checked, panels):

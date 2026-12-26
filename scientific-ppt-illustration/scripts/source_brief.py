@@ -165,12 +165,24 @@ def describe_binding(mode, plan, args, *, inspect_content):
         elif mode=="origin_polarization":
             from polarization_sources import BOUNDARY
             receipt["delivery_boundary"]=BOUNDARY
+            from gitt_trace import active as time_profile,BOUNDARY as TIME_BOUNDARY
+            from polarization_sources import config,active as measured_profile
+            from polarization_voltage import raw_technique
+            cfg=(config(path) or {}) if path else {}
+            types={("gitt" if time_profile(p) else "polarization") for sh in cfg.get("figures",[]) if isinstance(sh,dict)
+                   for p in sh.get("panels",[]) if measured_profile(p)}
+            if path and raw_technique(path,plan.get("source_request",plan["request"]))=="GITT":types.add("gitt")
+            if "gitt" in types:
+                receipt["mode"]="origin_gitt_trace" if len(types)==1 else "origin_electrochem_profiles"
+                receipt["delivery_boundary"]=TIME_BOUNDARY if len(types)==1 else BOUNDARY+" "+TIME_BOUNDARY
+                receipt["required_inputs"]=["one electrochemical figures JSON or one explicit two-column GITT table","measured time/voltage units and electrode or cell identity","licensed Windows Origin for native delivery"]
             if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
             elif checked:=args.get("polarization_binding"):
+                receipt["delivery_boundary"]=checked["scope"]
                 receipt["source_sha256"]=checked["source_sha256"]
                 parameters={"panel_count":len(checked["panels"]),"panels":[
                     {"id":p["id"],"source":p["source"],"table_sha256":checked["table_sha256"][p["source"]],"axes":p["axes"],
-                     "rows":p["table_rows"],"curves":p["curve_count"],"first_curve":{k:v for k,v in p["curves"][0].items() if k not in ("source_x_sha256","plot_x_sha256")}}
+                     "rows":p["table_rows"],"curves":p["curve_count"],"first_curve":{k:v for k,v in p["curves"][0].items() if not k.endswith("_sha256")}}
                     for p in checked["panels"][:4]]}
         elif mode=="native_material_swatch":
             from native_material_swatch import BOUNDARY

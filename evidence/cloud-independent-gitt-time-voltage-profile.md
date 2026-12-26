@@ -1,0 +1,7 @@
+# Independent GITT measured time/voltage profile source binding
+
+Exact integration base 54ebc2e668ef60521bcc6c2400a79a4781034ed4; patch SHA256 d76794451250e05e0f7f3eb37c1232cce5c16c6d5a6e010a295f76b141d446d6.
+
+Root independent fresh actual 28 unified requests: 15 valid, 13 refusal, plus three separate RRDE controls. False old prepared GITT path rendered 600 s and 3500 mV as 600 h and 3500 V without changing values. New binding only converts a known numeric clock and the declared measured voltage; default V, explicit mV override, preserve same electrode reference or actual cell voltage, reject mismatched/unknown reference or mixed clocks, preserve step-clock resets and pulse/relaxation order. The trace does not infer GITT diffusion coefficients, remove IR or apply cross-reference calibration. Actual native writer-boundary worksheet X/Y/absolute Y error, column identity, axes and raw/derived source hash verified. Public BSD PyProBE Neware XLSX selected contiguous source rows 490858–490985 (128 rows through a real pulse→relaxation transition), source object 4f2eca2d6f42d4ab350e311f58f82774b78ff54c, original V hash 1c85b054fb9bbaa8cfede3515e1b0c1175c279970b391afa551ea12fa504e7e8. RRDE −450mV vs declared source correctly yields −0.450V or explicit mV, electron number unchanged, cross-reference rejected.
+
+Root319 tests passed, one host skip; agent270 passed, two desktop-only skips. Native reader/value/writer-boundary mocks; no Windows Origin or user host, no DFT/GITT diffusion calculation.

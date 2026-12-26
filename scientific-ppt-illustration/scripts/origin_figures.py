@@ -942,7 +942,7 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
     for layout in cfg["figures"]:
         for panel in layout["panels"]:
             if polarization_panel(panel) and Path(panel.get("source","")).suffix.lower() in polarization_tables:
-                resolve_polarization(panel,config.parent/panel["source"],defaults,bound_polar.get("requested_voltage_unit"),bare=bool(bound_polar.get("raw_technique")))
+                resolve_polarization(panel,config.parent/panel["source"],defaults,bound_polar.get("requested_voltage_unit"),bare=bool(bound_polar.get("raw_technique")),time_options=bound_polar.get("gitt_display"))
     if group_panel is not None:
         if (config.suffix.lower() not in {".csv", ".tsv", ".txt", ".xlsx"}
                 or not isinstance(group_panel, dict) or set(group_panel)-{"reverse_x"} != {"group_curves", "kind", "axes"}

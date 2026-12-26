@@ -121,10 +121,16 @@ def curve_table(path, item, *, _polar_prepared=False):
                 raise ValueError("Too few complete pairs")
             if polar is not None:
                 from polarization_voltage import convert
-                a[:,0]=convert(a[:,0],polar[-1])
+                if polar[-1].get("family")=="gitt":
+                    from gitt_trace import scaled
+                    for j,role in enumerate(roles):a[:,j]=scaled(a[:,j],polar[-1],role)
+                else:a[:,0]=convert(a[:,0],polar[-1])
             start = len(columns)
             for j, i in enumerate(ix):
                 title = polar[-1]["plot_x"] if j==0 and polar is not None else spec.get("name", names[i]) if j == 1 else names[i]
+                if polar is not None and polar[-1].get("family")=="gitt" and j:
+                    from gitt_trace import alias
+                    title=(alias(spec["name"],polar[-1]) if "name" in spec else polar[-1]["plot_y"]) if j==1 else polar[-1]["plot_yerr"]
                 if not isinstance(title, str) or not title.strip():
                     raise ValueError("Missing column name")
                 headers.append(title.strip())
