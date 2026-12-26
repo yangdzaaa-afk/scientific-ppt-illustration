@@ -343,7 +343,7 @@ def deconvolve(x, y, spec, baseline=None, sigma=None):
     return baseline, parts, fit, info
 
 
-def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers=None, fe_points=None, cdl_headers=None, dos_headers=None):
+def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers=None, fe_points=None, cdl_headers=None, dos_headers=None, mott_headers=None):
     mode = job["mode"]
 
     def col(k):
@@ -545,7 +545,7 @@ def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers
         from origin_measurements import MODES, measure
 
         if mode in MODES:
-            return graphs, measure(job, col, graph, graphs, rrde_config=rrde_config, rrde_headers=rrde_headers, fe_points=fe_points, cdl_headers=cdl_headers)
+            return graphs, measure(job, col, graph, graphs, rrde_config=rrde_config, rrde_headers=rrde_headers, fe_points=fe_points, cdl_headers=cdl_headers,mott_headers=mott_headers,mott_names=names)
         from origin_screening import MODES as MODELS
         from origin_screening import evaluate
 
@@ -776,6 +776,8 @@ def analyze(config, folder):
         for index, job in enumerate(cfg["jobs"]):
             from dos_coordinates import location as dos_location
             dos_location(job,cfg)
+            from mott_coordinates import location as mott_location
+            mott_location(job,cfg)
             group_requests = _group_requests(job)
             if any(v not in ("off", "auto", "require") for v in group_requests.values()):
                 raise ValueError("group_curves must be auto, require or off")
@@ -840,6 +842,10 @@ def analyze(config, folder):
                 elif job["mode"] in ("dos","pdos"):
                     from dos_coordinates import headers
                     graphs,info=derive(job,names,data,dos_headers=headers(job,path))
+                elif job["mode"]=="mott":
+                    from mott_coordinates import source_headers,check_workbook
+                    bound=source_headers(job,path);check_workbook(job,path,names,data,bound)
+                    graphs,info=derive(job,names,data,mott_headers=bound)
                 elif job["mode"] == "cdl":
                     from eis_units import positional_headers
                     graphs, info = derive(job, names, data, cdl_headers=positional_headers(job, path, technique="Cdl"))

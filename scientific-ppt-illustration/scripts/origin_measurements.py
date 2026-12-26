@@ -28,7 +28,7 @@ def grid(job, col):
     return x, y, z
 
 
-def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_points=None, cdl_headers=None):
+def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_points=None, cdl_headers=None, mott_headers=None, mott_names=()):
     m = job["mode"]
     axes = job.get("axes")
 
@@ -144,8 +144,16 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
             outside_two_four_e_rows=np.flatnonzero(outside).tolist(),
         )
     if m == "mott":
-        r = fit(get("x"), 1 / positive(get("capacitance")) ** 2)
-        r["x_intercept"] = -r["intercept"] / r["slope"] if r["slope"] else None
+        from mott_coordinates import values
+        x,y,contract=values(job,col,mott_names,mott_headers)
+        axes=contract["axes"]
+        r=fit(x,y)
+        if not np.isfinite([r[k] for k in ("intercept","slope","slope_se","intercept_se","r_squared","residual_sd")]+r["slope_ci95"]).all():raise ValueError("Mott OLS exceeds finite precision")
+        zero=-r["intercept"]/r["slope"] if r["slope"] else None
+        if zero is not None and not np.isfinite(zero):raise ValueError("Mott intercept exceeds finite precision")
+        r.update(x_intercept=zero,x_intercept_unit=contract["x_unit"],mott_coordinates=contract,
+                 slope_ci95_includes_zero=bool(r["slope_ci95"][0]<=0<=r["slope_ci95"][1]),
+                 x_intercept_extrapolated=bool(zero<min(x) or zero>max(x)) if zero is not None else None)
         return r
     if m == "arrhenius":
         from arrhenius_kinetics import coordinates

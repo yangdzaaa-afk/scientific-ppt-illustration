@@ -130,6 +130,11 @@ def inputs(config, supplied=(), *, bind_wt=False):
                 raise ValueError('Analysis exceeds 256 different source tables')
         from dos_coordinates import location as dos_location
         dos_location(job,cfg)
+        from mott_coordinates import location as mott_location
+        mott_location(job,cfg)
+        if job["mode"]=="mott":
+            from mott_coordinates import settings,source_headers
+            settings(job,source_headers(job,config.parent/job["source"]))
         if job["mode"] in ("dos","pdos"):
             from dos_coordinates import headers,settings as dos_settings
             dos_settings(job,headers(job,config.parent/job["source"]))
@@ -234,6 +239,11 @@ def prepare(config, destination, frozen, *, request=""):
             if job["mode"] in ("dos","pdos"):
                 d=report[job["id"].lower()]["results"]["dos_coordinates"]
                 job["dos_coordinates"]={k:d[k] for k in ("source_unit","plot_unit","plot_reference","fermi_supplied","fermi_in_source_units","explicit_conversion")}
+            if job["mode"]=="mott":
+                r=report[job["id"].lower()]["results"];m=r["mott_coordinates"]
+                job["mott"]={"x_intercept":r["x_intercept"],"x_intercept_unit":r["x_intercept_unit"],"reference":m["plot_reference"],
+                    "extrapolated":r["x_intercept_extrapolated"],"source_form":m["input_form"],"plot_capacitance_basis":m["plot_basis_unit"],"plot_ordinate":m["axes"][1],"frequency_Hz":m["frequency"]["Hz"],
+                    "interpretation":"OLS zero crossing only; no physical flat-band or carrier-density estimate"}
             if job["mode"] == "cdl":
                 fit = report[job["id"].lower()]["results"]
                 contract = fit["cdl_unit_contract"]
