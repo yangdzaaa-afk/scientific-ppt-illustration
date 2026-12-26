@@ -12,6 +12,8 @@
 
 新目录下 `review.json` 绑定原文件路径、SHA256 和全部预览图 SHA256。简报按图号列出两张全图和八个局部文件（同一位置两两对照，不传输 Base64），状态固定为未确认。只有私有 PowerPoint 能完成这一步；没有它不能改用缩略图冒充。仅导出请求页，不导出全稿 PDF。仅审阅未获换图许可，就到此为止。
 
+用户还可以说“先把审阅包放到这个目录下的新文件夹，简单告诉我晶面标注和放大圈原来有没有，附上审阅指纹”。此时新目录必须直接位于两份来源所在目录。visual_checks 是待核清单。打开原图和新版的全图、对应局部，按图号说明实际所见。无法辨认就保留未确认，不能自动补画或进入写稿阶段。
+
 人工看过并批准后，保留原文件、新目录、图号和顺序；从上一步复制实际指纹替换示例占位符，不再传 `--allow-host`：
 
     python scripts/scientific_ppt.py --brief --execute --source main.docx --source figures.pptx --source review/review.json --output review/candidate.docx --request "用主图 PPT 更新 Word 中的 Scheme 1 和 Figure 1，已查看全图和局部，批准生成候选稿，审阅指纹 SHA256=<实际64位指纹>。"
@@ -30,7 +32,7 @@
 
     python scripts/origin_peer_style.py --allow-host --target new-a.opju --peer c.opju --peer f.opju --output matched-a.opju
 
-记录输出 JSON。独立工程按原生尺寸计。若要按已保存 PPT 的实际排版测量，可将两个 peer 换为 --deck main.pptx --peer 1/c --peer 1/f，斜线前是页号，后是唯一的 Origin 对象名称。该读取路径仍待真实双对象验证，不创建 OLE。须核对对象未裁剪、无旋转、无组合变换。功能以真实图层毫米数和页面边距计算有效框，按页面缩放及 layer.factor 折算字号与线宽。同组差异超过 2% 时暂停。脚本只生成新 OPJU，保存重开比对表格、分组和样式，按 place_full_page_mm 放置整页。需要写回主图时，沿现有 Origin OLE 单对象替换流程核对唯一目标、图例和所有非目标指纹。不得以输出工程冒充已更新 PPT。
+记录输出 JSON。独立工程按原生尺寸计。若要按已保存 PPT 的实际排版测量，可将两个 peer 换为 --deck main.pptx --peer 1/c --peer 1/f，斜线前是页号，后是唯一的 Origin 对象名称。公开电化学样例的同页 oxygen5、oxygen25 已通过 Windows Origin 实机读取。读取已保存的嵌入工程，不激活或写回 PPT。仅有图层而不含工作表时只能证明样式，不能据此证明来源数据完整。须核对对象未裁剪、无旋转、无组合变换。功能以真实图层毫米数和页面边距计算有效框，按页面缩放及 layer.factor 折算字号与线宽。同组差异超过 2% 时暂停。脚本只生成新 OPJU，保存重开比对表格、分组和样式，按 place_full_page_mm 放置整页。reopened.frame_mm 是原生工程内框，goal.frame_mm 是按放置尺寸换算后的有效框，effective_pt 是同一缩放下的字号与线宽。fingerprint 用于比较目标工程保存前后的数据与分组。需要写回主图时，沿现有 Origin OLE 单对象替换流程核对唯一目标、图例和所有非目标指纹。不得以输出工程冒充已更新 PPT。
 
 ## 核对新版与旧图
 

@@ -71,7 +71,13 @@ def _bind_sync(request, paths):
     receipts = [p for p in paths if p.name == "review.json"]
     if len(docs) != 1 or len(decks) != 1 or len(receipts) > 1 or len(paths) != 2 + len(receipts):
         raise ValueError(DOC)
-    text = norm(request)
+    text = norm(request).strip()
+    # A named folder is context only when it is the actual shared parent.
+    parent = norm(docs[0].parent)
+    if docs[0].parent == decks[0].parent and text.startswith(parent):
+        context = re.match(r"\s*(?:里|中)是(?:仿真|合成)?论文(?:样稿)?。", text[len(parent):])
+        if context:
+            text = text[len(parent) + context.end():]
     for p, kind in ((docs[0], "word"), (decks[0], "ppt")):
         text = re.sub(r"(?<![a-z0-9_.])" + re.escape(norm(p.name)) + r"(?![a-z0-9_.])", kind, text)
     # Mask complete label lists before splitting punctuation; never accept 1a or a range by prefix.
@@ -95,12 +101,22 @@ def _bind_sync(request, paths):
     approval = None
     action = False
     prepare_only = False
+    visual_checks = []
+    local_folder = False
     for clause in clauses:
         c = re.sub(r"^(?:请帮我|请|帮我)", "", clause)
         if re.fullmatch("|".join((sync, forward, reverse)), c):
             if action: raise ValueError("重复或歧义的图件范围")
             action = True
         elif re.fullmatch(r"(?:先|只|仅)(?:看|查看|核对|对照|生成|准备)(?:换图)?(?:全图和局部|原图和局部|全图与局部|局部和全图|审阅包|核对预览|换图预览)", c):
+            prepare_only = True
+        elif re.fullmatch(r"(?:先)?把审阅包放到(?:指定的|这个目录下的)新文件夹", c):
+            local_folder = local_folder or "这个目录" in c
+            prepare_only = True
+        elif re.fullmatch(r"(?:附上|给出|返回)审阅指纹", c):
+            prepare_only = True
+        elif re.fullmatch(r"(?:检查|核对|简单告诉我|告诉我)(?:晶面标注和放大圈|晶面标注|放大圈)(?:原来)?(?:有没有|是否已有|是否存在)", c):
+            visual_checks.extend(k for k in ("晶面标注", "放大圈") if k in c and k not in visual_checks)
             prepare_only = True
         elif re.fullmatch(r"已(?:核对|查看|审阅|确认)(?:了)?(?:原图和局部|全图和局部|全图与局部)", c):
             looked = True
@@ -123,6 +139,8 @@ def _bind_sync(request, paths):
             raise ValueError("候选稿需要明确的已看图和局部、确认生成候选稿、已审阅指纹及对应 review.json；不得与仅预览混用")
         mode = "candidate"
     return dict(source=str(docs[0]), deck=str(decks[0]), mode=mode, labels=labels,
+                **({"visual_checks": visual_checks} if visual_checks else {}),
+                **({"local_folder": True} if local_folder else {}),
                 **(dict(receipt=str(receipts[0]), approval=approval) if receipts else {}))
 
 
@@ -190,6 +208,8 @@ def missing(route, args):
     path = Path(dst)
     if not path.parent.is_dir() or path.exists() or path.is_symlink():
         return ["new output under an existing parent (no overwrite)"]
+    if args.get("local_folder") and any(path.resolve().parent != Path(args[k]).resolve().parent for k in ("source","deck")):
+        return ["审阅包必须位于两份来源文件所在的同一目录下"]
     if args.get("mode") == "review" and path.suffix.lower() in {".docx",".pptx",".opju",".json"}:
         return ["choose a new review directory, not a document filename"]
     if args.get("mode") == "candidate":
@@ -273,6 +293,8 @@ def execute(route, request, frozen, dst, allow_host):
             for rel in [pair["old"],pair["new"],*pair["old_roi"],*pair["new_roi"]]:
                 hashes[rel] = _digest(stage/rel)
             pair.update(old_sha256=hashes[pair["old"]], new_sha256=hashes[pair["new"]])
+        if args.get("visual_checks"):
+            record["visual_checks"] = dict.fromkeys(args["visual_checks"], "unconfirmed")
         record.update(schema="peer-figure-review-v1", inputs={"word":str(doc),"pptx":str(deck)},preview_sha256=hashes)
         if record["host"].get("output_dir"):
             record["host"]["output_dir"] = str(dst/"slides")
@@ -280,5 +302,5 @@ def execute(route, request, frozen, dst, allow_host):
         approval = _digest(path)
         publish_new_directory(stage,dst)
     return dst/"review.json", dict(stage="review", review=str(dst/"review.json"), review_sha256=approval,
-            visual_status="unconfirmed", candidate_written=False, input_sha256={"word":frozen[doc],"pptx":frozen[deck]}, images=images,
-            continuation="核对列出的全图和局部；未看清不能判为缺失。若获准，用同一请求图号、原两份文件和 review.json，注明已核对、批准生成候选稿及审阅指纹。")
+            visual_checks=record.get("visual_checks", {}), visual_status="unconfirmed", candidate_written=False, input_sha256={"word":frozen[doc],"pptx":frozen[deck]}, images=images,
+            continuation="核对列出的全图和局部；未看清不能判为缺失，已看到的标注不要补画。若获准，用同一请求图号、原两份文件和 review.json，注明已核对、批准生成候选稿及审阅指纹。")

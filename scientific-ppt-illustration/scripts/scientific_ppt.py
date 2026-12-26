@@ -1558,7 +1558,10 @@ def _brief_result(state):
         raw = state["artifacts"]["result_1"]["metadata"]["report"]
         keep = ("stage","review","review_sha256","visual_status","candidate_written","input_sha256","images","continuation",
                 "candidate","sha256","verified_images","document_xml","word_render","output","output_sha256",
-                "goal","effective_pt","place_full_page_mm","ppt_written")
+                "goal","effective_pt","place_full_page_mm","ppt_written","fingerprint","visual_checks")
+        if raw.get("reopened"):
+            raw = dict(raw, reopened={k:raw["reopened"][k] for k in ("frame_mm","groups","layer_factor")})
+            keep += ("reopened",)
         artifact = dict(artifact, metadata=dict(artifact["metadata"], report={k:raw[k] for k in keep if k in raw}))
     inspection = state.get("reference_inspection")
     if (inspection and state["status"] == "needs_input" and artifact is None

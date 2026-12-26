@@ -122,3 +122,28 @@ def test_nested_session_refuses_changed_origin(server):
     op.exit.assert_called_once()
     handle.Close.assert_called_once()
     assert origin_sessions._ACTIVE_SESSIONS == {}
+
+
+def test_helper_proxy_released_before_exit_on_failure(server):
+    import weakref
+    op, _, _ = server
+    refs = []
+
+    class Proxy:
+        pass
+
+    def failed_inspection():
+        graph = Proxy()
+        refs.append(weakref.ref(graph))
+        raise ValueError("missing worksheet")
+
+    def checked_exit():
+        assert refs[0]() is None
+        op.po = False
+
+    op.exit.side_effect = checked_exit
+    with pytest.raises(ValueError, match="missing worksheet") as caught:
+        with origin_session():
+            failed_inspection()
+    assert any(frame.name == "failed_inspection" for frame in caught.traceback)
+    op.exit.assert_called_once()

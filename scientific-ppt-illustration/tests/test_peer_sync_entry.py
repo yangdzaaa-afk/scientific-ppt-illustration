@@ -56,7 +56,7 @@ def test_public_entry_review_and_approved_candidate(tmp_path, capsys, monkeypatc
     assert record["host"]["output_dir"]==str(folder/"slides")
     assert digest(receipt)==report["review_sha256"] and len(record["preview_sha256"])==20
     assert [p["label"] for p in report["images"]]==labels
-    assert {str(path.relative_to(folder)) for path in folder.rglob("*.png")}==set(record["preview_sha256"])
+    assert {path.relative_to(folder).as_posix() for path in folder.rglob("*.png")}==set(record["preview_sha256"])
     assert report["input_sha256"] == {"word":digest(d),"pptx":digest(f)}
     for pair in report["images"]:
         assert pair["old_sha256"]==digest(folder/pair["old"]) and pair["new_sha256"]==digest(folder/pair["new"])
@@ -162,3 +162,27 @@ def test_explicit_peer_host_and_placement_not_ppt_writeback(tmp_path, monkeypatc
     for other in [q.replace("1/fF","3/fF"),q.replace("1/fF","1/inset"),q.replace("1/C","1/占位图")]:
         assert run_request(other,sources=[target,deck],destination=tmp_path/"bad.opju",allow_host=True)["status"]!="succeeded"
         assert not (tmp_path/"bad.opju").exists()
+
+
+def test_natural_preview_focus_and_scope(tmp_path, monkeypatch, capsys):
+    d,f,labels,folder = sample(tmp_path)
+    monkeypatch.setattr(figure_sync,"review",fake_render)
+    q = (f"{tmp_path} 里是仿真论文。用 figures.pptx 更新 main.docx 中的 Scheme 1 和 Figure 1，"
+         "先看原图和局部，正文、图注和 SI 别动。仅允许私有 PowerPoint 验证，先不换图。"
+         "先把审阅包放到这个目录下的新文件夹，简单告诉我晶面标注和放大圈原来有没有，附上审阅指纹。")
+    nested = tmp_path/"other"
+    nested.mkdir()
+    for bad, dest in [(q,nested/"review"), (q.replace(str(tmp_path), "wrong-folder"), folder),
+                      (q+"补画放大圈",folder),(q+"改写正文",folder),
+                      (q.replace("原来有没有","全部删除"),folder)]:
+        assert run_request(bad,sources=[d,f],destination=dest,allow_host=True)["status"] != "succeeded"
+        assert not dest.exists()
+    result=cli(q,[f,d],folder,capsys,True)
+    assert result["status"]=="succeeded"
+    meta = result["result"]["metadata"]["report"]
+    record = json.loads((folder/"review.json").read_bytes())
+    assert record["visual_checks"] == meta["visual_checks"] == {"晶面标注":"unconfirmed","放大圈":"unconfirmed"}
+    assert not meta["candidate_written"]
+    assert bind(SYNC, UPDATE+"，先把审阅包放到指定的新文件夹，检查晶面标注和放大圈原来有没有，附上审阅指纹。",[d,f])["mode"]=="review"
+    with pytest.raises(ValueError):
+        bind(SYNC, approve(meta["review_sha256"])+"，检查放大圈原来有没有",[d,f,folder/"review.json"])

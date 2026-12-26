@@ -4,6 +4,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 import threading
+import traceback
 
 # Private server leased by the active outermost session on each thread.  A
 # nested ``with origin_session()`` reuses it after re-verifying PID and
@@ -84,6 +85,12 @@ def origin_session():
                 _ACTIVE_SESSIONS[key] = {"op": op, "pid": pid, "depth": 1}
             try:
                 yield op
+            except Exception as error:
+                # Unwound helper frames can keep graph/sheet COM proxies alive
+                # past Application.Exit. Release their locals, keeping the
+                # original exception and stack. Active frames are skipped.
+                traceback.clear_frames(error.__traceback__)
+                raise
             finally:
                 with _SESSION_LOCK:
                     _ACTIVE_SESSIONS.pop(key, None)
