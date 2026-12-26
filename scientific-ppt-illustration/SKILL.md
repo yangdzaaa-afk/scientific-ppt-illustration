@@ -9,7 +9,7 @@ description: pptskill。科研 Word 正文与 SI 按 JACS 等期刊排版、原�
 
 ## 一次进入正确流程
 
-- **按同组图改一个 Origin 子图，或按最新版 PPT 更新 Word 组图**：先看[同组实测与换图](references/peer-figure-sync.md)。从 scientific_ppt.py 先生成全图/局部审阅包，再凭明确授权和收据指纹生成 Word 候选稿；同组曲线另存新 OPJU。占位图不能定规格，核实原图全幅与局部后再判断标注。
+- **按同组图改一个 Origin 子图，或按最新版 PPT 更新 Word 组图**：按[同组实测与换图](references/peer-figure-sync.md)直接传完整原话（保留目录路径）。指定主图 PPT 和 DOCX、仅预览且已允许私有 PowerPoint 时，用 scientific_ppt.py --brief --execute --allow-host 和新输出目录一次生成全图/局部审阅包，再凭明确授权和收据指纹生成 Word 候选稿；同组曲线另存新 OPJU。占位图不能定规格，核实原图全幅与局部后再判断标注。简报已列全图、局部路径和指纹，无需再读脚本源码或整份收据。
 
 - **材料齐全、动作明确**：同一条命令带用户原话、全部授权源文件和新输出，直接 `--brief --execute`。它会先路由和绑定，不必先跑 `task_router.py`、完整 plan 或读取全目录。只读检查不传 `--output`；不修改源稿。
 - **缺材料、含糊或仅问怎么做**：用 `--brief` 而不执行，仍传现有 `--source`；看 `source_binding`、`input_issue`、缺项和宿主边界。缺新输出路径不等于缺原始数据。只问无法从提供材料确定的科学含义或权限，不让用户代写 JSON。

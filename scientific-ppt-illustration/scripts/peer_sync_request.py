@@ -73,11 +73,14 @@ def _bind_sync(request, paths):
         raise ValueError(DOC)
     text = norm(request).strip()
     # A named folder is context only when it is the actual shared parent.
-    parent = norm(docs[0].parent)
-    if docs[0].parent == decks[0].parent and text.startswith(parent):
-        context = re.match(r"\s*(?:里|中)是(?:仿真|合成)?论文(?:样稿)?。", text[len(parent):])
-        if context:
-            text = text[len(parent) + context.end():]
+    parent = docs[0].parent
+    if parent == decks[0].parent:
+        for prefix in (norm(parent), norm(parent.name)):
+            if prefix and text.startswith(prefix):
+                context = re.match(r"\s*(?:里|中)是(?:仿真|合成)?论文(?:样稿)?。", text[len(prefix):])
+                if context:
+                    text = text[len(prefix) + context.end():]
+                    break
     for p, kind in ((docs[0], "word"), (decks[0], "ppt")):
         text = re.sub(r"(?<![a-z0-9_.])" + re.escape(norm(p.name)) + r"(?![a-z0-9_.])", kind, text)
     # Mask complete label lists before splitting punctuation; never accept 1a or a range by prefix.

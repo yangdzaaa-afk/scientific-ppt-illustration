@@ -177,6 +177,9 @@ def test_natural_preview_focus_and_scope(tmp_path, monkeypatch, capsys):
                       (q.replace("原来有没有","全部删除"),folder)]:
         assert run_request(bad,sources=[d,f],destination=dest,allow_host=True)["status"] != "succeeded"
         assert not dest.exists()
+    assert bind(SYNC, q.replace(str(tmp_path), tmp_path.name), [d,f]) == bind(SYNC, q, [d,f])
+    with pytest.raises(ValueError):
+        bind(SYNC, q.replace(str(tmp_path), tmp_path.name+"-old"), [d,f])
     result=cli(q,[f,d],folder,capsys,True)
     assert result["status"]=="succeeded"
     meta = result["result"]["metadata"]["report"]

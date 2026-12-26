@@ -96,3 +96,54 @@ def test_fail_ambiguous_or_partial(tmp_path):
     deck.save(f)
     with pytest.raises(ValueError):
         sync.bindings(d,f,["Figure 1"])
+
+
+@pytest.mark.parametrize("width,blocked", [(1989,True),(1990,False),(2000,False),(2010,False),(2011,True)])
+def test_upfront_and_word_writer_have_same_half_percent_boundary(tmp_path,width,blocked):
+    from office_text import aspect_mismatch
+    old = (2000,1500)
+    size = (width,1500)
+    assert aspect_mismatch(old,size) == blocked
+    assert aspect_mismatch(old,(1000,750)) is False
+    d,f,labels,folder = sample(tmp_path)
+    row = sync.bindings(d,f,labels)[0]
+    row["size"] = old
+    replacement=tmp_path/"new.png"
+    Image.new("RGB",size,"navy").save(replacement,dpi=(width/20,75))
+    spec=dict(name=row["drawing"],source=str(replacement),expected_sha256=row["original_image_sha256"])
+    if blocked:
+        with pytest.raises(ValueError,match="Scheme 1"):
+            sync.check_aspects([row],[size])
+        with pytest.raises(ValueError,match="aspect changed"):
+            sync.edit_text(d,{"images":[spec]})
+    else:
+        sync.check_aspects([row],[size])
+        sync.edit_text(d,{"images":[spec]})
+
+
+def test_mismatches_listed_before_host_and_no_approval(tmp_path, monkeypatch):
+    d,f,labels,folder = sample(tmp_path)
+    deck = Presentation(f)
+    deck.slide_width = Pt(960)
+    deck.slide_height = Pt(540)
+    deck.save(f)
+    monkeypatch.setattr(sync,"review",lambda *a,**kw: pytest.fail("do not launch PowerPoint"))
+    with pytest.raises(ValueError) as caught:
+        sync.prepare(d,f,labels,folder,[])
+    msg = str(caught.value)
+    assert all(k in msg for k in ("Scheme 1","Figure 1","33.33%","2000×1125","不自动拉伸或裁剪"))
+    assert not folder.exists()
+
+
+def test_export_guard_precedes_dpi_and_receipt(tmp_path,monkeypatch):
+    args=sample(tmp_path)
+    def render(deck,out,*,page_widths):
+        out.mkdir()
+        for i,h in [(1,1125),(2,1500)]:
+            Image.new("RGB",(2000,h),"blue").save(out/f"page-{i}.png")
+        return dict(source_sha256=sync.digest(deck),visual_export="pass")
+    monkeypatch.setattr(sync,"review",render)
+    with pytest.raises(ValueError,match="Scheme 1.*单独审阅比例相符的 Figure 1"):
+        sync.prepare(*args,[])
+    assert not (args[-1]/"review.json").exists()
+    assert not (args[-1]/"candidate.docx").exists()
