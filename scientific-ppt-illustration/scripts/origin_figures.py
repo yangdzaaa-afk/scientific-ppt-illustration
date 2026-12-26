@@ -501,10 +501,39 @@ def restore(snapshot, sequence):
 
 
 def publish(op, folder, sheets):
+    # On Windows, quitting PowerPoint after several OLE pastes can tear down
+    # the calling COM apartment, disconnecting the still-owned Origin server.
+    # Keep ownership, PID checks and Quit together on a separate STA.
+    from concurrent.futures import Future, ThreadPoolExecutor
+    from threading import Event
+    import pythoncom
+    from win32com.client import Dispatch
     from office_session import powerpoint_session
 
-    with powerpoint_session() as app:
-        return _publish_with_app(op, folder, sheets, app)
+    ready, done = Future(), Event()
+
+    def host():
+        try:
+            with powerpoint_session() as app:
+                ready.set_result(pythoncom.CoMarshalInterThreadInterfaceInStream(
+                    pythoncom.IID_IDispatch, app._oleobj_))
+                done.wait()
+        except BaseException as exc:
+            if not ready.done():
+                ready.set_exception(exc)
+            raise
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        task = pool.submit(host)
+        app = None
+        try:
+            app = Dispatch(pythoncom.CoGetInterfaceAndReleaseStream(
+                ready.result(), pythoncom.IID_IDispatch))
+            return _publish_with_app(op, folder, sheets, app)
+        finally:
+            app = None
+            done.set()
+            task.result()
 
 
 def _publish_with_app(op, folder, sheets, app):

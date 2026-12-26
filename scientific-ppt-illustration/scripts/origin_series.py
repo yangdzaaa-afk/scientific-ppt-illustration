@@ -302,17 +302,25 @@ def native_line_group(op, graph, spec, *, verify=False, replace=False):
     if plots[0].colorinc != 1:
         raise ValueError("Origin group color increment is not one")
     helper = Path(__file__).with_name("origin_group_palette.c").resolve()
-    op.set_lt_str("spiLineGroupSource", str(helper))
-    if op.lt_float('run.LoadOC("%(spiLineGroupSource$)",16)') != 0:
-        raise RuntimeError("Cannot load the native Origin group palette helper")
+    previous = op.get_lt_str("spiLineGroupSource")
+    try:
+        op.set_lt_str("spiLineGroupSource", str(helper))
+        if op.lt_float('run.LoadOC("%(spiLineGroupSource$)",16)') != 0:
+            raise RuntimeError("Cannot load the native Origin group palette helper")
+    finally:
+        op.set_lt_str("spiLineGroupSource", previous or "")
     # Pass decimal COLORREF values as data, never as untrusted LabTalk expressions.
     rgb = [bytes.fromhex(c[1:]) for c in colors]
-    op.set_lt_str("spiLineGroupRGB", ",".join(str(r | g << 8 | b << 16) for r, g, b in rgb))
-    test = 'spi_line_group_palette(%d,"%%(spiLineGroupRGB$)",%d)'
-    if not verify and op.lt_float(test % (len(colors), 1)) != 1:
-        raise ValueError("Origin could not apply the native group palette")
-    if op.lt_float(test % (len(colors), 0)) != 1:
-        raise ValueError("Origin group palette changed or was not stored")
+    previous = op.get_lt_str("spiLineGroupRGB")
+    try:
+        op.set_lt_str("spiLineGroupRGB", ",".join(str(r | g << 8 | b << 16) for r, g, b in rgb))
+        test = 'spi_line_group_palette(%d,"%%(spiLineGroupRGB$)",%d)'
+        if not verify and op.lt_float(test % (len(colors), 1)) != 1:
+            raise ValueError("Origin could not apply the native group palette")
+        if op.lt_float(test % (len(colors), 0)) != 1:
+            raise ValueError("Origin group palette changed or was not stored")
+    finally:
+        op.set_lt_str("spiLineGroupRGB", previous or "")
 
 
 def bind_unique_group_palette(inventory, colors):

@@ -531,8 +531,9 @@ def _gaussian(x, area, center, fwhm):
     return area * np.exp(-0.5 * ((x - center) / sigma) ** 2) / (sigma * np.sqrt(2 * np.pi))
 
 
-@requires_origin
-def test_real_origin_analysis_jobs_reach_native_build(tmp_path):
+def _c1s_jobs(tmp_path):
+    # The synthetic peaks are Gaussian. Fit eta from a 0.3 start rather
+    # than imposing a fixed 30% Lorentzian component on both peaks.
     x = np.linspace(292, 280, 161)
     y = 0.05 + _gaussian(x, 6, 284.6, 1.4) + _gaussian(x, 3.2, 286.1, 1.8) + 0.003 * np.sin(x * 11)
     np.savetxt(tmp_path / "c1s.csv", np.column_stack([x, y]),
@@ -544,11 +545,30 @@ def test_real_origin_analysis_jobs_reach_native_build(tmp_path):
         "axes": ["Binding energy (eV)", "Intensity (a.u.)"], "residual_axis": "Residual (a.u.)",
         "peaks": [
             {"name": "A", "area": [1, 6, 12], "center": [283.5, 284.6, 285.5],
-             "fwhm": [0.5, 1.4, 3], "eta": 0.3},
+             "fwhm": [0.5, 1.4, 3], "eta": [0, 0.3, 1]},
             {"name": "B", "area": [0.5, 3, 8], "center": [285.6, 286.1, 287],
-             "fwhm": [0.5, 1.8, 3], "eta": 0.3},
+             "fwhm": [0.5, 1.8, 3], "eta": [0, 0.3, 1]},
         ],
     }]}), encoding="utf-8")
+    return jobs
+
+
+def test_fixed_c1s_mixing_fraction_is_not_silently_refitted(tmp_path):
+    jobs = _c1s_jobs(tmp_path)
+    config = json.loads(jobs.read_text(encoding="utf-8"))
+    for peak in config["jobs"][0]["peaks"]:
+        peak["eta"] = 0.3
+    jobs.write_text(json.dumps(config), encoding="utf-8")
+    out = tmp_path / "fixed"
+    origin_analysis.analyze(jobs, out)
+    result = json.loads((out / "analysis.json").read_text(encoding="utf-8"))["c1s"]["results"]
+    assert [p["eta"] for p in result["parameters"].values()] == [0.3, 0.3]
+    assert result["rmse"] == pytest.approx(0.053929, abs=1e-5)
+
+
+@requires_origin
+def test_real_origin_analysis_jobs_reach_native_build(tmp_path):
+    jobs = _c1s_jobs(tmp_path)
     out = tmp_path / "deck"
     state = run_request("用 Origin 对 XPS 的 C1s 谱做分峰拟合，给出峰面积和残差图",
                         sources=[jobs], destination=out, allow_host=True)
@@ -561,6 +581,7 @@ def test_real_origin_analysis_jobs_reach_native_build(tmp_path):
     assert set(params) == {"A", "B"}
     assert params["A"]["area"] == pytest.approx(6.0, rel=0.12)
     assert params["B"]["center"] == pytest.approx(286.1, abs=0.1)
+    assert all(p["eta"] < 0.05 for p in params.values())
     assert results["rmse"] < 0.05
     assert (out / "figures.pptx").stat().st_size > 10_000
     assert sorted(p.name for p in (out / "analysis").iterdir()) == [

@@ -71,6 +71,7 @@ def test_group_readback_refuses_changed_membership_palette_binding_or_increment(
     layer = Layer(spec["datasets"])
     g = Graph([layer])
     op = Mock()
+    op.get_lt_str.side_effect = lambda name: "prior_" + name
     op.lt_float.side_effect = lambda request: 0 if request.startswith("run.") else 1
     native_line_group(op, g, spec)
     assert layer.calls == [(True, 0, 2)]
@@ -78,6 +79,8 @@ def test_group_readback_refuses_changed_membership_palette_binding_or_increment(
     assert all(not hasattr(p, "color") for p in layer.plots)
     encoded = ",".join(str(int.from_bytes(bytes.fromhex(s[1:]), "little")) for s in COLORS)
     op.set_lt_str.assert_any_call("spiLineGroupRGB", encoded)
+    for var in ("spiLineGroupSource", "spiLineGroupRGB"):
+        op.set_lt_str.assert_any_call(var, "prior_" + var)
     writes = 'spi_line_group_palette(3,"%(spiLineGroupRGB$)",1)'
     reads = 'spi_line_group_palette(3,"%(spiLineGroupRGB$)",0)'
     assert [c.args[0] for c in op.lt_float.call_args_list][-2:] == [writes, reads]
@@ -98,6 +101,7 @@ def test_group_readback_refuses_changed_membership_palette_binding_or_increment(
     op.lt_float.side_effect = lambda request: 0
     with pytest.raises(ValueError, match="not stored"):
         native_line_group(op, g, spec, verify=True)
+    assert op.set_lt_str.call_args.args == ("spiLineGroupRGB", "prior_spiLineGroupRGB")
     layer.plots.reverse()
     with pytest.raises(ValueError, match="bindings"):
         native_line_group(op, g, spec, verify=True)
