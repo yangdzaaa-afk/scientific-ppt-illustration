@@ -233,6 +233,24 @@ class DepthEvidence:
 
 
 @dataclass(frozen=True)
+class AxisSupportingPlane:
+    plane_source: tuple
+    axis: str
+    coordinate: float
+    other_vertex_sides: tuple
+    front_source: tuple
+
+
+@dataclass(frozen=True)
+class SourcePlaneDepthEvidence(DepthEvidence):
+    """Snapped crossing disproved on the unsnapped source overlap."""
+    source_b_minus_a_range: tuple
+    source_overlap_area_px2: float
+    supporting_planes: tuple
+    contrary_vertex_distances_px: tuple
+
+
+@dataclass(frozen=True)
 class VisibleFaceRegion:
     source: tuple
     polygons: tuple  # Final page (shell, holes), one compound shape/source.
@@ -515,7 +533,55 @@ def _project(layers,camera,light,ambient,depth_clip,tolerance,counter):
     return faces,all_adjacency,all_normals,tuple(diagnostics)
 
 
-def _occluders(faces,tolerance,counter,face_index=None):
+def _source_plane_order(a,b,points,values,tolerance,counter,world_vertices):
+    """A bounded sufficient proof, never a relaxation of native tolerances.
+
+    A convex face wholly on one side of a front-facing supporting plane
+    cannot cross it on their true positive-area orthographic overlap.
+    Only *exact constant source axes* are certified, not fitted planes.
+    Require independent unsnapped depth agreement and that every contrary
+    snapped witness is strictly outside that overlap by at most one grid.
+    """
+    if world_vertices is None or a.clipped or b.clipped or a.source[0]==b.source[0]:return None
+    if not any(f.front_facing and sum(v!=0 for v in f.normal)==1 for f in (a,b)):return None
+    from shapely.geometry import Polygon,Point
+    counter.use('work_vertices',len(a.vertex_indices)+len(b.vertex_indices))
+    vertices={face.source:tuple(world_vertices[face.source[0]][i] for i in face.vertex_indices)
+              for face in (a,b)}
+    witnesses=[];fronts=set()
+    for own,other in ((a,b),(b,a)):
+        if not own.front_facing:continue
+        source=vertices[own.source];other_points=vertices[other.source]
+        for axis in range(3):
+            value=source[0][axis]
+            if not all(p[axis]==value for p in source):continue
+            # Exact comparisons of source values, no model-space epsilon.
+            signs={1 if p[axis]>value else -1 if p[axis]<value else 0 for p in other_points}
+            if signs=={0} or {-1,1}<=signs:continue
+            relative=(1 if 1 in signs else -1)*(1 if own.normal[axis]>0 else -1)
+            front=own.source if relative<0 else other.source
+            fronts.add(front);witnesses.append(AxisSupportingPlane(own.source,'xyz'[axis],value,
+                                                                   tuple(sorted(signs)),front))
+    if len(fronts)!=1:return None
+    front=fronts.pop()
+    counter.use('work_vertices',len(a.points)*len(b.points))
+    overlap=Polygon(a.points).intersection(Polygon(b.points));_charge(overlap,counter)
+    if overlap.geom_type!='Polygon' or not overlap.is_valid or overlap.area<=tolerance.area_px2:return None
+    depths=[b.depth_at(x,y)-a.depth_at(x,y) for x,y in tuple(overlap.exterior.coords)[:-1]]
+    lo,hi=min(depths),max(depths)
+    if front==a.source:
+        if not (lo < -tolerance.depth and hi <= tolerance.depth):return None
+        contrary=[p for p,d in zip(points,values) if d>tolerance.depth]
+    else:
+        if not (hi > tolerance.depth and lo >= -tolerance.depth):return None
+        contrary=[p for p,d in zip(points,values) if d < -tolerance.depth]
+    counter.use('work_vertices',len(contrary)*(len(overlap.exterior.coords)-1))
+    distances=tuple(overlap.distance(Point(p)) for p in contrary)
+    if not distances or not all(0<d<=tolerance.overlay_grid_px for d in distances):return None
+    return front,(lo,hi),overlap.area,tuple(witnesses),distances
+
+
+def _occluders(faces,tolerance,counter,face_index=None,*,world_vertices=None):
     Polygon,*_=_backend();blockers=[[] for _ in faces];evidence=[]
     counter.use('pair_tests',len(faces)*(len(faces)-1)//2)
     for i,(a,pa) in enumerate(faces):
@@ -540,6 +606,14 @@ def _occluders(faces,tolerance,counter,face_index=None):
                 blockers[j].append(overlap);relation='a_front_within_depth_tolerance'
             else:
                 if a.source[0]==b.source[0]:raise VisibilityAmbiguity('same-layer intersecting surfaces unsupported')
+                certainty=_source_plane_order(a,b,points,values,tolerance,counter,world_vertices)
+                if certainty is not None:
+                    front,source_range,original_area,witnesses,distances=certainty
+                    blockers[j if front==a.source else i].append(overlap)
+                    evidence.append(SourcePlaneDepthEvidence(a.source,b.source,overlap.area,(low,high),
+                        'a_front_source_plane' if front==a.source else 'b_front_source_plane',
+                        tolerance.depth,source_range,original_area,witnesses,distances))
+                    continue
                 positive=_clip(points,values);negative=_clip(points,tuple(-v for v in values))
                 for index,ring in ((i,positive),(j,negative)):
                     if len(ring)>=3:
@@ -759,7 +833,8 @@ def prepare_opaque_scene(layers,camera,*,light=(-1,1,2),ambient=.35,cull_backfac
     faces=[pair for pair in projected if not cull_backfaces or pair[0].front_facing]
     if not faces:raise VisibilityError('scene has no nondegenerate projected front faces')
     face_index=_AABBIndex(tuple(polygon.bounds for _,polygon in faces),execution) if execution_mode=='indexed' else None
-    blockers,evidence=_occluders(faces,tolerance,counter,face_index)
+    blockers,evidence=_occluders(faces,tolerance,counter,face_index,
+        world_vertices={layer.name:layer.mesh.vertices for layer in layers})
     from planar_geometry import PolygonRegion
     from path_regions import prepare_native,RegionBudget
     native_budget=RegionBudget(max_vertices=min(200000,budget.max_output_vertices),
