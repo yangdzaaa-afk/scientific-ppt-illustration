@@ -612,6 +612,13 @@ def _source_args(plan):
         except (ValueError,OSError) as err:
             args.update(source_role_issue=str(err),anchor_input_missing=isinstance(err,MissingInputs))
         return args
+    if route_id=="scientific_data_plot" and "native_grouped_raw_lines" in plan["route"].get("matched_triggers",[]):
+        from route_support import grouped_raw_request
+        if len(paths)>1 or plan.get("source_role_issue"):
+            args["source_role_issue"]=plan.get("source_role_issue") or "Supply one shared-X table, not a second source or an existing PPTX"
+        else:
+            args["native_grouped_raw"]=grouped_raw_request(request,paths[0] if paths else None)
+        return args
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
     if plan.get("portable_sphere_issue"):
         from sphere_portable import declared_source
@@ -774,6 +781,10 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]="Inspect one authored solid RGB fill; execution changes only the existing colour value in a new PPTX."
+            if mode == "origin_grouped_raw":
+                routed["parameters"]=binding.get("parameters",{})
+                routed["documents"]=["references/origin-curves.md","references/origin-changes.md"]
+                support["host_boundary"]=binding["delivery_boundary"]
             if mode == "native_group_move":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
@@ -885,10 +896,6 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         from manuscript_spec import journal_profile
 
         args["profile"] = journal_profile(request)
-    if route_id == "scientific_data_plot" and "native_grouped_raw_lines" in plan["route"].get("matched_triggers", []):
-        from route_support import grouped_raw_request
-
-        args["native_grouped_raw"] = grouped_raw_request(request, paths[0] if paths else None)
     if (route_id == "scientific_data_plot" and "spectral_overlay_without_inset" in plan["route"].get("matched_triggers", [])
             and paths and Path(paths[0]).suffix.lower() not in {".json"}):
         args["raw_overlay_needs_spec"] = True

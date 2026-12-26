@@ -2072,11 +2072,23 @@ def ordered_origin_group_palette(request: str):
     return [c.upper() for c in re.findall(token, match.group("colors"))] if match else None
 
 
+def _group_ppt_delivery(text):
+    """Only a separate, explicit new-embedded-PPT clause; never insert into an old deck."""
+    clauses=re.split(r"[,，;；。]",text)
+    embed=r"(?:并(?:将(?:该|此)图)?|再)?\s*(?:作为\s*可编辑\s*(?:origin(?:pro)?\s*(?:ole\s*)?)?对象\s*)?(?:嵌入|插入|插到|放入|放到)\s*(?:(?:新建|新)(?:的)?\s*)?(?:pptx?|powerpoint)(?:演示文稿)?(?:里|中)?"
+    hits=[i for i,c in enumerate(clauses) if re.fullmatch(embed,c.strip(),re.I)]
+    if len(hits)!=1:return text,False
+    keep=r"(?:并)?(?:保留|保持)(?:原始|原)?数据(?:和|与|及)(?:原生|原有|原)?图例(?:不变)?"
+    reopen=r"(?:可|可以)(?:双击|打开)(?:后)?(?:回到|返回)?\s*(?:origin(?:pro)?)?\s*(?:后)?(?:按组|组内)批量(?:改|调|换)色"
+    return ",".join(c for i,c in enumerate(clauses) if i!=hits[0] and not re.fullmatch(keep+"|"+reopen,c.strip(),re.I)),True
+
+
 def origin_group_build_intent(request):
     """An explicit request to build grouped raw-data lines, not edit an OPJU or its lens."""
     text = unicodedata.normalize("NFKC", request).casefold()
     return (bool(re.search(r"origin|opju", text)) and
-            bool(re.search(r"原生分组|曲线原生组|曲线组内|组内批量(?:换|改|调)色|原生曲线组|原生折线组", text)) and
+            (bool(re.search(r"原生分组|曲线原生组|曲线组内|组内批量(?:换|改|调)色|原生曲线组|原生折线组", text)) or
+             (_group_ppt_delivery(text)[1] and re.search(r"绘制|画(?:一组|多条)|叠绘",text) and re.search(r"按组批量(?:换|调|改)色",text))) and
             not re.search(r"不要|无需|禁止|别|不分组|不用|不想|不必|只读|放大|取样圈|缩放|inset|zoom", text))
 
 
@@ -2091,6 +2103,7 @@ def grouped_raw_request(request, source):
     if not title or not title[1].strip():
         return {"missing": "请在请求中用引号给出共同纵轴名（含已知单位）。" + guidance}
     rest = text[:title.start()] + text[title.end():]
+    rest,embed = _group_ppt_delivery(rest)
     mapping = re.search(r"(?:第[一1]列|首列)\s*(?:作[为]?|[做当用]作|为|是|当|做|用)?\s*[Xx](?:轴)?\s*[,、;: ]*"
                         r"(?:其余|其他|剩余)(?:各|所有|数据)?列\s*(?:均|全|都)?(?:作[为]?|[做当用]作|为|是|当|做|用)?\s*[Yy](?:轴)?", rest)
     if not mapping:
@@ -2115,7 +2128,12 @@ def grouped_raw_request(request, source):
         return {"missing": "原始表无法作为共享 X 数值表读取：" + str(exc)}
     if values.shape[1] < 3 or len(set(headers)) != len(headers):
         return {"missing": "原生组需要一列 X、至少两列 Y 和各不相同的表头。"}
-    return {"panel": {"kind": "line", "group_curves": "require", "axes": [headers[0], title[1].strip()]}}
+    from hashlib import sha256
+    result={"panel":{"kind":"line","group_curves":"require","axes":[headers[0],title[1].strip()]},
+            "table":{"columns":headers,"rows":len(values),
+                     "numbers_sha256":sha256(values.astype("<f8").tobytes()).hexdigest()}}
+    if embed:result["delivery"]="embedded_origin_bundle"
+    return result
 
 
 def xanes_source_table(source, *, energy_unit=None, declared_absorption=False):

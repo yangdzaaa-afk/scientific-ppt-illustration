@@ -864,8 +864,29 @@ def _configure(cfg, defaults, *, portable=False, native_only=False):
     return cfg, defaults, prepare_profiles(cfg, defaults)
 
 
-def build(config, folder, purpose=None, *, group_panel=None):
+@contextmanager
+def _copy_group_worksheet(op):
+    """OriginLab FAQ-843: copy the full worksheet, in this private session only."""
+    saved = op.lt_float("@SOW")
+    if saved not in (0, 1):
+        raise RuntimeError("Cannot determine the private Origin worksheet copy setting")
+    try:
+        if saved != 1:
+            op.lt_exec("@SOW=1;")
+        if op.lt_float("@SOW") != 1:
+            raise RuntimeError("Origin did not enable full worksheet embedding")
+        yield
+    finally:
+        if saved != 1:
+            op.lt_exec("@SOW=0;")
+            if op.lt_float("@SOW") != 0:
+                raise RuntimeError("Cannot restore the private Origin worksheet copy setting")
+
+
+def build(config, folder, purpose=None, *, group_panel=None, preserve_group_sheet=False):
     config, folder = Path(config).resolve(), Path(folder).resolve()
+    if preserve_group_sheet and (group_panel is None or folder.suffix):
+        raise ValueError("Full grouped worksheet copying requires an explicit new raw-data PPT bundle")
     cfg, defaults, style_project = _request(config, purpose)
     if group_panel is not None:
         if (config.suffix.lower() not in {".csv", ".tsv", ".txt", ".xlsx"}
@@ -1230,7 +1251,8 @@ def build(config, folder, purpose=None, *, group_panel=None):
             if cfg.get("render", False) or cfg.get("palette", {}).get("previews"):
                 render(path, sheets)
         else:
-            publish(op, folder, sheets)
+            with _copy_group_worksheet(op) if preserve_group_sheet else nullcontext():
+                publish(op, folder, sheets)
         for i, sheet in enumerate(sheets, 1):
             if not portable:
                 check_render(sheet, folder / f"page-{i}.png")
@@ -1534,7 +1556,31 @@ def compare(before, after, *, preserve=False, edited=()):
     return changes
 
 
-def recover(folder, output):
+def _check_embedded_line_group(op, graph, panel, bound):
+    """Strict check only for an explicitly requested new shared-X grouped OLE bundle."""
+    from openpyxl.utils import get_column_letter
+    from origin_native import origin_text
+    from origin_legend import legend_rows
+    table=bound["table"]; cols=table["columns"]
+    expected=["PanelData_"+get_column_letter(i) for i in range(2,len(cols)+1)]
+    group=panel.get("native_line_group") or {}
+    if (panel.get("group_curves")!="require" or panel.get("kind")!="line"
+            or group.get("datasets")!=expected or len(group.get("colors",[]))!=len(expected)
+            or panel["check"].get("numbers_sha256")!=table["numbers_sha256"]):
+        raise ValueError("Embedded grouped curve source, data or series binding differs from the declared table")
+    sheet=op.find_sheet("w","[PanelData]1")
+    if sheet is None or list(sheet.get_labels("L"))!=[origin_text(k) for k in cols]:
+        raise ValueError("Embedded graph does not expose the original PanelData worksheet and source long names")
+    graph.activate();layer=graph[0];layer.activate()
+    label=layer.label("Legend")
+    linked=legend_rows(panel,label.text) if label and op.lt_float("legend.show")==1 else None
+    if not linked or len(linked)!=len(expected) or " ".join(linked).split()!=label.text.split():
+        raise ValueError("Embedded legend is not visibly linked to every original series in source order")
+    return {"datasets":expected,"colors":group["colors"],"source_series":cols[1:],
+            "legend_entries":linked,"worksheet":"[PanelData]1"}
+
+
+def recover(folder, output, *, required_group=None):
     """Reopen only our own trusted embedded projects and compare with source values."""
     from zipfile import ZipFile
 
@@ -1547,6 +1593,9 @@ def recover(folder, output):
     report = read(folder / "index.json")
     deck = folder / "figures.pptx"
     rows = scan(deck)
+    if required_group is not None and (set(rows)!={"1/panel1"} or len(report["figures"])!=1
+            or len(report["figures"][0]["panels"])!=1):
+        raise ValueError("Expected exactly one newly built, embedded Origin line-group panel")
     output.mkdir(parents=True, exist_ok=False)
     checks = {}
     with origin_session() as op:
@@ -1570,6 +1619,9 @@ def recover(folder, output):
                         raise ValueError("Unsupported Origin storage")
                     with project.open("xb") as saved:
                         saved.write(binary)
+                    if required_group is not None and (p.get("source_sha256")!=required_group["source_sha256"]
+                            or "numbers_sha256" not in p["check"]):
+                        raise ValueError("The grouped embedded panel lacks its frozen source/data identity")
                     if "numbers_sha256" not in p["check"]:
                         checks[key] = (
                             "stream extracted, external graph datasets unverified"
@@ -1578,13 +1630,19 @@ def recover(folder, output):
                     src = folder / report["source_base"] / p["source"]
                     if digest(src.read_bytes()) != p["source_sha256"]:
                         raise ValueError(f"{key}: source changed")
-                    verify_axes(reopen(op, project, p["graph"]), p, op=op)
+                    graph=reopen(op,project,p["graph"])
+                    verify_axes(graph,p,op=op)
+                    extra=(_check_embedded_line_group(op,graph,p,required_group)
+                           if required_group is not None else None)
                     data = recover_table(op, src, p)
+                    if extra and list(data.shape)!=[required_group["table"]["rows"],len(required_group["table"]["columns"])]:
+                        raise ValueError("Embedded data dimensions do not match the frozen grouped table")
                     np.savetxt(
                         output / f"values_{name}.csv", data, delimiter=",", fmt="%.17g"
                     )
                     checks[key] = dict(
-                        compared=int(np.isfinite(data).sum()), equal=True
+                        compared=int(np.isfinite(data).sum()), equal=True,
+                        **({"group":extra,"contents_sha256":row["contents_sha256"]} if extra else {})
                     )
         dump(output / "verification.json", checks)
 
