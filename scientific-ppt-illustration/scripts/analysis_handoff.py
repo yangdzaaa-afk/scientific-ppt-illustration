@@ -18,15 +18,20 @@ _DELIVERY = rf"(?:先)?(?:只|仅)?(?:输出|保存|生成|导出){_RESULT}(?:(?
 
 
 _PCA_HEADER = r'(?:请)?(?:先)?(?:只|仅)(?:执行|运行|计算)(?:提供的|这份|已有的)?(?:pca|主成分)分析(?:任务)?配置'
+_WT_HEADER = r'(?:请)?(?:先)?(?:只|仅)(?:执行|运行|计算)(?:提供的|这份|已有的)?(?:wt[-‐‑]?exafs(?:小波)?|exafs小波(?:变换)?)分析(?:任务)?配置'
+_WT_FIELD = r'(?:报告|派生矩阵|幅值矩阵|派生表|数值报告)'
 _PCA_FIELD = r'(?:得分|主轴系数|载荷|方差解释率|解释方差比)'
 
 
 def requested_mode(text):
     compact=''.join(unicodedata.normalize('NFKC',text).lower().split())
+    if re.match(_WT_HEADER,compact):return 'wt_exafs'
     return 'pca' if re.match(_PCA_HEADER,compact) else None
 
 
 def check_modes(text, jobs):
+    if requested_mode(text)=='wt_exafs' and (not jobs or any(j['mode']!='wt_exafs' for j in jobs)):
+        raise ValueError('WT-EXAFS-only request needs a matching configuration; other analysis jobs will not be mixed in')
     if requested_mode(text)=='pca' and (not jobs or any(j['mode']!='pca' for j in jobs)):
         raise ValueError('PCA-only request conflicts with the supplied jobs; select a matching PCA configuration')
 
@@ -34,9 +39,10 @@ def intent(text):
     """None = another task; False = scope needs review; True = bound operation."""
     t = ''.join(unicodedata.normalize('NFKC', text).lower().split()).strip('。.!')
     if requested_mode(t):
-        tail=re.sub('^'+_PCA_HEADER,'',t,count=1)
+        header,field=(_WT_HEADER,_WT_FIELD) if requested_mode(t)=="wt_exafs" else (_PCA_HEADER,_PCA_FIELD)
+        tail=re.sub('^'+header,'',t,count=1)
         clauses=[v for v in re.split(r'[,;。]',tail) if v]
-        report=rf'(?:保留|输出|保存|导出)(?:派生的)?{_PCA_FIELD}(?:(?:、|及|和|与){_PCA_FIELD})*'
+        report=rf'(?:保留|输出|保存|导出)(?:派生的)?{field}(?:(?:、|及|和|与){field})*'
         return bool(clauses and any(re.fullmatch(_BOUNDARY,v) for v in clauses)
                     and all(re.fullmatch(_BOUNDARY,v) or re.fullmatch(report,v) for v in clauses))
     if not (re.search(_CONFIG, t) and '分析' in t and
@@ -53,8 +59,8 @@ def intent(text):
                 and all(any(re.fullmatch(p, v) for p in allowed) for v in clauses))
 
 
-def inputs(config, supplied=()):
-    """Enumerate only declared local project tables. Don't follow escaping links."""
+def inputs(config, supplied=(), *, bind_wt=False):
+    """Enumerate declared local inputs; binding for the live CLI also checks WT scientific options."""
     config = Path(config)
     if config.suffix.lower() != '.json' or not config.is_file():
         raise ValueError('Provide one existing analysis jobs JSON')
@@ -69,9 +75,18 @@ def inputs(config, supplied=()):
     if any(not isinstance(k,str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{0,60}',k) for k in ids) or len({k.lower() for k in ids})!=len(ids):
         raise ValueError('Analysis jobs require unique short IDs')
     rels = []
+    wt = {}
     for job in cfg['jobs']:
         if not isinstance(job, dict) or not isinstance(job.get('mode'), str):
             raise ValueError('Each analysis job needs an explicit numerical mode')
+        if bind_wt and job['mode'] == 'wt_exafs':
+            from wt_exafs_contract import settings, location
+            location(cfg)
+            declared = settings(job)
+            wt[job["id"]] = {"source":job.get("source"), **declared,
+                             "input_weight":job.get("input_weight",0), "target_weight":job.get("kweight"),
+                             "kernel":job.get("kernel","cauchy"), "r_grid":job.get("r_grid"),
+                             "state":"declared; actual k spacing and included samples not yet checked"}
         if job['mode'] == 'operando' and 'sources' in job:
             paths = job['sources']
             if 'source' in job or not isinstance(paths,list) or not paths:
@@ -110,7 +125,7 @@ def inputs(config, supplied=()):
     declared = [config.parent/p for p in rels]
     if any(Path(x).resolve() not in {f.resolve() for f in declared} for x in supplied):
         raise ValueError('An attached file is not used by the declared analysis jobs')
-    return declared, [{'id':j.get('id'),'mode':j['mode']} for j in cfg['jobs']]
+    return declared, [{'id':j['id'],'mode':j['mode'], **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {})} for j in cfg['jobs']]
 
 
 def prepare(config, destination, frozen, *, request=""):
@@ -120,7 +135,7 @@ def prepare(config, destination, frozen, *, request=""):
     config, destination = Path(config).resolve(), Path(destination)
     if destination.exists() or destination.is_symlink() or destination.suffix:
         raise ValueError('Prepare analysis in a new output directory, not a PPTX, OPJU, or single report file')
-    tables, jobs = inputs(config)
+    tables, jobs = inputs(config,bind_wt=True)
     check_modes(request,jobs)
     paths = [config,*tables]
     if {p.resolve() for p in paths} != set(frozen):
@@ -147,6 +162,14 @@ def prepare(config, destination, frozen, *, request=""):
                 raise ValueError('Derived figures request has an unbound table')
         if any(_digest(p)!=frozen[p.resolve()] for p in paths):
             raise ValueError('An original analysis input changed before handoff')
+        for job in jobs:
+            if job['mode']=='wt_exafs':
+                observed=report[job['id'].lower()]['results']
+                source=job.pop('wt_declaration')['source']
+                job['wt_grid']={'source':source, **{k:observed[k] for k in (
+                    'k_unit','k_unit_basis','r_unit','source_k_column','source_chi_column','requested_k_range','used_k_range',
+                    'output_k_range','delta_k','source_samples','input_samples','output_columns',
+                    'input_weight','target_weight','applied_weight','resampled','phase_corrected')}}
         receipt={'analysis':'analysis.json','figure_request':'request.json','jobs':jobs,'panels':[p['id'] for p in panels],
                  'source_sha256':{str(p.relative_to(config.parent)):frozen[p.resolve()] for p in paths},
                  'derived_sha256':{f.name:_digest(f) for f in sorted(out.iterdir())},

@@ -688,6 +688,9 @@ def analyze(config, folder):
         root = Path(tmp)
         last_table = None
         for index, job in enumerate(cfg["jobs"]):
+            if job["mode"] == "wt_exafs":
+                from wt_exafs_contract import location
+                location(cfg)
             if job["mode"] == "xanes_lcf":
                 from xanes_lcf_contract import check_location
                 check_location(cfg)
