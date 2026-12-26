@@ -49,13 +49,16 @@ def blank(v):
     return v is None or isinstance(v, str) and not v.strip()
 
 
-def curve_table(path, item):
+def curve_table(path, item, *, _polar_prepared=False):
     specs = item["curves"]
     if not isinstance(specs, list) or not specs or item.get("kind") == "contour":
         raise ValueError("curves requires one or more XY selections")
     headers, columns, bindings = [], [], []
     from polarization_sources import active as is_polarization, binding as polarization_binding
     polar = [] if is_polarization(item) else None
+    if polar is not None and not _polar_prepared:
+        from polarization_voltage import resolve
+        resolve(item,path,{})
     with sheets(path, item) as fetch:
         for spec in specs:
             if (
@@ -116,9 +119,12 @@ def curve_table(path, item):
                 1 if spec.get("kind") == "scatter" and "drawing" in item else 2
             ):
                 raise ValueError("Too few complete pairs")
+            if polar is not None:
+                from polarization_voltage import convert
+                a[:,0]=convert(a[:,0],polar[-1])
             start = len(columns)
             for j, i in enumerate(ix):
-                title = spec.get("name", names[i]) if j == 1 else names[i]
+                title = polar[-1]["plot_x"] if j==0 and polar is not None else spec.get("name", names[i]) if j == 1 else names[i]
                 if not isinstance(title, str) or not title.strip():
                     raise ValueError("Missing column name")
                 headers.append(title.strip())

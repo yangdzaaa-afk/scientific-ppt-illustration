@@ -1305,8 +1305,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             from route_support import _group_ppt_delivery, grouped_raw_request, origin_group_build_intent
             text=manifest.metadata.get("request_text","")
             from route_support import xps_overlay_intent
-            from polarization_sources import config as polarization_config, inspect as inspect_polarization
-            if args.get("polarization_binding") or (source.suffix.lower()==".json" and polarization_config(source) is not None):
+            from polarization_sources import matches as polarization_request, inspect as inspect_polarization
+            if args.get("polarization_binding") or polarization_request(source,text):
                 checked=inspect_polarization(source, [p for p in frozen if p!=source],text)
                 if checked!=args.get("polarization_binding") or checked["source_sha256"]!=frozen.get(source):
                     raise ValueError("Polarization source/axes or selected readings changed prior to native build")

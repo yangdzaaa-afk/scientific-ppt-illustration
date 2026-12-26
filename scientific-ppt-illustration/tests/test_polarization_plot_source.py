@@ -31,7 +31,7 @@ def make(tmp,p=None,src=(X,Y),extra=None):
     return cfg,raw
 
 @pytest.mark.parametrize('x,y,axes,opts',[
-    (A,I,R,{}),(X,Y,R,{}),('E (mV vs SCE)',Y,[X,Y],{}),
+    (A,I,R,{}),(X,Y,R,{}),('E (mV vs SCE)',Y,['E (V vs Ag/AgCl)',Y],{}),
     ('E (V vs Ag/AgCl (3 M KCl))',I,['E (V vs Ag/AgCl (sat. KCl))',I],{}),
     ('E (V vs Ag/AgCl (3 M KCl))',I,['E (V vs Ag/AgCl)',I],{}),
     (X,I,[X,Y],{}),(X,'I (A)',[X,I],{}),(X,'j_ECSA (mA/cm²)',[X,'Geometric j (mA/cm²)'],{}),
@@ -57,13 +57,13 @@ def test_conflicting_source_never_reaches_origin(tmp_path,monkeypatch,x,y,axes,o
     ('η (mV)',I,['Overpotential (mV)',I],{}),('Cell voltage (V)',I,['Cell voltage (V)',I],{}),
     (X,'j (µA/mm²)',[X,'j (A/m²)'],{}),(X,'j_ECSA (mA/cm²)',[X,'Current density_(ECSA) (mA cm⁻²)'],{'y_unit':'ecsa'}),
     ('E (V vs Ag/AgCl (3 M KCl))',I,['E (V vs Ag/AgCl (3 M KCl))',I],{}),
-    (X,'|j| (mA/cm²)',[X,'|j| (mA/cm²)'],{}),('Coordinate','Cu',R,{'x_unit':'rhe','y_unit':'geometricArea'}),
+    (X,'|j| (mA/cm²)',[X,'|j| (mA/cm²)'],{}),('Coordinate','Cu',R,{'x_unit':'rhe','y_unit':'geometricArea','potential_unit':'V','potential_reference':'RHE'}),
 ])
 def test_matching_units_and_acquisition_order(tmp_path,x,y,axes,opts):
     p=dict(panel(),axes=axes,series=['Cu'],curves=[{'x':0,'y':1,'name':'duplicate potentials retained'}],**opts)
     cfg,raw=make(tmp_path,p,(x,y));got=inspect(cfg);b=got['panels'][0]
     assert b['axes']==axes and b['table_rows']==3 and got['table_sha256'][raw.name]==sha256(raw.read_bytes()).hexdigest()
-    labels,measured=table(raw,p);assert labels==[x,'duplicate potentials retained'] and measured.tolist()==D and b['curves'][0]['source_y']==y
+    labels,measured=table(raw,p);assert labels==[b['curves'][0]['plot_x'],'duplicate potentials retained'] and measured.tolist()==D and b['curves'][0]['source_y']==y
     assert b['curves'][0]['unverified_source_fields'] if y=='Cu' else 'current_unit' not in b['curves'][0]['unverified_source_fields']
 
 def test_shared_x_and_distinct_worksheet_curves(tmp_path):

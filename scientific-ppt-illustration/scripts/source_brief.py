@@ -11,9 +11,9 @@ def source_mode(plan):
     if plan.get("shared_chart_series_edit"):return "shared_chart_series_edit"
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
-    if route in {"scientific_data_plot","origin_curve_analysis"} and plan.get("sources") and Path(plan["sources"][0]).suffix.lower()==".json":
-        from polarization_sources import config
-        if config(plan["sources"][0]) is not None:return "origin_polarization"
+    if route in {"scientific_data_plot","origin_curve_analysis"} and plan.get("sources"):
+        from polarization_sources import matches
+        if matches(plan["sources"][0],plan.get("source_request",plan["request"])):return "origin_polarization"
     if "saved_origin_project_inventory" in plan["route"].get("matched_triggers",()):return "origin_project_inventory"
     if "native_material_swatch" in plan["route"].get("matched_triggers",()):return "native_material_swatch"
     if "authored_native_scene" in plan["route"].get("matched_triggers",()):return "authored_native_scene"
@@ -84,7 +84,7 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
-    "origin_polarization": ("origin_figures.build","new .opju or new output directory",["one explicit figures JSON with local LSV/CV tables","matching measured units, reference and current/area basis","private licensed Windows Origin"]),
+    "origin_polarization": ("origin_figures.build","new .opju or new output directory",["one explicit figures JSON with local LSV/CV tables, or one declared two-column CV/LSV table","matching measured units, reference and current/area basis","private licensed Windows Origin"]),
     "native_material_swatch": ("material_compiler.emit_material","new .pptx or output directory",["one named standalone swatch shape, recipe and base colour; no file required"]),
     "authored_native_scene": ("scene_delivery.compile_scene_ir","new .pptx or output directory",["one authored Scene IR JSON with page and native objects"]),
     "origin_project_inventory": ("origin_figures.inventory",None,["one .opj/.opju project","--allow-host and licensed Windows Origin to inspect all saved pages/layers"]),
@@ -170,7 +170,7 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 receipt["source_sha256"]=checked["source_sha256"]
                 parameters={"panel_count":len(checked["panels"]),"panels":[
                     {"id":p["id"],"source":p["source"],"table_sha256":checked["table_sha256"][p["source"]],"axes":p["axes"],
-                     "rows":p["table_rows"],"curves":p["curve_count"],"first_curve":p["curves"][0]}
+                     "rows":p["table_rows"],"curves":p["curve_count"],"first_curve":{k:v for k,v in p["curves"][0].items() if k not in ("source_x_sha256","plot_x_sha256")}}
                     for p in checked["panels"][:4]]}
         elif mode=="native_material_swatch":
             from native_material_swatch import BOUNDARY

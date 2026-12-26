@@ -933,6 +933,16 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
     if preserve_group_sheet and (group_panel is None or folder.suffix):
         raise ValueError("Full grouped worksheet copying requires an explicit new raw-data PPT bundle")
     cfg, defaults, style_project = _request(config, purpose)
+    from polarization_sources import active as polarization_panel, EXT as polarization_tables
+    from polarization_voltage import resolve as resolve_polarization
+    bound_polar=polarization_binding or {}
+    if bound_polar.get("raw_technique"):
+        if config.suffix.lower() not in polarization_tables:raise ValueError("Expected one bound raw polarization source")
+        cfg["figures"][0]["panels"][0]["technique"]=bound_polar["raw_technique"]
+    for layout in cfg["figures"]:
+        for panel in layout["panels"]:
+            if polarization_panel(panel) and Path(panel.get("source","")).suffix.lower() in polarization_tables:
+                resolve_polarization(panel,config.parent/panel["source"],defaults,bound_polar.get("requested_voltage_unit"),bare=bool(bound_polar.get("raw_technique")))
     if group_panel is not None:
         if (config.suffix.lower() not in {".csv", ".tsv", ".txt", ".xlsx"}
                 or not isinstance(group_panel, dict) or set(group_panel)-{"reverse_x"} != {"group_curves", "kind", "axes"}

@@ -756,9 +756,9 @@ def _source_args(plan):
         except ValueError as error:
             args["source_role_issue"] = str(error)
         return args
-    if route_id in {"scientific_data_plot","origin_curve_analysis"} and paths and Path(paths[0]).suffix.lower()==".json":
-        from polarization_sources import config, inspect
-        if config(paths[0]) is not None:
+    if route_id in {"scientific_data_plot","origin_curve_analysis"} and paths:
+        from polarization_sources import matches, inspect
+        if matches(paths[0],request):
             try:
                 bound=inspect(paths[0],paths[1:],request)
                 if bound["source_sha256"]!=plan["workflow"]["artifacts"]["source_1"]["sha256"]:

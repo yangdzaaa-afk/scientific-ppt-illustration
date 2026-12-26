@@ -1,0 +1,7 @@
+# Independent user-requested default voltage display in V
+
+Exact integration base 346b9b5c6944bf130cd94878d953dd5196ba0ac7; patch SHA256 1ae04860528eb23cf3b4a4729bf5ef1c355acee67a1d66c661400c94fd9dc76d.
+
+User requested ordinary voltage/potential axis in V. Root fresh independent oracle replayed 29 actual requests, 19 legitimate accepted and 10 invalid refused, actual selected raw table, columns, worksheet API, plot bindings and title assignments. Example source -450 mV vs Ag/AgCl becomes -0.450 V vs Ag/AgCl in the actual prepared X worksheet, source unchanged, -0.2 mA Y preserved bitwise, repeat points and reverse scanning retained; Ag/AgCl to RHE is not a unit conversion and still refused without a separately verified calibration. Explicit legal mV or µV display override works, and unknown source voltage or incompatible reference/units do not get guessed. Symmetric Y-error verified unchanged; X-error is not supported by current writer and an explicit error binding refuses instead of dropping it. Both raw two-column LSV/CV and figure-config routed modes tested. Real public Cu(100) 1407 rows and Au(111) 5001 rows in source V preserve X and Y bitwise; independent source hashes and row order verified. No adjustment to current units or assumed area/solution/reference.
+
+Root 295 tests passed, one host skip; child246 passed, two desktop-only skips. Native worksheet writer-boundary test doubles, no Windows Origin OPJU actually generated or desktop/user host accessed.

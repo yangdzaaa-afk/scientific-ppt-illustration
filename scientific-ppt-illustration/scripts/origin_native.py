@@ -29,12 +29,12 @@ def check_workbook_readings(rows, sheet, first_row, columns=None):
                                  "Select numeric data; do not substitute, drop or impute this observation.")
 
 
-def table(path, item):
+def table(path, item, *, _polar_prepared=False):
     """Read explicit XY or matrix inputs. Never infer physical coordinates."""
     if "curves" in item:
         from origin_curves import curve_table
 
-        result=curve_table(path, item)
+        result=curve_table(path, item, _polar_prepared=_polar_prepared)
         if path.suffix.lower()==".xlsx" and item.get("polarization_basis"):
             from polarization_sources import workbook_formats
             workbook_formats(path,item["column_map"])
@@ -104,7 +104,13 @@ def table(path, item):
         raise ValueError("Expected one header for each data column")
     from polarization_sources import active as is_polarization, shared as bind_polarization
     if is_polarization(item):
+        from polarization_voltage import resolve,convert
+        if not _polar_prepared:resolve(item,path,{})
         bind_polarization(item,list(map(str,headers)))
+        proofs=item["polarization_basis"];original=data[:,0].copy()
+        data[:,0]=convert(original,proofs[0]);headers=list(headers);headers[0]=proofs[0]["plot_x"]
+        for proof in proofs[1:]:
+            proof.update({k:proofs[0][k] for k in ("source_x_sha256","plot_x_sha256")})
         if path.suffix.lower()==".xlsx":
             from polarization_sources import workbook_formats
             workbook_formats(path,[{"sheet":sheet,"header_row":h,"rows":len(data),"source_columns":range(len(headers))}])

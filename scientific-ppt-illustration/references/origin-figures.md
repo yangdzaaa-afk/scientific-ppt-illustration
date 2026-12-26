@@ -204,7 +204,7 @@ python scripts/audit_pptx.py work/run1/figures.pptx --strict
 
 | technique | x_unit | y_unit | 核对内容 |
 | --- | --- | --- | --- |
-| LSV、CV | rhe、rawReference 或 voltage | geometricArea 或 ecsa | 仅已换算数据使用 RHE。CV 保留折返，不按电位排序 |
+| LSV、CV | rhe、rawReference 或 voltage | geometricArea 或 ecsa | 电压默认 V：已确认 mV 的 X 真正乘 0.001，µV 乘 10⁻⁶；显式 mV/µV 轴或指令优先。只换单位，不换参比、电流或 Y 误差；CV 保留原始扫描顺序。X 误差目前不支持。两列原表可直接说“用 Origin 绘制 CV”，多列用配置指明选列。表头不明须补实测 potential_unit/已知 potential_reference，不按数量级猜 |
 | i–t | seconds 或 hours | geometricArea 或 ecsa | 原始电流用显式轴名，不能标作电流密度 |
 | EIS | ohm 或 areaNormalized | 与横轴相同 | Nyquist 默认散点，要求 `imaginary` 为 `negative_imaginary`，即输入已为负虚部。原始虚部需明确写轴名和符号 |
 | XPS | 默认结合能 eV | 默认强度 a.u. | 默认 `reverse_x: true` 仅反转显示，核查纵轴和图例位置 |
@@ -220,7 +220,7 @@ python scripts/audit_pptx.py work/run1/figures.pptx --strict
   "profile": {"font":"Arial","tick_pt":18,"title_pt":22,"line_pt":3,"axis_pt":1.5},
   "series_colors": {"A":"#137B80","B":"#B95739"},
   "figures": [
-    {"panels":[{"id":"f1","source":"a.csv","technique":"CV","x_unit":"rhe","y_unit":"geometricArea","series":["A","B"]}]},
+    {"panels":[{"id":"f1","source":"a.csv","technique":"CV","x_unit":"rhe","y_unit":"geometricArea","potential_unit":"V","potential_reference":"RHE","series":["A","B"]}]},
     {"panels":[{"id":"f2","source":"b.csv","technique":"XRD","series":["B","A"]}]}
   ]
 }

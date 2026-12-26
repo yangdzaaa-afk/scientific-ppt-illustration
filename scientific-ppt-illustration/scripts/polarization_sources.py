@@ -11,7 +11,7 @@ from rrde_potential import conditions as potential_conditions, _CROSS as OTHER_R
 
 TYPES={"lsv","cv"}; EXT={".csv",".tsv",".txt",".xlsx"}
 AMP={"pA":1e-9,"nA":1e-6,"uA":.001,"mA":1.,"A":1000.}
-BOUNDARY="仅核对 LSV/CV 原始选列与图轴，保留数值、符号和扫描顺序；未执行参比、面积或 iR 换算及 Tafel 拟合。原生 OPJU 与交互效果须在 Windows Origin 验证。"
+BOUNDARY="LSV/CV 电压默认显示 V；只按已确认的源单位缩放电压坐标，保留原表、扫描顺序、电流及其误差；未执行参比、面积或 iR 换算及 Tafel 拟合。原生 OPJU 与交互效果须在 Windows Origin 验证。"
 CALIBRATE={"reference_offset","reference_offset_v","potential_offset_v","reference_conversion","reference_shift_v",
            "potential_calibration","potential_shift_v","offset_v","output_reference","normalize_by_area",
            "ir_correction","iR_correction","ir_compensation","equilibrium_potential"} | OTHER_REFERENCE_OPERATIONS
@@ -102,13 +102,17 @@ def binding(p,x,y,err=None):
         from rrde_potential import _label, _unit
         su,sr=_label(x);du,dr=_label(ax[0])
         if sr or dr:raise ValueError("Do not assign a reference electrode to a cell voltage/overpotential by renaming its axis")
-        _merge("voltage unit",(su,du,_unit(opts["potential_unit"]) if "potential_unit" in opts else None))
-        pot={"source_unit":su,"source_reference":None,"axis_unit":du,"axis_reference":None,"multiplier":1.}
+        su=_merge("source voltage unit",(su,_unit(opts["potential_unit"]) if "potential_unit" in opts else None))
+        from rrde_potential import _SCALE
+        pot={"source_unit":su,"source_reference":None,"axis_unit":du,"axis_reference":None,"multiplier":_SCALE[su]/_SCALE[du] if su and du else 1.}
     if xu=="rhe":
         _merge("reference",(pot["source_reference"],pot["axis_reference"],"RHE"))
         if pot["axis_reference"]!="RHE":raise ValueError("The RHE profile and displayed reference must agree")
-    if pot["multiplier"]!=1.:
-        raise ValueError(f"原始电位单位 {pot['source_unit']} 与图轴标注 {pot['axis_unit']} 不同；只绘图不换算。")
+    from polarization_voltage import joined_title
+    if set(p)&{"xerr","x_error","xerr_plus","xerr_minus"}:raise ValueError("Unbound X error; never reinterpret it as Y uncertainty")
+    if not pot["source_unit"] or not pot["axis_unit"]:
+        raise ValueError("Confirm the input voltage unit and display unit; no V/mV scale is inferred from the data magnitudes")
+    plot_x=joined_title(x,pot["source_reference"],pot["axis_unit"])
     src,axis=current(y),current(ax[1]);refs=[src,axis]
     if err is not None:
         if re.search(r"\bRSD\b|relative (?:error|standard deviation|uncertainty)|相对(?:误差|标准差|不确定度)",err,re.I):
@@ -123,7 +127,7 @@ def binding(p,x,y,err=None):
     if err is not None and refs[2]["form"]!="signed":raise ValueError("Require an absolute, linear-scale symmetric error in the same units, not a log or signed transformation")
     if src["form"]!=axis["form"] or src["form"]=="transformed":
         raise ValueError("Do not apply or undo logarithms, current polarity or absolute values in a plot-only LSV/CV request")
-    return {"source_x":x,"source_y":y,"source_yerr":err,"source_voltage_unit":pot["source_unit"],
+    return {"source_x":x,"plot_x":plot_x,"voltage_multiplier":pot["multiplier"],"source_y":y,"source_yerr":err,"source_voltage_unit":pot["source_unit"],
             "source_reference":pot["source_reference"],"axis_reference":pot["axis_reference"],"voltage_unit":pot["axis_unit"],
             "coordinate_quantity":a,"potential_evidence":pot.get("basis",["original_source_header"]),"source_current_unit":src["unit"],"display_current_unit":axis["unit"],
             "current_quantity":kind,"source_area_basis":src["basis"],"declared_area_basis":area,
@@ -150,18 +154,24 @@ def _local(root,rel,ext):
     return src
 def check_intent(request):
     # A figures request plots prepared numbers, not an implicit analysis job.
-    for clause in re.split(r"[，,；;。.!！]", request):
+    from polarization_voltage import allow_unit_phrase
+    if re.search(r"(?:横轴|[Xx]\s*轴|电位).{0,5}(?:误差棒?|不确定度)|\bx[- ]?err(?:or)?\b",request,re.I):
+        raise ValueError("The native XY writer does not bind X uncertainty. Do not drop it or reinterpret Y errors as voltage errors")
+    for clause in re.split(r"[，,；;。.!！]", allow_unit_phrase(request)):
         if re.search(r"(?:换算|折算|参比转换|转(?:为|成|换(?:为|到)?)\s*(?:RHE|SHE|SCE|Ag/AgCl)|面积归一化|iR\s*补偿|Tafel\s*拟合|convert\s+to|normalize\s+(?:by|to)|apply\s+iR|fit\s+(?:a\s+)?Tafel)",clause,re.I):
             if not re.fullmatch(r"\s*(?:(?:请|同时|并且|并|且)?\s*)?(?:不(?:要|做|用|作|需|进行|执行)?|无需|不必|do not|without|no)\s*[^但而且并;，,]*",clause,re.I):
                 raise ValueError(BOUNDARY+" 要求另做转换或拟合时请提供已独立核实的派生列或单独的分析任务。")
 
 def check_axis_instructions(request,panels):
     # Do not let a literal, explicitly requested axis role be lost behind a valid preset.
-    for match in re.finditer(r"(横轴|纵轴|[XY]\s*轴)\s*(?:设为|用|使用|采用|标为|为|[:：=])\s*(.+?)(?=[,，。;；]|(?:横轴|纵轴|[XY]\s*轴)|$)",request,re.I):
-        horizontal=match[1][0].lower() in ("横","x")
+    for match in re.finditer(r"(横轴|纵轴|电位|电压|[XY]\s*轴)\s*(?:设为|用|使用|采用|标为|为|[:：=])\s*(.+?)(?=[,，。;；]|(?:横轴|纵轴|[XY]\s*轴)|$)",request,re.I):
+        horizontal=match[1][0].lower() in ("横","电","x")
         title=match[2].strip(" 。“”‘’\"'")
         for p in panels:
             for measured in p["curves"]:
+                from polarization_voltage import requested
+                if horizontal and requested(match[0]) and re.fullmatch(r"(?:(?:微伏|毫伏|伏)(?:特)?(?:[mµμu]?V)?|[mµμu]?V)",title,re.I):
+                    continue  # already bound against the exact requested display unit during resolve()
                 axes=list(p["axes"]);axis=0 if horizontal else 1;axes[axis]=title
                 opts={"axes":axes}
                 opts.update(p.get("source_declarations",{}))
@@ -171,13 +181,19 @@ def check_axis_instructions(request,panels):
                     value=evidence[key]
                     if value is not None and value!=measured[key]:
                         raise ValueError(f"LSV/CV requested axis {title!r} conflicts with configured figure axis {p['axes'][axis]!r}")
+def matches(path,request):
+    from polarization_voltage import raw_technique
+    return bool(raw_technique(path,request) or config(path) is not None)
 def inspect(path,supplied=(),request=""):
     from origin_profiles import chart
     from origin_native import table
     from zipfile import ZipFile,BadZipFile
     check_intent(request)
-    path=Path(path).resolve();cfg=config(path)
-    if cfg is None or path.stat().st_size>2_097_152:raise ValueError("Expected a bounded LSV/CV figures request (2 MiB)")
+    from polarization_voltage import requested,raw_technique,resolve
+    path=Path(path).resolve();mode=raw_technique(path,request);choice=requested(request)
+    if mode and mode not in ("CV","LSV"):raise ValueError("Give one technique for this two-column raw polarization table")
+    cfg={"figures":[{"panels":[{"id":"panel1","source":path.name,"technique":mode}]}]} if mode else config(path)
+    if cfg is None or not mode and path.stat().st_size>2_097_152:raise ValueError("Expected a bounded LSV/CV figures request (2 MiB) or two-column raw data")
     specs=[p for sh in cfg["figures"] if isinstance(sh,dict) and isinstance(sh.get("panels"),list) for p in sh["panels"] if isinstance(p,dict)]
     polar=[p for p in specs if active(p) and isinstance(p.get("source"),str) and Path(p["source"]).suffix.lower() in EXT]
     if not 1<=len(polar)<=64:raise ValueError("Check at most 64 polarization panels per request")
@@ -211,8 +227,9 @@ def inspect(path,supplied=(),request=""):
                 except BadZipFile as exc:raise ValueError("Invalid polarization XLSX package") from exc
             pins[rel]=digest(src)
         if not isinstance(item.get("curves",[]),list) or len(item.get("curves",[]))>256:raise ValueError("Limit one polarization panel to 256 selected curves")
+        resolve(item,src,preset,choice,bare=bool(mode))
         chart(item,preset)
-        _,values=table(src,item)
+        _,values=table(src,item,_polar_prepared=True)
         if digest(src)!=pins[rel]:raise ValueError("Polarization input changed during comparison")
         receipts.append({"id":item.get("id"),"source":rel,"technique":item["technique"],"axes":item["axes"],
                          "source_declarations":{k:item[k] for k in ("potential_reference","potential_unit") if k in item},
@@ -220,9 +237,26 @@ def inspect(path,supplied=(),request=""):
                          "curves":item["polarization_basis"],"numbers_sha256":hashlib.sha256(values.astype("<f8").tobytes()).hexdigest()})
     if any(Path(f).resolve() not in {path.parent/n for n in pins} for f in supplied):
         raise ValueError("Unexpected attached file not bound to a checked LSV/CV data source")
+    # A named natural-language electrode cannot be silently dropped on a raw table.
+    for m in re.finditer(r"(?:参比(?:电极)?\s*(?:使用|用|为|设为|[：:=])\s*([^，,。;；]+)|以\s*([^，,。;；]+?)\s*为参比)",request):
+        from rrde_potential import _label
+        _,ref=_label((m[1] or m[2]).strip())
+        if not ref or any(v["source_reference"]!=ref for p in receipts for v in p["curves"]):
+            raise ValueError("Requested reference is not the recorded source reference; no electrode conversion is performed")
+    # A voltage-unit conversion phrase may still be accompanied by an
+    # unsupported electrode change. Do not strip that part with the unit.
+    from rrde_potential import _REF,_label as _label_ref
+    from polarization_voltage import _CHANGE
+    for clause in re.split(r"[，,。;；]",request):
+        if not _CHANGE.search(clause):continue
+        if re.match(r"\s*(?:不|无需|勿)",clause):continue
+        for token in _REF.findall(clause):
+            _,target=_label_ref(token)
+            if any((v["source_reference"] or "").split(" [")[0]!=target for p in receipts for v in p["curves"]):
+                raise ValueError("A voltage-unit change cannot move a trace to a different reference electrode")
     check_axis_instructions(request,receipts)
     if digest(path)!=origin:raise ValueError("Polarization configuration changed during preflight")
-    return {"source_sha256":origin,"table_sha256":pins,"panels":receipts,
+    return {"source_sha256":origin,"table_sha256":pins,"panels":receipts,"raw_technique":mode,"requested_voltage_unit":choice,
             "scope":BOUNDARY}
 
 
