@@ -424,7 +424,7 @@ def _rank(rows, terms, entity_context=(), route_hints=()):
 def _summary(row, terms):
     """Return bounded pointers. Full limitations and evidence stay in --full."""
     fields = ('id', 'name', 'implementation_status', 'entry', 'validation', 'example', 'command',
-              'matched_terms', 'matched_entities', 'route_hints')
+              'matched_terms', 'matched_entities', 'route_hints', 'execution_boundary')
     result = {k: row[k] for k in fields if k in row}
     def hits(path):
         return sum(t in path.casefold() for t in terms)
@@ -536,8 +536,45 @@ def _workflows(records, text):
                 break
 
 
+def _scoped_native_pointer(text):
+    """Reuse executor intent checks: a native request must not recommend a VTK bitmap.
+
+    This names a possible executable entry only. The unified brief still checks
+    attachments/parameters; no query can certify acceptance or execute a plan.
+    """
+    if "材质样" in text:
+        from native_material_swatch import requested
+        parsed = requested(text)
+        if parsed and "issue" not in parsed:
+            return ("C027", "native_material_swatch", "references/material-compiler.md",
+                    "tests/test_native_material_swatch.py", "scripts/material_compiler.py",
+                    "只绘制明确几何、基色和配方的独立示意样块；不是参考图重建或实测材质。")
+    if re.search(r"场景|绘图方案|图形方案|scene|drawing plan", text, re.I):
+        from authored_scene_input import requested
+        if requested(text) is True:
+            return ("C077", "authored_native_scene", "references/scene-compiler.md",
+                    "tests/test_authored_scene_input.py", "scripts/scene_compiler.py",
+                    "只按附件中的原生场景方案生成；须在统一入口绑定文件，不从图片推测结构。")
+    return None
+
+
 def query(records, *, text='', category=None, status=None, identity=None, verified=False, exact=False, _top_route=None):
     """Keep parent qualification and a matching child's evidence independent."""
+    if text and not (category or status or identity or verified or exact):
+        pointer = _scoped_native_pointer(text)
+        if pointer:
+            identity_, mode, doc, example, executor, boundary = pointer
+            records = tuple(records)  # Also preserve a one-pass input if this catalog subset lacks the pointer.
+            record = next((r for r in records if r["id"] == identity_ and r["implementation_status"] != "planned"), None)
+            if record is not None:
+                entry = "scripts/scientific_ppt.py"
+                # Preserve catalog identity, status and validation. Restrict
+                # this intent's *pointers* to the actionable native workflow.
+                return [dict(record, intent_binding_mode=mode, entry=entry, doc=doc,
+                             command='python scripts/scientific_ppt.py --brief --request "..."' +
+                                     (" --source path/to/scene.json" if mode == "authored_native_scene" else ""),
+                             execution_boundary="仅为可执行入口；validation 是目录历史证据，不代表本请求已运行或通过桌面验收。",
+                             examples=[example], implementation=[entry, executor, doc], limitations=boundary)]
     terms, entity_context = _expanded_terms(text)
     top_route = _top_route or route_task(text)
     route_hints = _route_hints(text, top_route)
@@ -747,6 +784,8 @@ def discover(records, text, *, category=None, status=None, identity=None, verifi
     """Combine the full query with bounded semantic candidates for first-pass routing."""
     strict = query(records, text=text, category=category, status=status,
                    identity=identity, verified=verified, _top_route=_top_route)
+    if strict and strict[0].get("intent_binding_mode"):
+        return strict  # Do not send an explicit native handoff back into raster-oriented fuzzy search.
     fuzzy = _semantic_candidates(records, text)
     if prioritize_query and not (category or status or identity or verified):
         # Keep cue-specific commands and order. Fuzzy fragments can add options
