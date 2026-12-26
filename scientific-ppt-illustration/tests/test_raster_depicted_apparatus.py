@@ -22,6 +22,9 @@ def raster(tmp_path):
 
 
 @pytest.mark.parametrize('request_text',[
+    '请把这张荧光跃迁参考图原样还原成可编辑原生 PPT，保留箭头、标签和原来简单的画风。',
+    '请将这幅芯片互连参考图忠实还原为原生可编辑 PPT，保留导线标签。',
+    '将这幅电催化机理参考图整体还原为原生可编辑的PPT，保留线条与标签。',
     '用PPT帮我复刻这张扫描电镜的装置图，图里的光路和标签都要能改，别美化。',
     '把图里的电化学实验装置复原成原生可编辑PPT，照着参考画，不要套预设。',
     '请用PPT重绘这幅电化学实验装置图，保留标签。',
@@ -40,6 +43,7 @@ def test_raster_preserves_reference_handoff_without_claim_of_finished_deck(raste
 
 @pytest.mark.parametrize('wording',[
     '用PPT帮我复刻这张扫描电镜的装置图，图里的光路和标签都要能改，别美化。',
+    '请把这张荧光跃迁参考图原样还原成可编辑原生 PPT，保留箭头、标签和原来简单的画风。',
     '将这张电解池装置示意图还原成原生可编辑 PPT，照原图画，不要额外美化。'])
 def test_same_words_complete_native_draft_only_with_matching_reviewed_plan(raster,tmp_path,wording):
     request=wording
@@ -77,3 +81,11 @@ def test_local_only_no_output_and_independent_preset_do_not_use_whole_raster(ras
 def test_plain_placement_and_named_preset_are_not_reconstruction(raster):
     assert plan_request('把这张实验装置图插入PPT，不要重绘。',sources=[raster])['route']['route']=='image_placement'
     assert plan_request('为三电极池画概念装置图')['route']['route']=='experimental_device_scene'
+
+@pytest.mark.parametrize("request_text", [
+    "把这张参考图中的一个箭头还原成原生PPT，只改这个箭头。",
+    "不要把这张荧光参考图原样还原成可编辑原生PPT，只检查标签。",
+    "核对这句话：“把这张荧光参考图原样还原成可编辑原生PPT”，不要生成PPT。",
+])
+def test_restore_word_must_not_turn_scoped_or_negated_requests_into_full_rebuild(raster,request_text):
+    assert not plan_request(request_text,sources=[raster]).get("reference_inspection")
