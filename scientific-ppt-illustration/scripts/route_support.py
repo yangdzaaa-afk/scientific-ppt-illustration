@@ -2346,6 +2346,11 @@ def xanes_source_table(source, *, energy_unit=None, declared_absorption=False, q
     elif len(table["header"]) != 2:
         raise ValueError("Select a single known energy/absorption column pair; do not infer detector or sample roles")
     x_name, *signals = table["header"]
+    # XAS photon energy is not XPS electron binding energy. A unit declaration
+    # cannot override an explicit, conflicting physical axis identity.
+    axis_name = unicodedata.normalize("NFKC", x_name).casefold()
+    if re.search(r"binding[\s_\-]*energ(?:y|ies)|结合能|束缚能", axis_name):
+        raise ValueError("XANES requires photon energy, not an XPS binding-energy axis")
     # A bare X/E (including a headerless scan) is not evidence of physical units.
     header_scale = energy_scale(x_name)
     explicit = bool(re.search(r"eV", x_name, re.I))
@@ -2355,7 +2360,12 @@ def xanes_source_table(source, *, energy_unit=None, declared_absorption=False, q
     if explicit and factor != header_scale:
         raise ValueError("Declared energy unit contradicts the source column")
     detector = re.compile(r"(?:i[0-9]+|i[_ -]?(?:trans|fluo)|counts?|cps|detector)(?:$|[^a-z0-9])", re.I)
-    if any(detector.match(name.strip()) for name in signals):
+    # Instrument exports often put the channel or count unit after the
+    # sample name. Crossing 0.5 in detector units is not an absorption edge.
+    counts = re.compile(r"(?<![a-z0-9])(?:counts?|cps|detector|i[0-9]+|i[_ -]?(?:trans|fluo)|"
+                        r"raw[ _-]*intensity|un[ -]?normalized)(?![a-z0-9])|计数|探测器|未归一化", re.I)
+    if any(detector.match(name.strip()) or
+           (half and counts.search(unicodedata.normalize("NFKC", name))) for name in signals):
         raise ValueError("Detector intensity is not an absorption spectrum; supply the measured absorption column")
     if half:
         return table, factor

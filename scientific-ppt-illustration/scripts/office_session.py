@@ -172,8 +172,17 @@ def _private_host(progid, executables):
                     raise RuntimeError(f"{progid} became visible. Refusing Quit")
             _require_documents_closed(app, progid)
             _check_handle(pid, handle, win32process, executables)
-            app.Quit()
-            del app
+            # A hidden automation-only PowerPoint server exits on final
+            # Release. Keep IDispatch alive until pywin32 has dropped its
+            # type information. Quit first can disconnect those proxies.
+            if (progid == "PowerPoint.Application" and not app.Visible
+                    and getattr(app, "__dict__", {}).get("_oleobj_") is not None):
+                dispatch = app._oleobj_
+                del app
+                del dispatch
+            else:
+                app.Quit()
+                del app
             if win32event.WaitForSingleObject(handle, 30000) != 0:
                 raise RuntimeError(f"Private {progid} PID {pid} did not exit within 30 seconds")
     finally:

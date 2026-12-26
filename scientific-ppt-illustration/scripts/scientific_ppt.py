@@ -1423,6 +1423,24 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     return state
 
 
+def _saved_xanes_brief(report):
+    """Keep interpretation, counts and bounds when full crossings were saved."""
+    result = dict(report)
+    summaries = []
+    for crossing in report["crossings"]:
+        events = crossing["events"]
+        summary = {k: v for k, v in crossing.items() if k != "events"}
+        summary["event_count"] = len(events)
+        summary["up_count"] = sum(event["direction"] == "up" for event in events)
+        summary["down_count"] = len(events) - summary["up_count"]
+        summary["events"] = events if len(events) <= 6 else events[:3] + events[-3:]
+        summary["events_omitted"] = len(events) - len(summary["events"])
+        summaries.append(summary)
+    result["crossings"] = summaries
+    result["details"] = "Full ordered crossings are in the saved audit_json."
+    return result
+
+
 def _brief_result(state):
     artifact = state["artifacts"].get("result_1")
     if (artifact and state["metadata"]["route"] == "manuscript_lint"
@@ -1623,6 +1641,10 @@ def main(argv=None):
                 parser.error("No read-only structured report to export")
             from readonly_report_file import save
             result["audit_json"] = save(args.audit_json, report)
+            if args.brief and state["metadata"]["route"] == "xanes_report" and report.get("question") == "half_height":
+                # Compact only after the authoritative complete report exists.
+                returned = result["result"]
+                result["result"] = dict(returned, metadata=dict(returned["metadata"], report=_saved_xanes_brief(report)))
         print(json.dumps(result, ensure_ascii=False, **({"separators": (",", ":")} if args.brief else {"indent": 2})))
         if state["status"] != "succeeded":
             raise SystemExit(2)
