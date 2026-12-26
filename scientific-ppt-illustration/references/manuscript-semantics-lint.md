@@ -150,6 +150,9 @@ python scripts/scientific_ppt.py --execute --request "把这篇论文按照 JACS
 
 一个容易漏看的反例：正文显示 **Figure S1**，SI 文本里也确有 Figure S1，但正文原生 REF 所指本文件书签只围住 **Figure 1** 的数字。题注检索可以为 exact_caption，域缓存也可以等于书签文本“1”；两者都不能证明跳转到 SI。对可核实的普通同类题注，新增 caption_series_mismatch，并列给出 literal_label（引用旁的字面 S 与缓存组合）和 target_label（本地题注的 S 与已保存 SEQ 编号组合），保留段落与书签名称。S 在书签内或外均可处理，但不把上/下标 S、书签名字或文件名当作编号证据。不自动改字、改域、重绑书签或接受修订。
 
+**缓存相同，不等于字段仍有效。** 明确核查原生 Word 域时，检查其实际 `fldSimple` 或复杂域起始 `fldChar` 的 `w:dirty`（保存者指出缓存已失效）和 `w:fldLock`（不应重算）。对于可直接比对保存文字的本地 REF，还检查其书签内完整、独立、唯一的 SEQ，而不从正文和 SI 之间同名书签借结果。已标失效但文字相同仍保留 `cache_text_matches=true`，单列 `cache_marked_dirty`；无效布尔值是“状态无法确认”，不强行解释。只有锁定、或显式 dirty=false，本身不说明数字错。若同时存在缓存文字不一致、图/表类型不符或书签缺失，原告警与域状态提示都保留。
+联合审阅显示哪份文稿的引用本身或书签内的 SEQ 被标记，以及受影响引用行中是否有锁，不是猜测应换成哪个图号。真实核查一次可加 `--audit-json new.json` 获取全量行/来源；短回执不会把待复核项抽入常规匹配样本。只锁未标失效的普通匹配行在全量报告保留实际锁属性，不被当作错误。此检查不把全局“打开时更新”、PAGEREF 的目标编号、外层 ADDIN、邻近域或已删除故事误认为该字段失效；不会自动刷新、解锁、接受修订或认证投稿。[微软字段失效属性](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.fieldchar.dirty)；[微软字段锁定属性](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.simplefield.fieldlock)。
+
 **先排版，再核对产物。** 例如“先按 JACS 投稿要求排版正文，然后核查正文和 SI 的表注与 Word 交叉引用”。仍使用上面的新目录交付：只格式化主文，SI 保留原字节；核查对象是输出主文和 SI，不是排版前的旧文件。“随后和 SI 一起核查表号和 REF 域”可沿用前一步的主文，无须再建清单。明确核对原生引用时，报告除题注文字外，还按所指定的文稿列出 REF 缓存与本地书签证据；只要求保留或不核对书签不会开启这项附加检查。检查不同于刷新：另外要求刷新域、输出 PDF 或改写 SI 时，未绑定的操作不得默认为已完成。此流程不启动桌面 Word，不提供实际刷新或投稿合规证书。
 
 ## JACS Communication 联合审阅

@@ -387,9 +387,10 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
                                            companions=companions,role=document_role)
     findings.extend(ref_findings)
     native = index.get("native_word_references")
+    flag_reviews=[]
     if native is not None:
         for item in native["fields"]:
-            if item["status"] != "saved_text_matches":
+            if item["status"] not in ("saved_text_matches","cache_marked_dirty","unrecognized_field_flag"):
                 detail = (f"literal {item['literal_kind']} points to SEQ {item['target_sequence_kind']}; "
                           "same cached number does not verify identity" if item["status"] == "caption_kind_mismatch"
                           else f"shown {item['literal_kind']} {item['literal_label']}, local bookmark points to "
@@ -398,6 +399,16 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
                 findings.append(_finding("word_ref_" + item["status"], "warning",
                     f"{item['field']} {item.get('bookmark', '')}: {detail}",
                     paragraph=item["paragraph"], document_role=document_role))
+            if review:=item.get("cache_review"):
+                flag_reviews.append(review)
+                code="cache_marked_dirty" if review["dirty_at"] else "unrecognized_field_flag"
+                detail=("Saved cache marked dirty at "+", ".join(review["dirty_at"])
+                        if review["dirty_at"] else "Unrecognized saved field flags")
+                if review["unrecognized_at"]:detail+="; unknown: "+", ".join(review["unrecognized_at"])
+                if review["locked_at"]:detail+="; recalculation locked at "+", ".join(review["locked_at"])
+                findings.append(_finding("word_ref_"+code,"warning",
+                    f"{item['field']} {item.get('bookmark','')}: {detail}. No refresh or unlock was performed.",
+                    paragraph=item["paragraph"],document_role=document_role,cache_review=review))
         if native["unbalanced_fields"]:
             findings.append(_finding("word_ref_incomplete_field_structure", "warning",
                 "Unbalanced field markers in this document; the native field inventory may be incomplete.",
@@ -432,6 +443,12 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
                           "pending": pending, "manual_policies": policies,
                           "source_review": source_pending},
         "summary": {"errors": errors, "warnings": warnings,
+                    **({"field_flag_review":{"reference_rows":len(flag_reviews),
+                          "dirty_reference":sum("reference" in v["dirty_at"] for v in flag_reviews),
+                          "dirty_bookmarked_sequence":sum("bookmarked_sequence" in v["dirty_at"] for v in flag_reviews),
+                          "rows_with_lock":sum(bool(v["locked_at"]) for v in flag_reviews),
+                          "rows_with_unknown_flags":sum(bool(v["unrecognized_at"]) for v in flag_reviews)}}
+                       if flag_reviews else {}),
                     "captions": sum(map(len, captions.values())),
                     "paragraphs": index["summary"]["paragraph_count"]},
     }

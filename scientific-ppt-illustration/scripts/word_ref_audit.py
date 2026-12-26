@@ -84,6 +84,36 @@ def _adjacent_label(field, *, declaration=False):
     return _KINDS[m[1].lower().rstrip(".")],marker
 
 
+def _field_flags(node):
+    # Only the owning fldSimple or complex begin marker, not arbitrary descendants,
+    # settings.updateFields, or the markers of an enclosing citation manager.
+    flags={}
+    for label,attr in (("dirty","dirty"),("locked","fldLock")):
+        raw=node.get(W+attr)
+        if raw is not None:
+            flags[label]=(True if raw in ("true","1","on") else
+                          False if raw in ("false","0","off") else "unrecognized")
+    return flags
+
+
+def _cache_review(row):
+    states={"reference":row.get("field_flags",{})}
+    # A bounded REF displaying bookmark *text* depends on an enclosed SEQ's
+    # cached characters. PAGEREF/position switches do not read that number.
+    if (row["status"] in ("saved_text_matches","stale_cache","caption_kind_mismatch","caption_series_mismatch")
+            and len(row.get("target_sequences",()))==1):
+        states["bookmarked_sequence"]=row["target_sequences"][0].get("field_flags",{})
+    dirty=[k for k,f in states.items() if f.get("dirty") is True]
+    unknown=[k+"."+key for k,f in states.items() for key,value in f.items() if value=="unrecognized"]
+    if not dirty and not unknown:return
+    row["cache_review"]={"dirty_at":dirty,"unrecognized_at":unknown,
+                         "locked_at":[k for k,f in states.items() if f.get("locked") is True]}
+    if row["status"]=="saved_text_matches":
+        # Preserve the true equality of the saved strings, but this row must no
+        # longer be grouped/sampled as an ordinary matched cache in a brief.
+        row.update(status="cache_marked_dirty" if dirty else "unrecognized_field_flag",cache_text_matches=True)
+
+
 def inspect_local_refs(root):
     nodes, order, fields, marks = _structure(root)
     paras = {p:i for i,p in enumerate(root.iter(W + "p"), 1)}
@@ -114,6 +144,8 @@ def inspect_local_refs(root):
             continue
         parsed = f.parsed()
         row = {"field":op[1].upper(), "paragraph":para(f.node), "saved_value":f.value[:160]}
+        flags=_field_flags(f.node)
+        if flags:row["field_flags"]=flags
         rows.append(row)
         if not parsed or '"' in parsed[1] or not parsed[1]:
             row["status"] = "unparsed_reference_instruction"
@@ -131,6 +163,13 @@ def inspect_local_refs(root):
             plain = bounds[0] is not None and bounds[0] == bounds[1] and _plain(span)
             seq_nodes = [n for n in span if n in sequences and sequences[n][0] < end]
             seq = [sequences[n][1] for n in seq_nodes]
+            if len(seq_nodes)==1 and bounds[0] is not None and bounds[0]==bounds[1]:
+                node=seq_nodes[0]
+                # The field must be complete inside this bookmark, not an
+                # embedded field result or a partly clipped simple-field tag.
+                if (node not in nested and next(node.iterancestors(W+"fldSimple"),None) is None
+                        and node not in nodes[end].iterancestors() and (flags:=_field_flags(node))):
+                    seq=[dict(seq[0],field_flags=flags)]
             target = seq_labels.get(seq_nodes[0]) if len(seq_nodes)==1 else None
             if target and target[0].casefold()!=seq[0]["kind"].casefold():target=None
             if target and not _ordinary_text(span):target=(target[0],None)
@@ -164,6 +203,7 @@ def inspect_local_refs(root):
                         row.update(status="caption_series_mismatch",literal_kind=cited[0],
                                    literal_label=shown,target_sequence_kind=target[0],
                                    target_label=target_label,cache_text_matches=True)
+    for row in rows:_cache_review(row)
     counts = Counter(n.get(W + "fldCharType") for n in nodes if n.tag == W + "fldChar")
     completed = sum(f.end is not None for f in fields)
     return {"fields":rows, "counts":dict(Counter(r["status"] for r in rows)),
@@ -171,5 +211,7 @@ def inspect_local_refs(root):
             "scope":"Saved active main story, one DOCX only; REF/PAGEREF never resolve against the companion. "
                     "A target not found here may exist in another story in this same DOCX (e.g. a header/footer); "
                     "it is not proven broken. Plain inline REF compares saved characters, not refreshed SEQ values, page numbers, artwork "
-                    "or the author’s intended target. For ordinary numeric inline references, conflicting adjacent literal and local "
+                    "or the author’s intended target. Explicit dirty on a reference or one complete non-nested SEQ in its compared "
+                    "bookmark text is not a clean cache match. Lock alone is not an error; no field was recalculated or unlocked. "
+                    "For ordinary numeric inline references, conflicting adjacent literal and local "
                     "sequence kinds or literal S-series labels are flagged; matching labels do not prove semantic identity. Empty fields list does not verify textual citations."}
