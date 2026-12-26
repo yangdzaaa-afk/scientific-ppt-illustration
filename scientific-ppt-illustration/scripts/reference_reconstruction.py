@@ -222,6 +222,9 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         packet["next_action"] = ("Use chemistry_handoff: distinguish a redrawn appearance from atom/bond "
                                  "editing, and use the author source for scientific identities. " + packet["next_action"])
     from reference_style import reviewed_enhancement_candidate
+    from reference_finish_intent import constraints
+    keep=constraints(request)
+    if keep:packet['reference_finish_constraints']=keep
     change=reviewed_enhancement_candidate(request)
     if change:
         packet['review_enhancement_request']={'mode':'enhance','requested_change':change}

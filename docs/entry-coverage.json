@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 343,
-    "handler_closure_scripts": 276,
-    "uncatalogued_scripts": 121,
+    "script_files": 344,
+    "handler_closure_scripts": 277,
+    "uncatalogued_scripts": 122,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -200,6 +200,7 @@
       "reference_arc_marks",
       "reference_chart_figure",
       "reference_face_paint",
+      "reference_finish_intent",
       "reference_handoff_brief",
       "reference_line_profiles",
       "reference_observations",
@@ -2429,7 +2430,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 223
+        "closure_size": 224
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2986,7 +2987,7 @@
           "reference_reconstruction",
           "reference_style"
         ],
-        "closure_size": 226
+        "closure_size": 227
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -5045,7 +5046,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 223
+        "closure_size": 224
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,

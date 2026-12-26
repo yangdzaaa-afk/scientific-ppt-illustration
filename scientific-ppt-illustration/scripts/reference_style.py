@@ -231,18 +231,9 @@ def resolve_objects(spec,source,size):
 
 def bind_enhancement_request(policy,request):
     """The manifest must not smuggle an old enhancement instruction into a preserve request."""
-    import re
-    pol=contract(policy)
-    if pol['mode']!='enhance' or not request:return
-    # Bind a complete affirmative clause, not a fragment cut out of “不要加
-    # 高光”. Other languages/ambiguous intent can still use the explicit
-    # reviewed-spec API; do not guess permission from a generic redraw verb.
-    split=lambda text:[part.strip().casefold() for part in re.split(r'[，。；、！？,.!?;\n]+',text) if part.strip()]
-    quote=pol['requested_change'].casefold()
-    verbs=r'(增强|加强|添加|增加|加上|加入|加(?=柔和|阴影|高光|反光|渐变)|改成|改为|美化|强化|重新设计|\b(add|enhance|intensify|redesign|restyle|increase|make|change)\b)'
-    neg=r'(不要|不用|无需|不必|不加|保持原样|保持原貌|禁止|别加|别改|\b(no|not|never|without|avoid|preserve|don.t)\b)'
-    if (quote not in split(request) and quote!=request.strip().casefold()) or not re.search(verbs,quote) or re.search(neg,quote):
-        raise ValueError('Enhancement requires a complete explicit affirmative style-change clause from this request. Otherwise preserve the source treatment.')
+    from reference_finish_intent import check_bound
+    check_bound(contract(policy),request)
+
 
 def check_reviewed_scene_look(node,policy):
     """Early guidance for known effects. Emitted XML is checked independently."""
@@ -266,14 +257,5 @@ def check_reviewed_scene_look(node,policy):
 
 def reviewed_enhancement_candidate(request):
     """Discovery hint only: a quoted, affirmative *new* finish still needs a reviewed plan."""
-    import re
-    for raw in re.split(r'[，。；、！？,.!?;\n]+',request or ''):
-        clause=raw.strip()
-        if not re.search(r'高光|反光|阴影|光泽|倒角|立体效果|金属质感|\b(glossy|gloss|highlights?|shadows?|bevels?|reflections?)\b',clause,re.I):
-            continue
-        if re.search(r'原有|原图已有|保留|匹配|复刻|保持|不要|禁止|不加|不需要|别加|\b(existing|retain|match|preserve|no|not|without|avoid)\b',clause,re.I):
-            continue
-        try:bind_enhancement_request({'mode':'enhance','requested_change':clause},request)
-        except ValueError:continue
-        return clause
-    return None
+    from reference_finish_intent import changes
+    return "；".join(changes(request)) or None
