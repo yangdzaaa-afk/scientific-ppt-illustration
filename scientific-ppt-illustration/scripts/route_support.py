@@ -2442,6 +2442,24 @@ def _xps_overlay(request, source):
                          boundary="来源基准仅按声明记录。最高点取自实测采样，不重校准、不重新分峰、不据此指认化学态。"))
 
 
+def _group_axis_title(request):
+    """Normalize command syntax, never the scientific glyphs inside the quoted title."""
+    prefix = r"(?:共同|公共)?(?:纵轴|[Yy]轴)(?:标题|名称|标签)?\s*(?:为|是|写为|标为|[:=])?\s*$"
+    # Match on the original text. Normalization can merge, expand, or flatten
+    # individual characters, so normalized offsets cannot index the source.
+    quotes = r"""“([^”\r\n]{1,96})”|‘([^’\r\n]{1,96})’|["＂]([^"＂\r\n]{1,96})["＂]|['＇]([^'＇\r\n]{1,96})['＇]"""
+    start = 0
+    for match in re.finditer(quotes, request):
+        head = unicodedata.normalize("NFKC", request[start:match.start()])
+        marker = re.search(prefix, head)
+        if marker:
+            title = next(part for part in match.groups() if part is not None)
+            rest = unicodedata.normalize("NFKC", request[:start]) + head[:marker.start()] + unicodedata.normalize("NFKC", request[match.end():])
+            return title.strip(), rest
+        start = match.end()
+    return "", ""
+
+
 def grouped_raw_request(request, source):
     """Require an explicit common-X mapping and Y title, never guess the shared axis."""
     guidance = ('例如：“用 Origin 在同一图框绘制原生分组折线，第一列为 X，其余列为 Y，'
@@ -2453,11 +2471,9 @@ def grouped_raw_request(request, source):
             return _xps_overlay(request, source)
         except (OSError, TypeError, ValueError) as exc:
             return {"missing": str(exc)}
-    text = unicodedata.normalize("NFKC", request).strip()
-    title = re.search(r"""(?:共同|公共)?(?:纵轴|[Yy]轴)(?:标题|名称|标签)?\s*(?:为|是|写为|标为|[:=])?\s*["“‘']([^"”’'\n]{1,96})["”’']""", text)
-    if not title or not title[1].strip():
+    title, rest = _group_axis_title(request)
+    if not title:
         return {"missing": "请在请求中用引号给出共同纵轴名（含已知单位）。" + guidance}
-    rest = text[:title.start()] + text[title.end():]
     rest,embed = _group_ppt_delivery(rest)
     mapping = re.search(r"(?:第[一1]列|首列)\s*(?:作[为]?|[做当用]作|为|是|当|做|用)?\s*[Xx](?:轴)?\s*[,、;: ]*"
                         r"(?:其余|其他|剩余)(?:各|所有|数据)?列\s*(?:均|全|都)?(?:作[为]?|[做当用]作|为|是|当|做|用)?\s*[Yy](?:轴)?", rest)
@@ -2478,13 +2494,13 @@ def grouped_raw_request(request, source):
         return {"missing": "分组之外还有未绑定的要求；请拆开，或提供包含全部操作的绘图规格。" + guidance}
     from origin_native import table
     try:
-        headers, values = table(Path(source), {"group_curves":"require", "axes":[None, title[1].strip()]})
+        headers, values = table(Path(source), {"group_curves":"require", "axes":[None, title]})
     except (OSError, ValueError, TypeError) as exc:
         return {"missing": "原始表无法作为共享 X 数值表读取：" + str(exc)}
     if values.shape[1] < 3 or len(set(headers)) != len(headers):
         return {"missing": "原生组需要一列 X、至少两列 Y 和各不相同的表头。"}
     from hashlib import sha256
-    result={"panel":{"kind":"line","group_curves":"require","axes":[headers[0],title[1].strip()]},
+    result={"panel":{"kind":"line","group_curves":"require","axes":[headers[0],title]},
             "table":{"columns":headers,"rows":len(values),
                      "numbers_sha256":sha256(values.astype("<f8").tobytes()).hexdigest()}}
     if embed:result["delivery"]="embedded_origin_bundle"
