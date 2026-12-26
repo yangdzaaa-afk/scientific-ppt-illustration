@@ -24,3 +24,11 @@ python scripts/micrograph_scale.py review marked.pptx bars.json
 - `apply` 只在新文件中加入可编辑的矩形、文字和可选放大框。对象名前缀用 `id` 指定，例如 `b.bar`、`b.label`、`b.frame`。原始图片和未修改的包部件保留。不会覆盖同名标尺。后续移图时将标尺与对应图片一同移动，并重新核对。
 - `review` 不写回原件。检查图像指纹、裁切、标定、长度、标注和总图框。若检查旧版 `visual_micro` 生成的矩形标尺，可加 `"existing":{"bar":{"name":"Calibrated bar","within":"TEM"},"label":{"name":"Calibration","within":"TEM"}}`，配有 `overview` 时同时提供 `frame` 选择器。旧标尺应与图片同级，按长度和标签核对，不要求原有位置或语义记录。
 - 支持单帧、正向、矩形的内嵌 PNG、JPEG、TIFF 或 BMP。旋转、镜像、拉伸超过 0.1%、异源放大框、图像替换或语义记录丢失时，先人工核实。核查结果不能证明原始标定无误，也不能证明不同 EDS 通道之间已完成空间配准。
+
+### 直接使用材料显微 OME-TIFF 的文件标定
+
+把原始 OME-TIFF 交给统一入口，例如：`保留显微原图为图片，添加 50 nm 可编辑比例尺和 ROI [40,33,92,68] 区域框与局部放大图，生成 PPT`。ROI 是**原始像素**的左、上、宽、高；比例尺是物理长度。产物是 Hybrid：显微像素仍是原图，两个比例尺、文字和总览区域框为原生形状。可以继续说 `把显微图总览的比例尺改为 25 nm` 单改总览，局部标尺不动。
+
+支持第一 IFD 的 ImageDescription (270) 内有界的 **OME 2016-06**：一幅 Image、一份 Pixels、一个确实指向本文件 IFD 0 的 TiffData、一个 Z 和 T、与实际原图相同的宽高和 8 位标量／单个 RGB 样本通道。两轴 PhysicalSizeX/Y 必须都存在且换算为相同的正物理长度；缺省单位按此版 OME 规范是 µm，不是 nm。回执保留原值、两轴单位及其来源、图像/像素标识、描述摘要和原 TIFF 摘要。文件声明不是对仪器的独立测量。两轴冲突、与已声明的 ZEISS/用户校准冲突、多个平面/外部 IFD、另一个文件、分辨率金字塔等，不生成猜测比例尺。每轴标定都没给时，仍可提供另行核对且绑定原 TIFF 的标定；显示 DPI、物镜倍率、载物台坐标和 PhysicalSizeZ 不替代 XY。若仅请求没有标尺的 ROI，可保留原始像素并明示未核定的标定，不因此假造物理长度。
+
+规范：[OME-TIFF 像素与 IFD 对应](https://ome-model.readthedocs.io/en/stable/ome-tiff/specification.html)；[OME 2016-06 Pixels 物理尺寸和单位](https://www.openmicroscopy.org/Schemas/Documentation/Generated/OME-2016-06/ome_xsd.html)。此入口不做显微粒子分割、立体结构反演或多通道配准。

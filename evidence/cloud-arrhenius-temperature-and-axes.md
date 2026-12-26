@@ -1,0 +1,15 @@
+# Verified: Arrhenius temperature, native curve coordinates and apparent energy
+
+Base: `0e7d0b0b15097c5914bf2d1d896043cad170e97d`. The Chinese unified entry was run with a supplied jobs document, CSV/TSV or a selected Excel sheet and **no Origin host**. Inputs were hashed before and after. No synthetic result is an experimental claim.
+
+- With five known rates `ln(k)=13.5−5200/T[K]`, a CSV temperature header in °C, selected as `temperature_K`, used to return 0.7877703 instead of 43.2352056 kJ/mol. Renamed TSV columns reproduced it. Now a conflicting source header is refused; selecting `temperature_C` performs the declared conversion. XLSX physical source headers, including selections in non-source order, must agree with the requested roles.
+- A declared `1000/T (K⁻¹)`–`log₁₀(k)` graph used to put the first observation at (0.003094538, −2.591598), i.e. 1/T and ln(k). It is now (3.094538, −1.125517). The displayed slope changes from −5200 to −2.258331306, but Ea stays 43.2352056 kJ/mol. Individual X-only and Y-only transforms were also checked.
+- With noise and **negative apparent Ea**, the reported value is −15.131444 kJ/mol, interval [−16.641876, −13.621012]. A separate fit with subzero Celsius readings and a repeated temperature keeps all seven observations and gives 26.994425 kJ/mol, interval [26.244211, 27.744639].
+- The independent Decimal oracle uses the raw selected CSV/TSV fields or SpreadsheetML cells. It rederives the displayed regression and energy (and uncertainty on noisy samples) and checks both editable XY selections: observed/raw acquisition order; OLS/sorted independent X. A neighboring raw plot retains the original numbers.
+- Ambiguous `log(k)`, Eyring's `ln(k/T)`, already-transformed source inputs, contradictory or unsupported units, the wrong physical worksheet binding and nonpositive absolute temperatures are not interpreted as ordinary Arrhenius data. A mixed valid/invalid batch does not publish partial output.
+
+The numerical model is the unweighted OLS explicitly provided by this job, using all supplied finite positive raw rates, positive absolute temperatures and a fixed gas constant (as in the base implementation). No kinetic window selection, mechanism assignment, prefactor standardization, rate-unit conversion, zero-variation fit, or added temperature-dependent kinetic term. Scope: inspectable portable CSV/JSON, native worksheet/curve *reader* and bindings; no OPJU produced or desktop reopening claimed.
+
+Scientific basis: [IUPAC Gold Book, Arrhenius equation](https://goldbook.iupac.org/terms/view/A00446); [NIST, exact Celsius/kelvin conversion](https://www.nist.gov/pml/owm/si-units-temperature).
+
+Independent integration on `81c94f6`: 28 actual old/new requests replayed against frozen Decimal arithmetic, SpreadsheetML source coordinates, native curve table, plot titles, observed and fitted series, uncertainty and isolated failures. The stated source and axis basis, not the magnitude of temperature or slope, controls the conversion. Combined root regression: 264 passed, one platform-specific skip; development regression 175 passed. No native Origin host ran.

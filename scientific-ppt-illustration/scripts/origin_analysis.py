@@ -830,7 +830,11 @@ def analyze(config, folder):
                     graphs, info = derive(job, names, data, fe_points=points)
                     info["faradaic_efficiency_input"] = basis
                 else:
-                    graphs, info = derive(job, names, data)
+                    options = job
+                    if job["mode"] == "arrhenius":
+                        from arrhenius_kinetics import source_job
+                        options = source_job(job, cfg, path)
+                    graphs, info = derive(options, names, data)
             if job["mode"] == "wt_exafs":
                 from wt_exafs_contract import executed_conditions
 

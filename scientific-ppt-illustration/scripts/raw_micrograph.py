@@ -65,12 +65,18 @@ def raw_intent(request,src):
                 re.search(BAR+r'|(?<![A-Za-z])ROI(?![A-Za-z])|区域框|局部放大',request,re.I))
 
 
+def _same_pitch(cal,other):
+    n=cal['step_nm']
+    if cal['kind']=='OME_XML_2016_06':return abs(n-other)<=8*max(math.ulp(n),math.ulp(other))
+    return math.isclose(n,other,rel_tol=.005)  # retained legacy calibration contract
+
+
 def raw_plan(request,src,sidecar=None):
     if not raw_intent(request,src):return None
     if re.search(r'(?:只|仅)(?:检查|核对|查看|清点)|只读|read.only',request,re.I):
         return {'missing':'This raw renderer requires an explicit creation request, not a read-only inspection'}
-    allow=(re.search(r'保留.{0,8}(?:原图|真实图像|原始图像)|原图.{0,10}(?:保留|作为图片|作为底图|不变|不动)|\bhybrid\b|preserve.{0,15}(?:original|micrograph)',request,re.I)
-           and not re.search(r'(?:不要|不许|禁止|不接受|不保留|without|no)\s*(?:保留|使用)?(?:图片|原图|位图|hybrid)|全部.{0,5}原生形状|纯原生|native.only',request,re.I))
+    allow=(re.search(r'保留(?:这张)?(?:原始|原有)显微(?:图像?|照片)(?:为|作为)(?:图片|位图|底图)|保留.{0,8}(?:原图|真实图像|原始图像)|原图.{0,10}(?:保留|作为图片|作为底图|不变|不动)|\bhybrid\b|preserve.{0,15}(?:original|micrograph)',request,re.I)
+           and not re.search(r'(?:不要|不许|禁止|无需|不接受|别)\s*(?:保留|使用)(?:这张)?(?:原始|原有)显微(?:图像?|照片)|(?:不要|不许|禁止|不接受|不保留|without|no)\s*(?:保留|使用)?(?:图片|原图|位图|hybrid)|全部.{0,5}原生形状|纯原生|native.only',request,re.I))
     if not allow:return {'missing':'Keep the authentic micrograph as a raster with editable native overlays (Hybrid) only when requested; an experimental image cannot be reconstructed as native particle shapes'}
     analysis=r'粒径分布|自动.{0,5}分割|(?:统计|计数|count).{0,7}(?:颗粒|particles)|(?:测量|计算).{0,6}晶格|\bFFT\b|\bSAED\b'
     affirmed=[c for c in re.split(r'[，,。;；]',request) if not re.search(r'(?:不要|不做|不进行|无需|禁止|不统计|do not|without).{0,12}(?:统计|分割|粒径|颗粒|晶格|count|FFT|SAED)',c,re.I)]
@@ -87,32 +93,39 @@ def raw_plan(request,src,sidecar=None):
     if src.stat().st_size>128*1024**2:raise ValueError('Raw display bridge is limited to a 128 MiB source')
     digest=sha256(src.read_bytes()).hexdigest()
     if sidecar and cfg.get('source_sha256')!=digest:raise ValueError('Micrograph sidecar source hash mismatch')
+    pitch=[]
+    pitch_patterns=('('+NUM+r')\s*('+UNIT+r')\s*(?:/|per\s+)(?:px|pixels?|像素)',
+                   r'(?:每像素(?:尺寸)?|像素尺寸|1\s*(?:px|pixel|像素))\s*(?:为|=|:|：|等于)?\s*('+NUM+r')\s*('+UNIT+')')
+    for pattern in pitch_patterns:
+        pitch.extend(_nm(float(a[1]),a[2]) for a in re.finditer(pattern,request,re.I))
     with Image.open(src) as im:
         if im.format not in ('PNG','JPEG','TIFF') or min(im.size)<2 or im.width*im.height>40_000_000 or getattr(im,'n_frames',1)!=1 or im.getexif().get(274,1)!=1:
             raise ValueError('Use a bounded upright single-frame micrograph')
         if im.info.get('icc_profile'):raise ValueError('A colour-managed source needs a reviewed display transform; do not silently discard its ICC profile')
         if im.mode not in ('L','P','RGB') or 'transparency' in im.info:raise ValueError('Raw bridge supports opaque 8-bit display-ready L/palette/RGB; give a reviewed display window for quantitative high-dynamic-range images')
         dim=im.size;calibration_warning=None
-        try:cal=_zeiss(im)
+        try:
+            from ome_pixel_size import read_pitch
+            ome=read_pitch(im);cal=_zeiss(im)
+            if ome:
+                if cal:
+                    if not _same_pitch(ome,cal['step_nm']):raise ValueError('OME-TIFF and ZEISS pixel pitches conflict; review original calibration')
+                    ome['corroborated_by']={'kind':cal['kind'],'step_nm':cal['step_nm'],'field_xy_nm':cal['field_xy_nm']}
+                cal=ome
         except ValueError as err:
-            if wants or any(k in cfg for k in ('pixel_size','calibration_source')):raise
+            if wants or pitch or any(k in cfg for k in ('pixel_size','calibration_source')):raise
             cal=None;calibration_warning=str(err)
     if set(cfg)&{'pixel_size','unit','calibration_source'}:
         if not isinstance(cfg.get('calibration_source'),str) or not 1<=len(cfg['calibration_source'].strip())<=400:
             raise ValueError('User calibration must name its source and supply isotropic pixel_size/unit')
         entered=_nm(cfg.get('pixel_size'),cfg.get('unit'))
-        if cal and not math.isclose(entered,cal['step_nm'],rel_tol=.005):
+        if cal and not _same_pitch(cal,entered):
             raise ValueError('Sidecar and instrument pixel calibration disagree')
         if not cal:cal={'kind':'explicit_source_bound','step_nm':entered,'source_size_px':list(dim),'axis':'explicit isotropic pitch','source':cfg['calibration_source']}
     # A numeric bar length is not a pixel pitch. Accept only explicit
     # physical length per source pixel, and refuse contradictory evidence.
-    pitch=[]
-    pitch_patterns=('('+NUM+r')\s*('+UNIT+r')\s*(?:/|per\s+)(?:px|pixels?|像素)',
-                   r'(?:每像素(?:尺寸)?|像素尺寸|1\s*(?:px|pixel|像素))\s*(?:为|=|:|：|等于)?\s*('+NUM+r')\s*('+UNIT+')')
-    for pattern in pitch_patterns:
-        pitch.extend(_nm(float(a[1]),a[2]) for a in re.finditer(pattern,request,re.I))
     if pitch:
-        if len(set(pitch))!=1 or (cal and not math.isclose(pitch[0],cal['step_nm'],rel_tol=.005)):
+        if len(set(pitch))!=1 or (cal and not _same_pitch(cal,pitch[0])):
             raise ValueError('Declared source pixel pitch(es) conflict with one another or the bound calibration')
         if re.search(r'(估计|猜测|猜|假设|assum|guess).{0,22}(?:像素|pixel|/px)',request,re.I):
             raise ValueError('Estimated pixel pitch is not a calibration; supply a reviewed value')
@@ -253,7 +266,8 @@ def build(src,dst,plan):
         report={'mode':'source_bound_micrograph','delivery_mode':'Hybrid','source_name':src.name,**plan,
                 'display_sha256':disp,'display_mapping':'lossless 8-bit palette/L/RGB to RGB PNG at original dimensions; original instrument metadata not embedded',
                 'photographic_boundary':boundary,'scale_checks':measurement['panels'],'segmentation':'not_run','particle_count':None,
-                'calibration_boundary':'instrument-declared or explicitly supplied image-plane calibration; no independent metrological certification',
+                'calibration_boundary':('OME file-declared XY pitch; checked against this TIFF raster, not an independent instrument measurement'
+                    if cal and cal['kind']=='OME_XML_2016_06' else 'instrument-declared or explicitly supplied image-plane calibration; no independent metrological certification'),
                 'raw_retained':'input left unchanged; use source_sha256 to identify the original','host_validation':'not_run'}
         (stage/'measurements.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
         if sha256(src.read_bytes()).hexdigest()!=plan['source_sha256']:raise ValueError('Source changed during assembly')

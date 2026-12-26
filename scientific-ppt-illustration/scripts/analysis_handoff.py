@@ -216,6 +216,11 @@ def prepare(config, destination, frozen, *, request=""):
                 if axes:
                     job["asynchronous_matrix"] = {"panel": job["id"]+"_async",
                         "x_column_argument": axes["x_argument"], "y_row_argument": axes["y_argument"]}
+            if job["mode"] == "arrhenius":
+                result = report[job["id"].lower()]["results"]
+                c = result["arrhenius_conditions"]
+                job["arrhenius"] = {"Ea_kJ_mol": result["Ea_kJ_mol"], **{k: c[k] for k in
+                    ("input_temperature_unit", "reciprocal_temperature_scale", "rate_logarithm")}}
             if job['mode']=='wt_exafs':
                 observed=report[job['id'].lower()]['results']
                 source=job.pop('wt_declaration')['source']

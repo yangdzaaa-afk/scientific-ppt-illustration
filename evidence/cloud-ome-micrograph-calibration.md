@@ -1,0 +1,7 @@
+# Bounded OME-TIFF physical pitch for native editable calibration overlays
+
+Independent integration baseline `81c94f6`. Three synthetic material-microscopy rasters with genuine embedded OME 2016-06 metadata (particles, lamellae and packed RGB) had previously been treated as uncalibrated. Worse, a conflicting 4 nm/pixel manual or ZEISS declaration on the same 2 nm/pixel source produced a nominal 50 nm overview bar measuring only 25.00006968 nm in source coordinates. The explicit local single-raster OME calibration now reaches the existing Hybrid image-and-editable-ROI/scale workflow; conflicting evidence is refused, not averaged.
+
+Independent 59 real CLI requests and raw TIFF/OOXML oracle passed, 15 valid positive executions. Three fixed-manual-calibration controls preserve identical package parts except metadata creation timestamps; newly sourced overview/detail bars are checked against raw crop and physical pitch, not their displayed labels. Previously published conflicting test figures were independently measured; corrected conflict cases produce no output. Reopened local edits only change selected native overlays, preserving microscopy pixels. Unsupported anisotropic, stack, cropped/pyramid, malformed/nonlocal IFD metadata do not authorize a fabricated scale. This verifies file-declared physical calibration, not microscope calibration itself or native desktop PowerPoint interaction.
+
+Combined root regression 264 passed, one platform-specific skip, separate exact development regression 142 passed.

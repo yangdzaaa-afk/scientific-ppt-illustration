@@ -109,7 +109,7 @@ def _align(props, ns, level):
         index = next((i for i, child in enumerate(props) if child.tag in
                       {W+t for t in later} or not str(child.tag).startswith(W)), len(props))
         props.insert(index, align)
-    align.set(W+'val', 'superscript' if level > 0 else 'subscript')
+    align.set(W+'val', 'superscript' if level > 0 else 'subscript' if level < 0 else 'baseline')
 
 
 def count_scripts(root):

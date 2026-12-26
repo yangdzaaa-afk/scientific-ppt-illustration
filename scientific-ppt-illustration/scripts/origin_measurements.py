@@ -148,10 +148,14 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
         r["x_intercept"] = -r["intercept"] / r["slope"] if r["slope"] else None
         return r
     if m == "arrhenius":
-        axes = axes or ["1/T (K⁻¹)", "ln(rate)"]
-        r = fit(1 / positive(get("temperature_K")), np.log(positive(get("rate"))))
-        r["Ea_kJ_mol"] = -0.008314462618 * r["slope"]
-        r["Ea_ci95_kJ_mol"] = [-0.008314462618 * v for v in r["slope_ci95"][::-1]]
+        from arrhenius_kinetics import coordinates
+        x, y, contract = coordinates(job, col)
+        axes = contract["axes"]
+        r = fit(x, y)
+        factor = contract["slope_to_Ea_kJ_mol"]
+        r["Ea_kJ_mol"] = factor * r["slope"]
+        r["Ea_ci95_kJ_mol"] = [factor * v for v in r["slope_ci95"][::-1]]
+        r["arrhenius_conditions"] = contract
         return r
     if m == "reaction_order":
         axes = axes or ["ln(concentration)", "ln(rate)"]

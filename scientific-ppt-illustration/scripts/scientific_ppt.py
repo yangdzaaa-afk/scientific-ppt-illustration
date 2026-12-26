@@ -1691,6 +1691,11 @@ def _brief_result(state):
         if isinstance(report,dict) and "finite_molecule" in report:
             report={k:report[k] for k in ("mode","object_count","finite_molecule") if k in report}
             meta["report"]=report;artifact=dict(artifact,metadata=meta)
+        if (isinstance(report,dict) and report.get("mode")=="source_bound_micrograph"
+                and ((report.get("calibration") or {}).get("kind")=="OME_XML_2016_06" or "OME-TIFF" in (report.get("calibration_warning") or ""))):
+            report={k:report[k] for k in ("mode","delivery_mode","source_sha256","size_px","calibration","calibration_warning",
+                                           "roi_px","bar_requested","bar_nm","calibration_boundary","host_validation") if k in report}
+            meta["report"]=report;artifact=dict(artifact,metadata=meta)
         if isinstance(report,dict) and "material_swatch" in report:
             report={k:report[k] for k in ("mode","object_count","material_swatch") if k in report}
             meta["report"]=report;artifact=dict(artifact,metadata=meta)

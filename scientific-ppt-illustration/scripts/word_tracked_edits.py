@@ -109,12 +109,15 @@ def _slice(runs, start, end):
         offset = stop
 
 
-def _replacement(old, text, action):
+def _replacement(old, text, action, paragraph, get_tables):
     """Carry over unchanged spans and explicit native index formatting."""
     if not text:
         return []
     parts = list(scientific_segments(text))
-    if action != "replace" or any(level for _, level in parts):
+    if action == "replace" and any(level for _, level in parts):
+        from word_scripted_replacement import replacement
+        return replacement(old, parts, paragraph, get_tables())
+    if action != "replace":
         style = old[-1] if action == "after" else old[0]
         return [
             _fragment(style, W, value, level, replacement=True)
@@ -179,6 +182,14 @@ def track(root, archive, rows, floor):
         report[index]["revisions"].append({"kind": kind, "id": key})
         return node
 
+    tables=None
+    def get_tables():
+        nonlocal tables
+        if tables is None:
+            from word_literal_revision import _style_tables
+            tables=_style_tables(archive)
+        return tables
+
     for (paragraph, runs), matches in groups.items():
         matches.sort()
         if any(a[1] > b[0] for a, b in zip(matches, matches[1:])):
@@ -187,7 +198,7 @@ def track(root, archive, rows, floor):
         def render(_, match):
             start, end, (i, action) = match
             old = list(_slice(runs, start, end))
-            new = _replacement(old, rows[i][action], action)
+            new = _replacement(old, rows[i][action], action, paragraph, get_tables)
             if action == "replace":
                 removed = revision("del", old, i)
                 return [removed, revision("ins", new, i)] if new else [removed]

@@ -74,7 +74,7 @@ CSV/TSV 或选定 XLSX 表/列，数值需有限。每个 job 给唯一 id、sou
 | kl | rpm、current，横轴 ω⁻¹ᐟ²，纵轴 1/\|I\|，电流或电流密度单位由 axes 说明 |
 | rrde | x、disk、ring、collection，电流同单位，collection 为 0–1 收集效率，输出 n 和 H₂O₂ 百分比 |
 | mott | x、capacitance，拟合 1/C²，不自动推导掺杂浓度 |
-| arrhenius | temperature_K、rate，拟合 ln(rate) 对 1/T，报告斜率与 Ea，Ea 使用 kJ mol⁻¹ |
+| arrhenius | 从同一批行选择一个绝对温度列 temperature_K 或摄氏列 temperature_C 和独立的原始正速率 rate；摄氏显式加 273.15 转 K。默认 ln(rate) 对 1/T；轴可明确指定 1000/T (K⁻¹)、log10(rate)。slope、截距、区间对应图上坐标；表观 Ea 和其区间统一为 kJ mol⁻¹；不推断机理、换算速率单位或拟合窗。位置式 XLSX 另给真实 header_row，冲突单位或已取对数/倒数的输入不要当作原始值。 |
 | reaction_order、calibration | 前者 concentration、rate 作 ln–ln OLS，后者 x、y 作 OLS。均需至少三个有变异的观测 |
 | partial_current | x、current、series，series 为百分数 FE，输出各自分电流 |
 | balance | x、feed、series，进料及所有产物须预先转为同一元素的摩尔流，报告回收率和未计入比例，不自行判断化学计量 |
