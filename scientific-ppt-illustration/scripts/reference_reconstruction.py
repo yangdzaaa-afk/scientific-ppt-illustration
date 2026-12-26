@@ -114,7 +114,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         "chart_plan_template": {"style_policy":{"mode":"preserve"},"source":str(path.resolve()),"sha256":inspected["sha256"],"delivery_mode":"Native","width_mm":180,"chart_figure":{"panels":[]}},
         "advanced_plan_template": {"style_policy":{"mode":"preserve"}, "source": str(path.resolve()), "sha256": inspected["sha256"],
                                    "delivery_mode": "Native", "scene_ir": {"schema_version": 1, "page": scene_page, "objects": []}},
-        "other_scientific_input_guides":{"visible_flat_polygons":"For a flat projected diagram, run reference_reconstruction.py visible-polygons PNG NEW_DIR for numbered measured perimeter candidates; review IDs, never infer hidden parts. See references/reference-reproduction.md#visible-polygon-candidates.", "signed_surface":"references/figure-reconstruction.md#signed-surface-reference"},
+        "other_scientific_input_guides":{"disk_layers":"For a white page of overlapping round marks only: reference_reconstruction.py disk-layers PNG NEW_PLAN.json. Review inferred hidden arcs and order before building.", "visible_flat_polygons":"For a flat projected diagram, run reference_reconstruction.py visible-polygons PNG NEW_DIR for numbered measured perimeter candidates; review IDs, never infer hidden parts. See references/reference-reproduction.md#visible-polygon-candidates.", "signed_surface":"references/figure-reconstruction.md#signed-surface-reference"},
         "capability_handoffs": [
             *_signed_surface_handoff(request, inspected["sha256"]),
             {"visual_feature":"flat diagrams, line art, ordinary publication schematics and modest tonal ramps",
@@ -508,6 +508,9 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
+    disks=commands.add_parser("disk-layers", help="Propose screen-space circles, overlap order and paint for review")
+    disks.add_argument("reference",type=Path)
+    disks.add_argument("output",type=Path,help="New review plan JSON only")
     polygon_parser=commands.add_parser("visible-polygons", help="Measure plain visible polygon candidates (not a semantic reconstruction)")
     polygon_parser.add_argument("reference",type=Path)
     polygon_parser.add_argument("output",type=Path,help="New review directory; no PPTX is written")
@@ -539,7 +542,10 @@ def main(argv=None):
     assess_parser.add_argument("--panel-region",action="append",metavar="NAME",
                                help="Compare this exact stored region (up to 8); does not identify or revise objects")
     args = parser.parse_args(argv)
-    if args.action == "visible-polygons":
+    if args.action == "disk-layers":
+        from reference_disks import propose
+        result=propose(args.reference,args.output)
+    elif args.action == "visible-polygons":
         from reference_visible_polygons import propose
         result=propose(args.reference,args.output)
     elif args.action == "select-visible-polygons":
