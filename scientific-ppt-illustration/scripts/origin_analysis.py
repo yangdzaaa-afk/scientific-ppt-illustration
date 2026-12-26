@@ -831,6 +831,15 @@ def analyze(config, folder):
                     if UNIT_KEYS.intersection(cfg):
                         raise ValueError("Specify EIS input units on the particular EIS or DRT job, not globally")
                     graphs, info = derive(job, names, data, eis_headers=positional_headers(job, path))
+                elif job["mode"] == "xanes_lcf":
+                    from xanes_lcf_contract import source_job, source_receipt
+                    selected=source_job(job,path)
+                    if path.suffix.lower()==".xlsx":
+                        from xps_peak_track import check_workbook_fields
+                        try:check_workbook_fields(job,path,names,data,[job["x"]])
+                        except ValueError as exc:raise ValueError("XANES LCF energy storage disagrees with a plain numeric energy: "+str(exc).replace("XPS","XANES LCF").replace("binding energies and measurements","incident-energy readings")) from exc
+                    graphs,info=derive(selected,names,data)
+                    if selected is not job:info["fit_scope"]["worksheet_bindings"]=source_receipt(job,selected)
                 elif job["mode"] == "peak_track":
                     from xps_peak_track import AMBIGUOUS, candidate, check_workbook, source_job
                     selected = source_job(job,path)

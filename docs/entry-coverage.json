@@ -4570,10 +4570,11 @@
           "test_tga_bound_derivative.py",
           "test_wt_exafs_contract.py",
           "test_xanes_lcf_scope.py",
+          "test_xanes_lcf_worksheet.py",
           "test_xps_fit_overlay_source_roles.py",
           "test_xps_peak_coordinate_binding.py"
         ],
-        "file_count": 26,
+        "file_count": 27,
         "run_request_examples": []
       }
     },

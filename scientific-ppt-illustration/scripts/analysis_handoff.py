@@ -23,18 +23,30 @@ _WT_FIELD = r'(?:报告|派生矩阵|幅值矩阵|派生表|数值报告)'
 _PCA_FIELD = r'(?:得分|主轴系数|载荷|方差解释率|解释方差比)'
 
 
+_LCF_HEADER=r"(?:请)?(?:先)?(?:只|仅)(?:执行|运行|计算)(?:提供的|这份|已有的)?xanes(?:lcf|线性组合拟合)(?:分析|任务)?配置"
+_LCF_FIELD=r"(?:报告|分析报告|派生表|拟合表|残差表|绘图请求)"
+_LCF_UNIT=r"(?:保留|保持)原始(?:能量)?(?:单位)?(kev|ev)"
+_LCF_AS_IS=r"(?:不对齐|不归一化|不平移能量|不换算能量单位)"
+
 _XPS_HEADER = r"(?:请)?(?:先)?(?:只|仅)(?:执行|运行|核查)(?:提供的|这份|已有的)?xps(?:实测)?峰位(?:对比|比较)(?:任务)?配置"
 _XPS_FIELD = r"(?:实测峰位|峰位对比表|报告|派生表|绘图请求)"
 _XPS_NO_SHIFT = r"(?:不平移(?:结合能|能量)|保持原始结合能不变)"
 
 def requested_mode(text):
     compact=''.join(unicodedata.normalize('NFKC',text).lower().split())
+    if re.match(_LCF_HEADER,compact):return 'xanes_lcf'
     if re.match(_XPS_HEADER,compact):return 'xps_peak_track'
     if re.match(_WT_HEADER,compact):return 'wt_exafs'
     return 'pca' if re.match(_PCA_HEADER,compact) else None
 
 
 def check_modes(text, jobs):
+    if requested_mode(text)=="xanes_lcf":
+        if not jobs or any(j["mode"]!="xanes_lcf" or not j.get("lcf_source") for j in jobs):
+            raise ValueError("XANES LCF-only request cannot execute another or unbound method")
+        units=set(re.findall(_LCF_UNIT,"".join(unicodedata.normalize("NFKC",text).lower().split())))
+        if len(units)>1 or units and any((j["lcf_source"]["energy_unit"] or "").lower() not in units for j in jobs):
+            raise ValueError("Requested original XANES LCF energy unit conflicts with the bound data; no rescaling or fitting performed")
     if requested_mode(text)=="xps_peak_track":
         if not jobs or any(not j.get("xps_peak_track") for j in jobs):
             raise ValueError("XPS 峰位对比仅执行匹配的实测结合能 peak_track 任务，不能混入其他任务")
@@ -50,13 +62,14 @@ def intent(text):
     t = ''.join(unicodedata.normalize('NFKC', text).lower().split()).strip('。.!')
     if requested_mode(t):
         mode=requested_mode(t)
-        header,field={"wt_exafs":(_WT_HEADER,_WT_FIELD),"pca":(_PCA_HEADER,_PCA_FIELD),
+        header,field={"xanes_lcf":(_LCF_HEADER,_LCF_FIELD),"wt_exafs":(_WT_HEADER,_WT_FIELD),"pca":(_PCA_HEADER,_PCA_FIELD),
                       "xps_peak_track":(_XPS_HEADER,_XPS_FIELD)}[mode]
         tail=re.sub('^'+header,'',t,count=1)
         clauses=[v for v in re.split(r'[,;。]',tail) if v]
         report=rf'(?:保留|输出|保存|导出)(?:派生的)?{field}(?:(?:、|及|和|与){field})*'
         return bool(clauses and any(re.fullmatch(_BOUNDARY,v) for v in clauses)
-                    and all(re.fullmatch(_BOUNDARY,v) or re.fullmatch(report,v) or mode=="xps_peak_track" and re.fullmatch(_XPS_NO_SHIFT,v) for v in clauses))
+                    and all(re.fullmatch(_BOUNDARY,v) or re.fullmatch(report,v) or mode=="xps_peak_track" and re.fullmatch(_XPS_NO_SHIFT,v)
+                            or mode=="xanes_lcf" and (re.fullmatch(_LCF_UNIT,v) or re.fullmatch(_LCF_AS_IS,v)) for v in clauses))
     if not (re.search(_CONFIG, t) and '分析' in t and
             (re.search(_BOUNDARY, t) or re.search(r'(?:只|仅)(?:做|进行|运行|执行)?(?:数值|数据)?分析', t)
              or re.search(r'(?:只|仅)(?:输出|导出|保存)(?:分析报告|派生)', t))):
@@ -89,6 +102,7 @@ def inputs(config, supplied=(), *, bind_wt=False):
     rels = []
     wt = {}
     xps = {}
+    lcf = {}
     for job in cfg['jobs']:
         if not isinstance(job, dict) or not isinstance(job.get('mode'), str):
             raise ValueError('Each analysis job needs an explicit numerical mode')
@@ -149,9 +163,10 @@ def inputs(config, supplied=(), *, bind_wt=False):
                 c=settings(selected)
                 xps[job["id"]]={"window_basis":c["window_basis"],"nonzero_offsets":any(c["offsets_eV"].values())}
         if job["mode"] == "xanes_lcf":
-            from xanes_lcf_contract import check_location, settings
+            from xanes_lcf_contract import check_location, settings, source_job
             check_location(cfg)
-            settings(job)  # never promise an unimplemented preprocessing operation
+            scope=settings(source_job(job,config.parent/job["source"]))  # same coordinate gate as the solver
+            lcf[job["id"]]={k:scope[k] for k in ("source_energy_column","energy_unit","display_axis_unit","requested_window")}
         if job["mode"] in ("eis_fit","drt"):
             from eis_units import UNIT_KEYS, conditions, positional_headers
             if UNIT_KEYS.intersection(cfg):
@@ -167,7 +182,7 @@ def inputs(config, supplied=(), *, bind_wt=False):
     declared = [config.parent/p for p in rels]
     if any(Path(x).resolve() not in {f.resolve() for f in declared} for x in supplied):
         raise ValueError('An attached file is not used by the declared analysis jobs')
-    return declared, [{'id':j['id'],'mode':j['mode'], **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {})} for j in cfg['jobs']]
+    return declared, [{'id':j['id'],'mode':j['mode'], **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {}), **({'lcf_source':lcf[j['id']]} if j['id'] in lcf else {})} for j in cfg['jobs']]
 
 
 def peak_fit_summary(jobs, report):
