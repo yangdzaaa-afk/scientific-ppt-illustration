@@ -17,7 +17,7 @@ def canonical(word):
 def raw_technique(path,request):
     if Path(path).suffix.lower() not in RAW:return None
     if not re.search(r"绘|画|作图|plot|graph",request,re.I) or re.search(r"变异系数|交叉验证|coefficient of variation|cross[- ]validation",request,re.I):return None
-    found={q for q,r in (("CV",r"(?<![A-Za-z])CV(?![A-Za-z])|循环伏安"),("LSV",r"(?<![A-Za-z])LSV(?![A-Za-z])|线性扫描伏安"),("GITT",r"(?<![A-Za-z])GITT(?![A-Za-z])|恒流间歇滴定"),("EIS",r"(?<![A-Za-z])Nyquist(?![A-Za-z])|奈奎斯特")) if re.search(r,request,re.I)}
+    found={q for q,r in (("CV",r"(?<![A-Za-z])CV(?![A-Za-z])|循环伏安"),("LSV",r"(?<![A-Za-z])LSV(?![A-Za-z])|线性扫描伏安"),("GITT",r"(?<![A-Za-z])GITT(?![A-Za-z])|恒流间歇滴定"),("Tafel",r"(?<![A-Za-z])Tafel(?![A-Za-z])|塔菲尔"),("EIS",r"(?<![A-Za-z])Nyquist(?![A-Za-z])|奈奎斯特")) if re.search(r,request,re.I)}
     return "/".join(sorted(found)) if found else None
 
 # Remove just an explicit voltage-unit change, not a neighbouring reference,
@@ -98,6 +98,8 @@ def joined_title(source,ref,target):
     return out if not ref or _label(out)[1] else f"{out} vs {ref}"
 
 def resolve(item,path,preset,choice=None,*,bare=False,time_options=None,nyquist_options=None):
+    from tafel_trace import active as tafel_profile, resolve as resolve_tafel
+    if tafel_profile(item):return resolve_tafel(item,path,preset,choice,bare=bare)
     from gitt_trace import active as time_profile,resolve as resolve_time
     if time_profile(item):return resolve_time(item,path,preset,time_options,bare=bare)
     from nyquist_trace import active as nyquist_profile,resolve as resolve_nyquist

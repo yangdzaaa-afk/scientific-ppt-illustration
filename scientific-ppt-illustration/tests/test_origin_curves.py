@@ -35,7 +35,7 @@ def test_native_bindings(tmp_path):
     assert a["colors"] == b["colors"][::-1]
     assert c["kind"] == "scatter"
     headers, x = table(root / c["source"], c)
-    assert headers == ["log j", "A", "SD", "log j", "B", "SD"]
+    assert headers == ["log10(|j|/(mA cm⁻²))", "A", "SD (V)", "log10(|j|/(mA cm⁻²))", "B", "SD (V)"]
     assert [(m["x"], m["y"], m["yerr"], m["rows"]) for m in c["column_map"]] == [
         (0, 1, 2, 21),
         (3, 4, 5, 17),

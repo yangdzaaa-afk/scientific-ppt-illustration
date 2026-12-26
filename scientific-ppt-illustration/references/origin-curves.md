@@ -34,7 +34,7 @@
 | --- | --- |
 | Bode magnitude | x_unit 选 frequencyValues 表示 Hz 原值，原生对数横轴。log10Values 表示已取对数，使用线性横轴。y_unit 选 ohm 或 areaNormalized。模值需对数显示时显式给 y_scale 为 log10 |
 | Bode phase | 频率同上。默认负角度标签要求 phase 为 negative_phase，y_unit 为 degrees。原始有符号相位显式提供 axes。两幅 Bode 图分别构造 panel 并核对频率范围 |
-| Tafel | 仅接收已经换算的数据，x_unit 为 log10CurrentDensity，默认纵轴为过电位 mV。只画散点，不自动选区回归 |
+| Tafel | 仅接收已经换算的数据，x_unit 为 log10CurrentDensity，纵轴须已是过电位（不是相对于参比的电极电位）。默认 V；可指定 mV；绘图副本同步换算数值和绝对误差，原数据不变。横坐标保留原对数与电流密度基准，不自动选区回归 |
 | XANES | 默认光子能量和强度，已归一化的谱用实际纵轴名。能量刻度过密时限制主刻度数 |
 | EXAFS R、EXAFS k | 仅展示给定的 R 空间或 k 空间数据，y_unit 选 k2 或 k3。核对权重、单位和傅里叶变换分量，其他情况显式给 axes |
 | Raman、FTIR | 原始多谱线叠绘。FTIR 的 y_unit 选 intensity 或 absorbance。reverse_x 控制显示顺序 |

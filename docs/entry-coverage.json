@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 408,
-    "handler_closure_scripts": 347,
-    "uncatalogued_scripts": 182,
+    "script_files": 410,
+    "handler_closure_scripts": 349,
+    "uncatalogued_scripts": 184,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -243,6 +243,7 @@
       "reference_line_profiles",
       "reference_observations",
       "reference_radial_tone",
+      "reference_ruled_plane",
       "reference_scene_bridge",
       "reference_shared_depth",
       "reference_style",
@@ -272,6 +273,7 @@
       "svg_compound_fill",
       "svg_conversion_request",
       "svg_group_opacity",
+      "tafel_trace",
       "tga_derivative",
       "visual_scenes",
       "word_chapter_toc",
@@ -351,7 +353,7 @@
           "organic_synthesis",
           "pptx_primitives"
         ],
-        "closure_size": 199
+        "closure_size": 200
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -427,7 +429,7 @@
           "periodic_display_contacts",
           "scene_delivery"
         ],
-        "closure_size": 248
+        "closure_size": 249
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -511,7 +513,7 @@
         "modules": [
           "document_audit"
         ],
-        "closure_size": 200
+        "closure_size": 201
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -577,7 +579,7 @@
           "manuscript_objects",
           "presentation_compare"
         ],
-        "closure_size": 199
+        "closure_size": 200
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -717,7 +719,7 @@
           "scene_delivery",
           "visual_scenes"
         ],
-        "closure_size": 235
+        "closure_size": 236
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -797,7 +799,7 @@
           "visual_fields",
           "visual_micro"
         ],
-        "closure_size": 223
+        "closure_size": 224
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -936,7 +938,7 @@
           "named_native_grouping",
           "named_shape_fill"
         ],
-        "closure_size": 203
+        "closure_size": 204
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1006,7 +1008,7 @@
         "modules": [
           "figure_print"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1094,7 +1096,7 @@
           "named_native_grouping",
           "named_shape_fill"
         ],
-        "closure_size": 203
+        "closure_size": 204
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1157,7 +1159,7 @@
           "graphical_abstract",
           "native_panel_grid"
         ],
-        "closure_size": 201
+        "closure_size": 202
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1215,7 +1217,7 @@
         "modules": [
           "iteration_preview"
         ],
-        "closure_size": 199
+        "closure_size": 200
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1349,7 +1351,7 @@
           "named_native_grouping",
           "named_shape_fill"
         ],
-        "closure_size": 203
+        "closure_size": 204
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1411,6 +1413,7 @@
           "test_reference_chart_figure.py",
           "test_reference_label_family.py",
           "test_reference_relations.py",
+          "test_reference_ruled_plane.py",
           "test_reference_shared_depth.py",
           "test_reference_workflow.py",
           "test_route_discovery.py",
@@ -1451,7 +1454,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 94,
+        "file_count": 95,
         "run_request_examples": [
           {
             "test": "test_coordination_bond_geometry.py",
@@ -1566,7 +1569,7 @@
           "journal_local_typography",
           "manuscript_format"
         ],
-        "closure_size": 200
+        "closure_size": 201
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1665,7 +1668,7 @@
           "journal_document_roles",
           "manuscript_lint"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1761,7 +1764,7 @@
         "modules": [
           "manuscript_review"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1844,7 +1847,7 @@
         "modules": [
           "manuscript_semantics"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1929,7 +1932,7 @@
           "visual_fields",
           "visual_micro"
         ],
-        "closure_size": 223
+        "closure_size": 224
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2046,7 +2049,7 @@
           "scene_delivery",
           "visual_scenes"
         ],
-        "closure_size": 235
+        "closure_size": 236
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2119,7 +2122,7 @@
           "organic_synthesis",
           "pptx_primitives"
         ],
-        "closure_size": 200
+        "closure_size": 201
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -2206,7 +2209,7 @@
           "organic_synthesis",
           "pptx_primitives"
         ],
-        "closure_size": 199
+        "closure_size": 200
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -2269,7 +2272,7 @@
         "modules": [
           "origin_batch"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2361,7 +2364,7 @@
           "polarization_sources",
           "route_support"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2471,7 +2474,7 @@
         "modules": [
           "origin_decks"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2605,7 +2608,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 280
+        "closure_size": 282
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2692,7 +2695,7 @@
           "paper_series",
           "route_support"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2778,7 +2781,7 @@
         "modules": [
           "paper_visual"
         ],
-        "closure_size": 199
+        "closure_size": 200
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2863,7 +2866,7 @@
           "palette_apply",
           "semantic_palette"
         ],
-        "closure_size": 238
+        "closure_size": 239
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3022,7 +3025,7 @@
         "modules": [
           "powerpoint_motion"
         ],
-        "closure_size": 199
+        "closure_size": 200
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3092,7 +3095,7 @@
           "word_pdf_print",
           "word_placed_pdf_type"
         ],
-        "closure_size": 200
+        "closure_size": 201
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3171,7 +3174,7 @@
           "reference_style",
           "shared_chart_series_edit"
         ],
-        "closure_size": 284
+        "closure_size": 286
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3391,7 +3394,7 @@
           "panel_delivery",
           "rendered_scientific_3d"
         ],
-        "closure_size": 223
+        "closure_size": 224
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3453,7 +3456,7 @@
         "modules": [
           "research_talk"
         ],
-        "closure_size": 199
+        "closure_size": 200
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3513,7 +3516,7 @@
         "modules": [
           "manuscript_objects"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3599,7 +3602,7 @@
           "svg_conversion_request",
           "svg_import"
         ],
-        "closure_size": 243
+        "closure_size": 244
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -3815,7 +3818,7 @@
         "modules": [
           "scene_workflow"
         ],
-        "closure_size": 238
+        "closure_size": 239
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3987,7 +3990,7 @@
           "polarization_sources",
           "route_support"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4082,7 +4085,7 @@
           "word_figure_image",
           "word_literal_revision"
         ],
-        "closure_size": 199
+        "closure_size": 200
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -4167,7 +4170,7 @@
           "edit_native",
           "figure_styles"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4234,7 +4237,7 @@
         "modules": [
           "template_profile"
         ],
-        "closure_size": 199
+        "closure_size": 200
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4359,7 +4362,7 @@
         "modules": [
           "vesta_si"
         ],
-        "closure_size": 205
+        "closure_size": 206
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4433,7 +4436,7 @@
           "word_figure_image",
           "word_literal_revision"
         ],
-        "closure_size": 199
+        "closure_size": 200
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4522,7 +4525,7 @@
         "modules": [
           "analysis_handoff"
         ],
-        "closure_size": 200
+        "closure_size": 201
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -4670,7 +4673,7 @@
           "origin_figures",
           "pptx_object_inventory"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4737,7 +4740,7 @@
           "graphical_abstract",
           "native_panel_grid"
         ],
-        "closure_size": 201
+        "closure_size": 202
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4802,7 +4805,7 @@
         "modules": [
           "native_cube_surface"
         ],
-        "closure_size": 237
+        "closure_size": 238
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4878,7 +4881,7 @@
           "origin_series",
           "route_support"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4979,7 +4982,7 @@
         "modules": [
           "saved_origin_pair"
         ],
-        "closure_size": 200
+        "closure_size": 201
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -5067,7 +5070,7 @@
           "origin_lens",
           "route_support"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -5158,7 +5161,7 @@
         "modules": [
           "peer_sync_request"
         ],
-        "closure_size": 203
+        "closure_size": 204
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -5216,7 +5219,7 @@
         "modules": [
           "origin_pie"
         ],
-        "closure_size": 199
+        "closure_size": 200
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -5351,7 +5354,7 @@
         "modules": [
           "peer_sync_request"
         ],
-        "closure_size": 203
+        "closure_size": 204
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -5414,7 +5417,7 @@
         "modules": [
           "word_xanes_report"
         ],
-        "closure_size": 280
+        "closure_size": 282
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -5469,7 +5472,7 @@
           "origin_spectra",
           "route_support"
         ],
-        "closure_size": 198
+        "closure_size": 199
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -5547,7 +5550,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 280
+        "closure_size": 282
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,

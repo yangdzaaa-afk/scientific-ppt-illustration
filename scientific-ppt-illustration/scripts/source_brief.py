@@ -174,11 +174,17 @@ def describe_binding(mode, plan, args, *, inspect_content):
             from polarization_voltage import raw_technique
             cfg=(config(path) or {}) if path else {}
             from nyquist_trace import active as nyquist_profile,BOUNDARY as NYQUIST_BOUNDARY
-            types={("gitt" if time_profile(p) else "nyquist" if nyquist_profile(p) else "polarization") for sh in cfg.get("figures",[]) if isinstance(sh,dict)
+            from tafel_trace import active as tafel_profile, BOUNDARY as TAFEL_BOUNDARY
+            types={("tafel" if tafel_profile(p) else "gitt" if time_profile(p) else "nyquist" if nyquist_profile(p) else "polarization") for sh in cfg.get("figures",[]) if isinstance(sh,dict)
                    for p in sh.get("panels",[]) if measured_profile(p)}
-            if path and raw_technique(path,plan.get("source_request",plan["request"]))=="GITT":types.add("gitt")
-            if path and raw_technique(path,plan.get("source_request",plan["request"]))=="EIS":types.add("nyquist")
-            if "nyquist" in types:
+            mode_from_raw=raw_technique(path,plan.get("source_request",plan["request"])) if path else None
+            if mode_from_raw in ("GITT","EIS","Tafel"):
+                types.add({"GITT":"gitt","EIS":"nyquist","Tafel":"tafel"}[mode_from_raw])
+            if "tafel" in types:
+                receipt["mode"]="origin_tafel_trace" if len(types)==1 else "origin_electrochem_profiles"
+                receipt["delivery_boundary"]=TAFEL_BOUNDARY
+                receipt["required_inputs"]=["prepared log10 current-density and overpotential columns, with source units" if len(types)==1 else "explicit per-panel measured roles, units and axes for every electrochemical profile","licensed Windows Origin for native delivery"]
+            elif "nyquist" in types:
                 receipt["mode"]="origin_nyquist_trace" if len(types)==1 else "origin_electrochem_profiles"
                 receipt["delivery_boundary"]=NYQUIST_BOUNDARY
                 receipt["required_inputs"]=["one measured Nyquist figures JSON or one clear two-column Re/Im table","original impedance units, imaginary sign and common area basis","licensed Windows Origin for native delivery"]

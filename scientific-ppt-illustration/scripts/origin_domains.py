@@ -3,7 +3,7 @@
 
 FREQ = {"log10Values": "log [Frequency (Hz)]", "frequencyValues": "Frequency (Hz)"}
 PROFILES = {
-    "tafel": ("tafel", "log|j| (mA cm⁻²)", "Overpotential (mV)"),
+    "tafel": ("tafel", None, None),
     "bodemagnitude": (
         "eis_bode_magnitude",
         FREQ,

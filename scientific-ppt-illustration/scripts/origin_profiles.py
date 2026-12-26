@@ -76,6 +76,9 @@ def chart(item, preset):
         ):
             raise ValueError("Supply two explicit axis labels")
         return
+    if kind == "tafel":
+        # Its X title depends on the source log-density basis. Resolve with the table, never guess it here.
+        return
     if kind == "eis" and (
         item.get("imaginary") != "negative_imaginary"
         or item.get("x_unit") != item.get("y_unit")

@@ -255,6 +255,11 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
             'reviewed_plan':'A fixed unrotated text node (explicit text_alignment, width and height) can be a source or target in scene_ir.connections. Use its rectangle frame sites 0 top / 1 left / 2 bottom / 3 right, not inferred glyph edges. Multiple declared leaders can share it in the same container.',
             'scope':'Keep a bare label as text; no plaque, proxy or automatic connection for nearby labels. Use tail:none when the observed leader has no arrow. A literal edit on its saved text box need not edit each line.',
             'doc':'references/native-connections.md'}
+    if path.suffix.lower()=='.png':
+        packet['other_scientific_input_guides']['visible_ruled_plane']='Visible parallel bands on a reviewed flat patch: visible-ruled-plane (references/reference-reproduction.md#visible-ruled-plane).'
+    if path.suffix.lower()=='.png' and re.search(r'格栅|栅格|平行细条|平行条纹|交叉网格|条带阵列|grille|ruled (?:plane|grid)|parallel (?:strips|stripes|slats)|crosshatched (?:plane|grid)',request,re.I):
+        packet['review_visible_ruled_plane']={'candidate_command':'scripts/reference_reconstruction.py visible-ruled-plane PNG reviewed-patch.json NEW_DIR',
+            'scope':'For one isolated white-page plane, review the fitted corners (single-visible-paper-island); otherwise supply 4 reviewed corners. Distinct flat pigments; measures each visible band; no hidden rows, equal spacing or scientific mesh inferred. See references/reference-reproduction.md#visible-ruled-plane.'}
     if path.suffix.lower()=='.png' and re.search(r'孔洞|开孔|孔隙|穿孔|多孔|镂空|开窗|窗口|perforat|cut[ -]?outs?|apertures?',request,re.I):
         packet['review_visible_cutouts']={
             'candidate_command':'scripts/reference_reconstruction.py visible-polygons PNG NEW_REVIEW_DIR',
@@ -557,6 +562,11 @@ def main(argv=None):
     disks=commands.add_parser("disk-layers", help="Propose screen-space circles, overlap order and paint for review")
     disks.add_argument("reference",type=Path)
     disks.add_argument("output",type=Path,help="New review plan JSON only")
+    ruled=commands.add_parser("visible-ruled-plane",help="Measure visible bands on one reviewed affine patch; no hidden continuation")
+    ruled.add_argument("reference",type=Path)
+    ruled.add_argument("declaration",type=Path,help="Source SHA, plane ID, four reviewed corners and displayed pigments")
+    ruled.add_argument("output",type=Path,help="New review folder only; no PPTX")
+    ruled.add_argument("--whole-page",action="store_true",help="Also write a candidate plan if the patch is the whole white-page drawing")
     polygon_parser=commands.add_parser("visible-polygons", help="Measure plain visible polygon candidates (not a semantic reconstruction)")
     polygon_parser.add_argument("reference",type=Path)
     polygon_parser.add_argument("output",type=Path,help="New review directory; no PPTX is written")
@@ -592,6 +602,9 @@ def main(argv=None):
     if args.action == "disk-layers":
         from reference_disks import propose
         result=propose(args.reference,args.output)
+    elif args.action == "visible-ruled-plane":
+        from reference_ruled_plane import propose
+        result=propose(args.reference,args.declaration,args.output,whole_page=args.whole_page)
     elif args.action == "visible-polygons":
         from reference_visible_polygons import propose
         result=propose(args.reference,args.output)

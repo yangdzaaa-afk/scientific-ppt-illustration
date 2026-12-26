@@ -22,9 +22,9 @@ def example(folder):
                 "Hz",
                 "Magnitude",
                 "Negative phase",
-                "log j",
-                "Eta",
-                "SD",
+                "log10(|j|/(mA cm⁻²))",
+                "Overpotential (mV)",
+                "SD (mV)",
                 "Shift",
                 "Signal",
             ]
@@ -66,7 +66,7 @@ def example(folder):
                     x=x,
                     y=y,
                     name=s,
-                    **({"yerr": "SD"} if err else {}),
+                    **({"yerr": "SD (mV)"} if err else {}),
                 )
                 for s in samples
             ],
@@ -95,8 +95,8 @@ def example(folder):
         panel(
             "tafel",
             "Tafel",
-            "log j",
-            "Eta",
+            "log10(|j|/(mA cm⁻²))",
+            "Overpotential (mV)",
             True,
             x_unit="log10CurrentDensity",
             max_ticks=6,

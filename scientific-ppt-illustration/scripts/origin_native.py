@@ -116,7 +116,7 @@ def table(path, item, *, _polar_prepared=False):
         bind_polarization(item,list(map(str,headers)))
         proofs=item["polarization_basis"];original=data[:,0].copy()
         headers=list(headers);headers[0]=proofs[0]["plot_x"]
-        if proofs[0].get("family") in ("gitt","nyquist"):
+        if proofs[0].get("family") in ("gitt","nyquist","tafel"):
             from gitt_trace import scaled
             data[:,0]=scaled(original,proofs[0],"x")
             for j,proof in enumerate(proofs,1):
