@@ -46,6 +46,23 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "execution": "xrd_pipeline.portable_peak_figure", "host_boundary": "原生 PPT 图表含工作簿；不是 Origin OLE，不确认物相或定量。",
         "evidence_level": "point/workbook and label bindings", "missing_defaults": ["raw scan, candidate names and radiation"],
     },
+    "word_figure_sync": {
+        "implementation_status":"partial", "required_inputs":["saved DOCX + PPTX with unambiguous complete slide/caption labels",
+            "new review directory and --allow-host, or visual approval + pinned review.json and candidate.docx"],
+        "produces":["old/new full-size images and ROI paths, review SHA; only after review, a new candidate DOCX"],
+        "execution":"figure_sync.prepare / candidate via peer_sync_request.execute",
+        "host_boundary":"核对预览须私有 PowerPoint；未确定不能判缺失；生成候选稿不启动宿主，不替换原件。",
+        "evidence_level":"staged review; preservation of non-target Word XML, native Word layout not inferred",
+        "missing_defaults":["saved files, explicit complete labels, new stage output"],
+    },
+    "origin_peer_style": {
+        "implementation_status":"partial", "required_inputs":["explicit target and at least two explicitly selected comparable OPJU files or named PPT objects","new .opju","--allow-host"],
+        "produces":["native Origin style candidate, group/worksheet check and required page placement"],
+        "execution":"origin_peer_style.run via peer_sync_request.execute",
+        "host_boundary":"私有 Origin；不读取未保存窗口，不写回 PPT。",
+        "evidence_level":"effective layer (not placeholder) dimensions and traceable peer selection",
+        "missing_defaults":["target, comparable peer selection, new OPJU and explicit host permission"],
+    },
     "word_xanes_briefing": {
         "implementation_status": "partial", "required_inputs": ["main DOCX, SI DOCX, shared-X XANES CSV/TSV, new directory"],
         "produces": ["one native editable PPTX, complete local REF and crossing audits, source-bound receipt"],

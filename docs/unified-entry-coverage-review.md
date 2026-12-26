@@ -52,11 +52,11 @@
 | 规划中（planned）能力数 | 9 |
 | 实现文件缺失数（能力 implementation 列表） | 0 |
 | 声明路由数（task_router.ROUTES） | 46 |
-| 内联路由数（_local_route/_route_uncached） | 11 |
+| 内联路由数（_local_route/_route_uncached） | 13 |
 | route_task 顶层路由数 | 1 |
 | 仅建议回退（不可执行）路由数 | 1 |
-| 可执行路由总数 | 58 |
-| run_request 可接受的路由数 | 58 |
+| 可执行路由总数 | 60 |
+| run_request 可接受的路由数 | 60 |
 | 有派发分支但不可执行的路由数 | 0 |
 | 可执行但缺派发分支的路由数 | 0 |
 | primary 脚本缺失的路由数 | 0 |
@@ -69,8 +69,8 @@
 | 档位 B（经执行链间接导入）能力数 | 54 |
 | 档位 C（仅直接脚本）能力数 | 10 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
-| 路由执行链传递导入闭包脚本数 | 280 |
-| scripts 目录 Python 文件数 | 347 |
+| 路由执行链传递导入闭包脚本数 | 283 |
+| scripts 目录 Python 文件数 | 350 |
 | 未被任何能力 implementation 收录的脚本数 | 124 |
 | science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->
@@ -138,6 +138,8 @@
 | `figure_source_inspection` | `scripts/pptx_object_inventory.py` （其它源图意图保留 `scripts/origin_figures.py`） | inline | 只读；source | L1081: edit_native, origin_figures, pptx_object_inventory | 6 / 1 | 统一 CLI 接收只读 PPTX 盘点；仅凭包内结构不推断 Origin 分组、数据或宿主激活。其它既有源图意图仍分别派发。 |
 | `image_placement` | `scripts/graphical_abstract.py` | route_task | 原生/文件；source, destination | L834: graphical_abstract | 3 / 1 |  |
 | `origin_curve_style` | `scripts/origin_figures.py` | inline | 宿主；source, spec, destination, allow_host | L558: origin_projects | 15 / 0 |  |
+| `word_figure_sync` | `scripts/figure_sync.py` | inline | 一份已保存 DOCX + PPTX、完整图号、全新审阅目录 + allow_host；授权后再提供收据、指纹和候选路径 | 整图/局部核对；凭已审阅指纹另存候选稿 | tests/test_peer_sync_entry.py | 不用阴性识别判缺失；保持裁剪、正文、题注及引用 XML；Word 分页未验证 |
+| `origin_peer_style` | `scripts/origin_peer_style.py` | inline | 目标 OPJU、明确同类 peers（独立原生文件或同页唯一名称）、新 OPJU、allow_host | 实测有效绘图区和字号/线宽，保持原有数据分组 | tests/test_peer_sync_entry.py | 返回整页放置尺寸，不写回原 PPT 或以占位尺寸作规范 |
 | `word_xanes_briefing` | `scripts/word_xanes_report.py` | inline | 主文与 SI DOCX、共享能量轴 XANES、明确谱数/单位和新目录 | 只读核查 + 半高交点 + 原生 XY 图与表 | tests/test_word_xanes_report.py | 完整证据另存；可选私有 PowerPoint 验证，不启动 Word/Origin |
 | `xanes_report` | `scripts/origin_spectra.py` | inline | 只读；有明示轴单位的能量/吸收表 | raw_xanes_report → xanes_zoom | tests/test_xanes_report_workflow.py | 不启动 Origin；局部白线 FWHM 未独立解析时不报告数值 |
 | `xrd_peak_figure` | `scripts/xrd_pipeline.py` | inline | 实测 2θ/强度、候选物相、辐射、新目录 | identify_scan → 原生 XY 图及点绑定 hkl | tests/test_xrd_native_chart.py | 无宿主；非 Origin OLE，无自动物相确证 |

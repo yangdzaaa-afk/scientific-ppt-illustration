@@ -1731,6 +1731,19 @@ def _route_uncached(text: str) -> dict:
                 "capability_ids":("C017","C126")}
         return assess_route(_advice(text, [_route_summary(item, ["source_bound_word_xanes_report"], 8800)],
                                   constraints, matches, "只读核查原稿和共享能量轴谱，另建一页原生汇报与完整证据。"), text)
+    from peer_sync_request import route_for
+    revision_stage = route_for(text)
+    if revision_stage:
+        if revision_stage == "word_figure_sync":
+            item = {"route":"word_figure_sync","primary":"scripts/figure_sync.py",
+                    "secondary":("scripts/word_figure_image.py",),"documents":("references/peer-figure-sync.md",),
+                    "required_mode":"native","verification":"scientific","forbid_full_slide_picture":False,"capability_ids":("C126",)}
+        else:
+            item = {"route":"origin_peer_style","primary":"scripts/origin_peer_style.py",
+                    "secondary":("scripts/origin_style.py",),"documents":("references/peer-figure-sync.md",),
+                    "required_mode":"native","verification":"scientific","forbid_full_slide_picture":False,"capability_ids":("C017",)}
+        return assess_route(_advice(text, [_route_summary(item, ["bound_peer_revision"], 8800)],
+                                    constraints, matches, "明确版本、目标和对照；须复核，保留所有原件。"), text)
     if "scene_compile" not in blocked and re.search(r"材质样块|材质样片",text):
         from native_material_swatch import requested
         if requested(text) is not None:

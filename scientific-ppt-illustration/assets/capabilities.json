@@ -887,6 +887,8 @@
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [
+        "scripts/origin_peer_style.py",
+        "references/peer-figure-sync.md",
         "scripts/origin_figures.py",
         "references/origin-figures.md",
         "scripts/origin_batch.py",
@@ -6081,6 +6083,9 @@
       "native_support": "algorithm-or-workflow",
       "implementation_status": "implemented",
       "implementation": [
+        "scripts/figure_sync.py",
+        "scripts/peer_sync_request.py",
+        "references/peer-figure-sync.md",
         "scripts/word_xanes_report.py",
         "scripts/manuscript_visual_semantics.py",
         "scripts/manuscript_semantics.py",

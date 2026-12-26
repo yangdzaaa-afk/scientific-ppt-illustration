@@ -258,7 +258,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     from word_xanes_report import candidate as joint_report_candidate
     # The compound action validates every clause as one bound request; avoid
     # splitting its independent read-only inputs from their authorized output.
-    parts = [request] if joint_report_candidate(request) else _chain_parts(request)
+    from peer_sync_request import route_for as peer_stage
+    parts = [request] if joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
                                       for t in parts[1:])
@@ -733,6 +734,12 @@ def _source_args(plan):
             args.update(source=str(base),donor=str(donor),origin_pair_binding=binding)
         except (ValueError,OSError) as error:args["source_role_issue"]=str(error)
         return args
+    if route_id in {"word_figure_sync", "origin_peer_style"}:
+        from peer_sync_request import bind
+        try:
+            return bind(route_id, request, paths)
+        except ValueError as exc:
+            return {"source_role_issue": str(exc)}
     if route_id == "word_xanes_briefing":
         from word_xanes_report import bind
         try:
@@ -1040,6 +1047,16 @@ def _source_args(plan):
 
 
 def _describe_source(plan, args=None):
+    route_id = plan["route"]["route"]
+    if route_id in {"word_figure_sync", "origin_peer_style"}:
+        binding = _source_args(plan) if args is None else args
+        plan["source_binding"] = {k: binding[k] for k in ("source","deck","mode","labels","receipt","peers") if k in binding}
+        support = plan["route"]["support"]
+        support["missing_inputs"] = ([binding["source_role_issue"]] if binding.get("source_role_issue") else
+            (["new review directory", "--allow-host for private PowerPoint"] if binding.get("mode") == "review" else
+             ["new candidate.docx in approved review directory"] if binding.get("mode") == "candidate" else
+             ["new .opju output", "--allow-host for private Origin"]))
+        return
     if plan["route"]["route"] == "word_xanes_briefing":
         binding = _source_args(plan) if args is None else args
         plan["source_binding"] = {k: binding[k] for k in ("source","companion","spectrum","energy_unit","sample_count","ppt_review") if k in binding}
@@ -1236,6 +1253,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if route_id in {"word_figure_sync", "origin_peer_style"} and (operations is not None or assemble or renderer):
+        args["source_role_issue"] = "Unsupported extra operations, assembly or renderer override; no staged work will run"
+        operations, assemble, renderer = None, False, None
     if {"authored_native_scene","native_material_swatch"}.intersection(plan["route"].get("matched_triggers",())) and (operations is not None or assemble or renderer):
         args["source_role_issue"]="An as-is native scene export cannot apply extra operations, assembly or renderer overrides"
         operations,assemble,renderer=None,False,None
@@ -1534,6 +1554,12 @@ def _brief_result(state):
                 summary["event_declarations"]={k:ev[k] for k in ("source_sha256","required_events","only_named_events","declaration_count","other_steps_or_pages","boundary")}
             meta["report"] = summary
             artifact = dict(artifact, metadata=meta)
+    if artifact and state["metadata"]["route"] in {"word_figure_sync", "origin_peer_style"}:
+        raw = state["artifacts"]["result_1"]["metadata"]["report"]
+        keep = ("stage","review","review_sha256","visual_status","candidate_written","input_sha256","images","continuation",
+                "candidate","sha256","verified_images","document_xml","word_render","output","output_sha256",
+                "goal","effective_pt","place_full_page_mm","ppt_written")
+        artifact = dict(artifact, metadata=dict(artifact["metadata"], report={k:raw[k] for k in keep if k in raw}))
     inspection = state.get("reference_inspection")
     if (inspection and state["status"] == "needs_input" and artifact is None
             and state["metadata"]["route"] == "reference_figure_reconstruction"):

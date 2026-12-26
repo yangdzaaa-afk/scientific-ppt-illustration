@@ -4,6 +4,26 @@
 
 分清只核查、仅改子图、同步整幅图三种权限。先确认唯一的保存版本和对应面板。不能依据时间戳猜哪份是最新稿，不能取未保存的窗口内容。文件冲突、源图不全或任务中还包含未绑定的改写要求时先停下。只在授权的可信副本上调用私有宿主。
 
+## 首选统一入口
+
+只要主图 PPT 和 Word 原件各一份，先用统一入口规划；去掉 `--execute` 不会启动宿主、不会产生文件。不接受“自动找最新稿”、从打开的 Office 窗口读取未保存内容或按页码猜图。若还要排版、改写或回写 PPT，请另开明确步骤。
+
+    python scripts/scientific_ppt.py --brief --execute --source figures.pptx --source main.docx --output review --allow-host --request "用我指定的已保存主图 PPT 更新 Word 中的 Scheme 1 和 Figure 1，先看原图和局部，正文、图注和 SI 别动。"
+
+新目录下 `review.json` 绑定原文件路径、SHA256 和全部预览图 SHA256。简报按图号列出两张全图和八个局部文件（同一位置两两对照，不传输 Base64），状态固定为未确认。只有私有 PowerPoint 能完成这一步；没有它不能改用缩略图冒充。仅导出请求页，不导出全稿 PDF。仅审阅未获换图许可，就到此为止。
+
+人工看过并批准后，保留原文件、新目录、图号和顺序；从上一步复制实际指纹替换示例占位符，不再传 `--allow-host`：
+
+    python scripts/scientific_ppt.py --brief --execute --source main.docx --source figures.pptx --source review/review.json --output review/candidate.docx --request "用主图 PPT 更新 Word 中的 Scheme 1 和 Figure 1，已查看全图和局部，批准生成候选稿，审阅指纹 SHA256=<实际64位指纹>。"
+
+批准只对这一份收据、这组全图和局部、这两个未变的原文件有效。生成候选稿不需要 Word/PowerPoint；候选稿不是已审定终稿。需要核对局部文字是否可读或裁剪能否保持时，请再用 Word 实机查看。没有看到/识别到标注不代表标注不存在，绝不据此擅自补画。
+
+给独立目标工程匹配已有同类曲线的规格（不能用被替换的 1a 占位尺寸作依据）：
+
+    python scripts/scientific_ppt.py --brief --execute --allow-host --source new-a.opju --source c.opju --source f.opju --output matched.opju --request "参照 c.opju 和 f.opju 两个同类单层线图的实际绘图区、字号和线宽调整 new-a.opju，另存为新 OPJU。"
+
+也可只提供目标与已保存 PPT，在请求中指定精确页号和有区分大小写的对象名，例如“按 figures.pptx 中的「1/C」和「1/F」同组线图的实际绘图区调整 new-a.opju，另存新 OPJU”（对象名请用中文双引号 `“1/C”` 或 ASCII 双引号）。来源不明、不同图组、插图等不能自动识别为可比，必须由研究者明确选择同类对象；支持度和实机限制见下文。不写回 PPT，也不声称在 PPT 中已经完成替换。
+
 ## 同类曲线图
 
 已有独立目标工程时用以下方式。明确指定至少两个同类单层线图，不选目标、占位、插图、拼图、不同物理类型或其他图组。工具不能从同一坐标类型推断实验相同。
