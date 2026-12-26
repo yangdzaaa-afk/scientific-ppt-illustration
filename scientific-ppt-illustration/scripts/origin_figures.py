@@ -939,10 +939,14 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
     if bound_polar.get("raw_technique"):
         if config.suffix.lower() not in polarization_tables:raise ValueError("Expected one bound raw polarization source")
         cfg["figures"][0]["panels"][0]["technique"]=bound_polar["raw_technique"]
+    from polarization_group import host_apply
+    groups={r["id"]:r["native_line_group"] for r in bound_polar.get("panels",[]) if r.get("native_line_group")}
+    if groups and folder.suffix.lower()!=".opju":raise ValueError("Bound native CV group delivery requires one new .opju file")
     for layout in cfg["figures"]:
         for panel in layout["panels"]:
             if polarization_panel(panel) and Path(panel.get("source","")).suffix.lower() in polarization_tables:
-                resolve_polarization(panel,config.parent/panel["source"],defaults,bound_polar.get("requested_voltage_unit"),bare=bool(bound_polar.get("raw_technique")),time_options=bound_polar.get("gitt_display"),nyquist_options=bound_polar.get("nyquist_display"))
+                group=groups.get(panel["id"]);host_apply(panel,group)
+                resolve_polarization(panel,config.parent/panel["source"],defaults,bound_polar.get("requested_voltage_unit"),bare=bool(bound_polar.get("raw_technique")) and not group,time_options=bound_polar.get("gitt_display"),nyquist_options=bound_polar.get("nyquist_display"))
     if group_panel is not None:
         if (config.suffix.lower() not in {".csv", ".tsv", ".txt", ".xlsx"}
                 or not isinstance(group_panel, dict) or set(group_panel)-{"reverse_x"} != {"group_curves", "kind", "axes"}
@@ -1063,7 +1067,7 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
                         appearance = opts | (
                             {"colors": item["colors"]} if "colors" in item else {}
                         )
-                        prepare(
+                        prepared=prepare(
                             op,
                             item,
                             src,
@@ -1072,6 +1076,9 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
                             defaults,
                             native_only=True,
                         )
+                        if key in groups:
+                            from polarization_group import verify_saved
+                            verify_saved(op,prepared[0],item,groups[key])
                         op.new()
                         if digest(src.read_bytes()) != item["source_sha256"]:
                             raise ValueError("Source changed during build")

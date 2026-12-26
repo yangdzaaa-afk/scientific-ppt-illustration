@@ -2366,6 +2366,8 @@ def _group_ppt_delivery(text):
 def origin_group_build_intent(request):
     """An explicit request to build grouped raw-data lines, not edit an OPJU or its lens."""
     text = unicodedata.normalize("NFKC", request).casefold()
+    from polarization_group import draw_intent
+    if re.search(r"origin|opju",text) and draw_intent(text):return True
     return (bool(re.search(r"origin|opju", text)) and
             (bool(re.search(r"原生分组|曲线原生组|曲线组内|组内批量(?:换|改|调)色|原生曲线组|原生折线组", text)) or
              (_group_ppt_delivery(text)[1] and re.search(r"绘制|画(?:一组|多条)|叠绘",text) and re.search(r"按组批量(?:换|调|改)色",text))) and

@@ -6,6 +6,7 @@
 
 - 只需一张原生图，执行 `python scripts/origin_figures.py build input.csv result.opju`。默认首行列名、第一列 X。多 Y 需明确公共轴名，可使用单 panel 请求代替 CSV。直接输出新 OPJU，内部重开核实数值。无需启动 PowerPoint，不生成组图目录。原生图框使用目标宽高比，出版物理尺寸以成图为准。
 - 要放进 PPT 或混合排版，继续使用 `build request.json 输出目录`。按原流程嵌入可编辑 Origin OLE。只有需要核查内嵌数据时才执行 recover。使用剪贴板前先提示，避免并行复制。
+- 多条 CV/LSV 实测曲线要在 Origin 里一起换色：对一个 figures panel 请求“用 Origin 绘制 CV 曲线，建成一个原生曲线组，输出 OPJU”。若只给原始表，请明确“第一列为 X，其余列为 Y”。预检列出实际图例和工作表成员，保留原始行序与参比；创建原生组和重开验证须到 Windows Origin。误差列、单曲线和成员不清时不会伪装成组。
 - 数据源是已有 OPJU 时，先选目标图页。仅需改图时保留其原生绑定和模板，不走重新导入数据流程。
 
 ## 复杂表格

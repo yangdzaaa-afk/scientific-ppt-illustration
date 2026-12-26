@@ -207,6 +207,8 @@ def inspect(path,supplied=(),request=""):
     from tafel_trace import active as tafel_profile, requested as tafel_request, BOUNDARY as TAFEL_BOUNDARY
     tafel=[p for p in polar if tafel_profile(p)]
     sweeps=[p for p in polar if not time_profile(p) and not nyquist_profile(p) and not tafel_profile(p)]
+    from polarization_group import request_mode,prepare as group_prepare,bound as group_bound
+    group=request_mode(request)
     glic=time_request(request) if chronos else None
     nq=nyquist_request(request) if nyquist else None
     if chronos:time_intent(request)
@@ -246,12 +248,15 @@ def inspect(path,supplied=(),request=""):
                 except BadZipFile as exc:raise ValueError("Invalid polarization XLSX package") from exc
             pins[rel]=digest(src)
         if not isinstance(item.get("curves",[]),list) or len(item.get("curves",[]))>256:raise ValueError("Limit one polarization panel to 256 selected curves")
-        resolve(item,src,preset,tafel_choice if tafel_profile(item) else choice,bare=bool(mode),time_options=glic,nyquist_options=nq)
+        group_prepare(item,len(specs),request,group,bare=bool(mode))
+        resolve(item,src,preset,tafel_choice if tafel_profile(item) else choice,bare=bool(mode) and group!="require",time_options=glic,nyquist_options=nq)
         chart(item,preset)
-        _,values=table(src,item,_polar_prepared=True)
+        headers,values=table(src,item,_polar_prepared=True)
+        native_group=group_bound(item,headers,values,request) if group=="require" else None
         if digest(src)!=pins[rel]:raise ValueError("Polarization input changed during comparison")
         receipts.append({"id":item.get("id"),"source":rel,"technique":item["technique"],"axes":item["axes"],
                          "source_declarations":{k:item[k] for k in ("potential_reference","potential_unit") if k in item},
+                         **({"native_line_group":native_group} if native_group else {}),
                          "curve_count":len(item["polarization_basis"]),"table_rows":len(values),
                          "curves":item["polarization_basis"],"numbers_sha256":hashlib.sha256(values.astype("<f8").tobytes()).hexdigest()})
     if any(Path(f).resolve() not in {path.parent/n for n in pins} for f in supplied):
@@ -296,6 +301,9 @@ def require_effective(config, checked, panels):
         p=effective[wanted["id"]];name=wanted["source"]
         if p["source"]!=name or p["axes"]!=wanted["axes"] or hashlib.sha256(_local(config.parent,name,EXT).read_bytes()).hexdigest()!=checked["table_sha256"][name]:
             raise ValueError("The effective LSV/CV data source, preset axis titles or source bytes differ from the bound request")
+        if group:=wanted.get("native_line_group"):
+            from polarization_group import verify
+            verify(_local(config.parent,name,EXT),p,group)
 
 def workbook_formats(path, selections):
     """Check native percentage storage only in rows and X/Y/error columns actually plotted."""

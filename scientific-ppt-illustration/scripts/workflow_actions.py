@@ -110,6 +110,9 @@ def _missing_parameters(action, execution):
         return [args['native_panel_grid']['missing']]
     if args.get("source_role_issue"):
         return [args["source_role_issue"]]
+    if (args.get("destination") and any(p.get("native_line_group") for p in (args.get("polarization_binding") or {}).get("panels",[]))
+            and Path(args["destination"]).suffix.lower()!=".opju"):
+        return ["one new .opju path for the native electrochemical curve group"]
     if args.get("unsupported_followup"):
         return ["explicit inter-step bindings required (no changes made): " + " -> ".join(args["unsupported_followup"])]
     if route in {"word_figure_sync","origin_peer_style"}:

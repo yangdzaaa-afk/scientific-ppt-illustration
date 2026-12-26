@@ -196,8 +196,11 @@ def describe_binding(mode, plan, args, *, inspect_content):
             elif checked:=args.get("polarization_binding"):
                 receipt["delivery_boundary"]=checked["scope"]
                 receipt["source_sha256"]=checked["source_sha256"]
+                if any(p.get("native_line_group") for p in checked["panels"]):
+                    receipt.update(mode="origin_polarization_group",run_output="--output <new .opju>",required_inputs=["one CV/LSV figures panel or measured shared-X table with explicit X/Y roles","two or more uniquely named ordinary current traces on a common axis","licensed Windows Origin for native group delivery"])
                 parameters={"panel_count":len(checked["panels"]),"panels":[
                     {"id":p["id"],"source":p["source"],"table_sha256":checked["table_sha256"][p["source"]],"axes":p["axes"],
+                     **({"group":{"mode":"require","status":"bound_not_created","member_count":len(p["native_line_group"]["members"]),"first_members":p["native_line_group"]["members"][:4]}} if p.get("native_line_group") else {}),
                      "rows":p["table_rows"],"curves":p["curve_count"],"first_curve":{k:v for k,v in p["curves"][0].items() if not k.endswith("_sha256")}}
                     for p in checked["panels"][:4]]}
         elif mode=="native_material_swatch":
