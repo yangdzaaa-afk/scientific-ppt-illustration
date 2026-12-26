@@ -252,6 +252,16 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if type(limit) is not int or limit < 1:
         raise ValueError("limit must be positive")
     source_paths = _normalise_sources(sources)
+    if len(source_paths) == 1 and "半高交点" in request:
+        # File names are context only when bound to the single supplied spectrum.
+        from route_support import xanes_report_parameters
+        source = source_paths[0]
+        if source.suffix.casefold() in (".csv", ".tsv"):
+            for prefix in (str(source), source.name):
+                matched = re.match(r"^\s*" + re.escape(prefix) + r"\s*是\s*", request)
+                if matched and xanes_report_parameters(request[matched.end():]):
+                    request = request[matched.end():]
+                    break
     labels = [str(item).strip() for item in (entity_labels or []) if str(item).strip()]
     if entity_aliases is not None and not isinstance(entity_aliases, dict):
         raise ValueError("entity_aliases must be an object mapping IDs to aliases")
@@ -1595,6 +1605,10 @@ def main(argv=None):
     parser.add_argument("--audit-json", type=Path, help="optional new full report JSON for a host-free read-only --brief --execute; inputs stay unchanged")
     parser.add_argument("--reference-json", type=Path, help="save full reference measurements during --brief discovery and print a compact handoff")
     args = parser.parse_args(argv)
+    if args.execute and "半高交点" in args.request and re.search(r"在同目录另存json", re.sub(r"\s+", "", args.request.casefold())):
+        if (len(args.source) != 1 or not args.audit_json or
+                args.audit_json.resolve().parent != Path(args.source[0]).resolve().parent):
+            parser.error("指定同目录另存交点时，请传一份谱表和同一目录下的新 --audit-json 路径")
     if args.reference_json is not None:
         if not args.brief or args.execute or len(args.source) != 1:
             parser.error("--reference-json requires --brief with one reference image and no execution")

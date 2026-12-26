@@ -8,6 +8,8 @@
 
 可选的自然语言入口：把 [Word 正文与 SI](word-manuscript-si-crossrefs/SKILL.md) 和 [Origin 谱图](originpro-spectra-grouped-curves/SKILL.md) 所在的两个目录与 `scientific-ppt-illustration` 并排放到技能目录，保留原目录名。两个入口共用主包，无需修改全局配置。
 
+如果普通请求没有选中科研工作流，可在原话前加 `$scientific-ppt-illustration`。例如「`$scientific-ppt-illustration` 核查 main.docx 和 SI.docx 的原生 REF 域和书签，列出错绑和缺失，不刷新域」。见[本机选择与验收边界](docs/skill-selection.md)。
+
 <!-- counts:start -->
 
 **130** 能力登记 · **94** 技法索引 · **350** Python 脚本模块

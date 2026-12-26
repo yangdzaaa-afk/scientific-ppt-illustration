@@ -9,7 +9,7 @@ description: pptskill。科研 Word 正文与 SI 按 JACS 等期刊排版、原�
 
 ## 一次进入正确流程
 
-显式点名时，把开头的技能提及和任务内容分开。向 --request 只传任务原话，保留所有条件、否定和授权范围。三个入口共用本目录的 scripts/scientific_ppt.py。科研 Word/SI 只读核查或 XANES 数据分析不需要制作 PPT。
+显式点名时，把开头的技能提及和任务内容分开。向 --request 只传任务原话，保留所有条件、否定和授权范围。三个入口共用本目录的 scripts/scientific_ppt.py。科研 Word/SI 只读核查或 XANES 数据分析不需要制作 PPT。用户要求保存只读报告时用 --audit-json 和新路径。若已知解释器可用，避免重复输出整份环境清单；需核对时只取相关版本和依赖行。根据实际缺项查参考文档，不重复打印已经返回的核查明细。
 
 - **按同组图改一个 Origin 子图，或按最新版 PPT 更新 Word 组图**：按[同组实测与换图](references/peer-figure-sync.md)直接传完整原话（保留目录路径）。指定主图 PPT 和 DOCX、仅预览且已允许私有 PowerPoint 时，用 scientific_ppt.py --brief --execute --allow-host 和新输出目录一次生成全图/局部审阅包，再凭明确授权和收据指纹生成 Word 候选稿；同组曲线另存新 OPJU。占位图不能定规格，核实原图全幅与局部后再判断标注。简报已列全图、局部路径和指纹，无需再读脚本源码或整份收据。
 

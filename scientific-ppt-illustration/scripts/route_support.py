@@ -2174,9 +2174,34 @@ def xrd_peak_figure_parameters(request, *, native=False):
     return {"phases": list(dict.fromkeys(phases)), "radiation": rad}
 
 
+def _normalized_crossings(text):
+    """Bind an explicit all-crossings analysis without inventing a unit or normalization."""
+    count = unit = None
+    crossings = False
+    for clause in filter(None, re.split(r"[,。;!?]+", text)):
+        clause = clause.removeprefix("请")
+        sample = re.fullmatch(r"(?:这|共有)?([一二两三四五六七八九1-9])条(?:已)?归一化的?xanes(?:光)?谱", clause)
+        axis = re.fullmatch(r"(?:第一列|首列|横轴)(?:为|是)?(?:光子)?能量(?:单位)?(?:为|是|:|=)?(kev|ev)", clause)
+        if sample and count is None:
+            n = sample[1].replace("两", "二")
+            count = int(n) if n.isdigit() else "一二三四五六七八九".index(n)+1
+        elif axis and unit is None:
+            unit = axis[1]
+        elif not crossings and re.fullmatch(
+                r"(?:按相邻点线性插值)?(?:列出|给出|计算|分析)(?:全部|所有)(?:0\.50*)?半高交点", clause):
+            crossings = True
+        elif not re.fullmatch(r"区分上下穿|区分上穿和下穿|有歧义要指出|注明歧义|不改原表|"
+                              r"不启动(?:origin或office|origin|office)|简短说结果|在同目录另存json", clause):
+            return None
+    if count and unit and crossings:
+        return {"question":"half_height", "energy_unit":unit, "sample_count":count}
+
+
 def xanes_report_parameters(request):
     """Accept an analysis-only request; never satisfy extra edits with a report."""
     text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", request).casefold())
+    if "半高交点" in text:
+        return _normalized_crossings(text)
     edge = bool(re.search(r"吸收边|边位|边能", text))
     white = "白线" in text
     if edge == white or "xanes" not in text or not re.search(r"分析|核对|检查|计算|报告|看看|算一下|在哪|是多少", text):

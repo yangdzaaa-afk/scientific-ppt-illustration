@@ -10,6 +10,8 @@ An AI-ready toolchain for turning supplied research data and structures into pub
 
 Optional discovery shortcuts for [Word manuscripts and SI](word-manuscript-si-crossrefs/SKILL.md) and [Origin spectra](originpro-spectra-grouped-curves/SKILL.md) share the main package. Install their folders alongside `scientific-ppt-illustration` under the same skills directory, keeping all three folder names.
 
+If automatic selection misses the scientific workflow, prefix the original request with `$scientific-ppt-illustration`. See the [Windows discovery checks](evidence/windows-skill-selection-20261226.md) for what was tested.
+
 <!-- counts:start -->
 
 **130** capability records · **94** indexed techniques · **350** Python script modules
