@@ -603,6 +603,10 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         source_role_issue = (coordination_move.get("issue") or
                              "请提供一份已经保存的原生配位 PPTX；不从 JSON、截图或多份稿件重建或猜选。")
     shape_fill=edits.get('fill') if saved_scope else None
+    if not one_deck and not chain and not pending_chain:
+        from named_gradient_stop import requested as requested_stop
+        shape_fill=requested_stop(request)
+        if shape_fill:source_role_issue="只附一份已保存的原生 PPTX，再指定页码、形状和渐变色标；不从多份稿件、参考图或源计划猜选。"
     if group_move or shape_fill:
         routed=route('局部样式修改')
         routed.update(query=request,source_context='scoped_group_move' if group_move else 'scoped_shape_fill')
@@ -732,6 +736,8 @@ def _source_args(plan):
     route_id = plan["route"]["route"]
     request = plan.get("source_request", plan["request"])
     args = {}
+    if (plan.get("native_shape_fill") or {}).get("gradient_stop") and (len(paths)!=1 or Path(paths[0]).suffix.lower()!=".pptx"):
+        return {"source_role_issue":plan.get("source_role_issue") or "Attach one saved native PPTX for this gradient stop"}
     if paths:
         args["source"] = paths[0]
     if route_id == "origin_lens" and any(Path(f).suffix.lower() == ".opju" for f in paths):
@@ -1291,7 +1297,7 @@ def _describe_source(plan, args=None):
             if mode == "native_shape_fill":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
-                support["host_boundary"]="Inspect each explicitly named solid RGB fill; execution changes only those existing colour values in one new PPTX."
+                support["host_boundary"]=binding["delivery_boundary"] if binding["parameters"].get("gradient_stop") else "Inspect each explicitly named solid RGB fill; execution changes only those existing colour values in one new PPTX."
             if mode == "scoped_word_text_revision":
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/tracked-edits.md"]
@@ -1407,6 +1413,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             if not operations:args["source_role_issue"]="Need a unique full-frame native panel backdrop with an editable solid RGB fill; preserve inherited paper, gradients and theme colors rather than guessing"
     if (plan.get("native_panel_grid") or {}).get("source_pages") and (operations is not None or assemble or renderer or allow_host):
         args['source_role_issue']='Do not combine explicit slide selection with other edits, host execution, renderer or assembly overrides'
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if (plan.get("native_shape_fill") or {}).get("gradient_stop") and (assemble or renderer or allow_host):
+        args["source_role_issue"]="A single native gradient stop edit cannot include assembly, a renderer or a host action"
         operations,assemble,renderer,allow_host=None,False,None,False
     if plan.get("native_grouping") and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="Grouping cannot include other operations, assembly, renderer or host authorization"
@@ -1745,6 +1754,7 @@ def _brief_result(state):
                 # or an existing scientific/Office warning for a larger quoted set.
                 summary.update({k:report[k] for k in ("source_sha256","output_sha256","changed_parts","changes",
                                     "validation","untouched_parts","limitations") if k in report})
+            if "native_gradient_stop" in report:summary["native_gradient_stop"]=report["native_gradient_stop"]
             if report.get("method_flow"):
                 summary.update({k:report[k] for k in ("node_count","edge_count","conditions","order","graph","native_reopened","boundary")})
             if "review_copy" in report:

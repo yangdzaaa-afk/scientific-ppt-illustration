@@ -7,6 +7,9 @@ import re
 
 
 def requested_fill(text):
+    from named_gradient_stop import requested as requested_stop
+    stop=requested_stop(text)
+    if stop:return stop
     # A quoted delimiter is part of a name, not another member. Never infer a
     # whole class from shared pigment, a caption, an approximate role or pixels.
     if len(text)<=4096 and any(c in text for c in ('、',',','，','和','与','及')):
@@ -43,7 +46,9 @@ def bind_saved_fill(source,edit):
         selectors={identity.get('name'),*_semantic_ids(_metadata(identity))}
         chosen=selectors.intersection(hits)
         if chosen:
-            entry=_shape_row(node,parents)
+            try:entry=_shape_row(node,parents)
+            except (TypeError,ValueError) as exc:
+                raise ValueError('Selected object has malformed native geometry or paint; cannot bind a saved edit') from exc
             for name in chosen:hits[name].append(entry)
     ids=set();operations=[];targets=[]
     for name in names:
@@ -51,7 +56,11 @@ def bind_saved_fill(source,edit):
         row,node=hits[name][0]
         if row['shape_id'] in ids:raise ValueError('Two selectors point to the same saved shape: '+name)
         try:
-            op,target=_bind_one(root,idx,node,row,name,page,edit['fill_rgb'])
+            _eligible_shape(root,idx,node,row,name)
+            if 'gradient_stop' in edit:
+                from named_gradient_stop import bind
+                op,target=bind(node,row,edit)
+            else:op,target=_bind_one(node,row,name,page,edit['fill_rgb'])
         except ValueError as error:
             if len(names)==1:raise
             raise ValueError(f'Cannot recolor {name!r}: {error}') from error
@@ -60,9 +69,8 @@ def bind_saved_fill(source,edit):
             'parameters':dict(edit),'target_count':len(targets),'targets':targets}
 
 
-def _bind_one(root,idx,node,row,name,page,rgb):
-    from lxml import etree as E
-    from edit_native import N,_identity,_local,_edit
+def _eligible_shape(root,idx,node,row,name):
+    from edit_native import N,_identity,_local
     if row['type']!='sp' or row['text'] or len(idx.ids.get(row['shape_id'],()))!=1:
         raise ValueError('Select one native drawing shape, not a group, text label, connector, chart or picture')
     nv=node.find('p:nvSpPr/p:cNvSpPr',N)
@@ -91,6 +99,12 @@ def _bind_one(root,idx,node,row,name,page,rgb):
             or (preset is not None and preset.get('prst') not in simple_presets) or not all(closed(p) for p in paths)
             or sp.find('a:sp3d',N) is not None or sp.find('a:scene3d',N) is not None):
         raise ValueError('An existing filled preset or explicitly closed native shape path is required')
+
+
+def _bind_one(node,row,name,page,rgb):
+    from lxml import etree as E
+    from edit_native import N,_edit
+    sp=node.find('p:spPr',N)
     summary=row['fill']
     if not summary['locally_editable_rgb']:
         raise ValueError('Use a shape with explicit solid RGB; do not flatten theme, gradient, inherited or picture paint')
@@ -120,7 +134,9 @@ def equivalent_explicit(operations,binding):
     from edit_native import _rgb
     if not binding or not isinstance(operations,list) or len(operations)!=binding['target_count']:
         return False
-    edit=binding['parameters'];names=edit.get('shapes',[edit.get('shape')])
+    edit=binding['parameters']
+    if 'gradient_stop' in edit:return False  # Only the exact bound canonical operation may accompany the request.
+    names=edit.get('shapes',[edit.get('shape')])
     expected={(key,name):t['shape_id'] for name,t in zip(names,binding['targets'])
               for key in t['matched_selectors']}
     seen=set()

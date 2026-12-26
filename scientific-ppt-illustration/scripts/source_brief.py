@@ -291,6 +291,9 @@ def describe_binding(mode, plan, args, *, inspect_content):
             elif args.get("source_role_issue") and parameters.get("slide") and (parameters.get("shape") or parameters.get("shapes")):
                 receipt["input_issue"]=args["source_role_issue"]
             receipt["delivery_boundary"]="Existing shape fill RGB only; preserve opacity, stroke, geometry, group and connections. No redraw or material inference."
+            if parameters.get("gradient_stop"):
+                receipt["required_inputs"]=["saved PPTX", "explicit slide, unique quoted shape and existing stop index or exact position", "one RGB, opacity or transparency"]
+                receipt["delivery_boundary"]="One existing native gradient stop only; preserve other stops, geometry, lighting direction, overlap order, and the source. UI transparency is one minus opacity. Not a live edit of a reference or a material recipe."
             if parameters.get("shapes"):
                 receipt["delivery_boundary"]+=" Explicit names only; if any target is ineligible, no copy is written. This does not bind a chart series or create a live group."
         elif mode == "native_label_edit":

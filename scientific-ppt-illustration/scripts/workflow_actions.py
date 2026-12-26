@@ -671,7 +671,17 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                     or checked["source_sha256"] != frozen[source]):
                 raise ValueError("The selected coordination group or authorized translation changed")
         target = Path(args["destination"])
+        from named_gradient_stop import requested as stop_request
+        stop=stop_request(manifest.metadata.get("request_text",""))
+        fill=args.get("native_shape_fill_binding") or {}
+        if stop or fill.get("parameters",{}).get("gradient_stop"):
+            from named_shape_fill import bind_saved_fill
+            if not stop or set(frozen)!={source}:raise ValueError("One saved native gradient stop must be explicitly bound")
+            bound=bind_saved_fill(source,stop)
+            if bound.pop("operations")!=args["operations"] or bound!=fill or bound["source_sha256"]!=frozen[source]:
+                raise ValueError("The source, selected stop or requested pigment/alpha changed after inspection")
         report = patch_pptx(source, target, args["operations"], expected_sha256=frozen[source])
+        if stop:report["native_gradient_stop"]=fill["targets"][0]
         if declared:
             report["coordination_target"] = receipt["targets"][0]
     elif route == "entity_provenance":
