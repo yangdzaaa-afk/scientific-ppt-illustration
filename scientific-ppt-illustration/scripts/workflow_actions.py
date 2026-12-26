@@ -573,11 +573,12 @@ def _device_recipe(kind):
     return {"slides": [slide]}
 
 
-def _compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, report_emitted_types=False, verify_molecular_file=False):
+def _compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, report_emitted_types=False, verify_molecular_file=False, authored_svg_source=None):
     """Compatibility entry point used by the existing route handlers."""
     from scene_delivery import compile_scene_ir
 
     return compile_scene_ir(scene, destination, title=title, portable_spheres=portable_spheres, report_emitted_types=report_emitted_types,
+                            **({"authored_svg_source":authored_svg_source} if authored_svg_source is not None else {}),
                             **({"verify_molecular_file":True} if verify_molecular_file else {}))
 
 
@@ -1517,7 +1518,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             if source.stat().st_size > MAX_BYTES: raise ValueError("SVG source exceeds 1 MB limit")
             from svg_conversion_request import conversion_mode
             mode=conversion_mode(manifest.metadata.get("request_text","")) if manifest else None
-            loaded = import_svg(source.read_bytes(),affine_strokes=mode or "strict")
+            svg_source_bytes=source.read_bytes()
+            loaded = import_svg(svg_source_bytes,affine_strokes=mode or "strict")
             if loaded['metadata']['source_sha256'] != frozen[source]:
                 raise ValueError('Supplied SVG differs from the frozen source')
         elif args.get("authored_scene"):
@@ -1531,7 +1533,10 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         if not (isinstance(loaded, dict) and loaded.get("schema_version") == 1
                 and "objects" in loaded and "page" in loaded):
             raise ValueError("scene_compile requires Scene IR JSON (schema_version 1 with page and objects)")
-        target, report = _compile_scene_ir(loaded, destination, **({"portable_spheres":True} if args.get("portable_spheres") is True else {}),
+        svg_opacity_source=(svg_source_bytes if source is not None and source.suffix.lower()==".svg" and loaded.get("metadata",{}).get("svg_opacity") else None)
+        if svg_opacity_source is not None and destination.suffix and destination.suffix.lower()!=".pptx":
+            raise ValueError("Supply a new PPTX or extensionless directory for this native SVG conversion")
+        target, report = _compile_scene_ir(loaded, destination, **({"authored_svg_source":svg_opacity_source} if svg_opacity_source is not None else {}), **({"portable_spheres":True} if args.get("portable_spheres") is True else {}),
                                            **({"report_emitted_types":True} if args.get("authored_scene") or args.get("material_swatch") else {}),
                                            **({"verify_molecular_file":True} if args.get("finite_molecule") else {}))
         if args.get("finite_molecule"):
@@ -1549,6 +1554,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         elif source.suffix.lower() == ".svg":
             report.update(source_svg_sha256=loaded["metadata"]["source_sha256"],
                           source_boundary="Editable authored vector geometry and text, not an inferred chemical structure")
+            if "svg_opacity" in loaded["metadata"]:report["svg_opacity"]=loaded["metadata"]["svg_opacity"]
             if "affine_stroke_outlines" in loaded["metadata"]:
                 report["affine_stroke_outlines"] = loaded["metadata"]["affine_stroke_outlines"]
             if "compound_fills" in loaded["metadata"]:

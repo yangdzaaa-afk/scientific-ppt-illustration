@@ -200,7 +200,7 @@ class SvgImportTests(unittest.TestCase):
 
     def test_unsupported_content_cannot_be_silently_discarded(self):
         contents=['<image href="x.png"/>','<defs/>','<use href="#x"/>',
-            '<svg/>','<script/>','<g opacity=".5"><rect width="20" height="20"/></g>',
+            '<svg/>','<script/>','<g opacity=".5"><rect width="20" height="20" stroke="red" stroke-width="2"/></g>',
             '<rect width="20" height="20" fill="url(#gradient)"/>',
             '<rect width="20" height="20" fill-rule="positive"/>',
             '<rect width="20" height="20" style="clip-path:url(#clip)"/>',

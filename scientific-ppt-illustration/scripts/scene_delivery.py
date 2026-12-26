@@ -13,7 +13,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
-def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, report_emitted_types=False, verify_molecular_file=False):
+def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, report_emitted_types=False, verify_molecular_file=False, authored_svg_source=None):
     """Compile a Scene IR dict to one editable PPTX via the extended registry.
 
     Returns ``(path, report)``.  ``destination`` may be a ``.pptx`` file or a
@@ -23,6 +23,12 @@ def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, 
     from scene_registry import scene_font_faces, font_registry_receipt, extended_registry
 
     single = destination.suffix.lower() == ".pptx"
+    if authored_svg_source is not None:
+        from hashlib import sha256
+        meta=scene.get('metadata',{})
+        if (type(authored_svg_source) is not bytes or len(authored_svg_source)>1_000_000 or not meta.get('svg_opacity')
+                or sha256(authored_svg_source).hexdigest()!=meta.get('source_sha256')):
+            raise ValueError('Authored SVG bytes do not match the source-bound opacity scene')
     faces = scene_font_faces(scene) or {}
     registry = extended_registry(fonts=faces)
     if type(portable_spheres) is not bool:raise ValueError("portable_spheres must be boolean")
@@ -69,6 +75,16 @@ def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, 
             (stage / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         candidate = stage / "deck.pptx"
         compiled.canvas.save(candidate)
+        source_links=[]
+        if authored_svg_source is not None:
+            from svg_group_opacity import verify_saved
+            report['svg_source_retention']={**verify_saved(candidate,scene),'sha256':meta['source_sha256'],
+                'storage':'original_input_not_embedded' if single else 'authored-source.svg'}
+            if not single:
+                archived=stage/'authored-source.svg'
+                archived.write_bytes(authored_svg_source)
+                if sha256(archived.read_bytes()).hexdigest()!=meta['source_sha256']:raise ValueError('Staged SVG source copy differs')
+                source_links.append((archived,destination/'authored-source.svg'))
         if verify_molecular_file:
             from molecular_file_request import saved_counts
             report["finite_molecule_saved"]=saved_counts(candidate,scene)
@@ -79,7 +95,7 @@ def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, 
             destination.mkdir(exist_ok=False)
         made = []
         try:
-            for src, dst in [(stage / name, dst) for name, dst, _ in files] + [(candidate, target)]:
+            for src, dst in [(stage / name, dst) for name, dst, _ in files] + source_links + [(candidate, target)]:
                 os.link(src, dst)
                 made.append((src, dst))
         except BaseException:

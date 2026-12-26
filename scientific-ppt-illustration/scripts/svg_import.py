@@ -134,9 +134,6 @@ def _properties(node,inherited,*,text=False):
         if key not in _PAINT_PROPERTIES or not value:raise ValueError('SVG unsupported inline style property: '+key)
         supplied[key]=value
     opacity=supplied.pop('opacity','1').strip()
-    if not text:
-        if opacity!='inherit' and _alpha(opacity,'opacity')!=1:
-            raise ValueError('SVG object/group opacity compositing is unsupported; use paint opacity')
     result=dict(inherited)
     # Distinguish source declaration (including an inherited/inline value) from
     # the compatibility default used by the original geometry-only importer.
@@ -144,6 +141,13 @@ def _properties(node,inherited,*,text=False):
         result['_source_fill_rule']=True
     result['opacity']=(inherited.get('opacity',1) if opacity=='inherit'
                        else _alpha(opacity,'opacity'))
+    if not text and result['opacity']!=1:
+        tag=_tag(node)
+        if (result['opacity']<=0 or tag not in ('g','path','rect','circle','ellipse','polygon','polyline')
+                or any(_tag(p)=='clipPath' for p in node.iterancestors())):
+            raise ValueError('SVG object/group opacity requires a visible authored fill outside clipping definitions')
+        if tag=='g' and any(isinstance(c.tag,str) and _tag(c) not in ('title','desc','path','rect','circle','ellipse','polygon','polyline') for c in node):
+            raise ValueError('SVG nonunit group opacity needs direct filled source shapes, not nested groups/text/use')
     # clip-path is not inherited. Explicit inherit is outside this subset.
     result['clip-path']='none'
     if supplied.get('clip-path','').strip()=='inherit':raise ValueError('SVG clip-path inherit is unsupported')
@@ -326,7 +330,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     interior physical lengths are unsupported.
     Depth includes the root SVG group. Text input accepts no encoding declaration
     or UTF-8 only; bytes retain their XML-declared encoding. Empty shapes/groups,
-    external references and nonunit object opacity fail. Local use
+    external references and unqualified compositing fail. Bounded solid-fill group opacity preserves the substrate. Local use
     references expand g/path/basic-shape targets and explicit local symbol viewports into fresh nodes.
     Gradients reject by default; native-approximation explicitly opts into
     native output whose rendered interpolation is not calibrated to SVG.
@@ -493,6 +497,16 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if not parsed:raise ValueError('SVG empty path geometry is unsupported')
             source_commands+=len(parsed)
             if source_commands>max_path_commands:raise ValueError('SVG source path command budget exceeded')
+            if properties['opacity']!=1 or (parent_tag=='g' and inherited.get('opacity',1)!=1):
+                from svg_group_opacity import closed
+                paint=properties['fill'];pen=properties['stroke']
+                visible_pen=(pen.lower()!='none' and _number(properties['stroke-width'],'stroke-width',unit=True)>0
+                             and _alpha(properties['stroke-opacity'],'stroke-opacity')>0
+                             and (paint_reference(pen) is not None or parse_color(pen,properties['color'])[1]>0))
+                if (not closed(parsed) or visible_pen or paint.lower()=='none' or paint_reference(paint) is not None
+                        or _alpha(properties['fill-opacity'],'fill-opacity')*parse_color(paint,properties['color'])[1]<=0
+                        or properties['clip-path']!='none'):
+                    raise ValueError('SVG isolated opacity requires explicit visible closed solid fills; do not flatten a stroke, clip or paint server')
             source_paths[node]=(data,parsed)
         if tag in ('g','symbol') and not any(isinstance(child.tag,str) and _tag(child) not in ('title','desc')
                                 for child in node):
@@ -585,6 +599,8 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if state==0:pending.append((child,0))
 
     compound_work=0;resolved_fills=0;unbound_fills=0;affine_count=0
+    opacity_groups=[];object_alpha_count=0
+    ledger=ClipEngine(clips,clip_options,max_depth=max_depth,max_commands=max_path_commands)
     sequence=1;expanded_nodes=1
     contexts={'svg_root':{'matrix':matrix,'clip':clip_reference(root_properties['clip-path'])}}
     def next_id(*,scene_node=True):
@@ -602,7 +618,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         return result
 
     def walk(node,parent_matrix,inherited,depth,instance_path=(),clipped=False,symbol_view=None,in_symbol=False):
-        nonlocal commands,compound_work,resolved_fills,unbound_fills,affine_count
+        nonlocal commands,compound_work,resolved_fills,unbound_fills,affine_count,object_alpha_count
         if not isinstance(node.tag,str):return None
         if depth>max_depth:raise ValueError('SVG expanded nesting depth budget exceeded')
         tag=_tag(node)
@@ -653,6 +669,9 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
                 in_symbol=in_symbol)) is not None]
             if not children:raise ValueError('SVG empty groups are unsupported')
             result.update(type='group',children=children)
+            if properties['opacity']!=1:
+                from svg_group_opacity import group
+                opacity_groups.append(group(result,properties['opacity'],contexts,ledger,active_clip=clipped))
         elif tag=='text':
             if clipped:
                 raise ValueError('SVG clipped text is unsupported')
@@ -673,6 +692,10 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if clipped and isinstance(style['fill'],dict):
                 raise ValueError('SVG clipped gradients are unsupported; original paint frame must be preserved')
             result.update(type='svg_path',geometry={'d':data,'matrix':list(current)},style=style)
+            if properties['opacity']!=1:
+                from svg_group_opacity import single
+                single(result,properties['opacity'],contexts[identity],clipped)
+                object_alpha_count+=1
             if paint_evidence:result['metadata']['paint_gradient']=paint_evidence
             compound=sum(row[0]=='M' for row in parsed)>1
             if affine and style['fill'] is not None:
@@ -720,7 +743,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             'applied_axes':[k for k,override in (('width',width),('height',height)) if override is None],
             'logical_pixels_per_inch':90}
     if clip_refs or affine_count:
-        scene=ClipEngine(clips,clip_options,max_depth=max_depth,max_commands=max_path_commands).apply(scene,contexts)
+        scene=ledger.apply(scene,contexts)
     if clip_refs:
         scene['metadata']['viewport_policy']='outermost viewport maps to the slide; local clipPath becomes native contours; off-page geometry otherwise retained'
         if any(key.startswith('symbol-viewport-') and key not in ids for key in clip_refs):
@@ -732,6 +755,13 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             # Do not claim a real clipPath existed just because both paths
             # share the same bounded region engine and cumulative ledger.
             scene['metadata']['outline_work']=scene['metadata'].pop('clipping')['cost']
+    if opacity_groups or object_alpha_count:
+        from svg_group_opacity import BOUNDARY, edit_examples
+        scene['metadata']['svg_opacity']={'isolated_group_count':len(opacity_groups),'object_count':object_alpha_count,
+            'source_members':sum(v['source_members'] for v in opacity_groups),'visible_members':sum(v['visible_members'] for v in opacity_groups),
+            'clipped_members':sum(v['clipped_visible_members'] for v in opacity_groups),
+            'hidden_members':sum(len(v['fully_hidden_members']) for v in opacity_groups),
+            'editable_source_id_examples':edit_examples(scene),'boundary':BOUNDARY}
     if resolved_fills or unbound_fills:
         scene['metadata']['compound_fills']={'source_rule_resolved':resolved_fills,
             'unbound_legacy_paths':unbound_fills,
