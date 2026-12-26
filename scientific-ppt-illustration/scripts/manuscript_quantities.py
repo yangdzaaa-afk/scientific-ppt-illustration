@@ -12,6 +12,7 @@ from manuscript_objects import MAIN, W, _text
 from office_documents import _CELL
 from office_output import xml
 from office_text import _editable_groups
+from word_quantity_visibility import WordQuantityVisibility
 
 NUMBER = (
     r"[+\-−]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)"
@@ -121,6 +122,8 @@ class _WordGroup(NamedTuple):
     ordinal: int
     before: str | None
     after: str | None
+    runs: tuple
+    visibility: WordQuantityVisibility
 
 
 _ANCHORS={W+k for k in ("bookmarkStart","bookmarkEnd","proofErr","commentRangeStart","commentRangeEnd")}
@@ -155,6 +158,7 @@ def _boundary(node):
 def _word(path):
     with ZipFile(path) as archive:
         root = xml(archive.read(MAIN))
+        visibility = WordQuantityVisibility(archive)
     ordinals={p:i for i,p in enumerate(root.iter(W+"p"),1)}
     groups=[]
     def finish(p,runs):
@@ -168,7 +172,7 @@ def _word(path):
                             if mark.find(W+k) is not None),None)
         groups.append(_WordGroup(p,"".join(r.findtext(W+"t") for r in runs),
             "".join(_run_text(r) for r in runs),ordinals[p],
-            _boundary(_next_content(runs[0],preceding=True)),after))
+            _boundary(_next_content(runs[0],preceding=True)),after,tuple(runs),visibility))
     owner=None;pending=[]
     for p,runs in _editable_groups(root,W):
         # Bookmarks/proofing markers annotate text without truncating the unit or
@@ -188,43 +192,48 @@ def _unverified(row,group,side,kind,**location):
                 reason="The ordinary saved text is not the complete selected value/unit. No conversion or difference was inferred.",**location)
 
 
+def _visibility_review(row, group, start, end, **location):
+    # SUPERSCRIPTS maps each source character to one character; saved/run
+    # intervals and the parser's normalized string therefore share offsets.
+    issues = group.visibility.inspect(group.paragraph, group.runs, start, end)
+    if issues:
+        return dict(row, status="unverified_word_quantity_visibility", paragraph=group.ordinal,
+                    visibility=issues, reason="Selected saved text has view-dependent or unresolved visibility; "
+                    "no displayed value, conversion or difference was inferred.", **location)
+
+
 def _text_value(row, groups):
     values = []
     suffix = row.get("suffix")
     prefix = re.escape(row["prefix"])
     for group in groups:
         text=group.text
-        for match in re.finditer(prefix, text):
-            tail = text[match.end() :]
+        for anchor in re.finditer(prefix, text):
+            tail = text[anchor.end():]
             if suffix is None:
-                spans = [tail.strip().removesuffix(".").rstrip()]
+                spans = [(tail.strip().removesuffix(".").rstrip(), len(text))]
             else:
-                spans = [
-                    tail[: m.start()].strip()
-                    for m in re.finditer(re.escape(suffix), tail)
-                ]
-            parsed = [
-                m
-                for span in spans
-                if (m := QUANTITY.fullmatch(span)) is not None
-                and _unit(m["unit"]) is not None
-            ]
+                spans = [(tail[:m.start()].strip(), anchor.end() + m.end())
+                         for m in re.finditer(re.escape(suffix), tail)]
+            parsed = [(m, end) for span, end in spans
+                      if (m := QUANTITY.fullmatch(span)) is not None and _unit(m["unit"]) is not None]
             if len(parsed) == 1:
-                match = parsed[0]
+                match, end = parsed[0]
                 if suffix is None and group.after is not None:
-                    # The ordinary-run boundary is not an authored quantity
-                    # delimiter. Do not compare a possibly incomplete unit.
+                    # Do not replace the more fundamental incomplete-unit warning.
                     values.append(_unverified(row,group,"after",group.after))
                 else:
-                    values.append(_read_value(dict(row), match["number"], match["unit"]))
+                    review = _visibility_review(row, group, anchor.start(), end)
+                    values.append(review or _read_value(dict(row), match["number"], match["unit"]))
             elif len(parsed) > 1:
-                values.append(
-                    dict(row, status="missing_or_ambiguous_text", matches=len(parsed))
-                )
-            elif len(spans) == 1 and (match := QUANTITY.fullmatch(spans[0])):
-                values.append(_read_value(dict(row), match["number"], match["unit"]))
+                values.append(dict(row, status="missing_or_ambiguous_text", matches=len(parsed)))
+            elif len(spans) == 1 and (match := QUANTITY.fullmatch(spans[0][0])):
+                review = _visibility_review(row, group, anchor.start(), spans[0][1])
+                if review:
+                    review["saved_unit_status"] = "unsupported_unit"
+                values.append(review or _read_value(dict(row), match["number"], match["unit"]))
             else:
-                values.append(dict(row, status="not_scalar", observed=spans))
+                values.append(dict(row, status="not_scalar", observed=[span for span, _ in spans]))
     if len(values) != 1:
         return dict(row, status="missing_or_ambiguous_text", matches=len(values))
     return values[0]
@@ -235,7 +244,7 @@ def _table_value(row, root, groups):
     if row["table"] > len(tables):
         return dict(row, status="missing_table")
     rows = tables[row["table"] - 1].findall(W + "tr")
-    texts = []
+    texts, visibility = [], None
     for number in (row["row"], row["unit_row"]):
         if number > len(rows):
             return dict(row, status="missing_table_row")
@@ -262,7 +271,17 @@ def _table_value(row, root, groups):
                                cell_role="value" if not texts else "unit",cell_row=number)
         if group.raw != _text(group.paragraph):
             return dict(row, status="not_plain_table_cell")
+        trimmed = group.text.rstrip()
+        unit = HEADER_UNIT.search(trimmed) if texts else None
+        # A hidden comment-like label outside an explicit "(unit)" isn't
+        # the unit itself. Inspect the declared characters and delimiters.
+        start = unit.start() if unit else len(trimmed) - len(trimmed.lstrip())
+        if visibility is None:
+            visibility = _visibility_review(row, group, start, len(trimmed),
+                                           cell_role="value" if not texts else "unit", cell_row=number)
         texts.append(group.text.strip())
+    if visibility:
+        return visibility
     value, header = texts
     return _read_value(dict(row), value, _header_unit(header))
 

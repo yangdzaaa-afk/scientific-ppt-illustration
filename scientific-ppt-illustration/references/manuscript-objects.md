@@ -92,3 +92,5 @@ python scripts/academic_talk.py talk.json report.pptx
 ```
 
 `talk.json` 由作者给定主题顺序。每页包含 `title` 和可选 `bullets`、`artwork`、`citation`、`notes`、`appear`。图件可以是图片、带可编辑形状和 ChemDraw OLE 的 `kind:"native"`，或按 `panel:"页码/对象名"` 绑定的 `kind:"origin"`。每个图件提供 `id` 和 `source`，可加 `label` 显示温度、条件或面板名称。可用 `template` 加已有 PPTX，`layout` 指定其中使用的零基空白版式，保留原母版。Windows 上的 `appear` 按列出的顶层对象名写入逐次点击出现动画。 [PowerPoint 动画方法](https://learn.microsoft.com/en-us/office/vba/api/powerpoint.sequence.addeffect)
+
+**Word 数值的位置不等于可见数值。** 对所选普通正文（含用于定位的前后缀）或表格数值/表头单位，检查 run 的 `w:vanish` 与只针对网页视图的 `w:webHidden`，包括已绑定样式的继承。隐藏的负号、数字、单位前缀或指数不删、不猜，也不报为与 Excel 一致或不一致；`unverified_word_quantity_visibility` 列出段号、首处相关属性、来源及表格角色。实际应用可能选择显示隐藏文本；条件表格样式、无法解析的继承或仅靠多级样式开关抵消的结果不作为可见性证据。直接设为关闭的有效属性按关闭处理，历史修订中的旧属性不取代当前属性。未完成的域、修订等截断单位/参比仍优先报结构边界待审。该检查不探测白字、遮挡、图像内文字等任意视觉现象；也不证明 Word 的最终版式。[微软：隐藏属性与样式开关](https://learn.microsoft.com/en-us/office/open-xml/word/how-to-remove-hidden-text-from-a-word-processing-document) · [WebHidden 的视图区别](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.webhidden)
