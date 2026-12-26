@@ -23,6 +23,8 @@ def source_mode(plan):
         if explicit_xrd_card_request(plan.get("source_request", plan["request"])) and (not paths or Path(paths[0]).suffix.lower() in _RAW_TABLE_SUFFIXES):
             return "origin_xrd_candidate_cards"
     if route=="scientific_data_plot" and "native_grouped_raw_lines" in plan["route"].get("matched_triggers",[]):return "origin_grouped_raw"
+    if "saved_electron_relink" in plan["route"].get("matched_triggers", ()):
+        return "saved_electron_relink"
     if route == "organic_mechanism":
         from organic_event_request import requested
         if requested(plan.get("source_request",plan["request"])):return "named_organic_events"
@@ -81,6 +83,7 @@ _DESCRIPTIONS = {
     "manuscript_semantics": ("manuscript_semantics.build_index", None, ["one saved DOCX manuscript"]),
     "manuscript_lint": ("manuscript_lint.lint", None, ["saved DOCX; optional companion/spec for a separate joint check"]),
     "word_figure_image": ("word_figure_image.apply_bound", "new .docx", ["one saved DOCX", "one replacement PNG/JPEG", "one verified Arabic Figure caption adjacent to one inline picture"]),
+    "saved_electron_relink": ("organic_links.relink", "new .pptx", ["one saved chemical PPTX", "one explicit slide with existing atom/bond bindings and translated frames"]),
     "named_organic_events": ("organic_synthesis.build", "new .pptx", ["one authored mechanism JSON", "matching explicit HAT/SET/PCET event(s) with complete reactants and products"]),
     "native_shape_fill": ("edit_native.patch_pptx","new .pptx",
                           ["existing PPTX","explicit slide and unique shape name or semantic ID","six-digit fill RGB"]),
@@ -312,6 +315,14 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 receipt["source_sha256"] = bound["source_sha256"]
                 parameters = dict(bound)
             receipt["delivery_boundary"] = "New DOCX; only a verified embedded raster occurrence. No caption rewrite, REF/SEQ refresh or desktop Word verification."
+        elif mode == "saved_electron_relink":
+            bound = args.get("electron_overlay_binding")
+            if args.get("source_role_issue"):
+                receipt["input_issue"] = args["source_role_issue"]
+            if bound:
+                receipt["source_sha256"] = bound["source_sha256"]
+                parameters = dict(bound)
+            receipt["delivery_boundary"] = "Existing native electron/proton annotations on one slide only. Molecule CDX, previews, other slides and paint stay intact. No ChemDraw or PowerPoint host starts."
         elif mode == "named_organic_events":
             bound = args.get("organic_event_binding")
             if args.get("source_role_issue"):

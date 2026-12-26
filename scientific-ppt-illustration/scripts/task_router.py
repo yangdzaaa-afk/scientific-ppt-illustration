@@ -963,6 +963,12 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
             item = next(x for x in ROUTES if x["route"] == "word_document_revision")
             return _advice(query_text, [_route_summary(item, ["scoped_word_figure_image"], 8600)], constraints, matches,
                            "只替换一份 Word 稿件中题注身份和图位都唯一的内嵌图，不改图注、REF 域或其他图。")
+    if "organic_mechanism" not in blocked and re.search(r"对齐|重连|重新连接|重新锚定|relink|realign|re-anchor",query_text,re.I):
+        from organic_overlay_request import intent as relink_intent
+        if relink_intent(query_text):
+            item = next(x for x in ROUTES if x["route"] == "organic_mechanism")
+            return _advice(query_text, [_route_summary(item, ["saved_electron_relink"], 8600)], constraints, matches,
+                           "重新对齐指定页已绑定的电子标注。保留原原子/键和其他页，不从图片或新几何推断机理。")
     if ("organic_mechanism" not in blocked and
             re.search(r"hat|set|pcet|夺氢|氢原子|单电子|质子[耦偶]|electron.{0,8}transfer|hydrogen.{0,8}(?:atom|abstraction)",query_text,re.I)):
         from organic_event_request import requested as named_event_request

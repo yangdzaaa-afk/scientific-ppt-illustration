@@ -669,6 +669,20 @@ def _source_args(plan):
             except (KeyError, OSError, ValueError, BadZipFile) as error:
                 args["source_role_issue"] = str(error)
         return args
+    if "saved_electron_relink" in plan["route"].get("matched_triggers", ()):
+        from organic_overlay_request import preflight, intent
+        edit = intent(request) or {}
+        args["saved_electron_relink"] = edit
+        if edit.get("issue"):
+            args["source_role_issue"] = edit["issue"]
+        elif len(paths) != 1 or Path(paths[0]).suffix.lower() != ".pptx":
+            args["source_role_issue"] = "Supply one saved PPTX with linked chemical overlays; no diagram will be rebuilt"
+        else:
+            try:
+                args["electron_overlay_binding"] = preflight(paths[0], plan["workflow"]["artifacts"]["source_1"]["sha256"], edit)
+            except (OSError, ValueError) as error:
+                args["source_role_issue"] = str(error)
+        return args
     if route_id == "organic_mechanism":
         from organic_event_request import bind, requested
         named = requested(request)
@@ -980,7 +994,7 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]="Only the whole native group offset moves; cross-boundary attached connectors are not rerouted."
-            if mode == "named_organic_events":
+            if mode in {"named_organic_events", "saved_electron_relink"}:
                 routed["parameters"] = binding.get("parameters", {})
                 routed["documents"] = ["references/organic-electrons.md", "references/organic-synthesis.md"]
                 support["host_boundary"] = binding["delivery_boundary"]
