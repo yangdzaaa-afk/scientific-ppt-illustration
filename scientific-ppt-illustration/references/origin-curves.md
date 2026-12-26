@@ -85,3 +85,8 @@ python scripts/origin_figures.py build work/series/request.json work/series/seri
 > 核查 XPS C 1s，第一列为结合能（eV），MS 为实测计数，SC 为来源拟合包络，来源基准 285.0 eV，报告实测最高点，用 Origin 原生分组叠绘，不重新分峰。
 
 用实际谱区、列名和来源基准替换示例值。第一列表头须明确标出 Binding Energy、BE 或结合能及 eV，严格单调。第二、三列依次为实测计数与同单位的来源包络。只反向显示横轴，不调整数值。完整报告列出所有并列最高点，标记端点命中。不能用峰顶替代分峰中心。未核实的原始动能、校准或分量问题须单独处理。
+
+
+**分析结果交回 Origin 时也要保留分组意图。** 在分析 jobs JSON 的相应 job 上写 `"group_curves":"require"`，只指定该任务的主图；`"residual_group_curves":"require"` 只指定实际生成的 `_residual` 图层请求。后缀名来自该任务实际输出，不能把指令放在整个配置上或指定不存在的面板。例：原位谱主图可把同一层的多条普通谱线留作一个 Origin 原生组，热图、面积和峰位面板保持原样；EIS 也可仅请求将实部/虚部残差成组，不把 Nyquist 的点和拟合线绑起来。显式有序颜色沿用主图 `colors` 或对应的 `residual_colors`，不重排曲线。
+
+`require` 对不满足条件的图（单条线、误差棒、矩阵、独立装饰或尚未绑定的逐线样式等）整包停下，不假装已分组；`auto` 可回退为独立图线，`off` 或不指定不自动组合。`handoff.json` 的对应 job 记录请求的面板和状态；`request.json` 交由现有原生绘图/重开检查流程消费。仅做云端数值分析时，不会启动 Origin，也不表示 OPJU 中已生成或验证了 GroupPlot。

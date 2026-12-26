@@ -745,10 +745,16 @@ def _table_key(job):
     return [job.get(k) for k in options], list(mapping.items()), "columns" in job
 
 
+def _group_requests(options):
+    return {k: v for k, v in options.items() if k == "group_curves" or k.endswith("_group_curves")}
+
+
 def analyze(config, folder):
     if folder.exists():
         raise FileExistsError(folder)
     cfg = json.loads(config.read_text(encoding="utf-8-sig"))
+    if _group_requests(cfg):
+        raise ValueError("Specify group_curves on a particular analysis job/panel, not globally")
     folder.parent.mkdir(exist_ok=True, parents=True)
     report = {}
     panels = []
@@ -756,6 +762,9 @@ def analyze(config, folder):
         root = Path(tmp)
         last_table = None
         for index, job in enumerate(cfg["jobs"]):
+            group_requests = _group_requests(job)
+            if any(v not in ("off", "auto", "require") for v in group_requests.values()):
+                raise ValueError("group_curves must be auto, require or off")
             if job["mode"] == "wt_exafs":
                 from wt_exafs_contract import location
                 location(cfg)
@@ -860,7 +869,29 @@ def analyze(config, folder):
                     for key_style in ("levels", "level_minors", "color_scale"):
                         if key_style in job:
                             panel[key_style] = job[key_style]
+                prefix = suffix[1:] + "_" if suffix else ""
+                group_key = prefix + "group_curves"
+                if group_key in group_requests:
+                    from origin_series import check_line_group_palette, line_group_enabled
+                    mode = group_requests.pop(group_key)
+                    if mode != "off" and (cfg.get("series_styles") or
+                            any(prefix + name in job for name in ("curve_styles", "template", "drawing"))):
+                        raise ValueError(f"{stem}: cannot combine analysis grouping with unbound panel style, template or drawing instructions")
+                    panel["group_curves"] = mode
+                    curves = panel.get("curves", ())
+                    try:
+                        eligible = line_group_enabled(panel, ((c.get("kind") or panel.get("kind", "line"),
+                                                                "yerr" in c) for c in curves))
+                        if eligible and "colors" in panel:
+                            check_line_group_palette(panel["colors"])
+                    except ValueError as error:
+                        raise ValueError(f"{stem}: {error}") from error
+                    report[key.lower()].setdefault("group_requests", []).append({
+                        "panel": stem, "mode": mode, "status": "requested_not_created" if eligible else
+                        "disabled" if mode == "off" else "ineligible_independent"})
                 panels.append(dict(id=stem, source=filename, **panel))
+            if group_requests:
+                raise ValueError(f"{key}: no generated panel for {', '.join(sorted(group_requests))}")
         if not panels:
             raise ValueError("Empty analysis")
         if "scale_groups" in cfg:

@@ -203,6 +203,8 @@ def prepare(config, destination, frozen, *, request=""):
             raise ValueError('An original analysis input changed before handoff')
         wt_checks = []
         for job in jobs:
+            if requests := report[job['id'].lower()].get('group_requests'):
+                job['group_requests'] = requests
             if job['mode']=='wt_exafs':
                 observed=report[job['id'].lower()]['results']
                 source=job.pop('wt_declaration')['source']

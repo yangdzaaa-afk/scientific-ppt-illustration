@@ -1,0 +1,15 @@
+# Carry an explicitly requested native line group into the Origin build handoff
+
+Base `15e1615f79748390f2ff35e2502076709993aac2`. Synthetic measured-coordinate fixture only, no Origin or PowerPoint session. Previously an analysis job could explicitly require a native group but the analysis → Origin request omitted it. The normal builder's default without this directive is independent plots. Even a demand to group a single curve's confidence bars or a heatmap was silently reported as successful. The 4 original unified CLI responses, generated requests, raw scans and scientific outputs are frozen separately.
+
+```sh
+python scripts/scientific_ppt.py --brief --request '按这份任务配置只做数据分析，输出报告和派生表，不启动 Origin' --source inputs/group.json --output derived --execute
+```
+
+The raw Raman spectra have 5 descending coordinates and source-ordered Reference / Heated / Cooled intensities. The same operando job also produces an ascending measured-coordinate matrix, three signed band areas (165, 245, 125), and three peak positions (1000). Scientific values and derived CSVs remain byte-identical. The new request applies `group_curves=require` only to the selected overlay. The actual downstream table reader, plot-index routine and native group planner bind precisely `PanelData_B, PanelData_D, PanelData_F` to those three ordered spectra and choose the declared `#0072B2, #D55E00, #009E73` group list. It does not fuse the three X/Y worksheet bindings. In a separate synthetic RC job, only `residual_group_curves=require` was declared: the Real / Imaginary residual lines bind to B / D in their explicit color order; the Nyquist observations and fit stay independent. These are portable native-build instructions, not a claim that a real GroupPlot was created or reopened.
+
+The existing native eligibility test is shared with the analysis stage. The main directive never leaks to another generated panel, and a suffix declaration must resolve to an actual panel. Unknown/global requirements, incompatible required grouping, broken group palettes or unbound styling leave no partial bundle. Explicit auto can keep a single native Y-error series independent (including its error binding); the unrequested default remains off. Per-job handoff state distinguishes requested-but-not-created, ineligible auto, and disabled. Unrelated input formats and the native group write/reopen protocol were not changed.
+
+Acceptance: 4 baseline CLI calls; 15 staged CLI controls (7 portable successes/8 no-package refusals). A fresh 15-case replay verified actual downstream plans against independently derived CSV/identity truth. 124 related tests passed; 2 platform-gated host tests not run. No synthetic host readback is presented as native Office evidence.
+
+Independent integration: 15 actual CLI controls passed on `847f25d`, then exact patch replayed on `32f5460` with all changed-file blobs matching and an identical independent oracle output. Explicit ordinary-series grouping, residual-only selection, invalid atomic handoff and existing numeric Excel guard were covered by 48 relevant tests (one Windows-host case skipped). No actual Origin host opened.

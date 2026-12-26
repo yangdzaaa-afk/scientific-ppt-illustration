@@ -241,33 +241,37 @@ def apply_series(layer, item, *, symbol_pt=None, verify=False):
                 plot.set_cmd(f"-skip {every}")
 
 
-def line_group_spec(panel, bindings, colors):
-    """Plan a dependent color list only for ordinary, comparable line series.
-
-    A plot index is not necessarily a data series (e.g. Y errors occupy indices).
-    Never group across axes, reorder columns, or rewrite a user's existing graph.
-    """
+def line_group_enabled(panel, kinds_and_errors):
+    """One eligibility gate for the portable analysis handoff and native writer."""
     mode = panel.get("group_curves", "off")
     if mode not in ("auto", "require", "off"):
         raise ValueError("group_curves must be auto, require or off")
     if mode == "off":
-        return None
-    eligible = (len(bindings) > 1 and panel.get("kind", "line") == "line"
+        return False
+    plots = list(kinds_and_errors)
+    eligible = (len(plots) > 1 and panel.get("kind", "line") == "line"
                 and not (panel.get("template") or panel.get("drawing")
                          or any(panel.get("curve_styles", [])))
-                and all((b.get("kind") or "line") == "line" and b["yerr"] < 0
-                        for b in bindings))
-    if not eligible:
-        if mode == "require":
-            raise ValueError("Native curve grouping requires two or more ordinary line series "
-                             "without templates, drawing decorations, per-curve styles or errors")
-        return None
-    from openpyxl.utils import get_column_letter
-    import re
+                and all(kind == "line" and not has_error for kind, has_error in plots))
+    if mode == "require" and not eligible:
+        raise ValueError("Native curve grouping requires two or more ordinary line series "
+                         "without templates, drawing decorations, per-curve styles or errors")
+    return eligible
 
+
+def check_line_group_palette(colors):
+    import re
     if (not isinstance(colors, (list, tuple)) or not colors or
             any(not isinstance(c, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", c) for c in colors)):
         raise ValueError("Native curve grouping needs a nonempty #RRGGBB palette")
+
+
+def line_group_spec(panel, bindings, colors):
+    """Plan the native group from actual worksheet Y bindings, never plot indices."""
+    if not line_group_enabled(panel, ((b.get("kind") or "line", not (b["yerr"] < 0)) for b in bindings)):
+        return None
+    from openpyxl.utils import get_column_letter
+    check_line_group_palette(colors)
     return {
         "datasets": ["PanelData_" + get_column_letter(b["y"] + 1) for b in bindings],
         "colors": [colors[i % len(colors)].upper() for i in range(len(bindings))],
