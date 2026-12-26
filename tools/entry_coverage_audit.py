@@ -7,6 +7,7 @@ host application:
 
 * ``task_router.ROUTES`` (declared routes) plus the inline route dictionaries in
   ``task_router._local_route`` / ``_route_uncached`` / ``query_capabilities.route_task``
+  and module-level literal records passed directly to the router summary helper
   (extracted from the AST, so no request has to be invented);
 * ``workflow_actions``: ``_FILE_ROUTES``, ``_READ_ONLY``, ``_HOST_BUILDS``,
   ``_EXTRA_SOURCES``, ``_OPTIONAL_SOURCES`` and the dispatch chain of
@@ -62,6 +63,7 @@ SNAPSHOT_LABELS = (
     ("routes_advisory", "仅建议回退（不可执行）路由数"),
     ("routes_executable", "可执行路由总数"),
     ("routes_run_request", "run_request 可接受的路由数"),
+    ("routes_accepted_not_discovered", "可被执行器接受但未在路由清单发现的路由数"),
     ("routes_dispatch_not_runnable", "有派发分支但不可执行的路由数"),
     ("routes_run_request_without_dispatch", "可执行但缺派发分支的路由数"),
     ("route_primary_missing", "primary 脚本缺失的路由数"),
@@ -250,13 +252,30 @@ def _closure(seeds, deps):
 # ---------------------------------------------------------------------------
 
 def _inline_dicts(tree, function_filter, label):
-    """Route dictionaries written inline inside router functions."""
+    """Inline literals and named module literals actually supplied to _route_summary.
+
+    Do not count arbitrary metadata or an unused constant as a route. This
+    bounded lookup follows direct names, not dynamic expressions or imports.
+    """
+    records = {n.targets[0].id: n.value for n in tree.body
+               if isinstance(n, ast.Assign) and len(n.targets) == 1
+               and isinstance(n.targets[0], ast.Name) and isinstance(n.value, ast.Dict)}
     found = []
     for function in [node for node in ast.walk(tree)
                      if isinstance(node, ast.FunctionDef)]:
         if not function_filter(function.name):
             continue
-        for node in ast.walk(function):
+        nodes = list(ast.walk(function))
+        local_names = {n.id for n in nodes if isinstance(n, ast.Name)
+                       and isinstance(n.ctx, ast.Store)} | {
+                           n.arg for n in nodes if isinstance(n, ast.arg)}
+        for use in nodes:
+            node = use
+            if (isinstance(use, ast.Call) and isinstance(use.func, ast.Name)
+                    and use.func.id == "_route_summary" and use.args
+                    and isinstance(use.args[0], ast.Name)
+                    and use.args[0].id not in local_names):
+                node = records.get(use.args[0].id)
             if not isinstance(node, ast.Dict):
                 continue
             mapping = {}
@@ -284,7 +303,7 @@ def _inline_dicts(tree, function_filter, label):
                 else:
                     primary = None
                 found.append({"route": route, "primary": primary,
-                              "capability_ids": caps, "line": node.lineno,
+                              "capability_ids": caps, "line": use.lineno,
                               "function": function.name, "label": label})
     return found
 
@@ -502,10 +521,12 @@ def audit():
     runnable = {row["route"] for row in route_rows if row["run_request"]["accepted"]}
     not_runnable = sorted(row["route"] for row in route_rows
                           if not row["run_request"]["accepted"])
-    without_dispatch = sorted(row["route"] for row in route_rows
-                              if row["run_request"]["accepted"]
-                              and not row["dispatch"]["present"])
-    dispatch_not_runnable = sorted(set(dispatch) - runnable)
+    # Discovery, executor acceptance, and a dispatcher branch are independent.
+    # Do not call a discovery omission a broken handler.
+    accepted_ids = sets["_FILE_ROUTES"] | sets["_READ_ONLY"]
+    undiscovered = sorted(accepted_ids - runnable)
+    without_dispatch = sorted(accepted_ids - set(dispatch))
+    dispatch_not_runnable = sorted(set(dispatch) - accepted_ids)
     primary_missing = sorted(row["route"] for row in route_rows
                              if row["primary"] and not row["primary_exists"])
     primary_not_executed = sorted(row["route"] for row in route_rows
@@ -585,8 +606,10 @@ def audit():
         "routes_inline": sum(1 for row in route_rows if row["source"] == "inline"),
         "routes_route_task": sum(1 for row in route_rows if row["source"] == "route_task"),
         "routes_advisory": sum(1 for row in route_rows if row["source"] == "advisory"),
-        "routes_executable": len(runnable),
-        "routes_run_request": len(runnable),
+        "routes_executable": len(runnable & set(dispatch)),
+        "routes_run_request": len(accepted_ids),
+        "routes_accepted_not_discovered": len(undiscovered),
+        "routes_accepted_not_discovered_ids": undiscovered,
         "routes_run_request_without_dispatch": len(without_dispatch),
         "routes_dispatch_not_runnable": len(dispatch_not_runnable),
         "routes_not_run_request": not_runnable,

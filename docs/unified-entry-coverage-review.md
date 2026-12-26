@@ -1,10 +1,10 @@
 # 统一入口覆盖审计（review P1）
 
-> **复审说明：** 当前 56 是登记并可派发的业务入口数，不是任意复合指令的完成率。64/64 为旧环境的人工判据。现在的探针分别记录运行结果、产物、实际算法调用和产物断言，缺少主机不能算通过。读源码不能替代原生 Office/Origin 验收。
+> **复审说明：** 第 2 节和配套 JSON 按源码复算当前入口数。能发现、执行器接受、有派发分支是三件不同的事；三者都满足也不是任意复合指令的完成率。64/64 为旧环境的人工判据。现在的探针分别记录运行结果、产物、实际算法调用和产物断言，缺少主机不能算通过。读源码不能替代原生 Office/Origin 验收。
 >
 > 显式两步例：给校准的 TEM PPTX 加 100 nm 比例尺，然后按 90 mm 宽导出 PDF。提供原 PPTX、校准 JSON 和一个新输出路径，启用宿主后，第二步仅消费第一步产生且哈希已核对的 PPTX。指定 `figure.pptx` 时导出在同级 `figure.print/`；指定新目录时生成 `candidate.pptx` 和 `print/`。缺输入在写文件前报告；后端失败保留逐项结果，不将已有 PPTX 当成 PDF 已交付。这个串联不代表支持任意跨路由链。对未支持的后续请求请拆分并核对所需交付物。
 
-**结论**：`scientific_ppt.py` 的 45 条声明路由 + 5 条内联路由 + 1 条 `route_task` 顶层路由（共 51 条）全部在 `workflow_actions` 可执行，且每条在 `_route_handoff` 都有派发分支；`scientific_ppt_illustration` 只是建议回退，不可执行。能力侧 130 条里 28 条被 `ROUTES.capability_ids` 声明（含内联/建议摘要关联共 29 条）；A 档 29、B 档 56（导入闭包内的间接可达，不等于功能执行，逐条证据见 `docs/indirect-capability-verification.md`）。
+**如何核对当前版本**：第 2 节是机器生成的统计；[审计 JSON](entry-coverage.json) 的 `routes` 逐条列出入口、宿主门槛与派发分支。以下 WS 开发记录、人工示例和旧版主机记录保留其历史口径，不作为当前实际运行证明。
 
 > **WS12 接线（2026-12-25）**：①–④ 中的 ①②③ 与 `powerpoint_motion` 已接入统一入口并通过测试（`tests/test_entry_gaps_wired.py`）。① `_ORIGIN` 分支识别 `{"jobs": [...]}` 分析配置：`origin_analysis.analyze` → `origin_figures.build`（派生表保留在产出目录 `analysis/`，`index.json` 的 `source_base="analysis"`），`origin_curve_analysis` 词表扩到分峰/DRT/Arrhenius/火山图/Rietveld/Tauc/operando/PCA/SISSO/自由能/DOS/能带/EIS 拟合等（`capability_ids` 内联建议新增 `C121`）；② 新增声明路由 `figure_print`（`C075`，宿主）：PPTX 整页按 mm 宽度与 300/600 dpi 导出 PDF/PNG/TIFF，`run_request` 从请求文本解析 width_mm/dpi/formats/slides，可选 spec JSON 覆盖；③ `microscopy` 在源为 `.pptx` 时改走 `micrograph_scale.run`（给了 spec 写新 PPTX，未给只读清点；配置 JSON 仍走 `visual_micro.run`），比例尺请求在 `_local_route` 中先于目录回退命中 `microscopy`；④ 新增声明路由 `powerpoint_motion`（`C092`，宿主）：`powerpoint_motion.apply` 输出新 PPTX。`template_profile`、`paper_visual`、`origin_decks`、`document_audit` 仍为直接脚本（见 P1-3/P1-4/P2-3）。
 
@@ -29,15 +29,15 @@
 
 | 来源 | 用途 |
 | --- | --- |
-| `task_router.ROUTES` + AST 扫描 `_local_route` / `_route_uncached` / `query_capabilities.route_task` 的内联路由字典 | 路由全集：34 声明 + 5 内联（`origin_curve_style`、`origin_lens`、`origin_pie`、`figure_source_inspection`、`chemdraw_revision`）+ 1 `route_task` 顶层（`image_placement`）+ 1 仅建议回退（`scientific_ppt_illustration`） |
-| `workflow_actions` 的 `_FILE_ROUTES`、`_READ_ONLY`、`_HOST_BUILDS`、`_EXTRA_SOURCES`、`_OPTIONAL_SOURCES`，以及 `_route_handoff` 的 `if assembled … else: raise MissingWorkflowAction(route)` 派发链（AST，32 个分支） | 路由是否被 `run_request` 接受、空参数时缺什么输入、由哪些模块执行 |
+| `task_router.ROUTES` + AST 扫描路由函数字典和直接传给 `_route_summary` 的模块级字典，以及 `query_capabilities.route_task` | 区分已发现的声明、内联、顶层路由和仅建议回退；不将未使用的模块级条目冒充可发现入口 |
+| `workflow_actions` 的 `_FILE_ROUTES`、`_READ_ONLY`、`_HOST_BUILDS`、`_EXTRA_SOURCES`、`_OPTIONAL_SOURCES`，以及 `_route_handoff` 的 `if assembled … else: raise MissingWorkflowAction(route)` 派发链（AST） | 路由是否被 `run_request` 接受、空参数时缺什么输入、由哪些模块执行 |
 | `assets/capabilities.json` | 130 条能力的 implementation / 状态 / 类别，并检查实现文件是否存在 |
 | `tests/*.py` | 路由名或主脚本名是否被测试提及；常量 `run_request("…")` 文本命中的路由 |
 
 **口径**（全文统一）：
 
 - **可执行路由（reachable）**：`route in _FILE_ROUTES ∪ _READ_ONLY` 且 `_route_handoff` 有派发分支。其余所需输入由 `_missing_parameters("route:<id>", {})` 给出（空参数时缺失字段，含 `--allow-host`、`operations`）。
-- **执行链闭包**：把该路由派发分支直接 import 的本地模块做传递闭包（含函数内 lazy import；`_ORIGIN` 分支经 `_origin_build` 补入 `origin_figures`）。闭包只说明"模块会被执行到"，不等于有触发词或契约。
+- **执行链闭包**：把该路由派发分支直接 import 的本地模块做传递闭包（含函数内 lazy import；`_ORIGIN` 分支经 `_origin_build` 补入 `origin_figures`）。闭包只说明静态导入图存在一条路径，不等于有触发词或契约。
 - **能力档位**：`A_route` = 能力 id 被任一路由的 `capability_ids`（含内联/建议摘要）引用；`B_indirect` = 未被引用但 ≥1 个实现脚本在执行链闭包内；`C_script_only` = 未被引用且实现脚本都在闭包外；`D_planned_or_no_script` = `planned` 或无 `.py` 实现。
 - **测试列**：`文件数 / 常量 run_request 例数`。前者是 `tests/*.py` 中出现路由名或主脚本名的文件数；后者是测试里能静态解析出请求文本且 `route()` 命中该路由的 `run_request("…")` 调用数（变量、参数化请求不计入，0 不代表没有测试）。
 
@@ -57,6 +57,7 @@
 | 仅建议回退（不可执行）路由数 | 1 |
 | 可执行路由总数 | 60 |
 | run_request 可接受的路由数 | 60 |
+| 可被执行器接受但未在路由清单发现的路由数 | 0 |
 | 有派发分支但不可执行的路由数 | 0 |
 | 可执行但缺派发分支的路由数 | 0 |
 | primary 脚本缺失的路由数 | 0 |
@@ -66,20 +67,22 @@
 | 被任意路由（含内联/建议）引用的能力数 | 32 |
 | 未被声明路由引用的能力数 | 100 |
 | 档位 A（路由可达）能力数 | 32 |
-| 档位 B（经执行链间接导入）能力数 | 54 |
-| 档位 C（仅直接脚本）能力数 | 10 |
+| 档位 B（经执行链间接导入）能力数 | 55 |
+| 档位 C（仅直接脚本）能力数 | 9 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
-| 路由执行链传递导入闭包脚本数 | 283 |
-| scripts 目录 Python 文件数 | 350 |
-| 未被任何能力 implementation 收录的脚本数 | 124 |
+| 路由执行链传递导入闭包脚本数 | 347 |
+| scripts 目录 Python 文件数 | 408 |
+| 未被任何能力 implementation 收录的脚本数 | 182 |
 | science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->
 
 （本表由 `tools/entry_coverage_audit.py` 生成；`tests/test_entry_coverage_report.py::test_report_snapshot_matches_recomputed_audit` 逐行复算比对。）
 
-读法：当前 56 = 46 声明 + 9 内联 + 1 `route_task`；另有 1 条仅建议回退 `scientific_ppt_illustration`，不计入可执行。可执行 / 接受 / 有派发分支都是 56（无缺口）。当前 A 档 32、B 档 54；后文 WS16 的 52 路及 A31/B55 是历史快照，不等于当前逐路实际功能通过。WS16 新增 `scene_compile`（C077+C109）、`crystal_structure`（C070）与 `scene_workflow`（C047+C077+C079，C047 升为 A 档）。B 档 55 是"模块可被导入"的粗粒度间接，不等于功能被执行：`docs/indirect-capability-verification.md`（快照 4934008 的 63 条）逐条构造 `run_request` 任务实测。WS16 把 Scene IR 编译路由 `scene_compile`/`crystal_structure` 与场景工作流路由 `scene_workflow`（C047+C077+C079）接入后按新场景复跑（64 条，含新进入闭包的 C053 可变宽度路径）：executed 64 / imported_only 0 / not_reached 0，功能证据 yes 64 / partial 0 / no 0——较 WS13 的 yes 17 明显提升；原 8 条 partial 的未执行部分（contact_shadow/native_metal_sphere、主题 API、scene_update/versions/baseline/resolution、path_algorithms/path_geometry、world 渐变）均已接进统一入口并由探针任务实测执行。
+读法：统计分别来自路由描述、执行器允许集合及静态派发分支。只有三者相交才计入可执行总数；建议回退不计入。以下为历史 WS16 实验，不代表当前执行结果：WS16 新增 `scene_compile`（C077+C109）、`crystal_structure`（C070）与 `scene_workflow`（C047+C077+C079，C047 升为 A 档）。B 档 55 是"模块可被导入"的粗粒度间接，不等于功能被执行：`docs/indirect-capability-verification.md`（快照 4934008 的 63 条）逐条构造 `run_request` 任务实测。WS16 把 Scene IR 编译路由 `scene_compile`/`crystal_structure` 与场景工作流路由 `scene_workflow`（C047+C077+C079）接入后按新场景复跑（64 条，含新进入闭包的 C053 可变宽度路径）：executed 64 / imported_only 0 / not_reached 0，功能证据 yes 64 / partial 0 / no 0——较 WS13 的 yes 17 明显提升；原 8 条 partial 的未执行部分（contact_shadow/native_metal_sphere、主题 API、scene_update/versions/baseline/resolution、path_algorithms/path_geometry、world 渐变）均已接进统一入口并由探针任务实测执行。
 
 ## 3. 路由覆盖总表
+
+**历史明细的读法**：下表保留早期验收记录与路由示例；表内行号、输入和测试数不是当前版本接口。当前每条的 `primary`、`run_request.required_at_zero`、`dispatch.lines`、`tests` 请查[同版 JSON](entry-coverage.json)。
 
 `来源`：`ROUTES`（声明）/ `inline`（`_local_route`、`_route_uncached` 内联字典）/ `route_task`（`query_capabilities.route_task` 顶层）/ `advisory`（仅建议回退）。`run_request` 列先写通道（只读 → stdout；宿主 → 需 `--allow-host`；原生/文件 → 写新文件），再列空参数时缺失字段；`（内联: …）` 表示可由请求文本自动填入的参数。`派发分支` 是 `_route_handoff` 中命中该路由的 `elif` 行号（当前工作区）及其 import 的本地模块。
 
@@ -147,7 +150,7 @@
 | `origin_pie` | `scripts/origin_pie.py` | inline | 宿主；source, destination, allow_host | L781: origin_pie | 1 / 0 |  |
 | `scientific_ppt_illustration` | `scripts/query_capabilities.py` | advisory | 原生/文件；explicit action or direct script required | — | 8 / 0 | 仅建议回退，不可执行 |
 
-**观察**
+**历史观察（对应当时的工作树，不是当前统计）**
 
 1. **无孤儿分支、无可执行缺口**：51 条可执行路由全部落在派发分支里；`_FILE_ROUTES ∪ _READ_ONLY` 恰好等于"路由层能产生的可执行 route id"，`route_support.ROUTE_SUPPORT` 的键对应 51 条可执行路由 + `scientific_ppt_illustration`。
 2. **`vesta_batch_si` 的 primary**（WS14 已修）：primary 改为实际执行的 `scripts/vesta_si.py`，`vesta_plan.py`（生成 job 的独立 CLI）列 secondary；审计的"primary 不在执行链"计数 1→0。
@@ -164,7 +167,7 @@
 
 当前不存在"在 `task_router.ROUTES` 里、既不在 `_FILE_ROUTES`/`_READ_ONLY`、也没有派发分支"的路由。
 
-## 4. 能力覆盖
+## 4. 能力覆盖（历史分类明细，现版以第 2 节与 JSON 为准）
 
 - 130 条能力：`implemented` 18 / `partial` 76 / `workflow` 27 / `planned` 9；`implementation` 列出的文件全部存在（缺失 0）。
 - 被声明路由 `capability_ids` 引用 25 条：`C016 C017 C030 C041 C057 C069 C075 C091 C092 C102 C113 C115 C116 C117 C118 C119 C120 C122 C123 C124 C125 C126 C128 C129 C130`（WS14 新增 `C102 C120 C128 C129 C130`）；加内联建议里的 `C121`（origin_curve_analysis）共 26 条（A 档）。
@@ -213,7 +216,7 @@
 | C129 | 科研图稿迭代预览缓存与批量软件会话复用 | workflow | implemented | A_route | iteration_preview | 新增 `iteration_preview` 路由（WS14，宿主）；路由摘要的 `iteration_entry` 现对应可执行路由；WS13 探针用非宿主 figure_reflow 任务，功能证据 no（仅 `figure_panels.contain` 等） |
 | C130 | 科研图稿任务契约与三维材质边界 | workflow | implemented | A_route | figure_contract | 新增 `figure_contract` 路由（WS14）；`contract_entry` 现对应可执行路由；WS13 实测 `figure_task_contract.prepare` 等 5 个函数执行 |
 
-## 5. 缺口清单与建议
+## 5. 缺口清单与建议（历史复审记录，勿直接作为现版待办）
 
 > **WS12 状态（2026-12-25）**：P0-1（Origin 分析链）、P0-2（`figure_print`）、P0-3（`micrograph_scale`）、P1-1（`powerpoint_motion`）已接入 `route()` + `run_request()`，验证见 `tests/test_entry_gaps_wired.py`（单元 + 真实 PowerPoint；真实 Origin 用 `SPI_REAL_ORIGIN=1` 开启，本机已实跑通过）。
 >

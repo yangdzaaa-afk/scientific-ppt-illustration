@@ -11,6 +11,7 @@ drifts away from the code.  Regenerate both with::
 """
 from __future__ import annotations
 
+import ast
 import json
 import re
 import sys
@@ -178,3 +179,35 @@ def test_archived_audit_json_is_current(audit):
     # must not invalidate the routing audit (see audit_tool.coverage_core).
     assert (audit_tool.coverage_core(archived)
             == audit_tool.coverage_core(json.loads(json.dumps(audit, ensure_ascii=False))))
+
+
+def test_named_route_requires_a_summary_use_and_correct_binding():
+    tree = ast.parse('''LIVE = {"route": "active", "primary": "scripts/x.py", "capability_ids": ("C017",)}
+UNUSED = {"route": "not_dispatched"}
+def _local_route(q):
+    return _route_summary(LIVE, [q], 100)
+def shadow(LIVE):
+    return _route_summary(LIVE, [], 50)
+def diagnostic():
+    return str(UNUSED)
+''')
+    rows = audit_tool._inline_dicts(tree, lambda _: True, "router")
+    assert [(r["route"], r["primary"], r["capability_ids"], r["function"], r["line"])
+            for r in rows] == [("active", "scripts/x.py", ["C017"], "_local_route", 4)]
+
+
+def test_router_inventory_and_handlers_agree_on_saved_origin_style(audit):
+    # Audit registration, static dispatch, and actual NL planning are distinct.
+    from scientific_ppt import plan_request
+    rows = {r["route"]:r for r in audit["routes"]}
+    accepted = set(workflow_actions._FILE_ROUTES) | set(workflow_actions._READ_ONLY)
+    assert set(r["route"] for r in audit["routes"] if r["run_request"]["accepted"]) == accepted
+    row = rows["origin_curve_style"]
+    q = "把 Origin 曲线线宽改成 1.5 pt并导出"
+    routed = task_router.route(q)
+    assert routed["route"] == row["route"] and routed["primary"] == row["primary"]
+    assert row["source"] == "inline" and "C017" in row["capability_ids"]
+    assert row["run_request"]["host_build"] and "allow_host" in row["run_request"]["required_at_zero"]
+    assert "origin_projects" in row["dispatch"]["modules"] and row["reachable"]
+    plan = plan_request(q)
+    assert plan["route"]["route"] == row["route"] and plan["advisory"]
