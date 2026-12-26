@@ -25,3 +25,13 @@ python scripts/edit_native.py patch source.pptx edited.pptx --operations moves.j
 跨容器连接、三维、连接符自身旋转、曲线、未知连接点及受影响对象的运动路径需单独处理。遇到这些情况，操作不发布副本。
 
 官方与实现依据：[python-pptx Connector](https://python-pptx.readthedocs.io/en/latest/_modules/pptx/shapes/connector.html)、[PowerPoint ConnectorFormat](https://learn.microsoft.com/en-us/office/vba/api/powerpoint.connectorformat)。库的连接位置实现主要覆盖矩形，当前模块自行计算限定目标的旋转/连接点，不将其推广为所有形状均支持。
+
+### 参考图中一段引线被前景挡住
+
+观察原图，区分原生附着线（端点属于哪些对象）与层序（哪些面遮住这条线）。当关系明确时，可以在参考图的已审阅 scene_ir.connections 中注明 paint_before。例如，下面是一根不带箭头、从矩形标记右侧连到椭圆左侧的标注线：
+
+~~~json
+{"id":"pointer","source":"label_plate","source_site":3,"target":"observed_site","target_site":2,"kind":"straight","color":"FFFFFF","width_pt":1.2,"tail":"none","paint_before":"foreground_cover"}
+~~~
+
+foreground_cover 必须是同一场景中确实存在的顶层对象或原生组；连接符会放在它正下方，后续更靠前的对象同样在引线之上。若同一层有多根线，保留声明顺序。未设置 paint_before 的旧方案仍把连接符放在最后。连接符仍只有一个，不切成几段假线，不加白色补丁；移动无连线跨界的遮挡组后，原来的隐藏区可自然露出。它不计算 3D 深度、追踪被遮挡的数据点或判断箭头的科学意义。交替穿插但不能由一个根级层序表示时，请人工核对另行建模，勿把局部像素外推出隐藏结构。普通图不需要这个选项，也不会因启用它多出光效。

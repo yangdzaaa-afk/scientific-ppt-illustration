@@ -450,6 +450,15 @@ class CompiledScene:
                 'connections':list(self.connections)}
 
 
+def root_paint_order(root_ids, connections):
+    """Order of issued root shapes, including explicitly positioned native connectors."""
+    before = {k: [] for k in root_ids}
+    overlay = []
+    for edge in connections:
+        (before[edge['paint_before']] if 'paint_before' in edge else overlay).append(edge['id'])
+    return [k for target in before for k in (*before[target],target)] + overlay
+
+
 class SceneCompiler:
     def __init__(self,registry=None,*,max_nodes=2000,max_depth=16,max_shapes=5000,max_path_commands=20000):
         self.registry=default_registry() if registry is None else registry
@@ -647,11 +656,13 @@ class SceneCompiler:
                 raise ValueError('connector site is outside the native preset site range')
             px,py=sites[site];return round(x+px),round(y+py)
         for raw in connections:
-            _keys(raw,('id','source','target','source_site','target_site','kind','color','width_pt','tail','metadata'),
+            _keys(raw,('id','source','target','source_site','target_site','kind','color','width_pt','tail','metadata','paint_before'),
                   'connection',('id','source','target'))
             identity=_text(raw['id'],'connection id',128)
             if not identity.strip() or identity in ids:raise ValueError('empty or duplicate object/connection id')
             ids.add(identity)
+            if 'paint_before' in raw and (not isinstance(raw['paint_before'],str) or raw['paint_before'] not in root_ids):
+                raise ValueError('paint_before must name one existing root object or group, not a child, connector or inferred layer')
             source_site=raw.get('source_site',3);target_site=raw.get('target_site',1)
             begin=endpoint(raw['source'],source_site);end=endpoint(raw['target'],target_site)
             if begin==end:raise ValueError('connection endpoints coincide at EMU precision')
@@ -666,7 +677,8 @@ class SceneCompiler:
             result.append({'id':identity,'source':raw['source'],'target':raw['target'],
                            'source_site':source_site,'target_site':target_site,
                            'kind':raw.get('kind','straight'),'color':_rgb(raw.get('color','526976')),
-                           'width_pt':width,'tail':raw.get('tail','triangle'),'metadata':metadata})
+                           'width_pt':width,'tail':raw.get('tail','triangle'),'metadata':metadata,
+                           **({'paint_before':raw['paint_before']} if 'paint_before' in raw else {})})
         theme=scene.get('theme')
         if theme is not None:
             from pptx_primitives import THEME_SLOTS
@@ -761,6 +773,10 @@ class SceneCompiler:
                 set_semantic_metadata(shape,{'scene_id':connection['id'],'scene_type':'connector',
                     'source_sha256':digest,'metadata':connection['metadata']})
                 objects[connection['id']]=shape
+                if 'paint_before' in connection:
+                    # A z-order change only. Preserve the one native connector, its actual
+                    # endpoint refs/site indices, full shaft & styling underneath the foreground.
+                    objects[connection['paint_before']]._element.addprevious(shape._element)
         finally:
             for node in nodes: cleanup(node)
         return CompiledScene(canvas,MappingProxyType(objects),MappingProxyType(dict(parameters.values)),

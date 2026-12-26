@@ -260,6 +260,12 @@ def _scene_snapshot(value, compiler=None):
         raw_nodes[identity] = connection
         for key in ('source', 'target'):
             edges.append({'object': identity, 'depends_on': connection[key], 'kind': 'connection'})
+    if any('paint_before' in c for c in scene.get('connections',())):
+        from scene_compiler import root_paint_order
+        for index,ident in enumerate(root_paint_order([n.identity for n in prepared],scene['connections'])):
+            nodes[ident]['hierarchy']['index']=index
+        for c in scene['connections']:
+            if 'paint_before' in c:nodes[c['id']]['hierarchy']['paint_before']=c['paint_before']
     if record is not None:
         mapping = record.get('objects')
         if not isinstance(mapping, dict) or set(mapping) != set(nodes):

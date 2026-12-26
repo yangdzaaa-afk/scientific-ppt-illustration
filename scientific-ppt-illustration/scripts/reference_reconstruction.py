@@ -242,6 +242,11 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         deferred=[r for r in all_routes if optical.intersection(r.get('parameters',()))]
         packet['capability_handoffs']=[r for r in all_routes if r not in deferred]
         packet['optional_for_changed_style_or_separate_data']=[r['entry'] for r in deferred]
+    if re.search(r'引线|标注线|leader',request,re.I) and re.search(r'遮挡|叠放|前后|occlu|paint order',request,re.I):
+        packet['attached_leader_layers']={
+            'plan':'For reviewed scene_ir.connections use explicit root rectangle/ellipse endpoint IDs and native site indices; tail:none for an arrowless leader. paint_before names an existing root foreground object/group immediately ABOVE the line.',
+            'boundary':'Never infer hidden geometry, link ownership or scientific direction. A real editable connector remains behind the foreground. Without a reviewed layer, ordinary connections retain overlay order.',
+            'doc':'references/native-connections.md'}
     return packet
 
 
