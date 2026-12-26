@@ -75,6 +75,8 @@ python scripts/manuscript_review.py inputs.json --previous first-review.json --o
 
 核查支持 K／°C、电位 V／mV、扫速 V/s／mV/s、常用电流与电流密度、时长和百分数。工作簿若以 0 到 1 的比例存储百分数，可显式声明单位为 `fraction`。比较电位时，参比标识须一致，如 `mV vs RHE` 与 `V vs RHE`。使用可编辑的 Word 主文档文本和顶层普通表格。合并表格行、范围、带不确定度的复合值和缺少公式缓存的工作簿单元格会进入人工复核。报告保留原值、原单位、换算值和差值，源文件只读。
 
+如果 XLSX 数值列和 Word 单元格所在列都有明确的“指标名（单位）”或“指标名 [单位]”，会在相同物理量/参比的前提下核对指标名。例：`Onset potential (V vs RHE)` 对 `Onset potential [mV vs RHE]` 可按单位换算；对 `Half-wave potential (mV vs RHE)` 即便换算值一样也标为 `unverified_table_metric_heading`。报告保留两个原表头；`coordinate_comparison` 只说明指定单元格的数值关系，不证明科学指标一致。不会猜测缩写、改单位、交换列或修改原文件。仅指定单位而没有两个指标名时，位置核对仍不能证明指标归属。
+
 ### 两个百分比仍在，但产率和 FE 是否写反？
 
 用同一个 `manuscript_review` 清单作只读核查，例如“根据稿件清单跨文件核查正文、图注和表格中的百分比归属，不修改文档”。不要把“两个数字都出现过”当成指标一致。每个指标分别声明一条 `quantities`，示例：

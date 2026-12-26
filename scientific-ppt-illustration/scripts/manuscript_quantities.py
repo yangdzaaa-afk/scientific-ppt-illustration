@@ -492,16 +492,19 @@ def _compare(reference, observation, tolerance):
     difference = converted - original
     status = "found" if abs(difference) <= tolerance else "different"
     detail = {}
-    # Two explicitly named percentage headings can contradict a purely positional match.
-    # Do not translate or infer equivalence, or silently jump to a different column.
-    if (observation.get("evidence_scope") == "declared_coordinates_only" and dim == "fraction"
+    # Compatible units (even the same electrode) do not establish the same
+    # metric: onset and half-wave potentials can both be expressed in V vs RHE.
+    # Retain the numeric check at the declared cells, never jump to another column.
+    if (observation.get("evidence_scope") == "declared_coordinates_only"
             and reference.get("source_header") and observation.get("table_header")):
         def title(h):
             m=HEADER_UNIT.search(h.strip())
             return h.strip()[:m.start()].strip() if m else ""
         a,b=map(title,(reference["source_header"],observation["table_header"]))
         if a and b and a!=b:
-            detail={"coordinate_comparison":status,"reason":"Different saved percentage headings; numeric agreement at these coordinates does not prove metric identity."}
+            detail={"coordinate_comparison":status,
+                    "metric_headings":{"source":reference["source_header"],"observation":observation["table_header"]},
+                    "reason":"Different saved metric headings; these converted values compare coordinates only, not the same physical metric."}
             status="unverified_table_metric_heading"
     return dict(
         observation, **detail,
