@@ -189,3 +189,48 @@ def test_no_unapproved_output(tmp_path, source, change):
     with pytest.raises(ValueError):
         run(tmp_path, source)
     assert not (tmp_path / "result").exists()
+
+def test_reviewed_components_native_order_and_labels(tmp_path, source):
+    from scientific_ppt import run_request
+    from reference_reconstruction import assess
+    src = tmp_path/source["source"]
+    raw = src.read_bytes()
+    source["objects"][-1]["text"] = "Anode"
+    source["component_groups"] = [{"name": "Transport", "members": ["product", "flow"]}]
+    source["required_labels"] = {"product": "Anode"}
+    config = tmp_path/"reviewed.json"
+    config.write_text(json.dumps(source), "utf8")
+    output = tmp_path/"new"
+    result = run_request("按原图复刻成原生可编辑 PPT，按确认的组件分组并核对关键标签",
+                         sources=[src, config], destination=output, brief=True)
+    assert result["status"] == "succeeded", result
+    deck = output/"figure.pptx"
+    shapes = Presentation(deck).slides[0].shapes
+    assert [s.name for s in shapes] == ["cell", "site", "Transport"]
+    assert [s.name for s in shapes[-1].shapes] == ["flow", "product"]
+    assert assess(deck)["native_labels"]["verified_ids"] == ["product"]
+    with pytest.raises(ValueError, match="Required native label"):
+        assess(deck, required_labels={"site": "Anode"})
+    assert src.read_bytes() == raw
+
+
+@pytest.mark.parametrize("groups", [
+    [("x", ["cell", "product"])], [("x", ["cell", "cell"])],
+    [("x", ["flow", "typo"])], [("flow", ["cell", "site"])],
+    [("x", ["cell", "site"]), ("y", ["site", "flow"])],
+    [("x", ["cell", "site"]), ("x", ["flow", "product"])],
+    [("x", ["cell", "site"]), ("y", ["x", "flow"])],
+])
+def test_unsafe_component_plan_is_atomic(tmp_path, source, groups):
+    source["component_groups"] = [dict(name=k, members=v) for k,v in groups]
+    with pytest.raises(ValueError, match="component|contiguous"):
+        run(tmp_path, source)
+    assert not (tmp_path/"result").exists()
+
+
+@pytest.mark.parametrize("labels", [{"gone": "Anode"}, {"product": "Anode"}, {}, [], {"product": ""}])
+def test_required_native_text_blocks_delivery(tmp_path, source, labels):
+    source["required_labels"] = labels
+    with pytest.raises(ValueError, match="label"):
+        run(tmp_path, source)
+    assert not (tmp_path/"result").exists()

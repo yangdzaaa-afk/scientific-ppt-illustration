@@ -141,6 +141,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
              "doc": "references/figure-reconstruction.md"},
             {"visual_feature": "causal arrows, transport trails, labels bound to objects",
              "entry": "scripts/reference_reconstruction.py", "parameters": ["relations", "trail", "anchor_id", "relation_field", "composition"],
+             "reviewed_components":"Basic objects may use component_groups [{name,members}] for contiguous IDs and required_labels {id: exact native text}. Check visibility and arrow direction separately.",
              "simple_native_direction":{"scene_ir":"path.geometry.commands: one open path; geometry.end_marker: triangle, stealth or arrow, or {type,width,length} with sm/med/lg size classes; style.fill:null plus explicit visible RGB stroke and positive line_width",
                   "use":"Keeps the marker on the last path point, even inside a semantic group. Later edit that named arrow's stroke on a saved slide. Plain legacy objects.path uses arrow:true for a triangular end.",
                   "boundary":"Choose only an observed direction. Separate filled icons or unlabeled lines do not imply arrowheads; a free arrow is not an attached connector, routed relation or molecular mechanism."},
@@ -281,6 +282,9 @@ def _normalise_request(data) -> dict:
             "Use the image-placement workflow for a Rendered-only delivery."
         )
     data["delivery_mode"] = mode
+    if ("component_groups" in data or "required_labels" in data) and (
+            "scene_ir" in data or "chart_figure" in data or "objects" not in data):
+        raise ValueError("component_groups and required_labels need a basic objects plan")
     if 'line_profiles' in data and (not isinstance(data.get('scene_ir'),dict) or 'objects' in data or 'chart_figure' in data):
         raise ValueError('line_profiles requires an explicit Native scene_ir')
     if 'face_paint' in data and (not isinstance(data.get('scene_ir'),dict) or 'objects' in data or 'chart_figure' in data):
@@ -374,6 +378,12 @@ def _plan(request, spec, destination=None, *, shortlist=None):
     if len({item["id"] for item in expanded}) != len(expanded):
         raise ValueError("Duplicate object IDs")
     result["expanded_object_count"] = len(expanded)
+    if "component_groups" in spec:
+        from figure_reconstruction import component_operations
+        component_operations(expanded, spec["component_groups"])
+        result["component_groups"] = spec["component_groups"]
+    if "required_labels" in spec:
+        result["required_labels"] = spec["required_labels"]
     result["visual_risks"] = visual_risks(expanded) + scene["risks"] + label_risks(expanded)
     if destination is not None:
         destination = Path(destination)
@@ -405,7 +415,7 @@ def build(request: Path, output: Path, *, spec_override=None, expected_plan_sha2
                        candidates=planned["scene_candidates"])
 
 
-def assess(pptx: Path, report_path: Path | None = None, *, reference=None, preview=None, tone_regions=None, panel_dir=None, panel_regions=None) -> dict:
+def assess(pptx: Path, report_path: Path | None = None, *, reference=None, preview=None, tone_regions=None, panel_dir=None, panel_regions=None, required_labels=None) -> dict:
     """Assess an existing reconstruction without modifying it.
 
     This deliberately separates package validity from visual fidelity. It is
@@ -429,6 +439,8 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
     stored = None
     if report_path is not None and Path(report_path).is_file():
         stored = json.loads(Path(report_path).read_text(encoding="utf-8-sig"))
+    if required_labels is not None and not (isinstance(stored, dict) and stored.get("sha256") and stored.get("figure_sha256")):
+        raise ValueError("Required labels need a source-bound reconstruction report")
     want_panels = panel_dir is not None or panel_regions is not None
     captures = {}
     if want_panels:
@@ -450,6 +462,12 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
         return result
     if stored.get("figure_sha256") and stored["figure_sha256"] != sha256(pptx.read_bytes()).hexdigest():
         raise ValueError("Report belongs to a different deck")
+    if "required_labels" in stored or required_labels is not None:
+        from figure_reconstruction import verify_required_labels
+        if "required_labels" in stored:
+            result["native_labels"] = verify_required_labels(pptx, stored["required_labels"], stored["sha256"])
+        if required_labels is not None:
+            result["additional_native_labels"] = verify_required_labels(pptx, required_labels, stored["sha256"])
     if stored.get("delivery_mode") not in MODES:
         result["quality_findings"].append("missing Native/Hybrid/Rendered declaration")
     elif stored["delivery_mode"] != result["delivery_mode"]:
@@ -535,6 +553,7 @@ def main(argv=None):
     assess_parser.add_argument("report", type=Path, nargs="?")
     assess_parser.add_argument("--reference", type=Path)
     assess_parser.add_argument("--preview", type=Path)
+    assess_parser.add_argument("--required-labels", type=Path, help="JSON mapping reviewed object IDs to exact native text")
     assess_parser.add_argument("--tone-region",action="append",metavar="NAME=RRGGBB",
                                help="Measure visible display RGB only in selected stored region, excluding its declared source background")
     assess_parser.add_argument("--panel-dir",type=Path,help="Optional new directory for source-registered side-by-side PNGs")
@@ -585,6 +604,7 @@ def main(argv=None):
                 parser.error("--tone-region expects one unique NAME=RRGGBB per region")
             selected[name]=background.removeprefix("#")
         result = assess(args.pptx,args.report,reference=args.reference,preview=args.preview,
+                        required_labels=json.loads(args.required_labels.read_text("utf-8-sig")) if args.required_labels else None,
                         panel_dir=args.panel_dir,panel_regions=args.panel_region,
                         **({"tone_regions":selected} if selected else {}))
     print(json.dumps(result, ensure_ascii=False, indent=2))

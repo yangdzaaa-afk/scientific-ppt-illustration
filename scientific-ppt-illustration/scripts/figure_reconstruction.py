@@ -488,6 +488,49 @@ def compare_regions(source, preview, region, regions=None, *, tone_regions=None,
     return sorted(rows, key=lambda row: -row["mean_abs_rgb_0_255"])
 
 
+def component_operations(items, groups):
+    """Translate approved basic object IDs to existing native edit operations."""
+    if not isinstance(groups, list):
+        raise ValueError("component_groups must be a list")
+    positions = {item["id"]: i for i, item in enumerate(items)}
+    used, names, operations = set(), set(), []
+    for group in groups:
+        if not isinstance(group, dict) or set(group) != {"name", "members"}:
+            raise ValueError("Supply a group name and explicit member IDs")
+        name, members = group["name"], group["members"]
+        if (not isinstance(name, str) or not name.strip() or name != name.strip()
+                or name in names or name in positions):
+            raise ValueError("Use a unique component group name")
+        if (not isinstance(members, list) or len(members) < 2
+                or any(not isinstance(k, str) or k not in positions for k in members)
+                or len(set(members)) != len(members) or used.intersection(members)):
+            raise ValueError("Use distinct, existing component members in one group only")
+        indices = [positions[k] for k in members]
+        if max(indices) - min(indices) + 1 != len(indices):
+            raise ValueError("Component members must be contiguous in stacking order")
+        used.update(members)
+        names.add(name)
+        operations.append({"slide": 1, "group": {"name": name, "members": [
+            {"name": key, "semantic_id": key} for key in members]}})
+    return operations
+
+
+def verify_required_labels(deck, required, source_hash):
+    """Read actual native text, including children. This cannot certify visibility."""
+    from edit_native import read_inventory
+    if not isinstance(required, dict) or not required or any(
+        not isinstance(s, str) or not s.strip() for pair in required.items() for s in pair
+    ):
+        raise ValueError("required_labels must map object IDs to exact nonempty native text")
+    rows = read_inventory(deck, slide=1)["slides"][0]["shapes"]
+    for key, text in required.items():
+        hits = [row for row in rows if row["metadata"].get("id") == key]
+        if (len(hits) != 1 or hits[0]["group"] or hits[0]["text"] != text
+                or hits[0]["metadata"].get("source_sha256") != source_hash):
+            raise ValueError(f"Required native label missing, ambiguous or changed: {key}")
+    return {"verified_ids": list(required), "visibility": "requires_visual_review"}
+
+
 def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_review_app=None):
     from edit_native import EMU_PER_MM, read_inventory
     from pptx_primitives import Canvas, U
@@ -500,7 +543,8 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_
         not isinstance(spec, dict)
         or set(spec)
         - {"source", "sha256", "width_mm", "objects", "region_px", "embed_reference",
-           "delivery_mode", "require_split", "visual_review", "review_regions", "preview_layout", "style_policy"}
+           "delivery_mode", "require_split", "visual_review", "review_regions", "preview_layout", "style_policy",
+           "component_groups", "required_labels"}
         or not isinstance(spec.get("source"), str)
         or not isinstance(spec.get("objects"), list)
         or not spec["objects"]
@@ -564,6 +608,7 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_
             raise ValueError("Choose distinct object IDs")
         seen.add(item["id"])
     items = [row["annotation"] for row in records]
+    operations = component_operations(items, spec.get("component_groups", []))
     images = [obj["id"] for obj in items if obj["kind"] == "image"]
     mode = "Hybrid" if images else "Native"
     if images and (requested_mode != "Hybrid" or len(images) == len(items)):
@@ -588,14 +633,21 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_
         stage = Path(temp) / "result"
         stage.mkdir()
         target = stage / "figure.pptx"
-        canvas.save(target)
+        if operations:
+            from edit_native import patch_pptx
+            original = Path(temp) / "ungrouped.pptx"
+            canvas.save(original)
+            patch_pptx(original, target, operations)
+        else:
+            canvas.save(target)
         native_paint=inspect_native_paint(target,style)
         gate = validate_delivery_mode(target, mode, require_split=spec.get("require_split", False) or bool(images))
         errors = gate["errors"]
         if errors:
             raise ValueError(f"Invalid reconstruction: {errors}")
         index = read_inventory(target, slide=1)
-        for record, row in zip(records, index["slides"][0]["shapes"], strict=True):
+        leaves = (row for row in index["slides"][0]["shapes"] if not row["group"])
+        for record, row in zip(records, leaves, strict=True):
             if (
                 row["shape_id"] != record["shape_id"]
                 or row["metadata"].get("id") != record["annotation"]["id"]
@@ -679,6 +731,12 @@ def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_
             },
             "objects": records,
         }
+        if operations:
+            report["component_groups"] = spec["component_groups"]
+        if "required_labels" in spec:
+            report["required_labels"] = spec["required_labels"]
+            report["quality_gate"]["native_labels"] = verify_required_labels(
+                target, spec["required_labels"], info["sha256"])
         (stage / "reconstruction.json").write_text(
             json.dumps(report, ensure_ascii=False, indent=2) + "\n", "utf-8"
         )

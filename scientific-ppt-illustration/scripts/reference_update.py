@@ -239,6 +239,8 @@ def refresh(pptx, report, changes, output):
             or type(changes.get("preview_layout", True)) is not bool):
         raise ValueError("Supply a reconstruction report and target changes")
     report = deepcopy(report)
+    if report.get("component_groups"):
+        raise ValueError("Use edit_native for grouped edits or rebuild the reviewed component plan")
     from figure_revision import _ensure_closed
 
     _ensure_closed([pptx])
@@ -303,6 +305,10 @@ def refresh(pptx, report, changes, output):
             risks.append({"risk": "preview_occlusion", "objects": layout["before"]})
         report["quality_gate"].update(reference_visual_comparison="not_run", region_differences=None,
                                       label_feedback=feedback, visual_risks=risks)
+        if "required_labels" in report:
+            from figure_reconstruction import verify_required_labels
+            report["quality_gate"]["native_labels"] = verify_required_labels(
+                target, report["required_labels"], report["sha256"])
         (stage/"reconstruction.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), "utf8")
         if sha256(pptx.read_bytes()).hexdigest() != digest:
             raise ValueError("Input changed during refresh")

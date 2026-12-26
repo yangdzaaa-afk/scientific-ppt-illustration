@@ -485,7 +485,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         redraw_verb = r"(?:重绘|重画|复原|复刻|重建|重构|还原)"
         typed_picture = r"这[张幅](?:[\u3400-\u9fffA-Za-z0-9 /-]{0,18}?)(?:装置图|剖面图|结构图|原理图|示意图|流程图|机理图)"
         depicted_redraw = visual_sources and any(
-            (re.search(ref, x, re.I) and re.search(r"重绘|重画|复原|复刻|重建|重构|重新(?:绘制|画)|(?:画|绘制|做)成|redraw|recreate|reconstruct", x, re.I))
+            re.search(r"按原图\s*(?:复刻|重绘|重建)(?:成|为)\s*(?:原生|可编辑)(?:的|可编辑|原生|\s)*(?:PPTX?|PowerPoint)", x, re.I)
+            or (re.search(ref, x, re.I) and re.search(r"重绘|重画|复原|复刻|重建|重构|重新(?:绘制|画)|(?:画|绘制|做)成|redraw|recreate|reconstruct", x, re.I))
             # "还原" also means a local undo: require a whole reference as the
             # direct object and an explicitly native/editable PPT as its result.
             or re.search(r"(?:把|将)\s*(?:这|那)[张幅][\w /-]{0,24}?参考图\s*(?:原样|忠实|整体)?\s*"
