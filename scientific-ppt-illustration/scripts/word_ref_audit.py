@@ -30,10 +30,21 @@ def _plain(nodes):
 
 _KINDS = {"figure":"Figure", "fig":"Figure", "图":"Figure", "table":"Table", "表":"Table",
           "scheme":"Scheme", "equation":"Equation", "eq":"Equation"}
-_KIND_PREFIX = re.compile(r"(?<![a-z0-9_])(Figure|Fig\.?|Table|Scheme|Equation|Eq\.?|图|表)\s*(?:S)?$",re.I)
+_KIND_PREFIX = re.compile(r"(?<![a-z0-9_])(Figure|Fig\.?|Table|Scheme|Equation|Eq\.?|图|表)(\s*)(S)?$",re.I)
 
 
-def _adjacent_label(field):
+_QUALIFIED = re.compile(r"(?:\b(?:supplement(?:al|ary)?|supporting(?:\s+information)?|extended\s+data|appendix|s\.?i\.?)|补充(?:材料|信息)?|附(?:录)?)[\s:：-]*$",re.I)
+
+def _baseline(run):
+    props=run.find(W+"rPr")
+    return props is None or (not any(props.find(W+k) is not None for k in ("rStyle","vanish","webHidden","specVanish")) and
+           all(v.get(W+"val")=="baseline" for v in props.findall(W+"vertAlign")) and
+           all(v.get(W+"val")=="0" for v in props.findall(W+"position")))
+
+def _ordinary_text(nodes):
+    return all(n.getparent().tag==W+"r" and _baseline(n.getparent()) for n in nodes if n.tag==W+"t")
+
+def _adjacent_label(field, *, declaration=False):
     """Ordinary literal text immediately before this field; do not cross story, field or object boundaries."""
     marker = field.node
     if marker.tag == W+"fldChar":
@@ -43,7 +54,8 @@ def _adjacent_label(field):
         marker = run
     if marker.getparent().tag != W+"p" or any(n.tag in {W+"fldSimple",W+"hyperlink"} for n in marker.iterancestors()):
         return None
-    text = ""
+    text, uncertain_style = "", ""
+    complete = True
     uncertain_left = False
     for count, prev in enumerate(marker.itersiblings(preceding=True)):
         if count >= 20: return None
@@ -51,11 +63,25 @@ def _adjacent_label(field):
             continue
         if prev.tag != W+"r" or any(c.tag not in {W+"rPr", W+"t"} for c in prev) or not _plain(list(prev.iter())):
             uncertain_left = prev.tag != W+"pPr"
+            complete = complete and not uncertain_left
             break
-        text = "".join(t.text or "" for t in prev.findall(W+"t"))[-48:] + text
-        if len(text) >= 40:break
+        raw = "".join(t.text or "" for t in prev.findall(W+"t"))
+        chunk = raw[-48:]
+        complete = complete and len(raw)==len(chunk)
+        text = chunk + text
+        uncertain_style = ("." if _baseline(prev) else "?")*len(chunk) + uncertain_style
+        if len(text)>=40:
+            complete=False
+            break
     m = _KIND_PREFIX.search(text)
-    return _KINDS[m[1].lower().rstrip(".")] if m and not (uncertain_left and m.start()==0) else None
+    if not m or (uncertain_left and m.start()==0):return None
+    # Marker None means "not proven", distinct from the verified empty prefix.
+    marker = "S" if m[3] else ""
+    if ((declaration and (not complete or text[:m.start()].strip())) or "?" in uncertain_style[m.start():]
+            or (not m[3] and _QUALIFIED.search(text[:m.start()]))
+            or (m[3] and not m[2] and m[1][-1] not in ".图表")):
+        marker=None
+    return _KINDS[m[1].lower().rstrip(".")],marker
 
 
 def inspect_local_refs(root):
@@ -80,7 +106,7 @@ def inspect_local_refs(root):
         if boundary=="end": depth=max(0,depth-1)
         if depth and node.tag in {W+"fldChar",W+"fldSimple"}:nested.add(node)
         if boundary=="begin":depth+=1
-    seq_labels = {f.node:_adjacent_label(f) for f in fields if f.node in sequences and f.node not in nested}
+    seq_labels = {f.node:_adjacent_label(f,declaration=True) for f in fields if f.node in sequences and f.node not in nested}
     known = {}
     for f in fields:
         op = re.match(r"\s*(PAGEREF|REF)\b", f.code, re.I)
@@ -105,12 +131,12 @@ def inspect_local_refs(root):
             plain = bounds[0] is not None and bounds[0] == bounds[1] and _plain(span)
             seq_nodes = [n for n in span if n in sequences and sequences[n][0] < end]
             seq = [sequences[n][1] for n in seq_nodes]
-            target_kind = seq_labels.get(seq_nodes[0]) if len(seq_nodes)==1 else None
-            if target_kind and target_kind.casefold()!=seq[0]["kind"].casefold():
-                target_kind = None
+            target = seq_labels.get(seq_nodes[0]) if len(seq_nodes)==1 else None
+            if target and target[0].casefold()!=seq[0]["kind"].casefold():target=None
+            if target and not _ordinary_text(span):target=(target[0],None)
             known[name] = (bounds, seq, "".join(n.text or "" for n in span if n.tag == W + "t")
-                           if plain else None, target_kind)
-        bounds, seq, expected, target_kind = known[name]
+                           if plain else None, target)
+        bounds, seq, expected, target = known[name]
         row.update(target_paragraphs=bounds, target_sequences=seq)
         row["status"] = "local_target_cache_unverified"
         if code != "REF" or switches.lower() not in ("", r"\h") or not expected:
@@ -124,13 +150,20 @@ def inspect_local_refs(root):
         if f.value and _plain(contents):
             row.update(status="saved_text_matches" if f.value == expected else "stale_cache",
                        bookmark_text=expected[:160])
-            if (f.node not in nested and target_kind and row["status"]=="saved_text_matches"
+            if (f.node not in nested and target and row["status"]=="saved_text_matches"
                     and re.fullmatch(r"[0-9]{1,9}", seq[0]["saved_value"])
                     and expected.upper() in {seq[0]["saved_value"],"S"+seq[0]["saved_value"]}):
-                cited_kind = _adjacent_label(f)
-                if cited_kind and cited_kind != target_kind:
-                    row.update(status="caption_kind_mismatch", literal_kind=cited_kind,
-                               target_sequence_kind=target_kind, cache_text_matches=True)
+                cited = _adjacent_label(f)
+                if cited and cited[0]!=target[0]:
+                    row.update(status="caption_kind_mismatch",literal_kind=cited[0],
+                               target_sequence_kind=target[0],cache_text_matches=True)
+                elif cited and cited[1] is not None and target[1] is not None and _ordinary_text(contents):
+                    shown=cited[1]+f.value.upper()
+                    target_label=target[1]+seq[0]["saved_value"]
+                    if shown!=target_label:
+                        row.update(status="caption_series_mismatch",literal_kind=cited[0],
+                                   literal_label=shown,target_sequence_kind=target[0],
+                                   target_label=target_label,cache_text_matches=True)
     counts = Counter(n.get(W + "fldCharType") for n in nodes if n.tag == W + "fldChar")
     completed = sum(f.end is not None for f in fields)
     return {"fields":rows, "counts":dict(Counter(r["status"] for r in rows)),
@@ -139,4 +172,4 @@ def inspect_local_refs(root):
                     "A target not found here may exist in another story in this same DOCX (e.g. a header/footer); "
                     "it is not proven broken. Plain inline REF compares saved characters, not refreshed SEQ values, page numbers, artwork "
                     "or the author’s intended target. For ordinary numeric inline references, conflicting adjacent literal and local "
-                    "sequence labels are flagged; matching labels do not prove semantic identity. Empty fields list does not verify textual citations."}
+                    "sequence kinds or literal S-series labels are flagged; matching labels do not prove semantic identity. Empty fields list does not verify textual citations."}
