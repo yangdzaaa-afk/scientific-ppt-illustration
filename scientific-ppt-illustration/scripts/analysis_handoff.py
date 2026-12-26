@@ -100,6 +100,10 @@ def inputs(config, supplied=()):
                 rels.append(rel)
             if len(rels)>256:
                 raise ValueError('Analysis exceeds 256 different source tables')
+        if job["mode"] == "xanes_lcf":
+            from xanes_lcf_contract import check_location, settings
+            check_location(cfg)
+            settings(job)  # never promise an unimplemented preprocessing operation
         if job["mode"] == "rrde":
             from rrde_currents import conditions
             conditions(job, cfg)  # request missing/conflicting declarations before publishing results

@@ -688,6 +688,9 @@ def analyze(config, folder):
         root = Path(tmp)
         last_table = None
         for index, job in enumerate(cfg["jobs"]):
+            if job["mode"] == "xanes_lcf":
+                from xanes_lcf_contract import check_location
+                check_location(cfg)
             key = job["id"]
             if (
                 not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,60}", key)
