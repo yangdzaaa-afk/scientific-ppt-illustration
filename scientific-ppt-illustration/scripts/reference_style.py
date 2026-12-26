@@ -255,6 +255,10 @@ def check_reviewed_scene_look(node,policy):
     flat=policy['plain_native_guard'] or look in ('flat','line_art')
     if not flat and look!='light_shading' and policy['source_look']!='light_shading':return
     kind=node['type']
+    geometry=node.get('geometry') or {}
+    if (flat and kind=='mesh_scene' and isinstance(geometry,dict) and 'porous_shell' in geometry
+            and (type(geometry.get('ambient')) not in (int,float) or geometry['ambient']!=1)):
+        raise ValueError('Preserve reference style: flat profiled shells require literal ambient=1 (no facet shading)')
     if (node.get('native3d') or kind in ('sphere_material','projected_surface','planar_shadows','shadow_feather')
             or (flat and isinstance((node.get('style') or {}).get('fill'),dict))):
         raise ValueError(f"Preserve reference style: node {node['id']} asks for a material effect not present in the declared plain/gentle treatment; use matching native paths and fills")

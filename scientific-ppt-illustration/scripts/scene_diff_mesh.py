@@ -12,7 +12,7 @@ from math import isfinite
 
 from mesh_processing import MeshPipelineResult
 from scene_mesh import (MAX_LAYERS, MAX_VERTICES, MAX_FACES, MAX_SHAPES, MAX_PATH_COMMANDS,
-                        PreparedProcessedMeshScene,PreparedOpaqueMeshScene,prepare_scene_mesh,_process,
+                        PreparedProcessedMeshScene,PreparedOpaqueMeshScene,prepare_scene_mesh,mesh_source_layers,_process,
                         OPAQUE_TOLERANCE_KEYS,OPAQUE_BUDGET_KEYS)
 from spatial_geometry import Camera, Mesh, MeshLayer, PreparedMeshScene
 
@@ -32,8 +32,11 @@ class MeshSceneComparisonAdapter:
     def numeric_slots(geometry):
         """Enumerate validated expression slots; names/RGB/enums/indices are literal."""
         camera = geometry.get('camera', {})
+        layers = geometry.get('layers', [])
+        shell = geometry.get('porous_shell', {})
         return [
-            [layer['vertices'] for layer in geometry['layers']],
+            [layer['vertices'] for layer in layers],
+            {k:shell[k] for k in ('stations','segments','start_deg','sweep_deg') if k in shell},
             {key: value for key, value in camera.items() if key != 'projection'},
             {key: geometry[key] for key in ('light', 'ambient', 'seam_width',
              'max_layers', 'max_vertices', 'max_faces', 'max_shapes', 'max_path_commands')
@@ -41,8 +44,8 @@ class MeshSceneComparisonAdapter:
             [{stage: {key: value for key, value in options.items() if key != 'protected_vertices'}
               for stage, options in layer.get('processing', {}).items()
               if stage in ('simplify', 'merge_coplanar')}
-             for layer in geometry['layers']],
-            [layer['processing']['max_work'] for layer in geometry['layers']
+             for layer in layers],
+            [layer['processing']['max_work'] for layer in layers
              if 'max_work' in layer.get('processing', {})],
             {key:value for key,value in geometry.get('opaque_visibility',{}).items()
              if key in ('edge_width','depth_clip','sharp_angle_degrees')},
@@ -65,18 +68,24 @@ class MeshSceneComparisonAdapter:
         if tuple(node.geometry.bounds) != payload.bounds:
             raise ValueError('mesh_scene prepared bounds do not match payload')
 
+        from scene_compiler import PreparationContext
+        model_context=PreparationContext(parameters,(0,0),1)
+        budgets = {key: int(parameters.numeric(raw_geometry.get(key, value))) for key, value in (
+            ('max_layers', MAX_LAYERS), ('max_vertices', MAX_VERTICES), ('max_faces', MAX_FACES),
+            ('max_shapes', MAX_SHAPES), ('max_path_commands', MAX_PATH_COMMANDS))}
+        budgets['max_shapes'] = min(budgets['max_shapes'], compiler.max_shapes)
+        budgets['max_path_commands'] = min(budgets['max_path_commands'], compiler.max_path_commands)
+        source_layers=mesh_source_layers(raw_geometry,model_context,budgets)
         reports = payload.processing_reports if type(payload) in (PreparedProcessedMeshScene,PreparedOpaqueMeshScene) else ()
-        expected_processed = [raw['name'] for raw in raw_geometry['layers'] if 'processing' in raw]
+        expected_processed = [raw['name'] for raw in source_layers if 'processing' in raw]
         if (type(reports) is not tuple or [row[0] for row in reports if type(row) is tuple and len(row) == 2]
                 != expected_processed or (type(payload) is PreparedProcessedMeshScene and not reports)
                 or any(type(row) is not tuple or len(row) != 2 or type(row[1]) is not MeshPipelineResult
                        for row in reports)):
             raise ValueError('mesh_scene processing reports do not match explicitly processed layers')
         processed_by_name = dict(reports)
-        from scene_compiler import PreparationContext
-        model_context=PreparationContext(parameters,(0,0),1)
         model_layers, processed_layers, layer_styles = [], [], []
-        for raw in raw_geometry['layers']:
+        for raw in source_layers:
             vertices = tuple(tuple(parameters.numeric(v) for v in point) for point in raw['vertices'])
             faces = tuple(map(tuple, raw['faces']))
             # Raw polygons can be valid processing inputs even when Mesh's
@@ -105,12 +114,6 @@ class MeshSceneComparisonAdapter:
                    'ambient': parameters.numeric(raw_geometry.get('ambient', .35)),
                    'cull_backfaces': raw_geometry.get('cull_backfaces', True),
                    'seam_width': parameters.numeric(raw_geometry.get('seam_width', .4))}
-        budgets = {key: int(parameters.numeric(raw_geometry.get(key, value))) for key, value in (
-            ('max_layers', MAX_LAYERS), ('max_vertices', MAX_VERTICES), ('max_faces', MAX_FACES),
-            ('max_shapes', MAX_SHAPES), ('max_path_commands', MAX_PATH_COMMANDS))}
-        budgets['max_shapes'] = min(budgets['max_shapes'], compiler.max_shapes)
-        budgets['max_path_commands'] = min(budgets['max_path_commands'], compiler.max_path_commands)
-
         if opaque:
             # The known wrapper retains the actual final PreparationContext.
             # Replaying the trusted built-in checks raw/report/depth evidence,

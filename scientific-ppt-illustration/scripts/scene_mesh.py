@@ -132,15 +132,65 @@ def _process(vertices,faces,specification,context):
     return process_mesh(MeshData(vertices,faces,tuple(tags)),limits=ProcessingLimits(max_work=work),**options)
 
 
+def _profiled_shell_layers(raw, context, limit):
+    """Parameter bridge to porous_shell; keep projection, paint and provenance in mesh_scene."""
+    from porous_shell import porous_shell, shell_layers
+    _keys(raw,('stations','start_deg','sweep_deg','segments','colors'),
+          ('stations','start_deg','sweep_deg','segments','colors'),'porous_shell')
+    stations=raw['stations']
+    if not isinstance(stations,list) or not 2<=len(stations)<=6:
+        raise ValueError('porous_shell needs 2..6 common height/radius stations')
+    def numeric(value):
+        if isinstance(value,bool):raise ValueError('porous_shell rejects boolean dimensions or angles')
+        result=context.numeric(value)
+        if not -MODEL_LIMIT<=result<=MODEL_LIMIT:raise ValueError('porous_shell model value exceeds range')
+        return result
+    rows=[]
+    for station in stations:
+        keys=('height','inner_radius','outer_radius')
+        _keys(station,keys,keys,'porous_shell station')
+        rows.append(tuple(numeric(station[k]) for k in keys))
+    start=numeric(raw['start_deg']);sweep=numeric(raw['sweep_deg'])
+    if not -360<=start<=360 or not 0<sweep<=360:
+        raise ValueError('porous_shell requires start in [-360,360], retained sweep in (0,360]')
+    segments=numeric(raw['segments'])
+    if segments!=int(segments) or not 3<=segments<=120:raise ValueError('porous_shell segments must be integer 3..120')
+    segments=int(segments)
+    colors=raw['colors']
+    _keys(colors,('exterior','lumen','section'),('exterior','lumen','section'),'porous_shell colors')
+    # shell_layers shares one immutable vertex tuple across the three roles;
+    # the ordinary explicit-layer budget counts it three times. Check before
+    # constructing the derived mesh or expanding the JSON-shaped arrays.
+    vertices=3*2*len(rows)*(segments+(sweep<360))
+    faces=2*len(rows)*segments+(2*(len(rows)-1) if sweep<360 else 0)
+    if (limit.max_layers<3 or vertices>limit.max_vertices or faces>limit.max_faces
+            or 4*faces>limit.max_indices or limit.max_face_vertices<4):
+        raise ValueError('porous_shell exceeds declared opaque mesh input budget')
+    mesh=porous_shell(rows,segments=segments,start_deg=start,sweep_deg=sweep)
+    layers=shell_layers(mesh,outer=colors['exterior'],inner=colors['lumen'],section=colors['section'])
+    return [dict(name=layer.name,vertices=[list(p) for p in layer.mesh.vertices],
+                 faces=[list(f) for f in layer.mesh.faces],fill=layer.fill) for layer in layers]
+
+
+def mesh_source_layers(geometry,context,budgets):
+    if 'porous_shell' not in geometry:return geometry['layers']
+    if 'opaque_visibility' not in geometry or geometry.get('cull_backfaces',True) is not True:
+        raise ValueError('porous_shell requires explicit opaque local-depth visibility and backface culling')
+    options=resolve_opaque_visibility(geometry['opaque_visibility'],context,budgets)
+    return _profiled_shell_layers(geometry['porous_shell'],context,options['budget'])
+
+
 def prepare_scene_mesh(geometry,context):
     """Return the kernel's immutable prepared scene; no Canvas is created."""
-    _keys(geometry,('layers','camera','light','ambient','cull_backfaces','seam_width',
+    _keys(geometry,('layers','porous_shell','camera','light','ambient','cull_backfaces','seam_width',
                    'max_layers','max_vertices','max_faces','max_shapes','max_path_commands','opaque_visibility'),
-          ('layers',),'mesh_scene geometry')
+          (),'mesh_scene geometry')
+    if ('layers' in geometry)==('porous_shell' in geometry):
+        raise ValueError('mesh_scene requires exactly one source: layers or porous_shell')
     budgets={key:_budget(geometry.get(key,limit),context,limit,key) for key,limit in (
         ('max_layers',MAX_LAYERS),('max_vertices',MAX_VERTICES),('max_faces',MAX_FACES),
         ('max_shapes',MAX_SHAPES),('max_path_commands',MAX_PATH_COMMANDS))}
-    raw_layers=geometry['layers']
+    raw_layers=mesh_source_layers(geometry,context,budgets)
     if not isinstance(raw_layers,list) or not 1<=len(raw_layers)<=budgets['max_layers']:
         raise ValueError('mesh_scene requires a bounded nonempty layers array')
     # Bound all input work before evaluating coordinates or constructing Mesh.
