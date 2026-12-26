@@ -769,6 +769,16 @@ def _source_args(plan):
         else:
             args["native_grouped_raw"]=grouped_raw_request(request,paths[0] if paths else None)
         return args
+    generic_doc_check = (route_id == "scientific_ppt_illustration" and paths
+                         and all(Path(path).suffix.lower() == ".docx" for path in paths)
+                         and re.search(r"检查|核对|审查|check|lint", request, re.I))
+    if (route_id == "manuscript_lint" or generic_doc_check) and not any(
+            Path(path).suffix.lower() == ".json" for path in paths):
+        from journal_library import unresolved_lint_scope
+        issue = unresolved_lint_scope(request)
+        if issue:
+            args["source_role_issue"] = issue
+            return args
     from caption_bindings import requested_roles
     lint_roles=requested_roles(request) if route_id=="manuscript_lint" else None
     if lint_roles in {"main","si","conflict"}:

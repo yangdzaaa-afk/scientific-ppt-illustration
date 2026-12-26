@@ -92,6 +92,7 @@ def lookup(request, *, stage=None, part=None, article_type=None, template=None, 
     rest=pattern.sub(" ",text)
     stage=stage or _choice(rest,_STAGES,"initial")
     part=part or _choice(rest,_PARTS,"main")
+    type_basis = "explicit" if article_type or _choice(rest, _TYPES, None) else "catalog_default"
     article_type=article_type or _choice(rest,_TYPES,journal["default_type"])
     if not stage or not part or not article_type:
         return None
@@ -105,7 +106,7 @@ def lookup(request, *, stage=None, part=None, article_type=None, template=None, 
     result=dict(id=key,journal=journal["name"],publisher=journal["publisher"],source=journal["source"],
                 issn=list(journal.get("issn",[])) or list(journal.get("issn_bibliographic",[])),
                 version=cat["version"],checked=cat["checked"],article_type=article_type,stage=stage,
-                part=part,template=template,rules=[],pending=list(journal.get("pending",[])))
+                part=part,template=template,article_type_basis=type_basis,rules=[],pending=list(journal.get("pending",[])))
     if pub.get("source"):
         result["publisher_source"]=pub["source"]
     for scope,entry in (("publisher",pub),("journal",journal)):
@@ -117,7 +118,11 @@ def lookup(request, *, stage=None, part=None, article_type=None, template=None, 
             if group.get("template",template)!=template:
                 continue
             for rule in group["rules"]:
-                result["rules"].append(dict(rule,scope=scope))
+                row = dict(rule, scope=scope)
+                url = group.get("url") or entry.get("source", {}).get("url")
+                if url:
+                    row["source"] = url
+                result["rules"].append(row)
     if not any(r.get("scope")=="journal" for r in result["rules"]):
         # Publisher-level shared rules (e.g. ACS SI and figure requirements) also cover this scope.
         result["pending"].append("没有适用于本次稿件类型、阶段和部分的期刊专属规则；仅按出版社共享规则或通用政策给出，具体排版要求见 pending 外的原文条目。")
@@ -141,7 +146,8 @@ def _constraint(row,report):
     row.setdefault("unit",_UNITS.get(row["property"]))
     if isinstance(row.get("value"),list):
         row.setdefault("values",list(row["value"]))
-    row.setdefault("source",report["source"]["url"])
+    if row.get("scope") == "journal":
+        row.setdefault("source",report["source"]["url"])
     return row
 
 
@@ -171,6 +177,29 @@ def library_spec(request, **scope):
                               stage=report["stage"], part=report["part"],
                               library_version=report["version"])
     return spec
+
+
+def unresolved_lint_scope(request):
+    """A positive journal-specific check cannot be fulfilled by unscoped Word lint."""
+    text = _normal(request)
+    # Excluding the named journal is not a request to lint against it. A
+    # separate, positively requested guideline clause still needs a binding.
+    clauses = re.split(r"[,，;；。!?！？]", re.sub(r"(?:不用|不使用|不要用)(?:官方)?模板", "", text))
+    if not any(re.search(r"投稿(?:要求|规范|指南)|期刊(?:要求|规范|指南)|(?:journal|submission|author) guidelines?", c)
+               and not re.search(r"不按|不要按|不用期刊|不使用期刊|不要用期刊|do not (?:use|apply)|without .*guidelines", c)
+               for c in clauses):
+        return None
+    _,names,pattern = _catalog()
+    hits = {names[m[0]] for m in pattern.finditer(text)}
+    rest = pattern.sub(" ", text)
+    uncertain_type = re.search(r"(?:稿型|稿件类型)(?:尚未确定|未确定|未定|不明|待定)|(?:尚未|未)确定稿型", rest)
+    if len(hits) == 1 and (uncertain_type or not _choice(rest, _TYPES, "default")):
+        return "请确认本次要核对的一个稿型；不会默认套用 Article 或以通用 Word 检查代替。"
+    if len(hits) == 1 and not _choice(rest, _STAGES, "default"):
+        return "请确认本次投稿阶段（初投、修回或终稿）；不同阶段的规则不能混为一次检查。"
+    if len(hits) != 1 or not lookup(request, part="main"):
+        return "请确认一个可识别的目标期刊，或提供该期刊与稿型的规则文件；未执行投稿要求检查。"
+    return None
 
 
 def lint_profile(request, *, part=None):
