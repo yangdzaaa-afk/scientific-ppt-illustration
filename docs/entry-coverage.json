@@ -4787,6 +4787,10 @@
           {
             "test": "test_raster_crystal_route.py",
             "request": "只改这张图画布上的红色小球，不改其余元素"
+          },
+          {
+            "test": "test_word_caption_field_scope.py",
+            "request": "请刷新这份 Word 稿中的REF域，另存一个新的 DOCX。"
           }
         ]
       }
