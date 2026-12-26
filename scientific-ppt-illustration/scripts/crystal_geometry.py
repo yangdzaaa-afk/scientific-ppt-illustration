@@ -7,7 +7,7 @@ Miller sections mean h*f0+k*f1+l*f2=offset, without reducing hkl.
 """
 from dataclasses import asdict, dataclass, fields, is_dataclass, replace
 from itertools import islice, product
-from math import atan2, hypot, isfinite, pi
+from math import atan2, floor, hypot, isfinite, pi
 from numbers import Real
 import re
 
@@ -312,6 +312,13 @@ class PreparedCrystal:
     def path_commands(self):return sum(len(p.commands) for p in self.primitives)
 
 
+@dataclass(frozen=True)
+class _SourceSliceCrystal(PreparedCrystal):
+    # Original parsed fractions before periodic wrapping (only for membership).
+    # Keeping them in this exact variant preserves legacy non-slice plan hashes.
+    source_fractions: tuple
+
+
 def _canonical(value, cls, label):
     if type(value) is not cls:raise CrystalError(label+' requires exact '+cls.__name__)
     return cls(**asdict(value))
@@ -401,7 +408,7 @@ def _native_points(points):
 
 
 def prepare_crystal(lattice, basis, supercell, camera, *, reciprocal_two_pi,
-                    planes=(), slices=(), markers=(), style=CrystalStyle(), budget=CrystalBudget()):
+                    planes=(), slices=(), markers=(), style=CrystalStyle(), budget=CrystalBudget(), source_fractions=None):
     """Prepare finite unit-grid edges, exact basis replicas and declared marks.
 
     Atoms replicate in the half-open integer cell range, with no periodic end
@@ -445,7 +452,9 @@ def prepare_crystal(lattice, basis, supercell, camera, *, reciprocal_two_pi,
         push(Primitive('miller_section',str(i),commands,color=p.color,opacity=p.opacity,stroke=p.color,width=.8))
         center=tuple(sum(p[k] for p in xy)/len(xy) for k in range(2))
         display_label=p.label+(' '+section.boundary_role if section.boundary_role else '')
-        text=f'{display_label}: {p.hkl} . f = {p.offset:g}'
+        number=f'{p.offset:g}'
+        if float(number)!=p.offset:number=str(p.offset)
+        text=f'{display_label}: {p.hkl} . f = {number}'
         tx,ty=style.annotation_origin if style.annotation_origin is not None else (center[0]+8,center[1]+8)
         if style.annotation_origin is not None:ty+=24*i
         push(Primitive('plane_label',str(i),box=(tx,ty,min(360,8*len(text)),22),text=text,color=p.color))
@@ -463,11 +472,26 @@ def prepare_crystal(lattice, basis, supercell, camera, *, reciprocal_two_pi,
         midpoint=tuple(v+(.5 if i==axis else 0) for i,v in enumerate(supercell.start))
         x,y,_=_project(camera,lattice.world(midpoint))
         push(Primitive('basis_axis_label',str(axis),box=(x+4,y+4,26,22),text=('a','b','c')[axis],color=style.text_color))
+    # Compare source decimal levels inclusively, without an arbitrary epsilon.
+    # In particular .1 + .2 and .3 have the same source level, while a site
+    # explicitly just outside the boundary remains outside. The unwrapped
+    # sources must reproduce the actual basis; they never enter projection.
+    levels=[];limits=[]
+    if source_fractions is not None:
+        source_fractions=tuple(_vector(v,'source fraction') for v in _items(source_fractions,64,'source fractions'))
+        if not slices or len(source_fractions)!=len(basis) or any(tuple(x-floor(x) for x in raw)!=b.fractional for raw,b in zip(source_fractions,basis)):
+            raise CrystalError('Slice source fractions must reproduce the exact periodic representatives')
+    if slices:
+        from fractions import Fraction
+        limits=[(Fraction(str(s.lower)),Fraction(str(s.upper))) for s in slices]
+        for raw in (source_fractions or tuple(b.fractional for b in basis)):
+            f0=tuple(Fraction(str(x))-floor(x) for x in raw)
+            levels.append(tuple(_dot(s.hkl,f0) for s in slices))
     atoms=[]
     for cell in product(*(range(s,e) for s,e in zip(supercell.start,supercell.end))):
         for index,b in enumerate(basis):
             f=tuple(x+y for x,y in zip(cell,b.fractional));world=lattice.world(f);screen=_project(camera,world)
-            membership=tuple(i for i,s in enumerate(slices) if s.lower<=_dot(s.hkl,f)<=s.upper)
+            membership=tuple(i for i,s in enumerate(slices) if limits[i][0]<=levels[index][i]+_dot(s.hkl,cell)<=limits[i][1])
             atoms.append(AtomPoint(index,cell,f,world,screen,b.label,b.element,b.color,membership))
     atoms.sort(key=lambda a:a.screen[2])
     for i,atom in enumerate(atoms):
@@ -486,13 +510,25 @@ def prepare_crystal(lattice, basis, supercell, camera, *, reciprocal_two_pi,
         tx,ty=style.annotation_origin if style.annotation_origin is not None else (x+r+4,y+8)
         if style.annotation_origin is not None:ty+=24*(len(sections)+i)
         push(Primitive('defect_label',str(i),box=(tx,ty,min(360,8*(len(m.label)+len(m.kind)+2)),22),text=m.kind+': '+m.label,color=m.color))
-    return PreparedCrystal(lattice,basis,supercell,camera,reciprocal_two_pi,planes,slices,markers,style,budget,tuple(atoms),tuple(sections),tuple(primitives),tuple(collapsed))
+    args=(lattice,basis,supercell,camera,reciprocal_two_pi,planes,slices,markers,style,budget,tuple(atoms),tuple(sections),tuple(primitives),tuple(collapsed))
+    return PreparedCrystal(*args) if source_fractions is None else _SourceSliceCrystal(*args,source_fractions)
+
+
+def is_prepared_crystal(value):
+    return type(value) in (PreparedCrystal,_SourceSliceCrystal)
+
+
+def reprepare_crystal(c):
+    if not is_prepared_crystal(c):raise CrystalError('expected exact PreparedCrystal')
+    return prepare_crystal(c.lattice,c.basis,c.supercell,c.camera,reciprocal_two_pi=c.reciprocal_two_pi,
+        planes=c.planes,slices=c.slices,markers=c.markers,style=c.style,budget=c.budget,
+        source_fractions=getattr(c,"source_fractions",None))
 
 
 def emit_crystal(canvas, name, prepared):
     """Replay finite preparation, then emit one native group transactionally."""
     _text(name,'crystal group name')
-    if type(prepared) is not PreparedCrystal:raise CrystalError('expected exact PreparedCrystal')
+    if not is_prepared_crystal(prepared):raise CrystalError('expected exact PreparedCrystal')
     budget=_canonical(prepared.budget,CrystalBudget,'prepared budget')
     if type(prepared.primitives) is not tuple or len(prepared.primitives)+1>budget.max_shapes:
         raise CrystalBudgetError('prepared shapes exceed finite budget')
@@ -503,9 +539,7 @@ def emit_crystal(canvas, name, prepared):
         if commands>budget.max_commands:raise CrystalBudgetError('prepared commands exceed finite budget')
     for values,limit in ((prepared.atoms,budget.max_atoms),(prepared.sections,budget.max_planes),(prepared.collapsed_edges,budget.max_edges)):
         if type(values) is not tuple or len(values)>limit:raise CrystalBudgetError('prepared evidence exceeds finite domain')
-    expected=prepare_crystal(prepared.lattice,prepared.basis,prepared.supercell,prepared.camera,
-        reciprocal_two_pi=prepared.reciprocal_two_pi,
-        planes=prepared.planes,slices=prepared.slices,markers=prepared.markers,style=prepared.style,budget=budget)
+    expected=reprepare_crystal(prepared)
     if not _same(prepared,expected):raise CrystalError('prepared crystal differs from deterministic preparation replay')
     from edit_native import set_semantic_metadata
     tree=canvas.slide.shapes._spTree;old=tuple(tree)
@@ -529,6 +563,7 @@ def emit_crystal(canvas, name, prepared):
                 section=prepared.sections[int(p.key)]
                 metadata.update({'hkl':section.plane.hkl,'offset':section.plane.offset,'world_normal':section.normal,
                                  'reciprocal_two_pi':prepared.reciprocal_two_pi})
+                if section.boundary_role:metadata.update(boundary_role=section.boundary_role,slice_label=section.plane.label)
             elif p.role.startswith('defect_'):
                 marker=prepared.markers[int(p.key)]
                 metadata.update({'fractional':marker.fractional,'kind':marker.kind,'label':marker.label,

@@ -11,7 +11,7 @@ from dataclasses import asdict,dataclass,fields,is_dataclass,replace
 from itertools import islice
 from math import cos,hypot,isfinite,pi
 
-from crystal_geometry import PreparedCrystal,prepare_crystal,emit_crystal
+from crystal_geometry import PreparedCrystal,emit_crystal,is_prepared_crystal,reprepare_crystal
 from font_metrics import FontFace,TextRun,font_face,measure_text
 from native_scripts import apply_measured_run, normalize_runs
 from label_layout import LabelSpec,layout_labels
@@ -262,10 +262,9 @@ def crystal_obstacles(crystal,*,fixed=()):
 
 
 def _canonical_crystal(c):
-    if type(c) is not PreparedCrystal:raise AnnotationError('requires exact PreparedCrystal')
+    if not is_prepared_crystal(c):raise AnnotationError('requires exact PreparedCrystal')
     if type(c.primitives) is not tuple or len(c.primitives)>8191:raise AnnotationBudgetError('invalid crystal input cost')
-    expected=prepare_crystal(c.lattice,c.basis,c.supercell,c.camera,reciprocal_two_pi=c.reciprocal_two_pi,
-        planes=c.planes,slices=c.slices,markers=c.markers,style=c.style,budget=c.budget)
+    expected=reprepare_crystal(c)
     if not _same(c,expected):raise AnnotationError('crystal differs from canonical source replay')
 
 

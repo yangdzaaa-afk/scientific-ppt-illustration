@@ -44,7 +44,8 @@ def prepare_periodic_scene(structure,colors,supercell,camera,*,planes=(),slices=
     if len(structure.sites)>64:raise ValueError('CrystalGeometry basis limit 64; import record remains available')
     converted=crystal_input(structure,colors,counts=supercell.counts,start=supercell.start)
     prepared=prepare_crystal(converted.lattice,converted.basis,converted.supercell,camera,
-        reciprocal_two_pi=False,planes=planes,slices=slices,style=style,budget=budget)
+        reciprocal_two_pi=False,planes=planes,slices=slices,style=style,budget=budget,
+        source_fractions=tuple(s.fractional for s in structure.sites) if slices else None)
     boxes=[]
     for p in prepared.primitives:
         if p.box:
@@ -128,11 +129,13 @@ def emit_periodic_scene(canvas,name,plan,*,sidecar=False):
                 atom=plan.crystal.atoms[int(match[-1])];site=plan.structure.sites[atom.basis_index]
                 set_semantic_metadata(shape,{'role':match[0],'periodic_site':site.identity,'source_sha256':plan.structure.source_sha256,
                     'source_site':asdict(site),'cell':atom.cell,'display_fractional':atom.fractional,'world':atom.world,
+                    **({'slice_membership':atom.slices} if plan.slices else {}),
                     'pbc':plan.structure.pbc,'unit':plan.structure.unit,'glyph':'site marker, not a fully occupied atom or inferred bond'})
         metadata={'role':'periodic_structure','periodic_protocol':1,'plan_sha256':plan.sha256,
             'periodic_structure':record,'representative_shifts':plan.representative_shifts,
             'display_supercell':asdict(plan.supercell),'camera':asdict(plan.camera),'shape_count':plan.shape_count,
             'path_commands':plan.path_commands,'meaning':'half-open source site replicas; occupancy retained, point-glyph X-ray display; no symmetry/bond inference'}
+        if plan.slices:metadata['miller_slices']=[asdict(s) for s in plan.slices]
         if full_record is not None:
             metadata['record_form']='compact'
             metadata['source_details_sidecar_required']=True

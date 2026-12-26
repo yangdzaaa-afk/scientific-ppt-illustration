@@ -232,7 +232,10 @@ def options_from_request(text, *, structure=None):
     supercell = _parse_supercell(text)
     if supercell:
         options["supercell"] = list(supercell)
-    planes = _parse_planes(text, structure)
+    from miller_section_request import parse as bound_sections
+    rest,bound,slices=bound_sections(text,structure,_parse_planes)
+    planes = _parse_planes(rest, structure)+bound
+    if slices:options["slices"]=slices
     if planes:
         options["planes"] = planes
     azimuth, elevation = _parse_angles(text)
@@ -260,19 +263,25 @@ def element_colors(structure, *, palette=None):
     return colours
 
 
-def _fit_view(structure, colors, counts, planes, view, viewport):
+def _annotations(planes,slices):
+    from crystal_geometry import MillerPlane,MillerSlice
+    return ([MillerPlane(**{**p,"hkl":tuple(p["hkl"])}) for p in planes],
+            [MillerSlice(**{**s,"hkl":tuple(s["hkl"])}) for s in slices])
+
+
+def _fit_view(structure, colors, counts, planes, view, viewport,*,slices=()):
     """Fit the *emitted* primitive boxes, including fixed-size text and markers."""
-    from crystal_geometry import MillerPlane, Supercell
+    from crystal_geometry import Supercell
     from scene_periodic_structure import prepare_periodic_scene
     from spatial_geometry import Camera
     left,top,right,bottom=viewport
     if min(right-left,bottom-top)<=0:
         raise ValueError("No space for crystal after reserving titles and margins")
     cell=Supercell(tuple(counts))
-    sections=[MillerPlane(**{**p, "hkl": tuple(p["hkl"])}) for p in planes]
+    sections,intervals=_annotations(planes,slices)
     current={**view, "origin":[0.,0.]}
     for _ in range(12):
-        plan=prepare_periodic_scene(structure,colors,cell,Camera(**current),planes=sections)
+        plan=prepare_periodic_scene(structure,colors,cell,Camera(**current),planes=sections,slices=intervals)
         x,y,r,b=plan.bounds
         factor=min((right-left)/(r-x),(bottom-top)/(b-y))
         if factor>=1:
@@ -283,7 +292,7 @@ def _fit_view(structure, colors, counts, planes, view, viewport):
 
 
 def build_scene(structure, *, destination_name="crystal", page=DEFAULT_PAGE,
-                supercell=(1, 1, 1), planes=(), camera=None, colors=None,
+                supercell=(1, 1, 1), planes=(), slices=(), camera=None, colors=None,
                 title=None, subtitle=None, site_callouts=False):
     """Assemble a Scene IR dict (schema_version 1) with one crystal object."""
     width, height = page
@@ -296,7 +305,7 @@ def build_scene(structure, *, destination_name="crystal", page=DEFAULT_PAGE,
     colors = colors or element_colors(structure)
     if not ({"origin", "scale"} & (camera or {}).keys()):
         view = _fit_view(structure, colors, supercell, planes, view,
-                         (12, 68 if title else 12, width-12, height-(54 if subtitle else 12)))
+                         (12, 68 if title else 12, width-12, height-(54 if subtitle else 12)),slices=slices)
     geometry = {
         "structure": structure.record(),
         "colors": colors,
@@ -306,15 +315,16 @@ def build_scene(structure, *, destination_name="crystal", page=DEFAULT_PAGE,
         geometry["supercell"] = {"counts": [int(v) for v in supercell]}
     if planes:
         geometry["planes"] = list(planes)
+    if slices:geometry["slices"]=list(slices)
     if site_callouts:
         from periodic_site_labels import affected
         from scene_periodic_structure import prepare_periodic_scene
-        from crystal_geometry import Supercell,MillerPlane
+        from crystal_geometry import Supercell
         from spatial_geometry import Camera
         if site_callouts is not True or title or subtitle:
             raise ValueError('Callouts support one source crystal on a new page, not surrounding authored content')
-        sections=[MillerPlane(**{**p,'hkl':tuple(p['hkl'])}) for p in planes]
-        base=prepare_periodic_scene(structure,colors,Supercell(tuple(supercell)),Camera(**view),planes=sections)
+        sections,intervals=_annotations(planes,slices)
+        base=prepare_periodic_scene(structure,colors,Supercell(tuple(supercell)),Camera(**view),planes=sections,slices=intervals)
         selected=affected(base.crystal)
         if selected:geometry['site_callouts']=[width,height]
     objects = []

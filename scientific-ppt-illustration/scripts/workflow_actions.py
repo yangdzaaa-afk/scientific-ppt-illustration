@@ -1530,6 +1530,10 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             "symmetry": structure.symmetry[:120],
         }
         report["request_options"] = options
+        if options.get("slices") or any(" @" in p["label"] for p in options.get("planes",())):
+            report["miller_sections"]={"planes":[{"hkl":p["hkl"],"offset":p["offset"]} for p in options.get("planes",())],
+                "slices":[{k:s[k] for k in ("hkl","lower","upper")} for s in options.get("slices",())],
+                "source_sha256":structure.source_sha256,"meaning":"h dot fractional; inclusive slice marks, all sites retained; no physical cutaway or surface termination."}
     elif route == "scene_workflow":
         from scene_workflow import read_request_source, preview_only_request, run as run_scene_workflow
 
