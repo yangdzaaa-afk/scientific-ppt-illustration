@@ -132,3 +132,48 @@ def read_percent(record, cell, unit_info):
     if basis=='stored_fraction_as_percent' and declared_percent:
         result['value']=str(Decimal(record['value'])*100)
     return result
+
+
+def grouped_axis_rows(sheet, axes, header_row):
+    """Read shared-X rows unchanged; reject a displayed percent axis on stored fractions.
+
+    Only a declared percentage axis is in scope. Normal measured numbers, including
+    0.125 percentage points, are not scaled or inferred from their magnitude.
+    """
+    import unicodedata
+
+    def percentage_axis(title):
+        title = unicodedata.normalize("NFKC", str(title)).strip()
+        # A sample/condition such as "Signal at 10% strain" is not an axis unit.
+        unit = r"(?:%|percent(?:age)?(?:\s+points?)?|百分比|百分数|百分点)"
+        return bool(re.fullmatch(unit, title, re.I) or re.search(
+            rf"\(\s*{unit}\s*\)|\[\s*{unit}\s*\]|[,/]\s*{unit}$"
+            r"|(?<=[^\d\s])\s+%$|(?:百分比|百分数|百分点)$", title, re.I))
+
+    columns = ()
+    bases = {}  # The active numeric section depends only on format and sign.
+    for n, cells in enumerate(sheet.iter_rows(), 1):
+        row = tuple(cell.value for cell in cells)
+        if n == header_row and row:
+            first = (0,) if percentage_axis(axes[0] or row[0]) else ()
+            columns = first + (tuple(range(1, len(row))) if percentage_axis(axes[1]) else ())
+        elif n > header_row:
+            for j in columns:
+                if j >= len(cells):
+                    continue
+                cell = cells[j]
+                if cell.value is None or cell.data_type != "n" or isinstance(cell.value, bool):
+                    continue
+                try:
+                    override = _possible_format_override(cell)
+                    if override:
+                        raise ValueError(override)
+                    key = (cell.number_format or "General", (cell.value > 0) - (cell.value < 0))
+                    if key not in bases:
+                        bases[key] = percent_basis(key[0], cell.value)[0]
+                    basis = bases[key]
+                except ValueError as exc:
+                    raise ValueError(f"{sheet.title}!{cell.coordinate}: 原生组百分比坐标轴的 Excel 数值格式无法核实：{exc}。请在副本中明确百分数数值。") from exc
+                if basis == "stored_fraction_as_percent":
+                    raise ValueError(f"{sheet.title}!{cell.coordinate}: Excel 将存储分数 {cell.value} 显示为百分比；原生曲线组保留原值，不直接标成 %。若需百分比轴，请在副本中提供百分数数值；若全部存储值确为分数，请明确用分数轴。")
+        yield row

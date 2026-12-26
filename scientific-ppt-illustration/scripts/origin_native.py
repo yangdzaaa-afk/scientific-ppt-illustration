@@ -50,7 +50,14 @@ def table(path, item, *, _polar_prepared=False):
             if "sheet" not in item and len(book.sheetnames) != 1:
                 raise ValueError("Select a worksheet")
             sheet = item.get("sheet", book.sheetnames[0])
-            rows = list(book[sheet].values)
+            axes = item.get("axes")
+            if (not matrix and item.get("group_curves") == "require"
+                    and isinstance(axes, (tuple, list)) and len(axes) == 2
+                    and type(item.get("header_row", 1)) is int):
+                from workbook_percent import grouped_axis_rows
+                rows = list(grouped_axis_rows(book[sheet], axes, item.get("header_row", 1)))
+            else:
+                rows = list(book[sheet].values)
         finally:
             book.close()
     else:

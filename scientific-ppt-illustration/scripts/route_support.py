@@ -2478,7 +2478,7 @@ def grouped_raw_request(request, source):
         return {"missing": "分组之外还有未绑定的要求；请拆开，或提供包含全部操作的绘图规格。" + guidance}
     from origin_native import table
     try:
-        headers, values = table(Path(source), {"group_curves":"require"})
+        headers, values = table(Path(source), {"group_curves":"require", "axes":[None, title[1].strip()]})
     except (OSError, ValueError, TypeError) as exc:
         return {"missing": "原始表无法作为共享 X 数值表读取：" + str(exc)}
     if values.shape[1] < 3 or len(set(headers)) != len(headers):
