@@ -206,6 +206,9 @@ def spectral_metrics(job, col, graph):
 
 
 def bet(job, col, graph):
+    from bet_monolayer import conditions, observed_monolayer
+
+    units = conditions(job)
     x = col(job["relative_pressure"])
     uptake = col(job["uptake_mmol_g"])
     a, b = job["range"]
@@ -218,7 +221,7 @@ def bet(job, col, graph):
         raise ValueError("Need three positive adsorption measurements")
     y = x / ((1 - x) * v)
     slope, intercept = np.polynomial.polynomial.polyfit(x, y, 1)[::-1]
-    if min(intercept, slope) <= 0 or np.ptp(y) == 0:
+    if not np.isfinite([slope, intercept]).all() or min(intercept, slope) <= 0 or np.ptp(y) == 0:
         raise ValueError("Unsupported BET fit, check interval and adsorption branch")
     fit = slope * x + intercept
     vm = 1 / (slope + intercept)
@@ -235,15 +238,25 @@ def bet(job, col, graph):
         pressure_in_window=bool(x[0] <= xm <= x[-1]),
         rouquerol_increasing=bool(np.all(np.diff(v * (1 - x)) > 0)),
     )
+    read = observed_monolayer(x, v, vm, np.flatnonzero(mask)+1)
+    info.update(observed_monolayer=read, input_basis=units, selected_range=[a,b],
+                monolayer_pressure_basis="BET model: 1/(1+sqrt(C)); not an observed point",
+                area_status="not_requested", area_withheld_reasons=[])
     if "cross_section_nm2" in job:
         area = vm * 602.214076 * positive(job["cross_section_nm2"])
-        if info["pressure_in_window"] and info["rouquerol_increasing"]:
-            info["area_m2_g"] = area
+        reasons = [name for name, ok in (
+            ("model_pressure_outside_window",info["pressure_in_window"]),
+            ("n_times_one_minus_p_not_increasing",info["rouquerol_increasing"]),
+            ("no_unique_measured_monolayer_in_window",read["unique"])) if not ok]
+        info["area_withheld_reasons"] = reasons
+        if reasons:
+            info["area_status"] = "withheld"
+            info["warning"] = "Area withheld. Review the declared fit window and measured adsorption branch: " + ", ".join(reasons)
         else:
-            info["warning"] = "Area withheld. Review pressure interval."
+            info.update(area_m2_g=area, area_status="reported")
     graph(
         "",
-        job.get("axes", ["Relative pressure", "BET ordinate (g/mmol)"]),
+        units["axes"],
         x,
         {"Observed": y, "BET fit": fit},
         ["scatter", "line"],

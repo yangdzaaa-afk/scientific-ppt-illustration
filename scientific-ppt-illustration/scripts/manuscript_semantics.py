@@ -117,11 +117,12 @@ def _visible_text(node, *, scripts=False, excluded=(), ranges=None):
                     text = script_chars(text, align.get(W + "val"))
         result.append(text)
         if ranges is not None:
-            if child in excluded:
-                if ranges and ranges[-1][1] == offset:
-                    ranges[-1][1] += len(text)
-                else:
-                    ranges.append([offset,offset+len(text)])
+            mask=excluded.get(child,0)
+            if mask:
+                for kind,spans in ranges.items():
+                    if mask & kind:
+                        if spans and spans[-1][1]==offset:spans[-1][1]+=len(text)
+                        else:spans.append([offset,offset+len(text)])
             offset += len(text)
     return "".join(result)
 
@@ -488,14 +489,19 @@ def _hyperlinks(root, relationships=None):
 
 def _paragraphs(root, styles, cascade, default, *, citation_scope=True):
     rows = []
-    from caption_source_scope import managed_nodes, local_object_text
-    excluded, unclosed = managed_nodes(root) if citation_scope else (set(), set())
+    from caption_source_scope import DIRECTORY, LITERATURE, UNCERTAIN_DIRECTORY, managed_nodes, local_object_text, only_directory_text
+    excluded, unclosed = managed_nodes(root) if citation_scope else ({}, {})
+    provisional_directory=any(mask & DIRECTORY for mask in unclosed.values())
     native_prefixes = None
     bibliography = False
     abstract_block = False
     for number, paragraph in enumerate(root.iter(W + "p"), 1):
-        ranges = []
+        ranges={LITERATURE:[],DIRECTORY:[]}
+        if provisional_directory:ranges[UNCERTAIN_DIRECTORY]=[]
         text = _visible_text(paragraph, excluded=excluded, ranges=ranges if excluded else None)
+        source_scope={key:ranges[kind] for kind,key in ((LITERATURE,"managed_citation_ranges"),(DIRECTORY,"directory_result_ranges"))
+                      if ranges[kind]}
+        local=local_object_text({"text":text,**source_scope}) if ranges[DIRECTORY] else text
         props = paragraph.find(W + "pPr")
         style_id = _attr(props, "pStyle")
         style = dict(styles.get(style_id, {"id": style_id}))
@@ -524,16 +530,22 @@ def _paragraphs(root, styles, cascade, default, *, citation_scope=True):
         )
         outline = effective.get("outlineLvl")
         outline = outline if isinstance(outline, str) and outline.isdigit() else None
+        # An entire native TOC result is generated directory text, never the
+        # article's caption/heading. Retain the original display in row["text"].
+        role_text=local if ranges[DIRECTORY] else text
         if container == "text_box":
             role, confidence, basis = "text_box", 0.90, "inside text box"
+        elif not has_math and not has_picture and only_directory_text(text,ranges[DIRECTORY]):
+            role,confidence,basis=("directory_cache",0.0,"possible native TOC result; scope unverified") if ranges.get(UNCERTAIN_DIRECTORY) else (
+                "directory_cache",1.0,"stored native TOC result")
         else:
             role, confidence, basis = _role(
-                text, semantic_style, has_math, has_picture,
+                role_text, semantic_style, has_math, has_picture,
                 standalone_math=has_math and not plain_text.strip(),
                 outline_level=outline,
             )
         native_caption=None
-        if (container=="body" and paragraph.getparent().tag==W+"body" and not _CAPTION.match(text)
+        if (container=="body" and role!="directory_cache" and paragraph.getparent().tag==W+"body" and not _CAPTION.match(text)
                 and (semantic_style.get("id") or "").casefold()=="caption"
                 and (semantic_style.get("name") or "").casefold() in ("caption","题注")
                 and (paragraph.find(W+"fldSimple") is not None or paragraph.find(W+"r/"+W+"fldChar") is not None)
@@ -541,33 +553,36 @@ def _paragraphs(root, styles, cascade, default, *, citation_scope=True):
             from native_caption_labels import saved_prefixes,declaration
             if native_prefixes is None:native_prefixes=saved_prefixes(root)
             native_caption=declaration(text,native_prefixes.get(paragraph))
+            if native_caption and source_scope:
+                if not ranges[DIRECTORY]:local=local_object_text({"text":text,**source_scope})
+                if local[:native_caption["prefix_end"]]!=text[:native_caption["prefix_end"]]:native_caption=None
             if native_caption:role,confidence,basis=native_caption["kind"],0.98,native_caption["basis"]
         if role == "references_heading":
             bibliography = True
-        elif role == "text_box":
+        elif role in {"text_box","directory_cache"}:
             pass
-        elif bibliography and _REF_ITEM.match(text.strip()) and basis == "section numbering":
+        elif bibliography and _REF_ITEM.match(role_text.strip()) and basis == "section numbering":
             role, confidence, basis = "reference_item", 0.95, "numbered bibliography"
         elif role.startswith("heading") or role in {"acknowledgement", "abstract_heading"}:
             bibliography = False
-        elif bibliography and role == "body" and (_REF_ITEM.match(text.strip()) or _attr(props, "numPr/numId")):
+        elif bibliography and role == "body" and (_REF_ITEM.match(role_text.strip()) or _attr(props, "numPr/numId")):
             role, confidence, basis = "reference_item", 0.95, "numbered bibliography"
         # Strong evidence only: a bibliography paragraph style or a numbered
         # reference in the recognized references section, never just a year or DOI.
-        bib_entry = ((semantic_style.get("name") or "").casefold() in
+        bib_entry = role!="directory_cache" and ((semantic_style.get("name") or "").casefold() in
                      {"reference", "references", "bibliography", "参考文献"}
                      or bibliography and role == "reference_item" and
-                     (_REF_ITEM.match(text.strip()) or _attr(props, "numPr/numId")))
+                     (_REF_ITEM.match(role_text.strip()) or _attr(props, "numPr/numId")))
         if bib_entry and container!="text_box" and role!="references_heading":
             role,confidence,basis="reference_item",0.95,"bibliography style or numbered reference-section entry"
             native_caption=None
-        elif ranges and role in {"Figure","Table","Scheme","Equation"}:
+        elif ranges[LITERATURE] and role in {"Figure","Table","Scheme","Equation"}:
             # Formatting must not apply caption typography to a literature
             # title merely because its field cache begins with "Figure 7.".
-            local=local_object_text({"text":text,"managed_citation_ranges":ranges})
+            if not ranges[DIRECTORY]:local=local_object_text({"text":text,**source_scope})
             if not _CAPTION.match(local) and not native_caption:
                 role,confidence,basis=_role(local, semantic_style, has_math, has_picture, outline_level=outline)
-        if container == "body" and text.strip():
+        if container == "body" and role!="directory_cache" and text.strip():
             if role == "abstract_heading":
                 abstract_block = True
             elif role == "body" and abstract_block:
@@ -589,9 +604,10 @@ def _paragraphs(root, styles, cascade, default, *, citation_scope=True):
         rows.append({
             "paragraph": number, "text": text, "style_id": style_id,
             **({"native_caption":native_caption} if native_caption else {}),
-            **({"managed_citation_ranges":ranges} if ranges else {}),
+            **source_scope,
             **({"bibliography_entry":True} if bib_entry else {}),
-            **({"unclosed_citation_field":True} if paragraph in unclosed else {}),
+            **({"unclosed_citation_field":True} if unclosed.get(paragraph,0)&LITERATURE else {}),
+            **({"unverified_directory_field":True} if unclosed.get(paragraph,0)&DIRECTORY else {}),
             **({"identity_text": _visible_text(paragraph, scripts=True)}
                if paragraph.find(".//" + W + "vertAlign") is not None else {}),
             "style_name": style.get("name"), "role": role,
@@ -607,7 +623,7 @@ def _paragraphs(root, styles, cascade, default, *, citation_scope=True):
 
 def _front_matter_heuristics(rows):
     """Classify a leading display paragraph and its byline when Word styles are absent."""
-    body_rows = [r for r in rows if r["container"] == "body" and r["text"].strip()]
+    body_rows = [r for r in rows if r["container"] == "body" and r["role"]!="directory_cache" and r["text"].strip()]
     if not body_rows or any(r["role"] == "title" for r in body_rows):
         return
     first = body_rows[0]

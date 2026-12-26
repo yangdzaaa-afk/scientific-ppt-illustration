@@ -246,6 +246,13 @@ def prepare(config, destination, frozen, *, request=""):
                 if len(bound) != 1 or bound[0].get("pr_curve") != display:
                     raise ValueError("Origin precision-recall curve lost its display/metric binding")
                 job["precision_recall"] = {k:display[k] for k in ("connection","average_precision","curve_area","threshold_count")}
+            if job["mode"] == "bet":
+                fit = report[job["id"].lower()]["results"]
+                read = fit["observed_monolayer"]
+                job["bet"] = {"area_status":fit["area_status"], "measured_monolayer":read["status"],
+                              "pressure_model":fit["monolayer_pressure"], "pressure_read":read["pressure_read"]}
+                if "area_m2_g" in fit:
+                    job["bet"]["area_m2_g"] = fit["area_m2_g"]
             if job["mode"] == "calibration":
                 fit = report[job["id"].lower()]["results"]
                 if "inverse" in fit:

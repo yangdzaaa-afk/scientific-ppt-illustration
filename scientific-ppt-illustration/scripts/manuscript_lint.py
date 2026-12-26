@@ -60,7 +60,7 @@ def _captions(index):
     return result
 
 
-def _check_numbers(captions):
+def _check_numbers(captions, *, gaps_verified=True):
     findings = []
     for kind, rows in captions.items():
         seen = defaultdict(list)
@@ -71,6 +71,7 @@ def _check_numbers(captions):
                 findings.append(_finding("duplicate_caption_number", "error",
                     f"{kind} {label} appears more than once",
                     kind=kind, paragraphs=locations))
+        if not gaps_verified:continue  # unresolved native directory may conceal a real caption
         for series in (False, True):
             values = sorted({number for label in seen
                              for supplement, number in [_number(label)]
@@ -186,7 +187,7 @@ def _check_references(index, captions, require=True, companions=(), role="provid
     other_role = "si" if role == "main" else "main" if role == "si" else "companion"
     records = catalog([(role,index,captions)] + [(other_role,c,_captions(c)) for c in companions], _CAPTION)
     findings, first_seen, evidence = [], {}, []
-    open_scope = any(row.get("unclosed_citation_field") for doc in (index,*companions) for row in doc["paragraphs"])
+    open_scope = any(row.get("unclosed_citation_field") or row.get("unverified_directory_field") for doc in (index,*companions) for row in doc["paragraphs"])
     rows_by_doc = ((doc, row) for doc in (index, *companions) for row in doc["paragraphs"])
     for doc, row in rows_by_doc:
         text = local_object_text(row)
@@ -195,7 +196,7 @@ def _check_references(index, captions, require=True, companions=(), role="provid
         # A caption's own number is a declaration, not a citation. Subsequent
         # references in its prose (e.g. "see Fig. S4") still need real targets.
         declaration = _declaration(row, text)
-        caption = bool(declaration or not row.get("managed_citation_ranges") and
+        caption = bool(declaration or not row.get("managed_citation_ranges") and not row.get("directory_result_ranges") and
                        row["role"] in {"Figure", "Table", "Scheme", "Equation"})
         if declaration:
             text = text[declaration[2]:]
@@ -214,7 +215,7 @@ def _check_references(index, captions, require=True, companions=(), role="provid
                 evidence.append(observation)
                 if status=="unverified_caption_scope":
                     findings.append(_finding("caption_target_scope_unverified","warning",
-                        f"{kind} {label}: target absence or uniqueness cannot be proved across an unclosed literature field", **observation))
+                        f"{kind} {label}: target absence or uniqueness cannot be proved across an unresolved generated field scope", **observation))
                 elif status=="ambiguous":
                     findings.append(_finding("ambiguous_caption_target","warning",
                         f"{kind} {label}: more than one caption location; no target selected", **observation))
@@ -234,6 +235,11 @@ def _check_references(index, captions, require=True, companions=(), role="provid
         findings.append(_finding("citation_field_scope_unverified", "warning",
             "An identified citation or bibliography field is unclosed. Its tail is not evidence of authored object references.",
             paragraphs=uncertain))
+    uncertain_directories=[row["paragraph"] for row in index["paragraphs"] if row.get("unverified_directory_field")]
+    if uncertain_directories:
+        findings.append(_finding("directory_field_scope_unverified","warning",
+            "A possible directory field lacks a complete boundary or a certain literal operator. Its cached lines are not proof of manuscript captions.",
+            paragraphs=uncertain_directories))
     # If local prose might resume beyond an undelimited field in either
     # document, absence of a citation is not proved.
     if require and not open_scope:
@@ -252,10 +258,10 @@ def _check_references(index, captions, require=True, companions=(), role="provid
 def _check_text(index, check_units=True):
     findings = []
     for row in index["paragraphs"]:
-        if row["role"] in {"reference_item", "references_heading", "text_box"}:
+        if row["role"] in {"reference_item", "references_heading", "text_box","directory_cache"}:
             continue
         text = re.sub(r"https?://\S+|\b10\.\d{4,9}/\S+|(?:[a-z]:\\|/)\S+|\S+\.(?:docx|opju|csv|tsv|txt|xlsx|png|tiff?)\b",
-                      "", row["text"], flags=re.IGNORECASE)
+                      "", local_object_text(row) if row.get("directory_result_ranges") else row["text"], flags=re.IGNORECASE)
         if not text.strip():
             continue
         latin = bool(re.search(r"[A-Za-z]{3,}", text))
@@ -445,7 +451,7 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
     """Check the same immutable snapshot used for role inspection."""
     captions = _captions(index)
     findings = []
-    findings.extend(_check_numbers(captions))
+    findings.extend(_check_numbers(captions,gaps_verified=not any(r.get("unverified_directory_field") for r in index["paragraphs"])))
     lint_options = (selected or {}).get("lint", {})
     ref_findings, refs, duplicates = _check_references(index,captions,require=lint_options.get("require_caption_references",True),
                                            companions=companions,role=document_role)
@@ -505,6 +511,8 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
             "bibliographic_paragraphs":sum(bool(r.get("bibliography_entry")) for r in index["paragraphs"]),
             "paragraphs_with_managed_result_boundaries":sum(bool(r.get("managed_citation_ranges")) for r in index["paragraphs"])
         }} if any(r.get("bibliography_entry") or r.get("managed_citation_ranges") for r in index["paragraphs"]) else {}),
+        **({"excluded_directory_evidence":{"paragraphs_with_directory_result_boundaries":n}}
+           if (n:=sum(bool(r.get("directory_result_ranges")) for r in index["paragraphs"])) else {}),
         "citation_boundary": "Caption text only. Parent lookup does not prove a subpanel, image content, Word REF target or scientific claim.",
         "findings": findings,
         "rule_coverage": {"evaluated": [list(pair) for pair in sorted(executed)],

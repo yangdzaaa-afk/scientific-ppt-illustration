@@ -842,6 +842,9 @@ def analyze(config, folder):
                     if job["mode"] == "arrhenius":
                         from arrhenius_kinetics import source_job
                         options = source_job(job, cfg, path)
+                    elif job["mode"] == "bet":
+                        from bet_monolayer import source_job
+                        options = source_job(job, path, names, len(data), cfg)
                     graphs, info = derive(options, names, data)
             if job["mode"] == "wt_exafs":
                 from wt_exafs_contract import executed_conditions
