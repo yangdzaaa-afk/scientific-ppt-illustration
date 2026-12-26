@@ -343,7 +343,7 @@ def deconvolve(x, y, spec, baseline=None, sigma=None):
     return baseline, parts, fit, info
 
 
-def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers=None, fe_points=None):
+def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers=None, fe_points=None, cdl_headers=None):
     mode = job["mode"]
 
     def col(k):
@@ -540,7 +540,7 @@ def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers
         from origin_measurements import MODES, measure
 
         if mode in MODES:
-            return graphs, measure(job, col, graph, graphs, rrde_config=rrde_config, rrde_headers=rrde_headers, fe_points=fe_points)
+            return graphs, measure(job, col, graph, graphs, rrde_config=rrde_config, rrde_headers=rrde_headers, fe_points=fe_points, cdl_headers=cdl_headers)
         from origin_screening import MODES as MODELS
         from origin_screening import evaluate
 
@@ -753,6 +753,8 @@ def analyze(config, folder):
     if folder.exists():
         raise FileExistsError(folder)
     cfg = json.loads(config.read_text(encoding="utf-8-sig"))
+    if "cdl_units" in cfg:
+        raise ValueError("Declare cdl_units only on its individual Cdl job, not globally")
     if "correlation_axis_order" in cfg:
         raise ValueError("Specify correlation_axis_order on the individual correlation_2d job")
     if _group_requests(cfg):
@@ -770,6 +772,8 @@ def analyze(config, folder):
             group_requests = _group_requests(job)
             if any(v not in ("off", "auto", "require") for v in group_requests.values()):
                 raise ValueError("group_curves must be auto, require or off")
+            if "cdl_units" in job and job["mode"] != "cdl":
+                raise ValueError("cdl_units belongs only to a Cdl job")
             if "correlation_axis_order" in job and job["mode"] != "correlation_2d":
                 raise ValueError("Specify correlation_axis_order only on a correlation_2d job")
             if job["mode"] == "wt_exafs":
@@ -814,6 +818,9 @@ def analyze(config, folder):
                     if UNIT_KEYS.intersection(cfg):
                         raise ValueError("Specify EIS input units on the particular EIS or DRT job, not globally")
                     graphs, info = derive(job, names, data, eis_headers=positional_headers(job, path))
+                elif job["mode"] == "cdl":
+                    from eis_units import positional_headers
+                    graphs, info = derive(job, names, data, cdl_headers=positional_headers(job, path, technique="Cdl"))
                 elif job["mode"] == "rrde":
                     from eis_units import positional_headers
                     graphs, info = derive(job, names, data, rrde_config=cfg, rrde_headers=positional_headers(job, path, technique='RRDE'))

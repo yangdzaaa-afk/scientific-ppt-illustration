@@ -70,7 +70,7 @@ CSV/TSV 或选定 XLSX 表/列，数值需有限。每个 job 给唯一 id、sou
 
 | mode | 参数与运算边界 |
 | --- | --- |
-| cdl | rate_mv_s、ja_ma_cm2、jc_ma_cm2，OLS 拟合 \|ja−jc\|/2，斜率为 F cm⁻²。给 cs_F_cm2 和 area_cm2 才算 ECSA |
+| cdl | rate_mv_s、ja_ma_cm2、jc_ma_cm2，OLS 拟合 \|ja−jc\|/2，斜率为 F cm⁻²。给 cs_F_cm2 和 area_cm2 才算 ECSA。单位取已选原列标题或本作业 `cdl_units:{rate,ja,jc}`；无单位的旧具名输入仍按 mV/s、mA/cm²，XLSX 位置别名不作证据。可声明共同 area_basis；不拿总电流/质量活性当面电流密度。图轴可有独立单位，图上斜率经明确换算才是 F/cm²。 |
 | kl | rpm、current，横轴 ω⁻¹ᐟ²，纵轴 1/\|I\|，电流或电流密度单位由 axes 说明 |
 | rrde | x、disk、ring、collection，电流同单位，collection 为 0–1 收集效率，输出 n 和 H₂O₂ 百分比 |
 | mott | x、capacitance，拟合 1/C²，不自动推导掺杂浓度 |

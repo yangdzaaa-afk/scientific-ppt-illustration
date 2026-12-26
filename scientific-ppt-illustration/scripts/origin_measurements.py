@@ -28,7 +28,7 @@ def grid(job, col):
     return x, y, z
 
 
-def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_points=None):
+def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_points=None, cdl_headers=None):
     m = job["mode"]
     axes = job.get("axes")
 
@@ -88,18 +88,19 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
         graphs.append(matrix(axes, z, x, y, heatmap=True))
         return dict(z=job["z"], range=[z.min(), z.max()])
     if m == "cdl":
-        axes = axes or ["Scan rate (mV s⁻¹)", "|ΔI|/2 (mA cm⁻²)"]
-        r = fit(
-            positive(get("rate_mv_s")), abs(get("ja_ma_cm2") - get("jc_ma_cm2")) / 2
-        )
-        r["cdl_F_cm2"] = positive(r["slope"])
-        r["cdl_mF_cm2"] = 1000 * r["slope"]
+        from cdl_units import conditions
+        bound = conditions(job, cdl_headers)
+        axes = bound["axes"]
+        scale = {k:v["factor_to_canonical"] for k,v in bound["inputs"].items()}
+        rate = positive(get("rate_mv_s")) * scale["rate"] / bound["plot_x_to_mV_s"]
+        ja = get("ja_ma_cm2") * scale["ja"]
+        jc = get("jc_ma_cm2") * scale["jc"]
+        r = fit(rate, abs(ja-jc) / (2*bound["plot_y_to_mA_cm2"]))
+        r["cdl_F_cm2"] = positive(r["slope"] * bound["slope_to_F_cm2"])
+        r["cdl_mF_cm2"] = 1000 * r["cdl_F_cm2"]
         if "cs_F_cm2" in job:
-            r["ecsa_cm2"] = (
-                positive(r["slope"])
-                * positive(job["area_cm2"])
-                / positive(job["cs_F_cm2"])
-            )
+            r["ecsa_cm2"] = r["cdl_F_cm2"] * job["area_cm2"] / job["cs_F_cm2"]
+        r["cdl_unit_contract"] = bound
         return r
     if m == "kl":
         speed = positive(get("rpm")) * 2 * np.pi / 60

@@ -203,6 +203,12 @@ def prepare(config, destination, frozen, *, request=""):
             raise ValueError('An original analysis input changed before handoff')
         wt_checks = []
         for job in jobs:
+            if job["mode"] == "cdl":
+                fit = report[job["id"].lower()]["results"]
+                contract = fit["cdl_unit_contract"]
+                job["cdl"] = {"cdl_F_cm2":fit["cdl_F_cm2"],
+                              **{k:contract[k] for k in ("plot_x_unit","plot_y_unit","slope_to_F_cm2","area_basis")}}
+                if "ecsa_cm2" in fit:job["cdl"]["ecsa_cm2"] = fit["ecsa_cm2"]
             if requests := report[job['id'].lower()].get('group_requests'):
                 job['group_requests'] = requests
             if job["mode"] == "correlation_2d":
