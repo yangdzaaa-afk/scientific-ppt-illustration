@@ -397,13 +397,13 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 config=Path(args["reference_plan"])
                 plan_sha=(plan["workflow"]["artifacts"].get("source_2") or {}).get("sha256")
                 spec = bound_reference_plan(config,path,digest,expected_plan_sha256=plan_sha,require_portable=args.get("require_portable_reference") is True)
+                from reference_style import bind_enhancement_request
+                bind_enhancement_request(spec.get("style_policy"),plan["request"])
                 if "portable_spheres" in spec:
                     from reference_reconstruction import _normalise_request
                     normalized=_normalise_request(spec)
                     if normalized["portable_spheres"]:
                         from reference_scene_bridge import plan_scene_reference
-                        from reference_style import bind_enhancement_request
-                        bind_enhancement_request(normalized.get("style_policy"),plan["request"])
                         binding=plan_scene_reference(config,normalized)
                         receipt.update(source_sha256=digest,reviewed_plan_sha256=plan_sha,
                                        delivery_boundary="Declared source-bound native sphere owners; actual issuance, shape/size/style checks and visual review remain separate.")
