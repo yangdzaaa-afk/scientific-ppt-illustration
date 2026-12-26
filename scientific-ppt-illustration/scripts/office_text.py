@@ -302,6 +302,13 @@ def _picture_part(archive, slide, name, changes=None, size=None):
     return target
 
 
+def aspect_mismatch(old_size, new_size):
+    """Exact relative pixel aspect change. Both 0.5% endpoints are allowed."""
+    ow, oh = old_size
+    nw, nh = new_size
+    return abs(nw * oh - nh * ow) * 200 > nh * ow
+
+
 def _private_images(archive, images, base, suffix, changes):
     """Refresh selected private raster parts while preserving inline drawing geometry."""
     from office_pictures import isolate, locate
@@ -390,7 +397,7 @@ def _private_images(archive, images, base, suffix, changes):
                 raise ValueError(f"{part}: retain the original image format")
             if suffix == ".pptx" and entry.get("fit") == "contain":
                 _picture_part(archive, entry["slide"], entry["name"], changes, new.size)
-            elif abs(new.width * old.height / (new.height * old.width) - 1) > 0.005:
+            elif aspect_mismatch(old.size, new.size):
                 raise ValueError(
                     f"{part}: image aspect changed. Fit it to the existing frame first."
                 )

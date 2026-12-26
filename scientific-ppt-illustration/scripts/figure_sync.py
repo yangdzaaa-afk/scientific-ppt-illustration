@@ -13,7 +13,7 @@ from zipfile import ZipFile
 from PIL import Image
 from pptx import Presentation
 
-from office_text import edit_text
+from office_text import aspect_mismatch, edit_text
 from powerpoint_visual_review import review
 from word_figure_image import _check_working_copy, _select
 
@@ -28,11 +28,11 @@ def identify(text):
         return ("Scheme" if match[1].lower() == "scheme" else "Figure") + " " + match[2]
 
 
-def bindings(doc, deck, labels):
+def bindings(doc, deck, labels, *, presentation=None):
     names = [identify(label) for label in labels]
     if not names or None in names or len(set(names)) != len(names):
         raise ValueError("Specify unique full labels, never a subpanel as a complete figure")
-    slides = list(Presentation(deck).slides)
+    slides = list((presentation if presentation is not None else Presentation(deck)).slides)
     rows = []
     with ZipFile(doc) as z:
         _check_working_copy(z)
@@ -65,10 +65,26 @@ def previews(path, prefix, regions):
         return list(im.size)
 
 
+def check_aspects(rows, sizes):
+    problems, compatible = [], []
+    for row, size in zip(rows, sizes, strict=True):
+        if aspect_mismatch(row["size"], size):
+            ow, oh = row["size"]
+            nw, nh = size
+            delta = abs(nw * oh - nh * ow) / (nh * ow)
+            problems.append(f"{row['label']}（第{row['slide']}页，Word {ow}×{oh}，PPT {nw}×{nh}，偏差 {delta:.2%}）")
+        else:
+            compatible.append(row["label"])
+    if problems:
+        subset = ("可单独审阅比例相符的 " + "、".join(compatible) + "。" if compatible else "")
+        raise ValueError("宽高比偏差超过 0.5%，无法在原框无失真换图：" + "；".join(problems) +
+                         "。本批保留原图，不自动拉伸或裁剪。请按原图比例制作对应图后重试。" + subset)
+
+
 def prepare(doc, deck, labels, folder, regions):
     pins = [digest(doc), digest(deck)]
-    rows = bindings(doc, deck, labels)
-    folder.mkdir(parents=True, exist_ok=False)
+    presentation = Presentation(deck)
+    rows = bindings(doc, deck, labels, presentation=presentation)
     widths = {}
     with ZipFile(doc) as z:
         for row in rows:
@@ -76,9 +92,22 @@ def prepare(doc, deck, labels, folder, regions):
                 widths[row["slide"]] = max(1800, original.width)
                 row["dpi"] = original.info.get("dpi")
                 row["size"] = list(original.size)
+    # Match the host export dimensions. Do not request approval for a batch
+    # that cannot pass the same pixel-aspect guard in the Word writer.
+    w, h = presentation.slide_width, presentation.slide_height
+    if not w or not h:
+        raise ValueError("Missing slide dimensions")
+    check_aspects(rows, [(width, max(1, round(width * h / w))) for width in widths.values()])
+    folder.mkdir(parents=True, exist_ok=False)
     host = review(deck, folder / "slides", page_widths=widths)
     if host.get("source_sha256") != pins[1] or host.get("visual_export") != "pass" or "error" in host:
         raise ValueError(host.get("error", "Private PowerPoint verification failed"))
+    # Validate actual exports too, before DPI changes or receipt publication.
+    sizes = []
+    for row in rows:
+        with Image.open(folder / "slides" / f"page-{row['slide']}.png") as image:
+            sizes.append(image.size)
+    check_aspects(rows, sizes)
     with ZipFile(doc) as z:
         for row in rows:
             i = row["slide"]
