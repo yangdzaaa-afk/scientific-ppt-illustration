@@ -641,7 +641,7 @@ def _word_pdfs(stage, names):
     return records
 
 
-def step(manifest, changes, output, *, _session_stack=None):
+def step(manifest, changes, output, *, expected_figure=None, _session_stack=None):
     manifest, changes = (
         Path(manifest).resolve(strict=True),
         Path(changes).resolve(strict=True),
@@ -766,6 +766,13 @@ def step(manifest, changes, output, *, _session_stack=None):
     pins = {p: _pin(p) for p in sources}
     if pins[manifest] != manifest_pin or pins[changes] != request_pin:
         raise ValueError("The request changed during parsing")
+    identity = None
+    if expected_figure is not None:
+        from linked_figure_identity import verify
+
+        if pins[(folder / state["base"]).resolve()] != state["sha256"]:
+            raise ValueError("Review required: registered Figure artwork changed; verify before selecting by number")
+        identity = verify(folder, state["documents"], expected_figure)
     if palette_path is not None and pins[palette_path] != palette_update["sha256"]:
         raise ValueError("The updated semantic palette changed during parsing")
     if registered_path is not None and pins[registered_path] != registered_palette["sha256"]:
@@ -1033,6 +1040,8 @@ def step(manifest, changes, output, *, _session_stack=None):
                 if new[k] != previous[k]
             },
         }
+        if identity is not None:
+            report["figure_identity"] = identity
         if auto:
             report["manuscript_bindings"] = auto
             report["review"].extend(auto["review"])

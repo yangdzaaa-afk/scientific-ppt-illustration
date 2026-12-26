@@ -90,7 +90,7 @@ def run_linked_case(folder):
     register(save(folder / "prepared-config.json", config), manifest)
     frozen = {p: p.read_bytes() for p in folder.iterdir() if p.is_file()}
     out = folder / "delivered"
-    state = run_request("修改 Figure 3 后同步正文、SI 和汇报", sources=[manifest, changes],
+    state = run_request("修改 Figure 1 后同步正文、SI 和汇报", sources=[manifest, changes],
                         destination=out, allow_host=True)
     assert state["status"] == "succeeded", state["nodes"]
     assert not state["artifacts"]["result_1"]["metadata"]["report"]["review"]

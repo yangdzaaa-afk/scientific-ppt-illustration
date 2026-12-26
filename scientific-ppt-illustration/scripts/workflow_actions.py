@@ -921,7 +921,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             }.items() if re.search(cue, request)}
         if required - roles:
             raise ValueError("Missing linked document roles: " + ", ".join(sorted(required - roles)))
-        report = step(source, source_path("changes"), destination)
+        from route_support import linked_figure_number
+
+        number = linked_figure_number(request, declared="linked_figure_caption_edit" in
+                                      context.node.metadata.get("matched_triggers", []))
+        report = step(source, source_path("changes"), destination, expected_figure=number)
         target = destination / "series.json"
     elif route in {"field_panels", "microscopy"}:
         if route == "field_panels":
