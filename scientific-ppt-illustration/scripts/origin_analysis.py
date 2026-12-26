@@ -753,6 +753,8 @@ def analyze(config, folder):
     if folder.exists():
         raise FileExistsError(folder)
     cfg = json.loads(config.read_text(encoding="utf-8-sig"))
+    if "correlation_axis_order" in cfg:
+        raise ValueError("Specify correlation_axis_order on the individual correlation_2d job")
     if _group_requests(cfg):
         raise ValueError("Specify group_curves on a particular analysis job/panel, not globally")
     folder.parent.mkdir(exist_ok=True, parents=True)
@@ -766,6 +768,8 @@ def analyze(config, folder):
             group_requests = _group_requests(job)
             if any(v not in ("off", "auto", "require") for v in group_requests.values()):
                 raise ValueError("group_curves must be auto, require or off")
+            if "correlation_axis_order" in job and job["mode"] != "correlation_2d":
+                raise ValueError("Specify correlation_axis_order only on a correlation_2d job")
             if job["mode"] == "wt_exafs":
                 from wt_exafs_contract import location
                 location(cfg)

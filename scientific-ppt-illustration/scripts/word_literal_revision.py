@@ -27,14 +27,18 @@ def intent(request):
         return None
     suffix=re.search(r"[，,]\s*(?:其余不动|其余不变|保留其他修订|其他修订不变)$",text)
     if suffix: text=text[:suffix.start()]
+    from word_comment_scope import peel
+    text,note=peel(text)
     match=EDIT.fullmatch(text) or DECIDE.fullmatch(text)
     if not match:
         return {"issue":"请分别提出一处 Word 文字修订或一处接受/拒绝决定，明确引号中的原文和新文；不会默认接受全部或处理附加动作。"}
     old,new=match["old"],match["new"]
     if not old.strip() or not new.strip() or old==new or any(ord(c)<32 for c in old+new):
         return {"issue":"请提供不同且非空的单行原文与新文。"}
+    if note is not None and (not note.strip() or any(ord(c)<32 for c in note)):
+        return {"issue":"请逐字引用一条非空的单段批注。"}
     action=match.groupdict().get("action")
-    return {"action":("accept" if action=="接受" else "reject" if action else "replace"),"old":old,"new":new}
+    return {"action":("accept" if action=="接受" else "reject" if action else "replace"),"old":old,"new":new,**({"comment_text":note} if note is not None else {})}
 
 
 def _quoted(text):
@@ -144,7 +148,7 @@ def _glyphs(text):
     return ''.join(script_char(c)[0] for c in text)
 
 
-def _parts(path):
+def _parts(path, note=None):
     data=path.read_bytes()
     with ZipFile(BytesIO(data)) as z:
         names=z.namelist()
@@ -155,7 +159,12 @@ def _parts(path):
             s=xml(z.read("word/settings.xml"))
             if any(n.get(W+"enforcement","").casefold() in ("true","1","on") for n in s.iter(W+"documentProtection")):
                 raise ValueError("Word document protection is enforced; do not bypass it")
-        return sha256(data).hexdigest(),xml(z.read("word/document.xml")),_style_tables(z)
+        root=xml(z.read("word/document.xml"))
+        scope=None
+        if note is not None:
+            from word_comment_scope import resolve
+            scope=resolve(z,root,note)
+        return sha256(data).hexdigest(),root,_style_tables(z),scope
 
 
 def bind(path, edit, expected):
@@ -164,7 +173,7 @@ def bind(path, edit, expected):
     from copy import deepcopy
     path=Path(path)
     if path.suffix.lower()!=".docx":raise ValueError("选择当前要修改的一份 DOCX，其他文档不动。")
-    digest,root,tables=_parts(path)
+    digest,root,tables,scope=_parts(path,edit.get("comment_text"))
     if digest!=expected:raise ValueError("Word source changed since it was frozen")
     old,new,action=edit["old"],edit["new"],edit["action"]
     old_trace,new_trace=_quoted(old),_quoted(new)
@@ -173,26 +182,38 @@ def bind(path, edit, expected):
         # A second visible occurrence in a protected field/other paragraph is not
         # permission to guess which occurrence the author meant.
         bodies=list(root.find(W+"body").iter(W+"p"))
-        count=0;anchor=None
-        for para in bodies:
-            raw="".join(n.text or "" for n in para.iter(W+"t"))
-            for hit in re.finditer("(?="+re.escape(old_glyphs)+")",_glyphs(raw)):
-                count+=1
-                if count==1:anchor=raw[hit.start():hit.start()+len(old_glyphs)]
-        if count!=1:raise ValueError(f"需要正文中唯一可见原文，当前命中 {count} 处；不猜测、不修改。")
-        row={"anchor":anchor,"replace":new}
-        p,runs,start,end,_=_locate(row,list(_segments(root)),root,None)
+        if scope:
+            identity,comments,selected=scope
+            if any(n.tag!=W+"r" for n in selected):
+                raise ValueError("批注所选范围不是完整、可编辑的普通原文。")
+            anchor="".join(n.findtext(W+"t","") for n in selected)
+            if _glyphs(anchor)!=old_glyphs:
+                raise ValueError("批注的完整选区与引号原文不同；不会退回全稿查找。")
+            row={"anchor":anchor,"replace":new,"comment":identity}
+        else:
+            count=0;anchor=None;comments=None
+            for para in bodies:
+                raw="".join(n.text or "" for n in para.iter(W+"t"))
+                for hit in re.finditer("(?="+re.escape(old_glyphs)+")",_glyphs(raw)):
+                    count+=1
+                    if count==1:anchor=raw[hit.start():hit.start()+len(old_glyphs)]
+            if count!=1:raise ValueError(f"需要正文中唯一可见原文，当前命中 {count} 处；如有精确选区，可在原请求末尾加“仅限批注”并逐字引用该条批注。不会猜测或修改。")
+            row={"anchor":anchor,"replace":new}
+        p,runs,start,end,_=_locate(row,list(_segments(root)),root,comments)
         if p.getparent().tag!=W+"body": raise ValueError("选择普通正文段落，不修改表格、文本框或其他范围。")
         if _signature(runs,p,tables,'t',(start,end))!=old_trace:
             raise ValueError("引号中的原文与 Word 实际上下标不符；不修改。")
         if new_glyphs==old_glyphs:
             raise ValueError("Visible text is unchanged; use a separate formatting decision")
-        return {"source_sha256":digest,"paragraph":bodies.index(p)+1,"operations":{"tracked_edits":[row]}}
+        return {"source_sha256":digest,"paragraph":bodies.index(p)+1,"operations":{"tracked_edits":[row]},
+                **({"comment_id":scope[0]} if scope else {})}
     # Exact adjacent replacement pair, same original author/time, not a partial
     # match or unrelated simultaneous acceptance of pre-existing revisions.
     if action not in ("accept","reject"):raise ValueError("Unknown Word text decision")
     pairs=[]
-    for d in root.iter(W+"del"):
+    if scope and (len(scope[2])!=2 or [n.tag for n in scope[2]]!=[W+"del",W+"ins"]):
+        raise ValueError("批注完整选区不是这一对相邻的删除与插入修订；其他修订不作决定。")
+    for d in ([scope[2][0]] if scope else root.iter(W+"del")):
         i=d.getnext()
         if i is None or i.tag!=W+"ins":continue
         if (_glyphs("".join(n.text or "" for n in d.iter(W+"delText")))!=old_glyphs
@@ -210,7 +231,7 @@ def bind(path, edit, expected):
     if rows[0]["id"] == rows[1]["id"]:raise ValueError("Ambiguous Word revision IDs")
     _revision_edits(deepcopy(root),rows)  # validate in memory; do not write or refresh fields in discovery
     return {"source_sha256":digest,"paragraph":list(root.find(W+"body").iter(W+"p")).index(p)+1,
-            "operations":{"revisions":rows}}
+            "operations":{"revisions":rows},**({"comment_id":scope[0]} if scope else {})}
 
 
 def apply_bound(source, target, edit, expected, receipt):
@@ -231,10 +252,23 @@ def apply_bound(source, target, edit, expected, receipt):
         out_hash=sha256(stage.read_bytes()).hexdigest()
         if edit["action"]=="replace":
             undo=bind(stage,edit|{"action":"reject"},out_hash)
+            if "comment_id" in receipt and (undo.get("comment_id"),undo["paragraph"])!=(receipt["comment_id"],receipt["paragraph"]):
+                raise ValueError("Saved revision no longer belongs to the selected comment")
             if {r["id"] for r in undo["operations"]["revisions"]}!={r["id"] for r in result["tracked_edits"][0]["revisions"]}:
                 raise ValueError("Cannot verify exact reversible Word text pair in saved DOCX")
+        elif "comment_id" in receipt:
+            # Reopen the decided copy: the same note must still enclose exactly
+            # the requested visible text, not a neighboring duplicate pair.
+            _,root,tables,scope=_parts(stage,edit["comment_text"])
+            identity,_,selected=scope
+            p=selected[0].getparent()
+            literal=edit["new"] if edit["action"]=="accept" else edit["old"]
+            if (identity!=receipt["comment_id"] or list(root.find(W+"body").iter(W+"p")).index(p)+1!=receipt["paragraph"]
+                    or _signature(selected,p,tables,"t")!=_quoted(literal)):
+                raise ValueError("Cannot verify the decided native text at the original comment range")
         if sha256(source.read_bytes()).hexdigest()!=expected:raise ValueError("Frozen source changed")
         os.link(stage,target)
     return {"source_sha256":expected,"output_sha256":out_hash,"action":edit["action"],"paragraph":receipt["paragraph"],
+            **({"comment_id":receipt["comment_id"]} if "comment_id" in receipt else {}),
             "revisions":(result["tracked_edits"][0]["revisions"] if edit["action"]=="replace" else receipt["operations"]["revisions"]),
             "boundary":"OOXML saved; no Word desktop, field refresh, or unrelated decision."}

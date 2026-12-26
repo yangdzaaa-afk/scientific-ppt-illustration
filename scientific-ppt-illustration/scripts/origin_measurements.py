@@ -243,7 +243,14 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
         a -= a.mean(axis=0)
         z = a.T @ a / (len(a) - 1)
         graphs.append(matrix(axes, z, x, x))
-        if job.get("asynchronous"):
+        asynchronous = job.get("asynchronous", False)
+        if "correlation_axis_order" in job and (asynchronous is not True or job["correlation_axis_order"] is None):
+            raise ValueError("Specify correlation_axis_order only for a requested asynchronous matrix")
+        if type(asynchronous) is not bool:
+            raise ValueError("asynchronous must be true or false")
+        info = {"reference":"mean"}
+        if asynchronous:
+            orientation = _async_axis_roles(axes, job.get("correlation_axis_order"))
             t = np.asarray(job["perturbation"], float)
             if (
                 t.shape != (len(a),)
@@ -257,8 +264,13 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
             kernel = np.divide(
                 1.0, np.pi * diff, out=np.zeros_like(diff, float), where=diff != 0
             )
-            graphs.append(matrix(axes, a.T @ kernel @ a / (len(a) - 1), x, x, "_async"))
-        return dict(reference="mean")
+            paired = a.T @ kernel @ a / (len(a) - 1)  # paired[first spectral argument, second]
+            # The file stores Z[Y, X]. Transpose the *argument layout*, never
+            # negate an observed feature, swap labels or reverse the perturbation.
+            values = paired.T if orientation["x_argument"] == "nu1" else paired
+            graphs.append(matrix(axes, values, x, x, "_async"))
+            info["asynchronous_axes"] = orientation
+        return info
     if m in ("xanes_lcf", "exafs_fit", "rietveld"):
         x, y = get("x"), get("y")
         r = {}
@@ -427,3 +439,54 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
             legend="hide",
         )
     return r
+
+
+def _async_axis_roles(axes, axis_order=None):
+    """Map Noda argument order to Origin column-X/row-Y without renaming either axis.
+
+    With no stated roles keep the old byte-level orientation: mathematical row
+    argument nu1 was written as an Origin Y row. Tell the reader this explicitly.
+    """
+    import re
+    import unicodedata
+
+    if not isinstance(axes, list) or len(axes) != 2 or not all(isinstance(v, str) and v.strip() for v in axes):
+        raise ValueError("Supply the two displayed X/Y spectral axis titles for the asynchronous matrix")
+    declared = []
+    for label in axes:
+        # A superscript is a power (ν²), NOT argument ν₂. Never use NFKC
+        # on the whole scientific label. Translate only actual subscript digits.
+        text = unicodedata.normalize("NFC", label).casefold().translate(
+            str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
+        )
+        # Match an argument symbol, not cm⁻¹, a sample named Menu1, an isotope,
+        # or an ordinary digit elsewhere in a title. Accept nu1, ν₁ and TeX.
+        matches = re.findall(r"(?<![a-z0-9])(?:ν|nu)\s*(?:_\s*\{\s*([0-9]+)\s*\}|"
+                             r"_\s*\(\s*([0-9]+)\s*\)|_?\s*([0-9]+(?:\.[0-9]+)?))(?![a-z0-9])", text)
+        roles = {next(v for v in m if v) for m in matches}
+        if len(roles)>1 or roles - {"1","2"}:
+            raise ValueError("Ambiguous spectral argument in axis title; use one ν₁ or ν₂ per axis")
+        declared.append(next(iter(roles)) if roles else None)
+    x, y = declared
+    if axis_order is not None:
+        if axis_order not in (["nu1", "nu2"], ["nu2", "nu1"]):
+            raise ValueError("correlation_axis_order must give the X and Y argument: [nu1, nu2] or [nu2, nu1]")
+        first, second = [v[-1] for v in axis_order]
+        if (x and x != first) or (y and y != second):
+            raise ValueError("correlation_axis_order conflicts with the spectral arguments in the displayed axis titles")
+        x, y = first, second
+        basis = "explicit job correlation_axis_order (X, Y)"
+    elif x and y:
+        if x == y:
+            raise ValueError("Asynchronous X and Y cannot both name the same spectral argument")
+        basis = "both spectral arguments specified in the axis titles"
+    elif x or y:
+        x = x or ("2" if y == "1" else "1")
+        y = y or ("2" if x == "1" else "1")
+        basis = "one spectral argument specified; the other is its unique complement"
+    else:
+        x, y = "2", "1"
+        basis = "unqualified titles: historical first argument on Y rows, second on X columns"
+    return {"x_argument": "nu"+x, "y_argument": "nu"+y, "matrix_storage": "Z[y_row, x_column]",
+            "basis": basis, "transform": "mean-centered; N[j,k] = 1/(pi*(k-j)) off diagonal, 0 on diagonal; divide by m-1",
+            "scope": "Signed correlation on the supplied ordered spectra; no kinetic sequence or causal assignment inferred."}

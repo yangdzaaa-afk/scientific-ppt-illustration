@@ -205,6 +205,11 @@ def prepare(config, destination, frozen, *, request=""):
         for job in jobs:
             if requests := report[job['id'].lower()].get('group_requests'):
                 job['group_requests'] = requests
+            if job["mode"] == "correlation_2d":
+                axes = report[job["id"].lower()]["results"].get("asynchronous_axes")
+                if axes:
+                    job["asynchronous_matrix"] = {"panel": job["id"]+"_async",
+                        "x_column_argument": axes["x_argument"], "y_row_argument": axes["y_argument"]}
             if job['mode']=='wt_exafs':
                 observed=report[job['id'].lower()]['results']
                 source=job.pop('wt_declaration')['source']

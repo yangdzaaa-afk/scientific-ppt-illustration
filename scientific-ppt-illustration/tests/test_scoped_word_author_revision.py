@@ -27,7 +27,8 @@ def elem(tag, props=None, text=None):
     return n
 
 def source(p,duplicate=False,protected=False):
-    doc=Document();doc.add_heading("Acquisition notes",0)
+    # A duplicated main is not an SI; exercise the revision path on two genuinely distinct manuscripts.
+    doc=Document();doc.add_heading("Supplementary acquisition notes" if p.stem.casefold()=="si" else "Acquisition notes",0)
     para=doc.add_paragraph("Record the ")
     if protected:
         f=elem("fldSimple",{"instr":" ADDIN ZOTERO_ITEM CSL_CITATION test "})

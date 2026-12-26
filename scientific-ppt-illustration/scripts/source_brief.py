@@ -85,7 +85,7 @@ _DESCRIPTIONS = {
     "authored_native_scene": ("scene_delivery.compile_scene_ir","new .pptx or output directory",["one authored Scene IR JSON with page and native objects"]),
     "origin_project_inventory": ("origin_figures.inventory",None,["one .opj/.opju project","--allow-host and licensed Windows Origin to inspect all saved pages/layers"]),
     "origin_embedded_replacement": ("origin_package.replace","new .pptx",["named original and donor PPTX","one existing slide/object key in each"]),
-    "scoped_word_text_revision": ("manuscript_objects.apply","new .docx",["one current DOCX", "a unique quoted replacement or exact adjacent paired decision"]),
+    "scoped_word_text_revision": ("manuscript_objects.apply","new .docx",["one current DOCX", "unique quoted text/pair, or that complete selection in one explicitly quoted Word comment"]),
     "origin_xrd_candidate_cards": ("xrd_pipeline.run", "new .opju",
                                   ["one measured 2theta/intensity table", "explicit candidate cards and radiation", "private Windows OriginPro"]),
     "origin_grouped_raw": ("origin_figures.build","new OPJU or new output directory",["one raw shared-X numeric table","declared X/Y column roles and common ordinate title","private registered Windows OriginPro; PowerPoint additionally for an embedded PPT"]),
@@ -185,6 +185,7 @@ def describe_binding(mode, plan, args, *, inspect_content):
             if bound:
                 receipt["source_sha256"]=bound["source_sha256"]
                 parameters={**args["word_literal_revision"],"paragraph":bound["paragraph"]}
+                if "comment_id" in bound:parameters["comment_id"]=bound["comment_id"]
                 if "revisions" in bound["operations"]:parameters["pair"]=bound["operations"]["revisions"]
         elif mode == "origin_xrd_candidate_cards":
             receipt["delivery_boundary"] = "Specified COD calculations are candidates only. No elemental expansion, ICDD cards, phase confirmation, PPT, or OLE. Windows OriginPro is needed for a new OPJU."

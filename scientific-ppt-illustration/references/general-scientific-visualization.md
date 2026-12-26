@@ -86,7 +86,7 @@ CSV/TSV 或选定 XLSX 表/列，数值需有限。每个 job 给唯一 id、sou
 | xanes_lcf | 同一表中 x 是共用能量，y 是样品，series 是参考谱；在全谱或指定 window 内求非负、和为 1 的拟合系数、残差、RMSE。不对齐/归一化，不将系数当化学比例 |
 | xanes_edge、peak_track | x、series、window、conditions，指定窗口内最大一阶导数或最大强度的位置随条件变化，不自动判定价态或归属峰 |
 | exafs_fit、rietveld | x、y、fit，可选 series 为已有路径/物相分量，绘制实验、给定拟合和残差。未执行 EXAFS 物理拟合或 Rietveld 精修 |
-| correlation_2d | x、series 为有序光谱列，均值中心化后计算同步矩阵。asynchronous=true 时 perturbation 须给均匀递增条件 |
+| correlation_2d | x、series 为有序光谱列，均值中心化后计算同步矩阵。asynchronous=true 时 perturbation 须给均匀递增条件。异步矩阵行=纵轴、列=横轴；可用轴标题 ν₁/ν₂ 或本 job 的 `correlation_axis_order:["nu1","nu2"]` 明确横/纵参数（也可反向）。均未声明则保持旧约定：横 ν₂、纵 ν₁，并在交接报告标明，不自动推断响应先后 |
 | nmr、chromatogram | x、y。NMR 反转 ppm 轴。可用 labels 标注、regions 给积分区间。输入应已校相及扣基线 |
 | tauc | wavelength_nm、alpha、exponent，按指定指数变换为 (αhν)ᵖ，不自动选窗口或报告带隙 |
 
