@@ -33,3 +33,24 @@ def test_portable_bundle_and_old_install(tmp_path):
     with pytest.raises(ValueError):
         bundle(dest, tmp_path/"bad.zip", items)
     assert not (tmp_path/"bad.zip").exists()
+
+
+def test_installed_entry_names_and_shared_runner():
+    import re
+    from skill_bundle import ROOT
+
+    labels = set()
+    for name in PACKAGES:
+        folder = ROOT / name
+        skill = (folder / "SKILL.md").read_text(encoding="utf8")
+        front = skill.split("---", 2)[1]
+        assert re.search(r"^name: " + re.escape(name) + r"$", front, re.M)
+        metadata = (folder / "agents/openai.yaml").read_text(encoding="utf8")
+        assert "allow_implicit_invocation: true" in metadata
+        labels.add(re.search(r'^  display_name: "([^"]+)"$', metadata, re.M)[1])
+        assert "scripts/scientific_ppt.py" in skill
+        if name != MAIN:
+            assert f'default_prompt: "${name} ' in metadata
+            assert f"../{MAIN}/SKILL.md" in skill
+            assert not (folder / "scripts").exists()
+    assert len(labels) == len(PACKAGES)
