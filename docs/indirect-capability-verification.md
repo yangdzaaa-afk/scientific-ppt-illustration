@@ -4,6 +4,8 @@
 
 **本轮范围**：源码 `9932f789ee17`；Linux (headless)，Python 3.12.16。另行比对 63 个实际产物的字节数和 SHA-256。此计数不是图稿视觉质量或宿主渲染的鉴定。
 
+**后续新增 B 档（不并入以上旧快照计数）**：[C029 光学窗实跑记录](indirect-capability-C029.json)。单项补测单列；不要将它的运行日期或验收结果套用到旧批次的 64 项。
+
 **实跑结果**：failed 1，succeeded 63。
 **证据分级**：环境阻塞 1，产物已生成、未充分断言功能 58，功能产物断言通过 5。
 partial 不是功能失效，也不是已全面验收；历史人工标签只作对照。
@@ -194,6 +196,7 @@ partial 不是功能失效，也不是已全面验收；历史人工标签只作
 ```sh
 python tools/indirect_capability_probe.py            # 重跑全部并重写两份报告
 python tools/indirect_capability_probe.py --only C001,C004
+python tools/indirect_capability_probe.py --record-supplement C029  # 单独重跑这项后续新增能力
 python tools/indirect_capability_probe.py --check    # 只校验已提交报告
 python -m pytest scientific-ppt-illustration/tests/test_indirect_capability_report.py -q
 ```

@@ -1,0 +1,143 @@
+{
+ "id": "C029",
+ "name": "透明介质光学近似",
+ "category": "material",
+ "status": "partial",
+ "tier_at_audit": "B_indirect",
+ "tier_now": "B_indirect",
+ "routes_now": [],
+ "scenario": "optical_window",
+ "task": {
+  "request": "按这份场景方案原样生成可编辑的 PPT",
+  "sources": [
+   "optical-window.json"
+  ],
+  "destination": "optical-window.pptx",
+  "allow_host": false,
+  "assemble": false,
+  "operations": false
+ },
+ "route": "scene_compile",
+ "run_status": "succeeded",
+ "node_errors": [],
+ "missing_parameters": {},
+ "error": null,
+ "seconds": 0.554,
+ "implementation_modules": [
+  "optical_layers",
+  "scene_optical"
+ ],
+ "characteristic_modules": [
+  "optical_layers",
+  "scene_optical"
+ ],
+ "entered_functions": {
+  "optical_layers": [
+   "Budget.__post_init__",
+   "Glass.__post_init__",
+   "Insert.__post_init__",
+   "Light.__post_init__",
+   "Liquid.__post_init__",
+   "Paint.native",
+   "Section.__post_init__",
+   "View.__post_init__",
+   "_digest",
+   "body",
+   "emit_optical",
+   "layer_metadata",
+   "liquid_palette",
+   "mix",
+   "number",
+   "polygon",
+   "prepare_optical",
+   "rectangle",
+   "rgb",
+   "vector",
+   "verify_plan",
+   "vessel_metadata"
+  ],
+  "scene_optical": [
+   "register_optical_vessel"
+  ]
+ },
+ "import_time_functions": {
+  "optical_layers": [
+   "Budget.__post_init__",
+   "Glass.__post_init__",
+   "Light.__post_init__",
+   "Liquid.__post_init__",
+   "View.__post_init__",
+   "number",
+   "rgb",
+   "vector"
+  ]
+ },
+ "modules_executed": [
+  "optical_layers",
+  "scene_optical"
+ ],
+ "modules_imported_not_executed": [],
+ "modules_not_imported": [],
+ "verdict": "executed",
+ "characteristic_executed": [
+  "optical_layers",
+  "scene_optical"
+ ],
+ "characteristic_missing": [],
+ "tier_source_revision": "8453e44",
+ "snapshot": "9c2d96fd2fa2fccc96a86c353e87f3db4f9fbea3862c94b42678ea50ba15fd97",
+ "artifact_checks": {
+  "native_paths": 11,
+  "ordered_roles": [
+   "rear_wall",
+   "insert_behind_liquid_Rear",
+   "liquid_bulk",
+   "insert_interior_Probe",
+   "liquid_front",
+   "front_wall"
+  ],
+  "liquid_box_emu": [
+   934720,
+   1117600,
+   1584960,
+   812800
+  ],
+  "liquid_first_stop": [
+   "2B768A",
+   32000
+  ],
+  "front_glass_stops": [
+   [
+    "9AD9E2",
+    16000
+   ],
+   [
+    "9AD9E2",
+    2800
+   ],
+   [
+    "9AD9E2",
+    2400
+   ],
+   [
+    "9AD9E2",
+    12000
+   ]
+  ],
+  "source_sha256": "c8150b0a106c3c2da25227f55e23d5180cc00d442d329fccd0dce6c7da702b7d"
+ },
+ "source_base_revision": "1c58787857ea573186e8a1ab035b6ab410fa7d04",
+ "optical_module_sha256": {
+  "optical_layers": "bed6553ff4abbb052634cb7960f36d551bca2eb5139bb7226608c1e99f23252b",
+  "scene_optical": "ca49ac7ba70bc7cd2b649aa2044ec931feae406c44b67414945180a95431f8d3"
+ },
+ "observed_artifact": {
+  "name": "optical-window.pptx",
+  "bytes": 30588,
+  "sha256": "44275338f27bed91fb0cedfa21fb9edbeb040a867ed4690e2d3b575140483b0e"
+ },
+ "runtime_verdict": "verified",
+ "feature_evidence": "yes",
+ "feature_evidence_basis": "reopened native optical paths: source liquid level/opacity, transparent front glass and two electrode depth slots",
+ "note": "reopened native optical paths: source liquid level/opacity, transparent front glass and two electrode depth slots"
+}

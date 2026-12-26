@@ -28,6 +28,7 @@ Usage:
     python tools/indirect_capability_probe.py                 # run all probes + write reports
     python tools/indirect_capability_probe.py --only C001,C004
     python tools/indirect_capability_probe.py --check         # verify reports without running
+    python tools/indirect_capability_probe.py --record-supplement C029  # refresh only this later cohort
 
 The worker mode is internal: ``--worker <capability-id> --work <fresh dir>``.
 """
@@ -795,7 +796,26 @@ def sc_figure_contract(work: Path) -> dict:
             "sources": [request], "destination": work / "frozen.json"}
 
 
+def sc_optical_window(work: Path) -> dict:
+    # The author supplies the section and the height fraction (not a volume
+    # fraction). Do not supply precomputed layers, colors of stops or z order.
+    inserts = [{"name": name, "slot": slot, "fill": "886644",
+                "commands": [["M", x, 25], ["L", x+10, 25], ["L", x+10, 135],
+                             ["L", x, 135], ["Z"]]}
+               for name, slot, x in (("Rear", "behind_liquid", 30), ("Probe", "interior", 70))]
+    src = _write_json(work / "optical-window.json", {
+        "schema_version": 1, "page": {"width": 470, "height": 310},
+        "objects": [{"type": "optical_vessel", "id": "Cell", "geometry": {
+            "section": {"kind": "window", "outer": [0, 0, 180, 160], "inner": [12, 16, 168, 144]},
+            "view": {"origin": [80, 46], "scale": 1},
+            "liquid": {"level": .625, "color": "2B768A", "opacity": .32},
+            "glass": {"tint": "9AD9E2", "front_alpha": .08}, "inserts": inserts}}]})
+    return {"request": "按这份场景方案原样生成可编辑的 PPT", "sources": [src],
+            "destination": work / "optical-window.pptx"}
+
+
 SCENARIOS = {
+    "optical_window": sc_optical_window,
     "h_cell": sc_h_cell,
     "template_style": sc_template_style,
     "figure_contract": sc_figure_contract,
@@ -874,6 +894,7 @@ PROBES = {
                            "sphere_material", "scene_sphere_material", "visual_region",
                            "scene_visual", "procedural_texture", "surface_texture"]),
     "C028": ("scene_ir", ["projected_illustration"]),
+    "C029": ("optical_window", ["optical_layers", "scene_optical"]),
     "C031": ("render3d_field", ["cube_data", "volume_geometry", "mesh_processing"]),
     "C032": ("h_cell", ["scientific_components"]),
     "C033": ("scene_ir", ["scene_layout", "scene_compiler"]),
@@ -1089,6 +1110,15 @@ ASSIGNED_TIER_B = (
 )
 
 
+# Later entrants have their own dated receipts: they do not alter either the
+# membership or the environment/acceptance counts of the frozen 64-row run.
+SUPPLEMENTAL_AUDITS = {"C029": "8453e44"}
+
+
+def _supplement_path(cap_id):
+    return OUT_JSON.with_name(f"indirect-capability-{cap_id}.json")
+
+
 def _audit_capabilities() -> dict[str, dict]:
     data = json.loads(AUDIT.read_text(encoding="utf-8"))
     return {cap["id"]: cap for cap in data["capabilities"]}
@@ -1098,7 +1128,7 @@ def assigned_rows() -> list[dict]:
     """Rows for the assigned capabilities, with live tier/route annotations."""
     caps = _audit_capabilities()
     rows = []
-    for cap_id in sorted(ASSIGNED_TIER_B):
+    for cap_id in sorted(set(ASSIGNED_TIER_B) | SUPPLEMENTAL_AUDITS.keys()):
         cap = caps[cap_id]
         modules = [Path(s).stem for s in cap["implementation_scripts"] if s.endswith(".py")]
         rows.append({
@@ -1235,6 +1265,59 @@ def _snapshot():
     return digest.hexdigest()
 
 
+def _optical_window_assertions(path, calls):
+    """Independently read actual DrawingML paint, physical bounds and layer order."""
+    from zipfile import ZipFile
+    from lxml import etree as E
+    if not ({"prepare_optical", "emit_optical"} <= set(calls.get("optical_layers", ()))
+            and "register_optical_vessel" in calls.get("scene_optical", ())):
+        raise ValueError("expected optical plan, emission and scene-adapter calls")
+    with ZipFile(path) as z:
+        if any(n.startswith(("ppt/media/", "ppt/embeddings/")) for n in z.namelist()):
+            raise ValueError("optical output contains non-native media")
+        root = E.fromstring(z.read("ppt/slides/slide1.xml"))
+    ns = root.nsmap
+    group, = root.findall("p:cSld/p:spTree/p:grpSp", ns)
+    xf = group.find("p:grpSpPr/a:xfrm", ns)
+    # This fixture has page-space child coordinates (no unverified group transform).
+    if (xf.find("a:off", ns).attrib != xf.find("a:chOff", ns).attrib
+            or xf.find("a:ext", ns).attrib != xf.find("a:chExt", ns).attrib):
+        raise ValueError("unexpected group coordinate transform")
+    shapes = group.findall("p:sp", ns)
+    names = [sh.find("p:nvSpPr/p:cNvPr", ns).get("name") for sh in shapes]
+    roles = ["rear_wall", "insert_behind_liquid_Rear", "liquid_bulk",
+             "insert_interior_Probe", "liquid_front", "front_wall"]
+    at = [names.index("Cell / " + name) for name in roles]
+    if at != sorted(at) or len(names) != len(set(names)):
+        raise ValueError("optical source roles have ambiguous identity or wrong front/back order")
+    if not all(sh.find("p:spPr/a:custGeom/a:pathLst/a:path", ns) is not None for sh in shapes):
+        raise ValueError("expected editable native path geometry")
+    bulk = shapes[at[2]].find("p:spPr", ns)
+    def pair(prop, tag, attrs):
+        node = prop.find("a:xfrm/a:" + tag, ns)
+        return tuple(int(node.get(k)) for k in attrs)
+    bounds = pair(bulk, "off", ("x","y")) + pair(bulk, "ext", ("cx","cy"))
+    # 144 - .625 * (144 - 16) = 64; translated by +46 gives page y=110.
+    if bounds != tuple(v*10160 for v in (92,110,156,80)):
+        raise ValueError("saved liquid position/height differs from the authored cavity and level")
+    liquid_path, = bulk.findall("a:custGeom/a:pathLst/a:path", ns)
+    w, h = int(liquid_path.get("w")), int(liquid_path.get("h"))
+    if (w <= 0 or h <= 0 or [E.QName(cmd).localname for cmd in liquid_path] !=
+            ["moveTo", "lnTo", "lnTo", "lnTo", "close"] or
+            [(int(pt.get("x")), int(pt.get("y"))) for pt in liquid_path.findall("*/a:pt", ns)]
+            != [(0, 0), (w, 0), (w, h), (0, h)]):
+        raise ValueError("saved liquid path does not fill the declared rectangle")
+    def stops(prop):
+        return [(c.get("val"), int(c.find("a:alpha", ns).get("val")))
+                for c in prop.findall("a:gradFill/a:gsLst/a:gs/a:srgbClr", ns)]
+    liquid, glass = stops(bulk), stops(shapes[at[-1]].find("p:spPr", ns))
+    if (not liquid or liquid[0] != ("2B768A",32000) or not glass or
+            glass != [("9AD9E2", a) for a in (16000, 2800, 2400, 12000)]):
+        raise ValueError("saved liquid or front-glass native gradient opacity differs")
+    return {"native_paths": len(shapes), "ordered_roles": roles, "liquid_box_emu": list(bounds),
+            "liquid_first_stop": list(liquid[0]), "front_glass_stops": [list(st) for st in glass]}
+
+
 def _runtime_evidence(result, state, destination):
     """Distinguish a traced entry, a produced artifact and a tested feature."""
     if result["run_status"] != "succeeded" or result["node_errors"]:
@@ -1252,6 +1335,27 @@ def _runtime_evidence(result, state, destination):
     if not result["characteristic_executed"]:
         return "feature_not_reached", "no", "no characteristic module executed"
     cap_id = result["id"]
+    if cap_id == "C029":
+        src = destination.parent / "optical-window.json"
+        bound = artifact.get("metadata", {}).get("report", {}).get("authored_native_export", {})
+        if (bound.get("input_sha256") != hashlib.sha256(src.read_bytes()).hexdigest() or
+                bound.get("emitted_scene_types") != {"optical_vessel": 1} or
+                artifact.get("sha256") != hashlib.sha256(path.read_bytes()).hexdigest()):
+            return "feature_assertion_failed", "no", "source binding, typed emission or saved artifact digest mismatch"
+        result["artifact_checks"] = dict(_optical_window_assertions(path, result["entered_functions"]),
+                                         source_sha256=bound["input_sha256"])
+        # Per-module hashes plus the probe snapshot identify local changes. HEAD
+        # is the base revision only, not a claim that the probe file was clean.
+        try:
+            base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, timeout=5,
+                                  capture_output=True, text=True, check=False)
+            result["source_base_revision"] = base.stdout.strip() if base.returncode == 0 else None
+        except (OSError, subprocess.TimeoutExpired):
+            result["source_base_revision"] = None
+        result["optical_module_sha256"] = {
+            module: hashlib.sha256(_module_file(module).read_bytes()).hexdigest() for module in PROBES[cap_id][1]
+        }
+        return "verified", "yes", "reopened native optical paths: source liquid level/opacity, transparent front glass and two electrode depth slots"
     if cap_id == "C129":
         from PIL import Image
 
@@ -1398,8 +1502,8 @@ def worker(cap_id: str, work: Path) -> int:
         "verdict": verdict,
         "characteristic_executed": core_executed,
         "characteristic_missing": [m for m in core if m not in entered],
-        "historical_feature_rating": FEATURES[cap_id][0],
-        "historical_basis": FEATURES[cap_id][1],
+        **({"historical_feature_rating": FEATURES[cap_id][0], "historical_basis": FEATURES[cap_id][1]}
+           if cap_id in FEATURES else {"tier_source_revision": SUPPLEMENTAL_AUDITS[cap_id]}),
         "snapshot": _snapshot(),
 
     }
@@ -1470,7 +1574,8 @@ def run_probes(work_root: Path, only: list[str] | None = None) -> list[dict]:
                 "verdict": "not_reached", "characteristic_executed": [],
                 "characteristic_missing": list(PROBES[cap_id][1]),
                 "snapshot": _snapshot(), "runtime_verdict": outcome,
-                "historical_feature_rating": FEATURES[cap_id][0], "historical_basis": FEATURES[cap_id][1],
+                **({"historical_feature_rating": FEATURES[cap_id][0], "historical_basis": FEATURES[cap_id][1]}
+                   if cap_id in FEATURES else {"tier_source_revision": SUPPLEMENTAL_AUDITS[cap_id]}),
                 "feature_evidence": "no", "feature_evidence_basis": detail or outcome,
             }
         result["note"] = result["feature_evidence_basis"]
@@ -1615,6 +1720,9 @@ def render_markdown(report: dict) -> str:
             f"另行比对 {context['independent_file_size_and_sha256_matches']} 个实际产物的字节数和 SHA-256。"
             "此计数不是图稿视觉质量或宿主渲染的鉴定。")
         add("")
+    add("**后续新增 B 档（不并入以上旧快照计数）**：[C029 光学窗实跑记录](indirect-capability-C029.json)。"
+        "单项补测单列；不要将它的运行日期或验收结果套用到旧批次的 64 项。")
+    add("")
     actual = runtime_summary(entries)
     add("**实跑结果**：" + "，".join(f"{k} {v}" for k, v in actual["run_status"].items()) + "。")
     rules = {"verified": "功能产物断言通过", "executed_not_fully_asserted": "产物已生成、未充分断言功能",
@@ -1742,6 +1850,7 @@ def render_markdown(report: dict) -> str:
     add("```sh")
     add("python tools/indirect_capability_probe.py            # 重跑全部并重写两份报告")
     add("python tools/indirect_capability_probe.py --only C001,C004")
+    add("python tools/indirect_capability_probe.py --record-supplement C029  # 单独重跑这项后续新增能力")
     add("python tools/indirect_capability_probe.py --check    # 只校验已提交报告")
     add("python -m pytest scientific-ppt-illustration/tests/test_indirect_capability_report.py -q")
     add("```")
@@ -1754,6 +1863,49 @@ def write_reports(report: dict) -> None:
     OUT_MD.write_text(render_markdown(report), encoding="utf-8")
 
 
+def _save_run(entries):
+    """No averaging of historical counts with a later independently run capability."""
+    main_rows = [e for e in entries if e["id"] in ASSIGNED_TIER_B]
+    if main_rows:
+        if sorted(e["id"] for e in main_rows) != sorted(ASSIGNED_TIER_B):
+            raise ValueError("refusing to overwrite the main report with an incomplete batch")
+        write_reports(build_report(main_rows))
+    for row in entries:
+        if row["id"] in SUPPLEMENTAL_AUDITS and row.get("runtime_verdict") == "verified":
+            _write_json(_supplement_path(row["id"]), row)
+
+
+def _supplement_ids(problems):
+    """Count a supplemental row only if its own dated run has verifiable fields."""
+    valid = set()
+    for cap_id, tier_rev in SUPPLEMENTAL_AUDITS.items():
+        try:
+            r = json.loads(_supplement_path(cap_id).read_text(encoding="utf8"))
+            art, checks = r["observed_artifact"], r["artifact_checks"]
+            if (r["id"] != cap_id or r["tier_source_revision"] != tier_rev or
+                    not re.fullmatch("[0-9a-f]{64}", checks["source_sha256"]) or
+                    not all(re.fullmatch("[0-9a-f]{64}", r["optical_module_sha256"][m]) for m in PROBES[cap_id][1]) or
+                    checks["front_glass_stops"] != [["9AD9E2", a] for a in (16000, 2800, 2400, 12000)] or
+                    checks["ordered_roles"] != ["rear_wall", "insert_behind_liquid_Rear", "liquid_bulk",
+                                                "insert_interior_Probe", "liquid_front", "front_wall"] or
+                    r["route"] != "scene_compile" or r["scenario"] != PROBES[cap_id][0] or
+                    r["tier_at_audit"] != "B_indirect" or
+                    r["tier_now"] not in {"A_route", "B_indirect", "C_script_only", "D_planned_or_no_script"} or
+                    r["run_status"] != "succeeded" or
+                    r["runtime_verdict"] != "verified" or r["feature_evidence"] != "yes" or
+                    not re.fullmatch("[0-9a-f]{64}", r["snapshot"]) or art["bytes"] <= 0 or
+                    not re.fullmatch("[0-9a-f]{64}", art["sha256"]) or
+                    not set(PROBES[cap_id][1]) <= set(r["characteristic_executed"]) or
+                    not {"prepare_optical", "emit_optical"} <= set(r["entered_functions"]["optical_layers"]) or
+                    checks["liquid_first_stop"] != ["2B768A", 32000] or
+                    checks["liquid_box_emu"] != [934720, 1117600, 1584960, 812800]):
+                raise ValueError("missing source, call or saved-artifact proof")
+            valid.add(cap_id)
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            problems.append(f"{cap_id}: invalid supplemental evidence: {exc}")
+    return valid
+
+
 def check_reports() -> int:
     """Lightweight consistency check used by tests and --check."""
     report = json.loads(OUT_JSON.read_text(encoding="utf-8"))
@@ -1763,7 +1915,7 @@ def check_reports() -> int:
     if report_ids != sorted(ASSIGNED_TIER_B):
         problems.append("report ids differ from the assigned tier-B ids (audit snapshot %s)" % AUDIT_SNAPSHOT)
     live_b = live_tier_b_ids()
-    missing_live = sorted(set(live_b) - set(report_ids))
+    missing_live = sorted(set(live_b) - set(report_ids) - _supplement_ids(problems))
     if missing_live:
         problems.append("live tier-B capabilities not covered by the report: " + ", ".join(missing_live))
     for e in entries:
@@ -1804,7 +1956,8 @@ def check_reports() -> int:
     if problems:
         print("\n".join(problems))
         return 1
-    print("Stored report consistency only (not a live acceptance run):", counts)
+    print("Stored historical batch (not a live acceptance run):", counts)
+    print("Separately recorded later tier-B receipts:", ", ".join(sorted(SUPPLEMENTAL_AUDITS)))
     return 0
 
 
@@ -1814,6 +1967,8 @@ def main(argv=None) -> int:
     parser.add_argument("--work", type=Path, help=argparse.SUPPRESS)
     parser.add_argument("--only", help="comma separated capability ids (debug subset; does not write reports)")
     parser.add_argument("--workroot", type=Path, help="directory for worker temp dirs")
+    parser.add_argument("--record-supplement", choices=sorted(SUPPLEMENTAL_AUDITS),
+                        help="run and store only this later tier-B receipt, without relabelling the old batch")
     parser.add_argument("--check", action="store_true", help="check the committed reports without running probes")
     parser.add_argument("--assemble-from", help="comma separated workroot dirs: rebuild reports from the "
                                                 "existing per-capability result.json files (no probes run)")
@@ -1829,16 +1984,20 @@ def main(argv=None) -> int:
         unknown = sorted(set(only) - set(PROBES))
         if unknown:
             parser.error("unknown capability ids: " + ", ".join(unknown))
-    rows = set(ASSIGNED_TIER_B)
+    if args.record_supplement:
+        if only or args.assemble_from:
+            parser.error("--record-supplement requires one fresh run")
+        only = [args.record_supplement]
+    rows = set(ASSIGNED_TIER_B) | SUPPLEMENTAL_AUDITS.keys()
     if set(PROBES) != rows:
         parser.error("PROBES table does not match the assigned tier-B ids: missing=%s extra=%s"
                      % (sorted(rows - set(PROBES)), sorted(set(PROBES) - rows)))
-    if set(FEATURES) != rows or set(NOTES) != rows:
+    if set(FEATURES) != set(ASSIGNED_TIER_B) or set(NOTES) != set(ASSIGNED_TIER_B):
         parser.error("FEATURES/NOTES tables must cover exactly the assigned tier-B ids")
     if not set(live_tier_b_ids()) <= rows:
-        parser.error("live tier-B capabilities outside the assigned 63: %s"
+        parser.error("live tier-B capabilities outside the measured cohorts: %s"
                      % sorted(set(live_tier_b_ids()) - rows))
-    for cap_id in rows:
+    for cap_id in ASSIGNED_TIER_B:
         if FEATURES[cap_id][0] not in FEATURE_LEVELS:
             parser.error(f"{cap_id}: bad FEATURES level {FEATURES[cap_id][0]!r}")
     if args.assemble_from:
@@ -1848,7 +2007,7 @@ def main(argv=None) -> int:
         roots = [Path(item.strip()) for item in args.assemble_from.split(",") if item.strip()]
         entries = []
         missing = []
-        for cap_id in sorted(ASSIGNED_TIER_B):
+        for cap_id in sorted(rows):
             for root in roots:
                 candidate = root / cap_id / "result.json"
                 if candidate.is_file():
@@ -1879,9 +2038,8 @@ def main(argv=None) -> int:
             entry["characteristic_modules"] = list(PROBES[entry["id"]][1])
             entry["characteristic_executed"] = [m for m in PROBES[entry["id"]][1] if m in executed]
             entry["characteristic_missing"] = [m for m in PROBES[entry["id"]][1] if m not in executed]
-        report = build_report(entries)
-        write_reports(report)
-        print(json.dumps(report["summary"], ensure_ascii=False))
+        _save_run(entries)
+        print(json.dumps(_counts(entries), ensure_ascii=False))
         return 0 if all(_accepted(row) for row in entries) else 2
     own_root = args.workroot is None
     workroot = args.workroot or Path(tempfile.mkdtemp(prefix="ws13-probe-"))
@@ -1892,11 +2050,12 @@ def main(argv=None) -> int:
         if own_root:
             shutil.rmtree(workroot, ignore_errors=True)
     exit_code = 0 if all(_accepted(row) for row in entries) else 2
-    if only:
-        return exit_code
-    report = build_report(entries)
-    write_reports(report)
-    print(json.dumps(report["summary"], ensure_ascii=False))
+    if not only or args.record_supplement:
+        _save_run(entries)
+        if args.record_supplement and entries[0].get("runtime_verdict") != "verified":
+            return 2
+    if not only:
+        print(json.dumps(_counts(entries), ensure_ascii=False))
     return exit_code
 
 
