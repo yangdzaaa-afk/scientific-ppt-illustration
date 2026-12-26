@@ -104,7 +104,7 @@ _DESCRIPTIONS = {
     "saved_electron_relink": ("organic_links.relink", "new .pptx", ["one saved chemical PPTX", "one explicit slide with existing atom/bond bindings and translated frames"]),
     "named_organic_events": ("organic_synthesis.build", "new .pptx", ["one authored mechanism JSON", "matching explicit HAT/SET/PCET event(s) with complete reactants and products"]),
     "native_shape_fill": ("edit_native.patch_pptx","new .pptx",
-                          ["existing PPTX","explicit slide and unique shape name or semantic ID","six-digit fill RGB"]),
+                          ["existing PPTX","one explicit slide; unique quoted shape name(s) or semantic ID(s)","one six-digit fill RGB"]),
     "native_label_edit": ("edit_native.patch_pptx","new .pptx",
                           ["saved native PPTX","explicit slide and unique label","literal replacement or explicit native script markup"]),
 
@@ -274,9 +274,11 @@ def describe_binding(mode, plan, args, *, inspect_content):
             parameters=bound["parameters"] if bound else plan["native_shape_fill"]
             if bound:
                 receipt.update({k:bound[k] for k in ("source_sha256","targets","target_count")})
-            elif args.get("source_role_issue") and parameters.get("slide") and parameters.get("shape"):
+            elif args.get("source_role_issue") and parameters.get("slide") and (parameters.get("shape") or parameters.get("shapes")):
                 receipt["input_issue"]=args["source_role_issue"]
             receipt["delivery_boundary"]="Existing shape fill RGB only; preserve opacity, stroke, geometry, group and connections. No redraw or material inference."
+            if parameters.get("shapes"):
+                receipt["delivery_boundary"]+=" Explicit names only; if any target is ineligible, no copy is written. This does not bind a chart series or create a live group."
         elif mode == "native_label_edit":
             bound=args.get("native_label_binding")
             parameters=bound["parameters"] if bound else plan["native_label_edit"]

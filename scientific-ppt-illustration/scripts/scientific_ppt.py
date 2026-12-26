@@ -1238,7 +1238,7 @@ def _describe_source(plan, args=None):
             if mode == "native_shape_fill":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
-                support["host_boundary"]="Inspect one authored solid RGB fill; execution changes only the existing colour value in a new PPTX."
+                support["host_boundary"]="Inspect each explicitly named solid RGB fill; execution changes only those existing colour values in one new PPTX."
             if mode == "scoped_word_text_revision":
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/tracked-edits.md"]
@@ -1653,6 +1653,12 @@ def _brief_result(state):
             summary = {k: report[k] for k in (
                 "slides", "molecules", "backend", "visual_validation", "editability", "review_required"
             ) if k in report}
+            if (state["metadata"]["route"]=="localized_style_edit" and len(report.get("changes",[]))>=2
+                    and all(c.get("fields")==["fill_rgb"] for c in report["changes"])):
+                # The 1,600-byte general summary must not erase edited identities
+                # or an existing scientific/Office warning for a larger quoted set.
+                summary.update({k:report[k] for k in ("source_sha256","output_sha256","changed_parts","changes",
+                                    "validation","untouched_parts","limitations") if k in report})
             if report.get("method_flow"):
                 summary.update({k:report[k] for k in ("node_count","edge_count","conditions","order","graph","native_reopened","boundary")})
             if "review_copy" in report:
