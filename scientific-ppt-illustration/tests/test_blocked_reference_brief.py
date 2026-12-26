@@ -38,6 +38,7 @@ def call(args, capsys, *, code=0):
 
 @pytest.mark.parametrize("request_text,emphasis", [
     ("按这张参考图原样重建为可编辑原生PPT", None),
+    ("把这张朴素参考图复原为可逐个选中、编辑的原生 PPT 形状，忠于原图，不增加高光或 3D 效果，指出不能确定的地方。", None),
     ("照这个图把有机合成路线重画，电子箭头和分子要能编辑", "chemistry"),
     ("按参考图重建为支持跨环境球体改色的原生PPTX", "portable"),
     ("按这张参考图重建原生 PPT 分子轨道图", "signed"),
@@ -50,6 +51,7 @@ def test_blocked_cli_expands_to_exact_packet_without_build(tmp_path,capsys,reque
     dest = tmp_path / "unwritten"
     result = call(["--brief", "--execute", *args, "--output",str(dest)],capsys,code=2)
     assert result["status"] == "needs_input" and result["result"] is None and not result["deliverable_ready"]
+    assert result["route"] == "reference_figure_reconstruction"
     brief = result["reference_inspection"]
     assert brief["schema"] == "scientific-reference-handoff-brief-v1"
     detailed = call(["--brief", *args],capsys)["reference_inspection"]

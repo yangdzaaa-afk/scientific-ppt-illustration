@@ -31,7 +31,7 @@ _STRONG_RECONSTRUCTION_TERMS = (
 
 # Kept here so catalog discovery and primary routing obey the same restrictions.
 _NEGATION = r"(?:不需要|不要|不用|不能|无需|禁止|别|不)"
-_REDRAW = r"(?:重绘|重画|重新绘制|复刻|重建)"
+_REDRAW = r"(?:重绘|重画|重新绘制|复刻|重建|复原|还原)"
 _REFERENCE = r"(?:附件(?:中|里)?(?:的)?(?:参考图|图片|图稿|图)|参考图|这张图)"
 _FORBIDDEN = {
     "reference_figure_reconstruction": (
