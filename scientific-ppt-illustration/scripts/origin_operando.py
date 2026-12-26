@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 from origin_algorithms import resolve_strict_col_index
-from origin_distributions import Panel, matrix
+from origin_distributions import Panel, linear_matrix_axis, matrix
 from origin_package import digest
 
 
@@ -18,7 +18,9 @@ def monotone(values):
 
 def uniform(values):
     delta = np.diff(values)
-    return monotone(values) and np.allclose(delta, delta[0], rtol=1e-7, atol=0)
+    return (len(delta) > 0 and monotone(values)
+            and np.allclose(delta, delta[0], rtol=1e-7, atol=0)
+            and linear_matrix_axis(values if delta[0] > 0 else values[::-1]))
 
 
 def window(x, lo, hi):

@@ -511,8 +511,10 @@ def verify_table(op, src, item, data=None, *, return_values=False):
         if [str(k) for k in labels[:len(expected_labels)]] != expected_labels:
             raise ValueError("Changed category labels")
     if matrix:
+        from origin_distributions import matrix_map_matches
+
         saved = sheet.to_np2d()
-        if not np.allclose(sheet.xymap, item["xymap"], rtol=1e-12, atol=1e-12):
+        if not matrix_map_matches(sheet.xymap, item["xymap"], data.shape):
             raise ValueError("Changed matrix coordinates")
     else:
         saved = read_xy(sheet, data)

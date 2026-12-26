@@ -53,20 +53,58 @@ class Panel:
         return suffix, self.headers, list(zip_longest(*self.columns)), self.options
 
 
+def _same_grid_coordinates(actual, expected, cell, tolerance):
+    # Compare physical errors in fractions of a cell. An absolute tolerance
+    # in unspecified axis units (or relative to a large origin) moves data.
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        return (np.isfinite(cell) and cell > 0
+                and np.isfinite(actual).all() and np.isfinite(expected).all()
+                and np.all(np.abs(actual - expected) <= cell * tolerance))
+
+
+def matrix_map_matches(actual, expected, shape):
+    """Read back both ordered bounds per axis in units of their own cell size."""
+    try:
+        actual, expected = np.asarray(actual, float), np.asarray(expected, float)
+    except (TypeError, ValueError, OverflowError):
+        return False
+    if actual.shape != (4,) or expected.shape != (4,) or len(shape) != 2 or min(shape) < 2:
+        return False
+    for start, count in ((0, shape[1]), (2, shape[0])):
+        observed = actual[start:start + 2]
+        saved = expected[start:start + 2]
+        with np.errstate(over="ignore", invalid="ignore"):
+            cell = (saved[1] - saved[0]) / (count - 1)
+        if observed[1] <= observed[0] or not _same_grid_coordinates(observed, saved, cell, 1e-12):
+            return False
+    return True
+
+
+def linear_matrix_axis(values):
+    """Can an ascending measured axis be encoded by just its two endpoints?"""
+    vals = np.asarray(values, float)
+    if (vals.ndim != 1 or len(vals) < 2 or not np.isfinite(vals).all()
+            or not np.all(vals[1:] > vals[:-1])):
+        return False
+    with np.errstate(over="ignore", invalid="ignore", under="ignore"):
+        cell = (vals[-1] - vals[0]) / (len(vals) - 1)
+        linear = np.linspace(vals[0], vals[-1], len(vals))
+    return _same_grid_coordinates(vals, linear, cell, 1e-7)
+
+
 def matrix(axes, z, x=None, y=None, suffix="", **options):
     z = np.asarray(z, float)
     if z.ndim != 2 or min(z.shape) < 2 or not np.isfinite(z).all():
         raise ValueError("Need a complete 2D grid")
     bounds = []
-    for vals, n in ((x, z.shape[1]), (y, z.shape[0])):
-        vals = np.arange(1, n + 1) if vals is None else np.asarray(vals)
-        if (
-            len(vals) != n
-            or vals[-1] <= vals[0]
-            or not np.allclose(np.diff(vals), np.diff(vals)[0], rtol=1e-7, atol=1e-12)
-        ):
+    for axis, vals, n in (("X", x, z.shape[1]), ("Y", y, z.shape[0])):
+        vals = np.arange(1, n + 1, dtype=float) if vals is None else np.asarray(vals, float)
+        # An Origin matrix stores endpoints, not irregular cell locations.
+        # Never reorder or interpolate Z to make a requested map pass.
+        if vals.shape != (n,) or not linear_matrix_axis(vals):
             raise ValueError(
-                "Origin matrix requires uniformly spaced, ascending coordinates"
+                "Origin matrix requires uniformly spaced, ascending coordinates; "
+                f"the {axis} positions cannot be represented by the linear grid without resampling"
             )
         bounds.extend(map(float, [vals[0], vals[-1]]))
     return (
