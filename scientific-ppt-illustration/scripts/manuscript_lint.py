@@ -331,14 +331,14 @@ def _check_format(index, spec):
     return findings, pending, executed
 
 
-def lint(source, *, spec=None, spec_name=None, companion=None, companion_spec=None, native_refs=False):
+def lint(source, *, spec=None, spec_name=None, companion=None, companion_spec=None, native_refs=False, companion_native_refs=None):
     index = build_index(source, native_refs=native_refs)
     selected = load_spec(spec, name=spec_name) if spec is not None or spec_name else None
     if companion is None:
         return lint_index(index, selected)
     if Path(source).resolve()==Path(companion).resolve():
         raise ValueError("A joint review needs distinct main manuscript and SI sources")
-    other = build_index(companion, native_refs=native_refs)
+    other = build_index(companion, native_refs=native_refs if companion_native_refs is None else companion_native_refs)
     result = lint_index(index, selected, companions=[other], document_role="main")
     companion_spec = companion_spec or (selected or {}).get("supplement_spec")
     linked_spec = (load_spec(name=companion_spec) if isinstance(companion_spec, str)

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from cli_runtime import configure_utf8_output
 from reference_observations import inspection_scope
+from route_support import unquoted_text as _unquoted_text
 from task_router import route
 from workflow_engine import WorkflowEngine
 
@@ -41,25 +42,6 @@ _SCOPED_EDITS = ("optical_liquid_edit", "native_arrow_edit", "native_label_edit"
 _PPTX_PRINT_PRODUCERS = {"scene_compile", "crystal_structure", "template_style", "figure_reflow",
                          "localized_style_edit", "figure_local_revision", "powerpoint_motion",
                          "scientific_text_formatting", "microscopy"}
-
-
-def _unquoted_text(request):
-    """Mask literal quoted payloads without changing character offsets."""
-    pairs = {"“": "”", "‘": "’", "「": "」", "『": "』", '"': '"', "'": "'"}
-    out = list(request)
-    closing = None
-    escaped = False
-    for i, char in enumerate(request):
-        if closing is not None:
-            out[i] = "\x00"
-            if char == closing and not escaped:
-                closing = None
-            escaped = char == "\\" and not escaped
-        elif char in pairs and not (char == "'" and i > 0 and request[i-1].isalnum()):
-            closing = pairs[char]
-            out[i] = "\x00"
-            escaped = False
-    return "".join(out)
 
 
 def _split_unquoted(request, pattern):
@@ -316,22 +298,35 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             unbound_scene_stage = bool(controls) and any(stage != "scene_workflow" for stage in stages)
         concrete = set(stages) - {"scientific_ppt_illustration"}
         has_export = "figure_print" in stages[1:]
-        if (has_export or unbound_scene_stage or (len(concrete) > 1
-                and routed["route"] not in {"paper_linked_revision", "word_document_revision"})):
+        journal_candidate = (stages[0] == routed["route"] == "manuscript_format"
+                             and routed.get("parameters", {}).get("journal")
+                             and {"main","si"} <= set(routed["parameters"].get("documents", ())))
+        if journal_candidate:
+            from route_support import bound_journal_review_tail
+            unbound_composition = not bound_journal_review_tail(parts, stages, routed)
+        else:
+            unbound_composition = (len(concrete) > 1 and routed["route"] not in
+                                   {"paper_linked_revision", "word_document_revision"})
+        if has_export or unbound_scene_stage or unbound_composition:
             pending_chain = [{"request": p, "route": r} for p, r in zip(parts, stages)]
             routed = route(parts[0])
     field_refresh_issue = None
     if (not chain and not pending_chain and source_paths
             and all(p.suffix.lower()==".docx" for p in source_paths)
-            and routed["route"] in {"manuscript_lint", "word_document_revision", "scientific_ppt_illustration",
-                                    "paper_linked_revision"}):
-        from caption_bindings import requested_field_refresh
-        if requested_field_refresh(_unquoted_text(request)):
+            and (routed["route"] in {"manuscript_lint", "word_document_revision", "scientific_ppt_illustration",
+                                     "paper_linked_revision"} or (routed["route"] == "manuscript_format"
+                                     and routed.get("parameters", {}).get("journal")))):
+        from caption_bindings import requested_field_refresh, journal_field_refresh
+        terms = _unquoted_text(request)
+        refresh = (journal_field_refresh(terms) if routed["route"] == "manuscript_format"
+                   else requested_field_refresh(terms))
+        if refresh:
             field_refresh_issue = ("请求包含实际刷新 Word 原生域，不能用只读报告或普通文字替换代替。"
                                    "请先在每份 DOCX 核对本地目标书签；刷新不会纠正错绑，也不跨文件绑定。"
                                    "现有 manuscript_objects.py refresh INPUT NEW.docx 是单文档 Windows Word "
                                    "刷新工具，不是仅改指定图号的补丁。本入口未刷新域或写出新稿。")
-            routed = route("更新 Word 原生题注和交叉引用")
+            if routed["route"] != "manuscript_format":
+                routed = route("更新 Word 原生题注和交叉引用")
             routed.update(query=request, source_context="explicit_word_field_refresh")
             routed["support"].update(missing_inputs=[field_refresh_issue], host_boundary=field_refresh_issue)
         elif (routed["route"] == "scientific_ppt_illustration"
@@ -948,6 +943,9 @@ def _source_args(plan):
         args['native_panel_grid']=plan['native_panel_grid']
         extras=tuple('panel_'+str(i+1) for i in range(1,len(paths)))
     if plan.get("joint_journal"):
+        if len(paths)>2 or len(paths)==2 and Path(paths[0]).resolve()==Path(paths[1]).resolve():
+            args["source_role_issue"] = "Joint journal review needs distinct main and SI DOCX files only; no extra figure or rules source is substituted."
+            return args
         extras = ("companion",)
     if route_id == "manuscript_lint" and len(paths) > 1 and Path(paths[1]).suffix.lower() == ".docx":
         extras = ("companion", "spec")

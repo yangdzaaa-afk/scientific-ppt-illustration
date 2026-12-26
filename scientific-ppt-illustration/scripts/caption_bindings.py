@@ -79,3 +79,39 @@ def requested_field_refresh(unquoted):
             if re.search(target, clause[m.end():], re.I):
                 return True
     return False
+
+
+def journal_ref_roles(request):
+    """REF evidence is opt-in in the review stage, not a formatting/protection instruction."""
+    from route_support import request_documents, unquoted_text
+    request = unquoted_text(request)
+    wanted, excluded = set(), set()
+    for clause in re.split(r"[,，;；。!?！？]|(?:并|且|同时)(?=保留|保护|不改|不刷新|不要刷新)", request):
+        check = re.search(r"(?P<no>不必|不用|无需|不要|别|不)?(?:再)?\s*"
+                          r"(?:核查|检查|核对|审查|校对|复核|\b(?:inspect|check|review)\b)", clause, re.I)
+        if not check or not re.search(_NATIVE_REF_TERMS, clause[check.end():], re.I):
+            continue
+        named = set(request_documents(clause)) & {"main", "si"}
+        # “与 SI 一起核查” includes the formatted main. An explicit single
+        # document check does not indiscriminately expand to its companion.
+        if named == {"si"} and re.search(r"(?:和|与|同|连同).{0,12}(?:一起|一并|联合)", clause):
+            named.add("main")
+        (excluded if check["no"] else wanted).update(named or {"main","si"})
+    return wanted - excluded
+
+
+def journal_field_refresh(unquoted):
+    """An appended/inherited 'refresh these fields' is still an unfinished Word action."""
+    if requested_field_refresh(unquoted):
+        return True
+    stages = re.split(r"[,，;；。!?！？]|(?:并且|并|同时|随后|然后)(?=\s*(?:刷新|更新))", unquoted)
+    for s in stages:
+        s = re.sub(r"^(?:(?:请|再|最后|顺便|一并)\s*)+", "", s.strip(), flags=re.I)
+        if requested_field_refresh(s):
+            return True
+        if re.fullmatch(r"(?:刷新|更新)\s*(?:word\s*)?(?:全部|所有|这些|上述|现有)?(?:的)?(?:原生)?"
+                        r"(?:域|字段)(?:缓存|结果)?(?:一下|一遍)?|"
+                        r"(?:将|把)(?:这些|上述|全部|所有)(?:的)?(?:原生)?(?:域|字段)(?:缓存|结果)?(?:刷新|更新)(?:一下|一遍)?|"
+                        r"(?:please\s+)?(?:refresh|update)\s+(?:all\s+|these\s+|the\s+)?(?:word\s+)?fields",s,re.I):
+            return True
+    return False
