@@ -255,7 +255,10 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     labels = [str(item).strip() for item in (entity_labels or []) if str(item).strip()]
     if entity_aliases is not None and not isinstance(entity_aliases, dict):
         raise ValueError("entity_aliases must be an object mapping IDs to aliases")
-    parts = _chain_parts(request)
+    from word_xanes_report import candidate as joint_report_candidate
+    # The compound action validates every clause as one bound request; avoid
+    # splitting its independent read-only inputs from their authorized output.
+    parts = [request] if joint_report_candidate(request) else _chain_parts(request)
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
                                       for t in parts[1:])
@@ -730,6 +733,12 @@ def _source_args(plan):
             args.update(source=str(base),donor=str(donor),origin_pair_binding=binding)
         except (ValueError,OSError) as error:args["source_role_issue"]=str(error)
         return args
+    if route_id == "word_xanes_briefing":
+        from word_xanes_report import bind
+        try:
+            return bind(request,paths)
+        except ValueError as exc:
+            return {"source_role_issue":str(exc)}
     if route_id == "analysis_jobs_prepare":
         args.update(analysis_jobs=plan.get("analysis_jobs",{}))
         if plan.get("source_role_issue"):
@@ -1031,6 +1040,11 @@ def _source_args(plan):
 
 
 def _describe_source(plan, args=None):
+    if plan["route"]["route"] == "word_xanes_briefing":
+        binding = _source_args(plan) if args is None else args
+        plan["source_binding"] = {k: binding[k] for k in ("source","companion","spectrum","energy_unit","sample_count","ppt_review") if k in binding}
+        plan["route"]["support"]["missing_inputs"] = ([binding["source_role_issue"]] if binding.get("source_role_issue") else []) + ["new output directory"]
+        return
     if plan.get("unsupported_chain") and plan["route"]["route"] == "scene_workflow":
         # The executor refuses these exact unbound stages before inspecting or
         # compiling a source. Do not suggest the attached JSON is missing.

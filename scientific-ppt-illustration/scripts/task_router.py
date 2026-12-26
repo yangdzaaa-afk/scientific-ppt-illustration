@@ -1722,6 +1722,15 @@ def _route_uncached(text: str) -> dict:
     constraints = sorted({hit for hits in blocked.values() for hit in hits})
     top = route_task(text, _blocked=blocked)
     matches, aliases = _catalog_matches(text, top_route=top)
+    from word_xanes_report import candidate
+    if candidate(text):
+        item = {"route":"word_xanes_briefing", "primary":"scripts/word_xanes_report.py",
+                "secondary":("scripts/manuscript_lint.py", "scripts/origin_spectra.py"),
+                "documents":("references/origin-figures.md", "references/manuscript-semantics-lint.md"),
+                "required_mode":"native", "verification":"scientific", "forbid_full_slide_picture":True,
+                "capability_ids":("C017","C126")}
+        return assess_route(_advice(text, [_route_summary(item, ["source_bound_word_xanes_report"], 8800)],
+                                  constraints, matches, "只读核查原稿和共享能量轴谱，另建一页原生汇报与完整证据。"), text)
     if "scene_compile" not in blocked and re.search(r"材质样块|材质样片",text):
         from native_material_swatch import requested
         if requested(text) is not None:
