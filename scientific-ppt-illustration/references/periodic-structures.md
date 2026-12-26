@@ -294,3 +294,9 @@ The main session will regenerate and serially inspect the final six-page set;
 worker PowerPoint render/visual/edit/save-reopen remain **not run**. The single
 accepted probe and zero decoded frame collisions are not a general automatic
 layout or font calibration guarantee.
+
+### 只有 CIF，希望做出原生球棍图
+
+已支持的严格 CIF（P1，或显式对称操作可完整校验的 CIF）可同 POSCAR 一样使用已有的**周期显示近邻**，不再将晶胞棱线冒充“棍”。例如：“把这份 CIF 画成原生可编辑的球棍图，Si–O 1.45–1.8 Å，仅晶胞内。”需要边界外的邻居，请明确写“包含跨晶胞近邻”；只给文件、没有距离范围或共价半径规则时，先确认，不假定化学成键。已有化学键表、磁结构、无序或未解决的占位不是让程序自动补齐的许可。过密投影可能在已有原生轮廓精度门槛处拒绝；未生成文件时不能宣称已绘出。
+
+距离在完整三维晶格中以 Å 计算，原分数坐标、显式对称和原始字节保持不变。输出的是固定二维视角的可编辑原子及杆，不是可自由旋转的 CAD、真实键级或价态。用新目录交付时 `scene.record.json → source_scene.metadata.periodic_source` 保存原 CIF 科学记录，包括声明、位点、单位、显式展开信息和确切原文 SHA；单个 PPTX 仅保留来源摘要与原生对象，须留存原 CIF/完整包用于换视角或重新计算。已有模型要单独改某个原子的颜色，请先按保存的原生组/原子身份盘点，再对选定的 `ball_stick_atom` 执行已支持的 `atom_rgb` 修改；不会因此改变原子位置或重新推断连接。

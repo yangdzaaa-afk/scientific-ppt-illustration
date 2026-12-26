@@ -23,6 +23,9 @@ def source_mode(plan):
         if explicit_xrd_card_request(plan.get("source_request", plan["request"])) and (not paths or Path(paths[0]).suffix.lower() in _RAW_TABLE_SUFFIXES):
             return "origin_xrd_candidate_cards"
     if route=="scientific_data_plot" and "native_grouped_raw_lines" in plan["route"].get("matched_triggers",[]):return "origin_grouped_raw"
+    if route == "organic_mechanism":
+        from organic_event_request import requested
+        if requested(plan.get("source_request",plan["request"])):return "named_organic_events"
     if route == "scene_workflow" and plan["sources"] and Path(plan["sources"][0]).suffix.lower() == ".json":
         return "scene_request"
     if plan.get("portable_sphere_edit"):return "portable_sphere_edit"
@@ -55,9 +58,8 @@ def source_mode(plan):
     if route == "reference_figure_reconstruction" and plan.get("reference_inspection"):
         return route
     if route == "crystal_structure" and len(plan["sources"]) == 1:
-        from periodic_display_contacts import wants_contacts
-        p = Path(plan["sources"][0])
-        if (p.name.upper() in {"POSCAR","CONTCAR"} or p.suffix.lower() in {".poscar",".vasp"}) and wants_contacts(plan["request"]):
+        from periodic_display_contacts import coordinate_source,wants_contacts
+        if coordinate_source(plan["sources"][0]) and wants_contacts(plan["request"]):
             return route
     return None
 
@@ -79,6 +81,7 @@ _DESCRIPTIONS = {
     "manuscript_semantics": ("manuscript_semantics.build_index", None, ["one saved DOCX manuscript"]),
     "manuscript_lint": ("manuscript_lint.lint", None, ["saved DOCX; optional companion/spec for a separate joint check"]),
     "word_figure_image": ("word_figure_image.apply_bound", "new .docx", ["one saved DOCX", "one replacement PNG/JPEG", "one verified Arabic Figure caption adjacent to one inline picture"]),
+    "named_organic_events": ("organic_synthesis.build", "new .pptx", ["one authored mechanism JSON", "matching explicit HAT/SET/PCET event(s) with complete reactants and products"]),
     "native_shape_fill": ("edit_native.patch_pptx","new .pptx",
                           ["existing PPTX","explicit slide and unique shape name or semantic ID","six-digit fill RGB"]),
     "native_label_edit": ("edit_native.patch_pptx","new .pptx",
@@ -104,7 +107,7 @@ _DESCRIPTIONS = {
     "explicit_joint_lint": ("manuscript_lint.lint", None, ["main DOCX first", "a distinct SI DOCX second"]),
     "xanes_report": ("origin_spectra.raw_xanes_report",None,["one energy/absorption table with known unit"]),
     "crystal_structure": ("periodic_display_contacts.build_scene","new .pptx or output directory",
-                          ["POSCAR/CONTCAR coordinates", "periodic display-contact rule"]),
+                          ["supported CIF or POSCAR/CONTCAR coordinates", "explicit periodic display-contact rule"]),
     "reference_figure_reconstruction": ("reference_reconstruction.build","new output directory",
                                         ["PNG/JPEG reference", "exact supported flat primitives or source-bound reviewed plan"]),
 }
@@ -309,6 +312,14 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 receipt["source_sha256"] = bound["source_sha256"]
                 parameters = dict(bound)
             receipt["delivery_boundary"] = "New DOCX; only a verified embedded raster occurrence. No caption rewrite, REF/SEQ refresh or desktop Word verification."
+        elif mode == "named_organic_events":
+            bound = args.get("organic_event_binding")
+            if args.get("source_role_issue"):
+                receipt["input_issue"] = args["source_role_issue"]
+            if bound:
+                receipt["source_sha256"] = bound["source_sha256"]
+                parameters = dict(bound)
+            receipt["delivery_boundary"] = "Authored chemical structures are ChemDraw OLE; arrows/labels are PowerPoint objects. Discovery checks event declarations, not reaction plausibility or a real ChemDraw desktop roundtrip."
         elif mode == "xanes_report":
             from route_support import xanes_source_table
             parameters = args.get("xanes") or {}
@@ -317,6 +328,8 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 receipt["table"] = {"columns":t["header"],"rows":t["rows"], "energy_scale_to_eV":factor}
         elif mode == "crystal_structure":
             parameters = plan.get("contact_policy") or {}
+            receipt["source_sha256"]=digest
+            receipt["delivery_boundary"]="Fixed-view native editable atoms/rods from a declared distance rule; not inferred chemical bonding or an interactive 3-D model. CIF symmetry and site checks run before rendering."
         elif mode == "reference_figure_reconstruction":
             if args.get("reference_plan") and inspect_content:
                 from reference_reconstruction import bound_reference_plan

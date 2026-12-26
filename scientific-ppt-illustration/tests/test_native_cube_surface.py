@@ -107,6 +107,7 @@ def test_other_modes_are_not_downgraded_or_promoted(tmp_path):
         p=plan_request(q,sources=[s]); assert p['route']['route']=='rendered_3d_scene'
         r=run_request(q,sources=[s],destination=tmp_path/'no-output')
         assert r['status']=='needs_input' and not (tmp_path/'no-output').exists()
+        assert 'kind=isosurface' in str(r['action_registry']['missing_parameters'])
     assert request_options('正负等值面 ±2.1e-2，仰角 −15，坐标单位 Å')=={'magnitude':.021,'elevation':-15,'length_unit':'angstrom'}
 
 def test_contcar_is_not_a_reference_json_or_a_bond_list(tmp_path):

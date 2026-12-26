@@ -92,3 +92,6 @@ python scripts/origin_figures.py relink ../work/moved.pptx ../work/linked.pptx -
 这是一次显式重排。普通反应箭头、条件和图注不跟随。改变结构、缩放、旋转、删除或重组标记可能使绑定失效。缺少原始绑定或结构与预览已变时，回到配置重核原子并只替换相关局部。不要在关联层上用直接换分子代替重建锚点。保留手改前的版本。
 
 依据包括 Clayden 等《有机化学》第 2 版第 5 章正文 118–121 页、第 15 章 331 页以及 [Marvin 电子流](https://docs.chemaxon.com/latest/marvin_electron-flow-arrows.html)、[ChemDraw 孤对工具](https://support.revvitysignals.com/hc/en-us/articles/4408233152148-ChemDraw-How-do-I-use-the-Lone-Pair-option-in-ChemDraw)、[ChemDoodle 2D](https://web.chemdoodle.com/demos/2d-sketcher)。圈负号是本项目机理图的默认排版约定。
+
+
+明确要求“按提供的事件 JSON 画 PCET 机理图”时，统一入口将要求作者在完整反应步骤的 `events` 中声明 PCET；仅在标题写 PCET、给一个 SMILES 或两支普通箭头不足以证明该机制。HAT、SET 同理。声明匹配不是化学可行性验证，科学结构/电荷和电子锚点仍由原机制编译器核验。请求“只画”指定事件时，如原计划还有其他页/事件，必须给出已选择的完整步骤，不擅自删掉其他反应。未点名这些事件的已有普通显式箭头和多步路线仍可按原计划绘制。
