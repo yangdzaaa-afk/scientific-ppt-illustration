@@ -189,3 +189,34 @@ def test_half_height_rejects_instrument_channels_even_when_they_cross_half(tmp_p
     from route_support import xanes_source_table
     with pytest.raises(ValueError, match="Detector intensity"):
         xanes_source_table(f, question="half_height")
+
+
+def test_bound_normalized_crossings_with_local_audit(tmp_path, capsys):
+    import json
+    from scientific_ppt import main
+    src = tmp_path / "scan data.csv"
+    src.write_text("E,A,B,C\n1,.1,.1,.1\n2,.2,.3,.3\n3,.5,.7,.4\n4,.8,.4,.8\n5,.9,.9,.9\n")
+    q = (f"{src} 是三条归一化的 XANES 谱，第一列光子能量单位 eV。"
+         "按相邻点线性插值列出所有 0.5 半高交点，区分上下穿，有歧义要指出。"
+         "请在同目录另存 JSON，不改原表，不启动 Origin 或 Office，简短说结果。")
+    dest = tmp_path / "results.json"
+    args = ["--brief","--execute","--request",q,"--source",str(src)]
+    subdir = tmp_path / "other"
+    subdir.mkdir()
+    for extra in ([], ["--audit-json",str(subdir/dest.name)]):
+        with pytest.raises(SystemExit):
+            main(args+extra)
+    assert not list(tmp_path.rglob("*.json"))
+    capsys.readouterr()
+    main(args+["--audit-json",str(dest)])
+    result = json.loads(capsys.readouterr().out)
+    assert result["route"] == "xanes_report" and result["status"] == "succeeded"
+    assert not result["result"]["metadata"]["host_started"]
+    report = json.loads(dest.read_bytes())
+    assert [len(s["events"]) for s in report["crossings"]] == [1,3,1]
+    assert report["crossings"][1]["ambiguous"]
+    assert plan_request(q.replace(str(src), src.name), sources=[src])["route"]["route"] == "xanes_report"
+    for bad in (q.replace("0.5","0.6"),q.replace("归一化","未归一化"),q.replace("线性","样条"),
+                q.replace(str(src),"wrong.csv"),q+"再修改原表",q+"同时画图",q.replace("三条","两条"),
+                q.replace("光子能量","结合能"),q.replace("列出","不要列出")):
+        assert run_request(bad,sources=[src])["status"] != "succeeded", bad
