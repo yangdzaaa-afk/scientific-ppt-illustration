@@ -34,7 +34,11 @@ def table(path, item):
     if "curves" in item:
         from origin_curves import curve_table
 
-        return curve_table(path, item)
+        result=curve_table(path, item)
+        if path.suffix.lower()==".xlsx" and item.get("polarization_basis"):
+            from polarization_sources import workbook_formats
+            workbook_formats(path,item["column_map"])
+        return result
     if "missing" in item:
         raise ValueError("Use curves for an explicit missing-value policy")
     matrix = item.get("kind") == "contour"
@@ -98,6 +102,12 @@ def table(path, item):
             raise ValueError("Supply known X and Y min/max for the matrix")
     elif len(headers) != data.shape[1] or not all(headers):
         raise ValueError("Expected one header for each data column")
+    from polarization_sources import active as is_polarization, shared as bind_polarization
+    if is_polarization(item):
+        bind_polarization(item,list(map(str,headers)))
+        if path.suffix.lower()==".xlsx":
+            from polarization_sources import workbook_formats
+            workbook_formats(path,[{"sheet":sheet,"header_row":h,"rows":len(data),"source_columns":range(len(headers))}])
     return list(map(str, headers)), data
 
 

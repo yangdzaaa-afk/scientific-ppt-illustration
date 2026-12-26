@@ -928,7 +928,7 @@ def _copy_group_worksheet(op):
                 raise RuntimeError("Cannot restore the private Origin worksheet copy setting")
 
 
-def build(config, folder, purpose=None, *, group_panel=None, preserve_group_sheet=False):
+def build(config, folder, purpose=None, *, group_panel=None, preserve_group_sheet=False, polarization_binding=None):
     config, folder = Path(config).resolve(), Path(folder).resolve()
     if preserve_group_sheet and (group_panel is None or folder.suffix):
         raise ValueError("Full grouped worksheet copying requires an explicit new raw-data PPT bundle")
@@ -1005,6 +1005,9 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
         cfg, defaults, registry = _configure(
             cfg, defaults, portable=portable, native_only=native_only
         )
+        if polarization_binding is not None:
+            from polarization_sources import require_effective
+            require_effective(config,polarization_binding,[p for sheet in cfg["figures"] for p in sheet["panels"]])
         if not native_only:
             dump(folder / "request.json", cfg)
         sheets = cfg["figures"]

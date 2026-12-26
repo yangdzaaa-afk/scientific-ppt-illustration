@@ -54,6 +54,8 @@ def curve_table(path, item):
     if not isinstance(specs, list) or not specs or item.get("kind") == "contour":
         raise ValueError("curves requires one or more XY selections")
     headers, columns, bindings = [], [], []
+    from polarization_sources import active as is_polarization, binding as polarization_binding
+    polar = [] if is_polarization(item) else None
     with sheets(path, item) as fetch:
         for spec in specs:
             if (
@@ -78,6 +80,8 @@ def curve_table(path, item):
             ix = [resolve_strict_col_index(names, spec[k]) for k in roles]
             if len(set(ix)) != len(ix):
                 raise ValueError("Duplicate column within a curve")
+            if polar is not None:
+                polar.append(polarization_binding(item, names[ix[0]], names[ix[1]], names[ix[2]] if len(ix)==3 else None))
             policy = spec.get("missing", item.get("missing", "reject"))
             if policy not in ("reject", "gap"):
                 raise ValueError("Unknown missing policy")
@@ -135,6 +139,8 @@ def curve_table(path, item):
     data = np.full((max(map(len, columns)), len(columns)), np.nan)
     for i, col in enumerate(columns):
         data[: len(col), i] = col
+    if polar is not None:
+        item["polarization_basis"] = polar
     item["column_map"] = bindings
     return headers, data
 

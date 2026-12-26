@@ -754,6 +754,17 @@ def _source_args(plan):
         except ValueError as error:
             args["source_role_issue"] = str(error)
         return args
+    if route_id in {"scientific_data_plot","origin_curve_analysis"} and paths and Path(paths[0]).suffix.lower()==".json":
+        from polarization_sources import config, inspect
+        if config(paths[0]) is not None:
+            try:
+                bound=inspect(paths[0],paths[1:],request)
+                if bound["source_sha256"]!=plan["workflow"]["artifacts"]["source_1"]["sha256"]:
+                    raise ValueError("Polarization figure request changed during binding")
+                args["polarization_binding"]=bound
+            except (ValueError,OSError,KeyError,TypeError) as exc:
+                args["source_role_issue"]=str(exc)
+            return args
     if route_id == "origin_lens" and any(Path(f).suffix.lower() == ".opju" for f in paths):
         if len(paths)!=1:
             return {"source_role_issue":"已保存的联动工程需要一份已确认的 OPJU；不以附带的谱表或其他项目替代。"}
@@ -1257,6 +1268,7 @@ def _describe_source(plan, args=None):
                 routed["primary"] = routed["entry"] = "scripts/entity_source_scanner.py"
                 routed["parameters"] = {}  # pins are already shown once in the binding
                 support["host_boundary"] = binding["delivery_boundary"]
+            if mode=="origin_polarization":support["host_boundary"]=binding["delivery_boundary"]
             if mode=="origin_project_inventory":
                 routed["parameters"]={}
                 support["host_boundary"]=binding["delivery_boundary"]

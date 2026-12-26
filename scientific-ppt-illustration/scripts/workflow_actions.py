@@ -1300,7 +1300,14 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             from route_support import _group_ppt_delivery, grouped_raw_request, origin_group_build_intent
             text=manifest.metadata.get("request_text","")
             from route_support import xps_overlay_intent
-            if grouped.get("xps") or xps_overlay_intent(text):
+            from polarization_sources import config as polarization_config, inspect as inspect_polarization
+            if args.get("polarization_binding") or (source.suffix.lower()==".json" and polarization_config(source) is not None):
+                checked=inspect_polarization(source, [p for p in frozen if p!=source],text)
+                if checked!=args.get("polarization_binding") or checked["source_sha256"]!=frozen.get(source):
+                    raise ValueError("Polarization source/axes or selected readings changed prior to native build")
+                target=_origin_build(source,destination,polarization_binding=checked)
+                report={"polarization_source_checks":checked,"edit_writeback":"not tested","visual_validation":"not_run"}
+            elif grouped.get("xps") or xps_overlay_intent(text):
                 if (not grouped.get("xps") or destination.suffix.lower() != ".opju"
                         or set(frozen) != {source} or grouped_raw_request(text,source) != grouped):
                     raise ValueError("Unbound XPS source, axis or measurement roles")
@@ -1891,13 +1898,14 @@ def _origin_analysis_build(source, destination, analyze, build):
     return destination / "figures.pptx", report
 
 
-def _origin_build(source, destination, *, group_panel=None, required_group=None):
+def _origin_build(source, destination, *, group_panel=None, required_group=None, polarization_binding=None):
     """Keep a failed desktop build out of the requested output path."""
     from origin_figures import build
 
     explicit = {"group_panel": group_panel} if group_panel is not None else {}
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
+    if polarization_binding is not None:explicit["polarization_binding"]=polarization_binding
     if required_group is not None:
         from hashlib import sha256
         explicit["preserve_group_sheet"] = True
