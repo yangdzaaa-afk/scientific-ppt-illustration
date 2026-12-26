@@ -1,0 +1,7 @@
+interface:
+  display_name: "Word 论文、SI 与 PPT 换图"
+  short_description: "核查原生 REF 域和书签，按期刊排版，审阅主图 PPT 后同步 Word 组图"
+  default_prompt: "$word-manuscript-si-crossrefs 核对正文和 SI 的图表、公式及 Scheme 交叉引用，列出错绑和缺失，保留原稿。"
+
+policy:
+  allow_implicit_invocation: true

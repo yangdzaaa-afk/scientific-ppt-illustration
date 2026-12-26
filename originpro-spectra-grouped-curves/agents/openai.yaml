@@ -1,0 +1,7 @@
+interface:
+  display_name: "Origin 光谱分析与分组曲线"
+  short_description: "分析 XANES 半高交点，编辑原生 OPJU 曲线组、配色和联动图例"
+  default_prompt: "$originpro-spectra-grouped-curves 核实谱表列名、单位和归一化条件，列出所有半高交点及歧义，保留原始数据。"
+
+policy:
+  allow_implicit_invocation: true
