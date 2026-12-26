@@ -356,6 +356,9 @@ def redraw(op, items, settings):
                 verify_points(op, g, item)
             if "numbers_sha256" in item["check"]:
                 verify_table(op, item["_source"], item)
+            if "pr_curve" in item:
+                from origin_pr_curve import native as native_pr
+                native_pr(op, g, item, verify=True)
             changed = True
         if not changed:
             return result
@@ -943,6 +946,11 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
     native_only = folder.suffix.lower() == ".opju"
     panels = [p for s in sheets for p in s["panels"]]
     for p in panels:
+        if "pr_curve" in p:
+            from origin_pr_curve import _bound_curves
+            if ("embedded_panel" in p or Path(p.get("source","")).suffix.lower() not in {".csv",".tsv",".txt",".xlsx"}):
+                raise ValueError("PR connection contract only applies to fresh tabular threshold data, not saved artwork")
+            _bound_curves(p)
         if len(p.keys() & {"image", "native", "source"}) != 1:
             raise ValueError(
                 "Provide exactly one source, native or image for each panel"

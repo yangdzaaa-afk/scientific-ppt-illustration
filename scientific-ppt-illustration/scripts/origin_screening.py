@@ -74,14 +74,18 @@ def evaluate(job, col, graph, graphs):
                 {"ROC": v, "Chance": x},
             )
             return dict(auc=metrics.roc_auc_score(y, score))
-        p, x, _ = metrics.precision_recall_curve(y, score)
+        from origin_pr_curve import describe
+        p, x, thresholds = metrics.precision_recall_curve(y, score, pos_label=1, drop_intermediate=False)
+        ap = float(metrics.average_precision_score(y, score))
+        display = describe(x, p, y.mean(), ap, len(thresholds), job.get("pr_connection", "step_horizontal"))
         graph(
             "",
             axes or ["Recall", "Precision"],
             x,
             {"Precision": p, "Prevalence": np.full_like(x, y.mean())},
+            pr_curve=display,
         )
-        return dict(average_precision=metrics.average_precision_score(y, score))
+        return dict(average_precision=ap, precision_recall_display=display)
     if m in ("correlation", "mutual_information", "cluster"):
         a = features()
         fields = job["features"]

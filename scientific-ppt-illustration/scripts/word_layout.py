@@ -424,6 +424,15 @@ def _verify_resized(result, plans):
             raise ValueError("Figure extent verification failed")
 
 
+def _append_story_paragraph(story):
+    paragraphs = story.paragraphs
+    # A table-only story or a paragraph containing a field/content control
+    # is not empty just because python-docx exposes no ordinary text runs.
+    if not paragraphs or any(n.tag!=W+"pPr" for n in paragraphs[-1]._p) or paragraphs[-1]._p.getnext() is not None:
+        return story.add_paragraph()
+    return paragraphs[-1]
+
+
 def _has_page_field(story):
     from manuscript_semantics import _fields_report
     return any(row["keyword"] == "PAGE" for row in _fields_report(story))
@@ -437,6 +446,8 @@ def apply_layout(raw, rules):
     original_root = deepcopy(root)
     text = _visible_text(root)
     report = {"tables": [], "sections": [], "chapters": [], "toc": None}
+    from word_section_stories import StoryScope, has_line
+    stories = StoryScope(doc, rules.get("sections", []))
     if "pagination" in rules:
         report["pagination"] = _pagination(doc, rules["pagination"])
     seen = set()
@@ -470,24 +481,22 @@ def apply_layout(raw, rules):
             number = kind == "footer" and spec.get("page_number")
             if kind not in spec and not number:
                 continue
+            part = stories.default_part(i,kind)
+            satisfied = kind not in spec or (spec[kind] and has_line(part,spec[kind]))
+            if satisfied and (not number or part is not None and _has_page_field(part.element)):
+                continue  # Includes inherited labels/number fields, with no new story/link.
+            stories.isolate_explicit_alias(doc,section,i,kind,part)
             area = getattr(section, kind)
-            if area.is_linked_to_previous and i > 1 and kind not in spec:
-                if _has_page_field(area._element):
-                    continue
-                if area.tables or any(p._p.findall(W + "r") for p in area.paragraphs):
-                    raise ValueError(
-                        "Supply the independent footer text or add numbering on its owner"
-                    )
+            if area.is_linked_to_previous and i > 1 and part is not None:
+                if not stories.initial_simple(i,kind,label_authorized=kind in spec):
+                    raise ValueError("section_story_scope: 继承的页眉/页脚并非可安全独立替换的空白或单行文字；"
+                                     "请在 Word 核对或在所属节明确处理，保留原有域、图像与修订。")
             area.is_linked_to_previous = False
+            stories.remember(i,kind,area.part)
             if kind in spec and spec[kind] not in [p.text for p in area.paragraphs]:
-                p = area.paragraphs[-1]
-                if len(p.runs) or len(p._p.findall(W + "hyperlink")):
-                    p = area.add_paragraph()
-                p.add_run(spec[kind])
+                _append_story_paragraph(area).add_run(spec[kind])
             if number and not _has_page_field(area._element):
-                p = area.paragraphs[-1]
-                if p.runs:
-                    p = area.add_paragraph()
+                p = _append_story_paragraph(area)
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 field(p, "PAGE")
         if "start" in spec:
@@ -574,6 +583,7 @@ def apply_layout(raw, rules):
         original = set(old.namelist())
         members = dict.fromkeys(old.namelist() + new.namelist())
         same_payloads = len(members) == len(original) == len(old.infolist())
+        story_writes=stories.package_writes(doc,old,new)
         for k in members:
             use = k in {
                 "word/document.xml",
@@ -582,12 +592,15 @@ def apply_layout(raw, rules):
             } or (
                 re.fullmatch(r"word/(header|footer)\d+\.xml", k) and k in new.namelist()
             )
+            use=story_writes.get(k,use)
             z = new if use or k not in old.namelist() else old
             data = z.read(k)
             if same_payloads and z is new and data != old.read(k):
                 same_payloads = False
             dest.writestr(deepcopy(z.getinfo(k)), data)
     result = Document(BytesIO(out.getvalue()))
+    if checked := stories.verify(result, _has_page_field):
+        report["section_story_scope"]=checked
     after = protected(result.element, omitted)
     if report["toc"] == "inserted":
         after = after[1:]

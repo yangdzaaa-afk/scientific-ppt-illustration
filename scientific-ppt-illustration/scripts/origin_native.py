@@ -483,6 +483,9 @@ def create(op, path, item, opts, preset, *, parsed=None):
     if group_spec:
         native_line_group(op, graph, group_spec)
         item["native_line_group"] = group_spec
+    if "pr_curve" in item:
+        from origin_pr_curve import native as native_pr
+        native_pr(op, graph, item)
     if item.get("drawing"):
         item["_drawing_style"] = appearance
     return graph
@@ -710,6 +713,9 @@ def verify_points(op, graph, item):
 
 
 def verify_axes(graph, item, *, op=None):
+    if "pr_curve" in item:
+        from origin_pr_curve import native as native_pr
+        native_pr(op, graph, item, verify=True)
     if item.get("native_line_group"):
         from origin_series import native_line_group
 
@@ -782,6 +788,8 @@ def _print_height(op, graph, width):
 
 def prepare(op, item, source, project, opts, preset, *, native_only=False, print_width_mm=None):
     raw = source.suffix.lower() not in (".opj", ".opju")
+    if "pr_curve" in item and not raw:
+        raise ValueError("A precision-recall data handoff cannot override a saved project's line connections")
     if "native_line_group" in item:
         raise ValueError("native_line_group is a generated verification record, not an input")
     if not raw and item.get("group_curves", "off") != "off":

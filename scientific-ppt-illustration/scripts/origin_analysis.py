@@ -760,6 +760,8 @@ def analyze(config, folder):
     folder.parent.mkdir(exist_ok=True, parents=True)
     report = {}
     panels = []
+    if "pr_connection" in cfg or any("pr_connection" in j and j.get("mode") != "pr" for j in cfg["jobs"]):
+        raise ValueError("Specify pr_connection only on its individual precision-recall job")
     panel_owners = {}  # Whole portable output namespace, independent of the staging filesystem.
     with TemporaryDirectory(dir=folder.parent) as tmp:
         root = Path(tmp)
