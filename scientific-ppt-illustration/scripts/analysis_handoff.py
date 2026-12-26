@@ -128,6 +128,11 @@ def inputs(config, supplied=(), *, bind_wt=False):
                 rels.append(rel)
             if len(rels)>256:
                 raise ValueError('Analysis exceeds 256 different source tables')
+        from dos_coordinates import location as dos_location
+        dos_location(job,cfg)
+        if job["mode"] in ("dos","pdos"):
+            from dos_coordinates import headers,settings as dos_settings
+            dos_settings(job,headers(job,config.parent/job["source"]))
         if "xps_energy" in cfg or "xps_energy" in job and job["mode"]!="peak_track":
             raise ValueError("xps_energy belongs only to the individual XPS peak_track job")
         if job["mode"]=="peak_track":
@@ -226,6 +231,9 @@ def prepare(config, destination, frozen, *, request=""):
             raise ValueError('An original analysis input changed before handoff')
         wt_checks = []
         for job in jobs:
+            if job["mode"] in ("dos","pdos"):
+                d=report[job["id"].lower()]["results"]["dos_coordinates"]
+                job["dos_coordinates"]={k:d[k] for k in ("source_unit","plot_unit","plot_reference","fermi_supplied","fermi_in_source_units","explicit_conversion")}
             if job["mode"] == "cdl":
                 fit = report[job["id"].lower()]["results"]
                 contract = fit["cdl_unit_contract"]

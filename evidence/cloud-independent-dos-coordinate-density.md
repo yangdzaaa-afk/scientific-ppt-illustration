@@ -1,0 +1,7 @@
+# Independent DOS/PDOS Fermi reference and reciprocal-energy density acceptance
+
+Exact integration base 2717504c84a282e02ade16238153cabdaa9081eb; patch SHA256 2887c1a37b5eb37aaa766194f2d51ccd2227ae91c0435e2c5d8dfe5785af1cad. Existing voltage default and other route protections retained.
+
+Root independently replayed 27 actual unified CLI requests on the exact agent candidate and again on current integrated tree: 14 accepted legitimate configurations, 13 invalid or ambiguous refused in both. Quantum ESPRESSO published GPL nickel DOS fixture 201 lines, explicitly stated EF 15.320 eV and distinct spin-up/down density and integrated-state columns; source blob 8786a963c0359ff8e7f13f748bbae8237ed2d079. Independent Decimal oracle verified absolute versus already-relative energy roles, explicit eV/Ry conversion and reciprocal density factor with area/integral conservation, retained original rows and separate channels, physical XLSX headers rather than display aliases, native worksheet-reader plot columns and unchanged bands path. For an already E-EF source, a second nonzero Fermi subtraction refuses, and incompatible unit relabelling without explicit conversion refuses. No inferred spin sign, normalization, Fermi reference or experimental conclusion. Actual stable source hashes and table bind verified; no new DFT calculation or desktop Origin.
+
+Root exact candidate 162 tests, final integrated 236 tests passed; agent125. No user device or lab files.

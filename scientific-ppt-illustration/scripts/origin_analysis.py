@@ -343,7 +343,7 @@ def deconvolve(x, y, spec, baseline=None, sigma=None):
     return baseline, parts, fit, info
 
 
-def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers=None, fe_points=None, cdl_headers=None):
+def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers=None, fe_points=None, cdl_headers=None, dos_headers=None):
     mode = job["mode"]
 
     def col(k):
@@ -515,22 +515,23 @@ def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers
             raise ValueError("Invalid plateau width")
         xx = np.column_stack((x - span, x + span)).ravel()
         graph("", job["axes"], xx, {k: np.repeat(col(k), 2) for k in job["paths"]})
-    elif mode in ("dos", "pdos", "bands"):
-        energy = col(job["energy"]) if mode != "bands" else None
+    elif mode in ("dos","pdos"):
+        from dos_coordinates import values
+        energy,series,contract=values(job,col,dos_headers)
+        graph("",job["axes"],energy,series)
+        result={"energy_subtracted":contract["fermi_in_source_units"],"dos_coordinates":contract}
+    elif mode == "bands":
         ef = job.get("fermi", 0)
         if type(ef) not in (float, int) or not np.isfinite(ef):
             raise ValueError("Invalid reference energy")
         curves = {k: col(k) for k in job["series"]}
-        if mode == "bands":
-            graph(
-                "",
-                job["axes"],
-                col(job["distance"]),
-                {k: v - ef for k, v in curves.items()},
-                max_ticks=6,
-            )
-        else:
-            graph("", job["axes"], energy - ef, curves)
+        graph(
+            "",
+            job["axes"],
+            col(job["distance"]),
+            {k: v - ef for k, v in curves.items()},
+            max_ticks=6,
+        )
         result = {"energy_subtracted": ef}
     else:
         if mode == "sisso":
@@ -773,6 +774,8 @@ def analyze(config, folder):
         root = Path(tmp)
         last_table = None
         for index, job in enumerate(cfg["jobs"]):
+            from dos_coordinates import location as dos_location
+            dos_location(job,cfg)
             group_requests = _group_requests(job)
             if any(v not in ("off", "auto", "require") for v in group_requests.values()):
                 raise ValueError("group_curves must be auto, require or off")
@@ -834,6 +837,9 @@ def analyze(config, folder):
                             raise ValueError("Declare XPS energy options on their particular comparison job")
                         check_workbook(job,path,names,data)
                     graphs, info = derive(selected,names,data)
+                elif job["mode"] in ("dos","pdos"):
+                    from dos_coordinates import headers
+                    graphs,info=derive(job,names,data,dos_headers=headers(job,path))
                 elif job["mode"] == "cdl":
                     from eis_units import positional_headers
                     graphs, info = derive(job, names, data, cdl_headers=positional_headers(job, path, technique="Cdl"))

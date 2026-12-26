@@ -113,7 +113,7 @@ PCA 专项可说“只执行提供的 PCA 分析配置，保留派生的得分�
 | spectral_metrics | Raman/FTIR 指定 x、y、axes、互不重叠的 bands.name/range，以及 baseline 为 endpoints、zero 或 column。每窗至少五个实测点。窗口边界线性插值，按分段线性信号计算面积和质心。吸收谷指定该 band 的 polarity 为 negative。area、maximum_intensity 及 ratios 使用指定极性方向的正值，signed_area 保留符号。并列峰、无对比度或边界峰的峰位和半高宽留空。提供 sigma 或 sigma_column 时按独立强度误差传播 area_se，外部基线视作固定。图默认沿采集方向，可指定 reverse_x。基线和峰区由用户定义。峰过度重叠、基线端点不合适或半高宽越出窗口会使结果不可靠或为空，重叠峰请用 peaks 显式拟合 |
 | eis_fit | 显式给正且单调的线性频率、实部及虚部，imaginary 为 Im 或 -Im。按下文阻抗单位约定换算为 Hz / Ω 后拟合。circuit 从 `Rs+(Rct\|\|C)`、`Rs+(Rct\|\|CPE)` 选择，initial 给全部初值。按 [元件定义](https://impedancepy.readthedocs.io/en/latest/circuit-elements.html) 使用 Ω、F 或 Q 与指数 α。实虚部等权复数最小二乘，输出 Nyquist、残差、参数单位、条件数与触界信息。全程没有容性响应时请检查符号和电路。混合响应保留正虚部数据，inductive_rows 从零开始。需另验线性、稳定性及模型可辨识性 |
 | free_energy | 数值步骤递增，显式 half_width 控制台阶宽度。每条路径取自输入列。斜线仅连接步骤，不能解读为势垒或过渡态 |
-| dos、pdos、bands | 读取已计算的能量、态密度或连续路径坐标与能带列。只有明确指定 fermi 才扣除参考能。断开的 k 路径须分开处理。图型不执行电子结构计算 |
+| dos、pdos、bands | 读取已计算的能量、态密度或连续路径坐标与能带列。DOS/PDOS 的 `fermi` 仅从源能量减一次（默认与源同单位）；已为 E−E_F 者不再扣非零值。原表头不含能量零点时，可在单个任务以 `dos_reference: "fermi_relative"` 或 `"unshifted"` 明确声明，不能覆盖相矛盾的原表头。需要由 Ry 转 eV 时显式给 `dos_conversion: {"energy_from":"Ry","energy_to":"eV","density_from":"states/Ry","density_to":"states/eV"}`，输出轴须一致；能量乘以 13.605693122990、每能量态密度反向缩放，保留自旋和轨道各列。该对象可另给 `fermi_unit` 明确已知 Fermi 数值单位。不能将积分态数当作态密度，或按未知体积/原子数重新归一。断开的 k 路径须分开处理。图型不执行电子结构计算 |
 | parity | 已有实际值和预测值，输出一致性线、预测减实际的残差、MAE 和 RMSE。记录测试集来源，不据此推断泛化能力 |
 | pca | 显式选择特征、是否按样本标准差缩放，中心化后用 SVD 求前两轴。记录均值、尺度、主轴系数和方差占比，拒绝秩不足的输入 |
 
