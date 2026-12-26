@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 342,
+    "script_files": 343,
     "handler_closure_scripts": 276,
-    "uncatalogued_scripts": 120,
+    "uncatalogued_scripts": 121,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -200,6 +200,7 @@
       "reference_arc_marks",
       "reference_chart_figure",
       "reference_face_paint",
+      "reference_handoff_brief",
       "reference_line_profiles",
       "reference_observations",
       "reference_scene_bridge",
@@ -3820,6 +3821,7 @@
           "test_archived_sphere_plan_contract.py",
           "test_atom_recolor_compatibility.py",
           "test_ball_stick_scene.py",
+          "test_blocked_reference_brief.py",
           "test_catalog_snapshot_cache.py",
           "test_chemistry.py",
           "test_journal_formatting_e2e.py",
@@ -3832,7 +3834,7 @@
           "test_task_router.py",
           "test_vector_palette.py"
         ],
-        "file_count": 14,
+        "file_count": 15,
         "run_request_examples": [
           {
             "test": "test_direct_execution.py",

@@ -8,6 +8,8 @@
 
 优先在 Skill 根目录直接运行专用入口。旧 figure_reconstruction.py 保留为底层构建器。统一入口先以 `--brief --request "用户原话" --source reference.png` 获取 `reference_inspection` 和按视觉部件选择的 `capability_handoffs`；复杂裸图执行会保留待审阅计划的状态，不会伪造低质量原生重建。传入 `--source reference.png --source annotations.json`（或单独 `annotations.json`）实际调用同一 `reference_reconstruction.build`，校验源图路径、SHA，并执行已定义的材质、关系、粒子场和构图逻辑。计划由 Agent 对照原图整理；只有科研语义或范围不明时才问用户。其他高级几何直接使用下文的扩展 Scene IR 重建方案（`scene_compiler.py --list-kinds`）。按参考图分别标记各面板的主体、标注、图例和路径，注明共同的对照物与各自独有的结构。能看清的内容由 Agent 整理标注。歧义处保留待核实记录。
 
+**裸图执行受阻时**：`--brief --execute` 只返回原图身份、不能自动复原的原因、形状候选的审阅边界与下一步；不会新建 PPT。Agent 可将 `reviewed_plan_starters.common` 与一个 `variants` 合并，填入对照原图审过的内容后再执行，无需用户写 JSON。坐标记录是非穷举的视觉候选，不是对象/原子数量。需要精确候选坐标、单位/标签合约或方法参数时，用相同原话和来源运行 `--brief`（不带 `--execute`、`--output`），读取完整的 `reference_inspection`；不必重跑写稿步骤。
+
 ~~~powershell
 python scripts/reference_reconstruction.py inspect old.png
 python scripts/reference_reconstruction.py plan annotations.json plan.json

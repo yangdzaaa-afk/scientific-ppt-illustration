@@ -1501,10 +1501,15 @@ def _brief_result(state):
                 summary["event_declarations"]={k:ev[k] for k in ("source_sha256","required_events","only_named_events","declaration_count","other_steps_or_pages","boundary")}
             meta["report"] = summary
             artifact = dict(artifact, metadata=meta)
+    inspection = state.get("reference_inspection")
+    if (inspection and state["status"] == "needs_input" and artifact is None
+            and state["metadata"]["route"] == "reference_figure_reconstruction"):
+        from reference_handoff_brief import compact
+        inspection = compact(inspection)
     return {"status": state["status"], "route": state["metadata"]["route"],
             **({"print_continuation": state["print_continuation"]} if "print_continuation" in state else {}),
             **({"requested_deliverables": state["requested_deliverables"]} if "requested_deliverables" in state else {}),
-            **({"reference_inspection": state["reference_inspection"]} if "reference_inspection" in state else {}),
+            **({"reference_inspection": inspection} if "reference_inspection" in state else {}),
             "result": artifact, "errors": [n["error"] for n in state["nodes"] if n.get("error")],
             "deliverable_ready": state["deliverable_ready"],
             "missing": state["action_registry"]["missing_parameters"]}
