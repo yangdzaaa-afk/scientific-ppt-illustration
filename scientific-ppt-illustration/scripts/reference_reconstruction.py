@@ -114,7 +114,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         "chart_plan_template": {"style_policy":{"mode":"preserve"},"source":str(path.resolve()),"sha256":inspected["sha256"],"delivery_mode":"Native","width_mm":180,"chart_figure":{"panels":[]}},
         "advanced_plan_template": {"style_policy":{"mode":"preserve"}, "source": str(path.resolve()), "sha256": inspected["sha256"],
                                    "delivery_mode": "Native", "scene_ir": {"schema_version": 1, "page": scene_page, "objects": []}},
-        "other_scientific_input_guides":{"signed_surface":"references/figure-reconstruction.md#signed-surface-reference"},
+        "other_scientific_input_guides":{"visible_flat_polygons":"For a flat projected diagram, run reference_reconstruction.py visible-polygons PNG NEW_DIR for numbered measured perimeter candidates; review IDs, never infer hidden parts. See references/reference-reproduction.md#visible-polygon-candidates.", "signed_surface":"references/figure-reconstruction.md#signed-surface-reference"},
         "capability_handoffs": [
             *_signed_surface_handoff(request, inspected["sha256"]),
             {"visual_feature":"flat diagrams, line art, ordinary publication schematics and modest tonal ramps",
@@ -508,6 +508,15 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
+    polygon_parser=commands.add_parser("visible-polygons", help="Measure plain visible polygon candidates (not a semantic reconstruction)")
+    polygon_parser.add_argument("reference",type=Path)
+    polygon_parser.add_argument("output",type=Path,help="New review directory; no PPTX is written")
+    select_parser=commands.add_parser("select-visible-polygons", help="Approve candidate IDs and native names; produce a reviewed plan")
+    select_parser.add_argument("reference", type=Path)
+    select_parser.add_argument("candidates", type=Path)
+    select_parser.add_argument("names", type=Path, help="Small JSON object mapping reviewed candidate IDs to shape names")
+    select_parser.add_argument("output", type=Path)
+    select_parser.add_argument("--expected-sha256", required=True)
     inspect = commands.add_parser("inspect")
     inspect.add_argument("reference", type=Path)
     plan_parser = commands.add_parser("plan")
@@ -530,7 +539,14 @@ def main(argv=None):
     assess_parser.add_argument("--panel-region",action="append",metavar="NAME",
                                help="Compare this exact stored region (up to 8); does not identify or revise objects")
     args = parser.parse_args(argv)
-    if args.action == "inspect":
+    if args.action == "visible-polygons":
+        from reference_visible_polygons import propose
+        result=propose(args.reference,args.output)
+    elif args.action == "select-visible-polygons":
+        from reference_visible_polygons import selected_plan
+        if args.names.stat().st_size>32_000:raise ValueError("Reviewed selection exceeds budget")
+        result=selected_plan(args.reference,args.candidates,args.expected_sha256,json.loads(args.names.read_text(encoding="utf-8-sig")),args.output)
+    elif args.action == "inspect":
         result = inspect_reference(args.reference)
     elif args.action == "plan":
         result = plan(args.request, args.output)
