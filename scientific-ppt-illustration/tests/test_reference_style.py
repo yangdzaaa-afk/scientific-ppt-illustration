@@ -3,7 +3,7 @@
 import json
 from hashlib import sha256
 from pathlib import Path
-import shutil, subprocess,sys
+import shutil, sys
 
 import pytest
 from PIL import Image,ImageDraw
@@ -116,8 +116,8 @@ def test_sparse_shading_is_not_overruled_by_majority_white(tmp_path):
 
 
 def test_visually_verify_preserved_flat_outline_and_gentle_ramp_against_same_shape_enhanced(tmp_path):
-    lo=shutil.which('soffice') or shutil.which('libreoffice')
-    if not lo:pytest.skip('LibreOffice unavailable')
+    from visual_pdf_host import render_pdfs
+
     np=pytest.importorskip('numpy');fitz=pytest.importorskip('fitz')
     files=[];sources={}
     for look in ('outline','flat','mild','gloss'):
@@ -129,8 +129,7 @@ def test_visually_verify_preserved_flat_outline_and_gentle_ramp_against_same_sha
     # whether the material label happens to be metal.
     cfg=recipe(tmp_path,tmp_path/'flat.png',{'mode':'enhance','requested_change':'Add metallic highlights'},kind='advanced')
     build(cfg,tmp_path/'control-out');control=tmp_path/'control.pptx';shutil.copyfile(tmp_path/'control-out/figure.pptx',control)
-    subprocess.run([lo,'-env:UserInstallation='+(tmp_path/'profile').as_uri(),'--headless','--convert-to','pdf','--outdir',
-                    str(tmp_path),*map(str,[*files,control])],check=True,capture_output=True,timeout=90)
+    render_pdfs(tmp_path, [*files, control])
     metrics={}
     def pixels(name):
         with fitz.open(tmp_path/(name+'.pdf')) as pdf:

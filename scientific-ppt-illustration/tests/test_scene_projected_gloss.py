@@ -112,10 +112,10 @@ class ProjectedGlossTests(TestCase):
 
 
 def test_rendered_light_reversal_moves_bright_region_inside_same_projected_silhouette(tmp_path):
-    """Rendered evidence is on LibreOffice; this is not a PowerPoint 3-D test."""
-    import shutil, subprocess, pytest
-    soffice=shutil.which('soffice') or shutil.which('libreoffice')
-    if not soffice:pytest.skip('LibreOffice rendering host unavailable')
+    """Measure editable 2D shapes rendered through the selected PDF host."""
+    import pytest
+    from visual_pdf_host import render_pdfs
+
     fitz=pytest.importorskip('fitz');np=pytest.importorskip('numpy')
     objects=[]
     for i,(cx,dx) in enumerate([(65,-1),(185,1)]):
@@ -124,9 +124,7 @@ def test_rendered_light_reversal_moves_bright_region_inside_same_projected_silho
             'appearance':{'kind':'projected_gloss','light_from':[dx,0],'aspect_y':.65}}})
     src={'schema_version':1,'page':{'width':250,'height':130},'objects':objects}
     deck=tmp_path/'lights.pptx';compiler().compile(src).canvas.save(deck)
-    subprocess.run([soffice,'-env:UserInstallation='+(tmp_path/'profile').as_uri(),'--headless',
-                    '--convert-to','pdf','--outdir',str(tmp_path),str(deck)],
-                   capture_output=True,check=True,timeout=90)
+    render_pdfs(tmp_path, [deck])
     with fitz.open(tmp_path/'lights.pdf') as doc:
         page=doc[0];pix=page.get_pixmap(matrix=fitz.Matrix(250/page.rect.width,130/page.rect.height),alpha=False)
         a=np.frombuffer(pix.samples,dtype=np.uint8).reshape(pix.height,pix.width,3)
