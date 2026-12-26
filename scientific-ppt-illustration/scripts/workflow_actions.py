@@ -1434,6 +1434,16 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             if swatch!=args["material_swatch"] or frozen or (destination.suffix and destination.suffix.lower()!=".pptx"):
                 raise ValueError("Standalone native swatch requires the declared material, no attachment, and a new PPTX/directory")
             loaded=swatch_scene(swatch)
+        elif source.suffix.lower() == ".emf":
+            from emf_native import source_numbered_scene, MAX_BYTES
+            from svg_conversion_request import emf_conversion_requested
+            if (not manifest or not emf_conversion_requested(manifest.metadata.get("request_text",""))
+                    or len(frozen)!=1 or source.stat().st_size>MAX_BYTES
+                    or (destination.suffix and destination.suffix.lower()!=".pptx")):
+                raise ValueError("Supply one bounded EMF, an explicit editable-vector conversion, and a new PPTX or directory")
+            loaded=source_numbered_scene(source.read_bytes())
+            if loaded["metadata"]["emf"]["sha256"] != frozen[source]:
+                raise ValueError("Original EMF differs from its frozen source")
         elif source.suffix.lower() == ".svg":
             from svg_import import import_svg, MAX_BYTES
 
@@ -1462,6 +1472,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         if args.get("material_swatch"):
             report["material_swatch"]={**swatch,"emitted_scene_types":report.pop("emitted_scene_types"),
                                       "boundary":"Illustrative native shapes; not measured microstructure or freely rotatable 3-D."}
+        elif source.suffix.lower() == ".emf":
+            report["emf_native"]={**loaded["metadata"]["emf"],
+                "boundary":"Editable paths in paint-record order (emr-N), not live Origin data, molecular bonds, a 3-D model, or editable text from outlined glyphs."}
         elif source.suffix.lower() == ".svg":
             report.update(source_svg_sha256=loaded["metadata"]["source_sha256"],
                           source_boundary="Editable authored vector geometry and text, not an inferred chemical structure")

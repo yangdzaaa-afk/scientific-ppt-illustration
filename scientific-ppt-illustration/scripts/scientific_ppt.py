@@ -358,6 +358,11 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if svg_source:
         routed=route("编译 Scene IR")
         routed.update(query=request,source_context="provided_vector_svg")
+    elif len(source_paths)==1 and source_paths[0].suffix.lower()==".emf" and not chain and not pending_chain:
+        from svg_conversion_request import emf_conversion_requested
+        if emf_conversion_requested(request):
+            routed=route("编译 Scene IR")
+            routed.update(query=request,source_context="provided_native_emf",documents=["references/emf-native.md"])
     # For a complete front-field request, a single attached DOCX can supply the
     # implicit document type (e.g. "只提取摘要与关键词"). No style or edit is inferred.
     if not chain and not pending_chain and len(source_paths) == 1 and source_paths[0].suffix.lower() == ".docx":
@@ -1632,6 +1637,10 @@ def _brief_result(state):
                 and ("compound_fills" in report or "affine_stroke_outlines" in report)):
             report={k:report[k] for k in ("mode","object_count","source_svg_sha256","compound_fills","affine_stroke_outlines",
                     "sidecar_required","sidecar_object_count") if k in report}
+            meta["report"]=report;artifact=dict(artifact,metadata=meta)
+        if isinstance(report,dict) and "emf_native" in report:
+            report={k:report[k] for k in ("mode","object_count","emf_native","sidecar_required",
+                    "sidecar_object_count") if k in report}
             meta["report"]=report;artifact=dict(artifact,metadata=meta)
         if isinstance(report,dict) and "authored_native_export" in report:
             report={k:report[k] for k in ("mode","object_count","authored_native_export","sidecar_required",

@@ -25,3 +25,15 @@ def conversion_mode(request):
                  r"(?:复刻|重建|重绘|转换)(?:为|成)?可编辑(?:的)?(?:原生)?(?:pptx?|powerpoint)[。.]?")
     return choice if (re.fullmatch(zh,compact) or re.fullmatch(reference,compact)
                 or re.fullmatch(en,request.strip(),re.I)) else None
+
+
+def emf_conversion_requested(request):
+    """Same bounded conversion verbs, only for an actual EMF (or a generic reference).
+
+    Do not interpret a request naming SVG, an outline qualifier, an OLE
+    project, a read-only inspection, or an additional chemistry edit as EMF
+    conversion. Filename/number of sources are separately bound by the entry.
+    """
+    if re.search('svg',request,re.I):
+        return False
+    return conversion_mode(re.sub('emf','SVG',request,flags=re.I)) == 'strict'

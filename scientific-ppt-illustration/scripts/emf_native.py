@@ -83,6 +83,34 @@ def _points(payload, short):
     return list(iter_unpack("<2h" if short else "<2i", payload[20:]))
 
 
+def _check_winding_figures(data,engine):
+    """Native parity is safe on a single simple ring, NOT on a self-crossing star.
+
+    A tiny strictly convex integral ring needs no optional geometry backend.
+    Reuse the bounded fill validator for others (curves are checked on its
+    sampled contour, not a mathematical certificate of the ideal Bézier).
+    Validate each source ring separately; overlaps between *different* rings
+    are resolved later using the explicit source winding rule.
+    """
+    from svg_paths import parse_svg_path
+    from svg_transforms import IDENTITY
+
+    rings=[]
+    for row in parse_svg_path(data,max_commands=2000):
+        if row[0]=='M':rings.append([])
+        rings[-1].append(row)
+    for ring in rings:
+        if ring[-1][0]!='Z':raise ValueError("WINDING fill requires a closed EMF figure")
+        if len(ring)<=10 and all(r[0] in ('M','L') for r in ring[:-1]):
+            points=[(int(r[1]),int(r[2])) for r in ring[:-1]]
+            if points[0]==points[-1]:points.pop()
+            if len(points)>=3 and len(set(points))==len(points):
+                turns=[(q[0]-p[0])*(v[1]-p[1])-(q[1]-p[1])*(v[0]-p[0])
+                       for p,q in zip(points,points[1:]+points[:1]) for v in points if v not in (p,q)]
+                if min(turns)>0 or max(turns)<0:continue
+        engine.fill(ring,IDENTITY,'nonzero')
+
+
 def _svg(data):
     limit, frame, width, height, records = _records(data)
     # Preserve aspect ratio for molecular drawings smaller than PowerPoint's
@@ -102,10 +130,13 @@ def _svg(data):
     active = {"pen": 0x80000007, "brush": 0x80000000}
     cursor = (0, 0)
     winding = False
+    saved = []  # Per-DC selections/position/mode; the EMF handle table is global.
+    save_count = restore_count = peak_depth = 0
     path = None
     ready = False
     clip = None
     shapes = 0
+    winding_checker = None
 
     def coords(point):
         x, y = point
@@ -114,7 +145,7 @@ def _svg(data):
         return f"{x} {y}"
 
     def draw(tag, attrs, *, fill=True, stroke=True):
-        nonlocal shapes, clip
+        nonlocal shapes, clip, winding_checker
         _, color, thickness = handles[active["pen"]]
         brush = handles[active["brush"]][1] if fill else "none"
         if not stroke:
@@ -140,6 +171,13 @@ def _svg(data):
                     clip, "rect", x=str(left), y=str(top), width=str(w), height=str(h)
                 )
             attrs.update({"fill-rule": "evenodd", "clip-path": "url(#frame)"})
+        elif tag == "path" and brush != "none" and winding:
+            from svg_clip import ClipEngine,ClipOptions,ClipRegistry
+            if winding_checker is None:winding_checker=ClipEngine(ClipRegistry(),ClipOptions())
+            _check_winding_figures(attrs["d"],winding_checker)
+            if attrs["d"].count("M") > 1:
+                # Do not let the SVG compatibility default bypass source winding.
+                attrs["fill-rule"] = "nonzero"
         SubElement(svg, tag, attrs)
         shapes += 1
         if shapes > 500:
@@ -156,7 +194,21 @@ def _svg(data):
             raise ValueError("Expected paint immediately after EndPath")
         if path is not None and not ready and tag not in (27, 54, 5, 88, 60, 61):
             raise ValueError(f"Unsupported command inside EMF path at record {i}")
-        if tag in (17, 19):
+        if tag == 33:  # EMR_SAVEDC outside an open/ready path bracket only.
+            fields("")
+            if len(saved) >= 32:
+                raise ValueError("EMF saved DC stack exceeds the 32-state budget")
+            saved.append((active["pen"], active["brush"], cursor, winding))
+            save_count += 1
+            peak_depth = max(peak_depth, len(saved))
+        elif tag == 34:  # MS-EMF 2.3.11.6 permits negative relative indices only.
+            (relative,) = fields("i")
+            if not -len(saved) <= relative < 0:
+                raise ValueError("EMF RestoreDC must name an available negative relative state")
+            active["pen"], active["brush"], cursor, winding = saved[relative]
+            del saved[relative:]  # Restoring -2 also consumes the intervening saved state.
+            restore_count += 1
+        elif tag in (17, 19):
             (mode,) = fields("I")
             if tag == 17 and mode == 1:
                 continue
@@ -183,7 +235,8 @@ def _svg(data):
                 raise ValueError("Unknown EMF handle")
             if tag == 37:
                 active[handles[key][0]] = key
-            elif key in STOCK or key in active.values():
+            elif (key in STOCK or key in active.values()
+                  or any(key in state[:2] for state in saved)):
                 raise ValueError("Invalid EMF object release")
             else:
                 del handles[key]
@@ -273,6 +326,8 @@ def _svg(data):
         page_scale=scale,
         records=len(records) + 2,
         primitives=shapes,
+        **({"saved_dc":{"saves":save_count,"restores":restore_count,"max_depth":peak_depth,
+                        "unrestored_at_eof":len(saved)}} if save_count else {}),
         sha256=sha256(data).hexdigest(),
     )
 
@@ -283,6 +338,35 @@ def import_emf(data):
     if scene["metadata"].get("clipping", {}).get("omissions"):
         raise ValueError("EMF conversion would omit painted geometry")
     scene["metadata"]["emf"] = info
+    return scene
+
+
+def source_numbered_scene(data):
+    """Public single-PPTX adapter: record-addressable shapes and original EMF provenance.
+
+    SaveDC is playback state, not a semantic group. Keep the original sequence;
+    split a multi-paint record only when required by the existing SVG geometry
+    backend. The standalone scene keeps its historical generated IDs.
+    """
+    scene = import_emf(data)
+    provenance = scene["metadata"]
+    info = provenance["emf"]
+    provenance["intermediate_svg_sha256"] = provenance["source_sha256"]
+    provenance.update(source_format="EMF bounded MM_TEXT vector subset",source_sha256=info["sha256"])
+    root, = scene["objects"]
+    root["id"] = "emf-document"
+    pending = list(root["children"])
+    while pending:
+        node = pending.pop()
+        meta = node["metadata"]
+        record = meta["source_id"]  # _svg generates a record ID for every painted primitive.
+        role = meta.get("paint_role")
+        node["id"] = record if not role else record + "_" + role
+        if role:
+            meta.update(role=role,semantic_source_scene_id=record,source_paint_id=node["id"])
+        for paint in meta.get("paint_entities",()):
+            paint["scene_id"] = record + "_" + paint["paint_role"]
+        pending.extend(node.get("children",()))
     return scene
 
 
