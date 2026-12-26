@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: MIT
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+from zipfile import ZipFile
+
+import pytest
+from PIL import Image
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+from scientific_ppt import plan_request,run_request
+
+
+@pytest.fixture
+def raster(tmp_path):
+    f=tmp_path/'source.png'
+    img=Image.new('RGB',(180,120))
+    img.putdata([((4*x+y)%200, (y+30)%210, (x+y)%250) for y in range(120) for x in range(180)])
+    img.save(f)
+    return f
+
+
+@pytest.mark.parametrize('request_text',[
+    '用PPT帮我复刻这张扫描电镜的装置图，图里的光路和标签都要能改，别美化。',
+    '把图里的电化学实验装置复原成原生可编辑PPT，照着参考画，不要套预设。',
+    '请用PPT重绘这幅电化学实验装置图，保留标签。',
+    '用PPT帮我复原这张流动装置的剖面图，图里的标注都要能改。',
+    '将这张电解池装置示意图还原成原生可编辑 PPT，照原图画，不要额外美化。',
+])
+def test_raster_preserves_reference_handoff_without_claim_of_finished_deck(raster,tmp_path,request_text):
+    out=tmp_path/'bundle'
+    result=run_request(request_text,sources=[raster],destination=out)
+    assert result['status']=='needs_input' and not out.exists()
+    handoff=result['reference_inspection']
+    assert handoff['advanced_plan_template']['sha256']==sha256(raster.read_bytes()).hexdigest()
+    assert handoff['style_policy']['mode']=='preserve' and not handoff['advanced_plan_template']['scene_ir']['objects']
+    assert any('hollow_revolution' in x.get('parameters',[]) for x in handoff['capability_handoffs'])
+
+
+@pytest.mark.parametrize('wording',[
+    '用PPT帮我复刻这张扫描电镜的装置图，图里的光路和标签都要能改，别美化。',
+    '将这张电解池装置示意图还原成原生可编辑 PPT，照原图画，不要额外美化。'])
+def test_same_words_complete_native_draft_only_with_matching_reviewed_plan(raster,tmp_path,wording):
+    request=wording
+    spec=plan_request(request,sources=[raster])['reference_inspection']['advanced_plan_template']
+    spec['scene_ir']['objects']=[
+        {'id':'Outer','type':'rect','geometry':{'x':10,'y':10,'width':90,'height':60},'style':{'fill':'AAAAAA'}},
+        {'id':'Cut','type':'rect','geometry':{'x':35,'y':20,'width':25,'height':45},'style':{'fill':'775544'}}]
+    plan=tmp_path/'reviewed.json';plan.write_text(json.dumps(spec))
+    good=tmp_path/'good'
+    result=run_request(request,sources=[raster,plan],destination=good)
+    assert result['status']=='succeeded'
+    report=json.loads((good/'reconstruction.json').read_text())
+    assert report['source_sha256']==spec['sha256'] and report['delivery_status']=='draft_pending_visual_review'
+    with ZipFile(good/'figure.pptx') as z:assert not any(n.startswith('ppt/media/') for n in z.namelist())
+    spec['sha256']='0'*64;plan.write_text(json.dumps(spec));bad=tmp_path/'bad'
+    assert run_request(request,sources=[raster,plan],destination=bad)['status']!='succeeded' and not bad.exists()
+
+
+@pytest.mark.parametrize('request_text',[
+    '只复刻这张扫描电镜装置图里的一个标签',
+    '不要复刻这张扫描电镜装置图，只看原图',
+    '核对这句话：“复刻这张扫描电镜装置图”，不要生成PPT',
+    '用PPT复刻这张结构图并推断完整原子坐标',
+    '把图里的实验装置复原成原生可编辑PPT，按内置模板重画。',
+    '按内置模板生成三电极池实验装置，附件只作配色参考',
+])
+def test_local_only_no_output_and_independent_preset_do_not_use_whole_raster(raster,tmp_path,request_text):
+    out=tmp_path/'unused'
+    plan=plan_request(request_text,sources=[raster])
+    assert not plan.get('reference_inspection') and plan.get('source_role_issue')
+    assert run_request(request_text,sources=[raster],destination=out)['status']!='succeeded'
+    assert not out.exists()
+
+
+def test_plain_placement_and_named_preset_are_not_reconstruction(raster):
+    assert plan_request('把这张实验装置图插入PPT，不要重绘。',sources=[raster])['route']['route']=='image_placement'
+    assert plan_request('为三电极池画概念装置图')['route']['route']=='experimental_device_scene'
