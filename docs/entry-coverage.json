@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 341,
-    "handler_closure_scripts": 275,
-    "uncatalogued_scripts": 119,
+    "script_files": 342,
+    "handler_closure_scripts": 276,
+    "uncatalogued_scripts": 120,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -200,6 +200,7 @@
       "reference_arc_marks",
       "reference_chart_figure",
       "reference_face_paint",
+      "reference_line_profiles",
       "reference_observations",
       "reference_scene_bridge",
       "reference_style",
@@ -2427,7 +2428,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 222
+        "closure_size": 223
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2984,7 +2985,7 @@
           "reference_reconstruction",
           "reference_style"
         ],
-        "closure_size": 225
+        "closure_size": 226
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3002,6 +3003,7 @@
           "test_reference_chart_figure.py",
           "test_reference_composition.py",
           "test_reference_face_paint.py",
+          "test_reference_line_profiles.py",
           "test_reference_portable_spheres.py",
           "test_reference_relations.py",
           "test_reference_review_panels.py",
@@ -3017,7 +3019,7 @@
           "test_task_router.py",
           "test_workflow_context_efficiency.py"
         ],
-        "file_count": 25,
+        "file_count": 26,
         "run_request_examples": [
           {
             "test": "test_author_scheme_svg.py",
@@ -3050,6 +3052,10 @@
           {
             "test": "test_reference_face_paint.py",
             "request": "把这张材料参考图原样还原成可编辑原生PPT。"
+          },
+          {
+            "test": "test_reference_line_profiles.py",
+            "request": "请把这张装置参考图原样还原为可编辑原生PPT，保留线条。"
           },
           {
             "test": "test_reference_open_path_marker.py",
@@ -5037,7 +5043,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 222
+        "closure_size": 223
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,

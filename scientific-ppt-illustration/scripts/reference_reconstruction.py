@@ -159,6 +159,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
             {"visual_feature": "native projected 2.5D solids, hollow pipes, periodic cells, editable paths and grouped structures",
              "entry": "scripts/reference_reconstruction.py build reviewed-plan.json OUTPUT (scene_ir; extended registry)", "parameters": ["sphere_material", "hollow_revolution", "hollow_surface", "spatial_sweep", "periodic_structure", "ball_stick", "visual_region"],
              "doc": "references/scene-compiler.md",
+             "fine_plain_rules":"For a reviewed flat level diagram, line_profiles=[group or straight-rule IDs] measures only small transverse offsets and thickness; see references/reference-reproduction.md. Not OCR, arrowheads or endpoint recovery.",
              "reviewed_polygon_paint":"For an opaque projected assembly made of unoutlined convex M/L/Z faces, face_paint=visible_opaque_faces samples only their visible interiors; see references/reference-reproduction.md. Explicit geometry and stacking order are still required.",
              "visible_paint_vs_material":{
                  "known_3d":"sphere_material.material.base_rgb is an input to its particular native lighting recipe, not the RGB measured in a rendered bead. Display samples do not determine physical pigment, roughness or an unknown light.",
@@ -278,6 +279,8 @@ def _normalise_request(data) -> dict:
             "Use the image-placement workflow for a Rendered-only delivery."
         )
     data["delivery_mode"] = mode
+    if 'line_profiles' in data and (not isinstance(data.get('scene_ir'),dict) or 'objects' in data or 'chart_figure' in data):
+        raise ValueError('line_profiles requires an explicit Native scene_ir')
     if 'face_paint' in data and (not isinstance(data.get('scene_ir'),dict) or 'objects' in data or 'chart_figure' in data):
         raise ValueError('face_paint requires an explicit reviewed native polygon scene_ir')
     if "portable_spheres" in data:

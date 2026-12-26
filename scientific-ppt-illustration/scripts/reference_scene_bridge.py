@@ -25,7 +25,7 @@ def plan_scene_reference(request, spec):
 
     request = Path(request)
     allowed = {'source','sha256','scene_ir','width_mm','region_px','review_regions',
-               'delivery_mode','require_split','embed_reference','visual_review','style_policy','portable_spheres','face_paint'}
+               'delivery_mode','require_split','embed_reference','visual_review','style_policy','portable_spheres','face_paint','line_profiles'}
     if set(spec)-allowed or not isinstance(spec.get('source'),str) or not isinstance(spec.get('scene_ir'),dict):
         raise ValueError('Scene IR reference plan needs source, sha256 and one explicit scene_ir; do not mix legacy objects or composition')
     if spec.get('embed_reference'):
@@ -91,6 +91,9 @@ def plan_scene_reference(request, spec):
     if 'face_paint' in spec:
         from reference_face_paint import declaration
         face_declaration['face_paint'] = declaration(spec,style_policy)
+    if 'line_profiles' in spec:
+        from reference_line_profiles import declaration
+        face_declaration['line_profiles'] = declaration(spec,style_policy)
     return {'workflow':'reference_figure_reconstruction','backend':'scene_ir','style_policy':style_policy,**face_declaration,
             'source':spec['source'],'source_sha256':inspected['sha256'],'region_px':region,'review_regions':regions,
             'size_px':inspected['size_px'],'width_mm':width_mm,'delivery_mode':spec['delivery_mode'],
@@ -139,6 +142,16 @@ def build_scene_reference(request, output, spec, *, expected_plan_sha256=None):
             paint_receipt={'face_paint':{**planned['face_paint'],'changed_faces':sum(
                 row['decision']!='kept' for row in measured['faces']),
                 'audit':audit.name,'audit_sha256':sha256(audit.read_bytes()).hexdigest()}}
+        if 'line_profiles' in spec:
+            from reference_line_profiles import resolve
+            scene, measured=resolve(source,scene,planned['region_px'],spec['line_profiles'])
+            audit=stage/'line-profiles.audit.json'
+            measured['reference_sha256']=planned['source_sha256']
+            measured['authored_scene_sha256']=sha256(json.dumps(spec['scene_ir'],sort_keys=True,ensure_ascii=False,allow_nan=False).encode()).hexdigest()
+            audit.write_text(json.dumps(measured,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+            paint_receipt['line_profiles']={**planned['line_profiles'],'adjusted_strokes':sum(
+                row['decision']=='measured' for row in measured['strokes']),
+                'audit':audit.name,'audit_sha256':sha256(audit.read_bytes()).hexdigest()}
         deck,compiled=compile_scene_ir(scene,stage/'compiled',**({'portable_spheres':True} if portable else {}))
         figure=stage/'figure.pptx';deck.rename(figure)
         for name in ('scene.record.json','scene.sidecar.json'):
