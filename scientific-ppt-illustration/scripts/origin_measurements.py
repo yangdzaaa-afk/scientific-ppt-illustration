@@ -199,16 +199,9 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
         x = get("x")
         for i, (k, y) in enumerate(series().items()):
             graph(f"_p{i + 1}", [axes[0], job["titles"][k]], x, {k: y}, legend="hide")
-        if m == "tga" and "mass" in job:
-            if not np.all(np.diff(x) > 0):
-                raise ValueError("Increasing X required")
-            graph(
-                "_dtg",
-                [axes[0], job["dtg_axis"]],
-                x,
-                {"Derivative": np.gradient(get("mass"), x)},
-                legend="hide",
-            )
+        if m == "tga" and {"mass", "dtg", "dtg_axis"}.intersection(job):
+            from tga_derivative import emit
+            return emit(job, col, graph)
         return {}
     if m == "sticks":
         p = Panel(axes)

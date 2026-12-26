@@ -779,6 +779,8 @@ def analyze(config, folder):
             if job["mode"] == "wt_exafs":
                 from wt_exafs_contract import location
                 location(cfg)
+            if {"dtg", "dtg_axis"}.intersection(cfg) or job["mode"] != "tga" and "dtg" in job:
+                raise ValueError("Declare DTG options on their individual TGA job")
             if job["mode"] == "xanes_lcf":
                 from xanes_lcf_contract import check_location
                 check_location(cfg)
@@ -824,6 +826,12 @@ def analyze(config, folder):
                 elif job["mode"] == "rrde":
                     from eis_units import positional_headers
                     graphs, info = derive(job, names, data, rrde_config=cfg, rrde_headers=positional_headers(job, path, technique='RRDE'))
+                elif job["mode"] == "tga" and {"mass", "dtg", "dtg_axis"}.intersection(job):
+                    from tga_derivative import prepare as prepare_dtg
+                    options, readings, workbook = prepare_dtg(job, path, names, data)
+                    graphs, info = derive(options, names, readings)
+                    if workbook:
+                        info["dtg_conditions"]["workbook"] = workbook
                 elif job["mode"] == "partial_current" and path.suffix.lower() == ".xlsx":
                     from faradaic_percent import workbook_points
                     points, basis = workbook_points(path, job, names, data)

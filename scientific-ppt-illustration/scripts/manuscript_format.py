@@ -195,7 +195,7 @@ def _verify(original, candidate, changed, created):
                 raise ValueError(f"Formatting reversal mismatch in {part}")
 
 
-def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
+def apply_styles(source, spec, destination, *, profile=None, allow_host=False, request_text=None):
     source, destination = Path(source), Path(destination)
     if destination.suffix.lower() != ".docx" or destination.exists() or destination.is_symlink():
         raise ValueError("Supply a new DOCX path")
@@ -383,8 +383,14 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
             dst.writestr(deepcopy(src.getinfo(key)), data)
     _verify(raw, buf.getvalue(), revisions, set(fresh.values()))
     candidate = buf.getvalue() if revisions else raw
-    refreshed = bool(allow_host and layout and layout["toc"])
+    refreshed = bool(layout and selected["layout"].get("refresh_chapter_toc"))
+    if layout and layout["toc"] and request_text is not None:
+        from word_chapter_toc import explicit_refresh
+        if explicit_refresh(request_text)!=refreshed:
+            raise ValueError("Chapter TOC refresh needs both an explicit refresh_chapter_toc rule and a separate affirmative request; no fields were updated")
     if refreshed:
+        if not allow_host:
+            raise ValueError("An explicit chapter TOC refresh requires --allow-host; no fields were updated")
         from word_layout import refresh_toc
 
         candidate = refresh_toc(candidate)

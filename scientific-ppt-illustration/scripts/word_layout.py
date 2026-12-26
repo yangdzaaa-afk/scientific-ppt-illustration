@@ -77,6 +77,18 @@ def protected(root, omit_drawings=frozenset()):
 def refresh_toc(data):
     """Update the table of contents only, on a staged copy in private Word."""
     from office_session import word_session
+    from word_chapter_toc import chapter_toc_scope
+
+    saved=Document(BytesIO(data)).element
+    if chapter_toc_scope(saved.body)!={"chapter":1,"caption":0}:
+        raise ValueError("chapter_toc_refresh_scope: only one verified chapter TOC and no caption directories may be refreshed")
+    from word_revision_inventory import inspect
+    with ZipFile(BytesIO(data)) as archive:
+        markup=inspect(archive,saved)
+        if (markup["unresolved_revision_elements"] or markup["track_changes_setting"] not in {"off","absent"}
+                or any(n.get(W+"fldLock","off") not in {"0","off","false"}
+                       for n in saved.iter(W+"fldChar",W+"fldSimple"))):
+            raise ValueError("chapter_toc_refresh_scope: existing revisions, tracking or locked fields require manual Word review")
 
     with TemporaryDirectory() as tmp:
         path = Path(tmp) / "contents.docx"
@@ -86,17 +98,16 @@ def refresh_toc(data):
                 str(path), ReadOnly=False, AddToRecentFiles=False, Visible=False
             )
             try:
-                if not doc.TablesOfContents.Count:
-                    raise ValueError("No native TOC found")
-                tracking = doc.TrackRevisions
-                doc.TrackRevisions = False
+                if doc.TablesOfContents.Count!=1 or doc.TablesOfFigures.Count:
+                    raise ValueError("Word did not confirm exactly one chapter TOC without any table of figures")
+                if doc.TrackRevisions:
+                    raise ValueError("Chapter TOC refresh will not disable collaborative Track Changes")
                 for toc in doc.TablesOfContents:
                     toc.Update()
                     doc.Repaginate()
                     toc.UpdatePageNumbers()
                     if not toc.Range.Text.strip() or not toc.Range.Fields.Count:
                         raise ValueError("No chapter entries in the updated TOC")
-                doc.TrackRevisions = tracking
                 doc.Save()
             finally:
                 doc.Close(False)
@@ -439,8 +450,10 @@ def _has_page_field(story):
 
 
 def apply_layout(raw, rules):
-    if not rules or rules.keys() - {"sections", "tables", "chapters", "toc", "pagination", "figures"}:
+    if not rules or rules.keys() - {"sections", "tables", "chapters", "toc", "refresh_chapter_toc", "pagination", "figures"}:
         raise ValueError("Unknown or empty layout rules")
+    if "refresh_chapter_toc" in rules and ("toc" not in rules or type(rules["refresh_chapter_toc"]) is not bool):
+        raise ValueError("refresh_chapter_toc requires a toc rule and an explicit boolean")
     doc = Document(BytesIO(raw))
     root = doc.element
     original_root = deepcopy(root)
@@ -563,11 +576,10 @@ def apply_layout(raw, rules):
         level = rules["toc"]
         if type(level) is not int or not 1 <= level <= 9:
             raise ValueError("Select TOC levels 1 to 9")
-        if not any(
-            re.match(r"\s*TOC\b", n.text or n.get(W + "instr", ""), re.IGNORECASE)
-            for n in root.iter()
-            if n.tag in {W + "instrText", W + "fldSimple"}
-        ):
+        from word_chapter_toc import chapter_toc_scope
+        scope=chapter_toc_scope(root.body)
+        report["toc_scope"]={"existing_chapter":scope["chapter"],"preserved_caption_directories":scope["caption"]}
+        if not scope["chapter"]:
             p = doc.add_paragraph()
             root.body.insert(0, p._p)
             field(p, f'TOC \\o "1-{level}" \\h \\z \\u')
@@ -601,6 +613,9 @@ def apply_layout(raw, rules):
     result = Document(BytesIO(out.getvalue()))
     if checked := stories.verify(result, _has_page_field):
         report["section_story_scope"]=checked
+    if report["toc"] and not same_payloads:
+        if chapter_toc_scope(result.element.body)!={"chapter":1,"caption":scope["caption"]}:
+            raise ValueError("Saved chapter or caption directory inventory changed unexpectedly")
     after = protected(result.element, omitted)
     if report["toc"] == "inserted":
         after = after[1:]

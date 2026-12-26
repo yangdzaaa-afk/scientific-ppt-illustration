@@ -1025,7 +1025,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         target = destination
         report = apply_styles(source, source_path("spec") if args.get("spec") else None,
-                              target, profile=args.get("profile"), allow_host=args.get("allow_host", False))
+                              target, profile=args.get("profile"), allow_host=args.get("allow_host", False),
+                              request_text=manifest.metadata["request_text"])
     elif route == "manuscript_lint":
         from manuscript_lint import lint
         from caption_bindings import requested_roles, native_refs_requested

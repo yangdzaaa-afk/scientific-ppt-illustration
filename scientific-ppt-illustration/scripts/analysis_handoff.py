@@ -235,6 +235,11 @@ def prepare(config, destination, frozen, *, request=""):
                 if check := scale.get("condition_check"):
                     wt_checks.append({"job":job["id"], "check":"scale_group", "status":check["status"],
                                       "normalization":scale["normalization"], "mode":scale["mode"]})
+            if job["mode"] == "tga":
+                dtg = report[job["id"].lower()]["results"].get("dtg_conditions")
+                if dtg:
+                    job["dtg"] = {"panel":job["id"]+"_dtg", **{k:dtg[k] for k in
+                        ("quantity","coordinate_field","display_x_field","output_mass_unit","output_coordinate_unit")}}
             if job["mode"] == "pr":
                 display = report[job["id"].lower()]["results"]["precision_recall_display"]
                 bound = [p for p in panels if p["id"] == job["id"]]

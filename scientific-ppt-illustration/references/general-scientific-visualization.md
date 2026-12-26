@@ -80,7 +80,7 @@ calibration 可给与标准 y 同单位的 `responses`；超出拟合线在实�
 | reaction_order、calibration | 前者 concentration、rate 作 ln–ln OLS，后者 x、y 作 OLS。均需至少三个有变异的观测 |
 | partial_current | x、current、series，series 为百分数 FE，输出各自分电流 |
 | balance | x、feed、series，进料及所有产物须预先转为同一元素的摩尔流，报告回收率和未计入比例，不自行判断化学计量 |
-| stability、tga | x、series、titles 映射各纵轴名，各指标独立成图。tga 指定 mass 和 dtg_axis 才计算数值导数 |
+| stability、tga | x、series、titles 映射各纵轴名，各指标独立成图。tga 指定 mass（剩余质量列）和 dtg_axis 才计算导数。默认对显示 x 求带符号 dm/dx。若横轴为温度而需失重速率，用 `"dtg":{"coordinate":"Elapsed time (s)","quantity":"mass_loss"}` 与 `"dtg_axis":"−dm/dt (%/min)"`；指定实测列，不能从升温速率猜时间。quantity 可为 mass_loss 或 mass_change；无单位表头可显式给 dtg.mass_unit、dtg.coordinate_unit。保留负的失重速率（增重）、平台温度和原始顺序；不推断归一化质量或平滑。位置式 XLSX 给真实 header_row |
 | map、selectivity | x、y、z，完整等距二维网格，不插值补缺 |
 | pourbaix、phase_map | 同上，加 phases 列表及从 0 开始的物种编码。只展示已有稳定相数据，不求解热力学 |
 | volcano、benchmark | x、series，保留给定描述符与性能，不自动拟合火山形 |
