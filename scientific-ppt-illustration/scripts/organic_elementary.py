@@ -185,7 +185,9 @@ def _metal_change(step, event, name):
             graph.RemoveBond(m, i)
             graph.RemoveBond(m, j)
             graph.AddBond(i, j, SINGLE)
-            pairs = [(_bond(metal, a), _pair(a, b)), (_bond(metal, b), _pair(a, b))]
+            # Inverse of the formal two-pair addition above: one pair makes
+            # A-B and the other returns to M, not four electrons into A-B.
+            pairs = [(_bond(metal, a), _pair(a, b)), (_bond(metal, b), _atom(metal))]
     elif name == "beta_h_elimination":
         alpha = event.get("alpha")
         hydrogen = event.get("hydrogen")
@@ -252,12 +254,12 @@ def _metal_change(step, event, name):
                 graph.AddBond(c, o, DOUBLE)
                 graph.GetAtomWithIdx(c).SetFormalCharge(0)
                 graph.GetAtomWithIdx(o).SetFormalCharge(0)
+            # o belongs to the assembled, H-expanded balance graph. Saved arrow
+            # anchors use indices local to the named reactant, not the entire side.
+            oxygen = {"mol": carbonyl["mol"], "atom": o - step.records[carbonyl["mol"]][2]}
             pairs = [
                 (_bond(metal, migrating), _pair(migrating, carbonyl)),
-                (
-                    _bond(carbonyl, {"mol": carbonyl["mol"], "atom": o}, "pi"),
-                    {"mol": carbonyl["mol"], "atom": o},
-                ),
+                (_bond(carbonyl, oxygen, "pi"), oxygen),
             ]
         else:
             alpha, beta = event.get("alpha"), event.get("beta")
