@@ -689,32 +689,18 @@ def test_manuscript_review_accepts_a_previous_report(tmp_path):
 # ---------------------------------------------------------------------------
 
 
-def test_origin_delivery_validates_a_built_folder(tmp_path, monkeypatch):
-    import origin_delivery
+def test_origin_delivery_validates_a_built_folder(tmp_path):
+    from test_origin_delivery import built_folder
 
-    folder = tmp_path / "delivery"
-    folder.mkdir()
-    (folder / "figures.pptx").write_bytes(b"deck")
-    (folder / "source.csv").write_text("x,y\n1,2\n", encoding="utf-8")
-    (folder / "index.json").write_text(json.dumps({
-        "source_base": ".",
-        "figures": [{"panels": [{
-            "id": "plot", "source": "source.csv",
-            "source_sha256": origin_delivery.digest((folder / "source.csv").read_bytes()),
-            "page_box_mm": [0, 0, 40, 30], "copy_fingerprint": {"contents_sha256": "abc"},
-        }]}],
-    }), encoding="utf-8")
-    monkeypatch.setattr(origin_delivery, "audit", lambda path: {"review": []})
-    monkeypatch.setattr(origin_delivery, "scan", lambda path: {
-        "1/plot": {"contents_sha256": "abc", "ole": "ppt/embeddings/a.bin",
-                   "emf": "ppt/media/a.emf", "box_mm": [0, 0, 40, 30]}})
+    folder = built_folder(tmp_path)
     meta = _ok(run_request("校验 Origin 交付文件夹", sources=[folder / "figures.pptx"]))
     assert meta["route"] == "origin_delivery" and meta["host_started"] is False
     assert meta["report"]["ok"] is True
-    assert meta["report"]["checks"]["source_provenance_checks"] == 1
+    assert meta["report"]["checks"]["source_provenance_checks"] == 2
+    assert meta["report"]["checks"]["finalized_panel_matches"] == 2
     meta = _ok(run_request("检查交付文件夹是否完整", sources=[folder / "index.json"]))
     assert meta["report"]["ok"] is True
-    other = run_request("校验 Origin 交付文件夹", sources=[folder / "source.csv"])
+    other = run_request("校验 Origin 交付文件夹", sources=[folder / "request.json"])
     assert other["status"] == "failed" and "figures.pptx or index.json" in str(_errors(other))
 
 
