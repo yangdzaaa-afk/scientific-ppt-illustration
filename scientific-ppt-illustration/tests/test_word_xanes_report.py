@@ -144,3 +144,14 @@ def test_failed_explicit_host_review_leaves_no_bundle(tmp_path,monkeypatch):
     monkeypatch.setattr("powerpoint_visual_review.review",lambda *a,**k:{"error":"PowerPoint unavailable"})
     assert run_request(Q,sources=f,destination=out,allow_host=True)["status"]=="failed"
     assert not out.exists()
+
+
+def test_explicit_report_bindings(tmp_path):
+    from word_xanes_report import bind
+    files = fixture(tmp_path)
+    suffix = "正文=main.docx，SI=SI.docx。全部半高交点取归一化强度0.5，按相邻点线性插值。"
+    assert bind(Q + suffix, files) == bind(Q, files)
+    for bad in ("正文=SI.docx", "正文=other.docx", "主文", "全部半高交点取归一化强度0.6",
+                "按相邻点样条插值", "修改正文"):
+        with pytest.raises(ValueError):
+            bind(Q + bad, files)

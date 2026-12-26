@@ -58,6 +58,12 @@ def bind(request, sources):
         if not key or key in role:
             raise ValueError("无法绑定正文和 SI；例如指定 正文=article.docx、SI=appendix.docx。")
         role[key] = doc
+    # Standalone declarations repeat validated bindings. Inline names still
+    # participate in the audit grammar below.
+    for key, marker in (("main", "(?:主文|正文)"), ("si", "(?:si|补充材料)")):
+        name = re.escape(_norm(role[key].name))
+        text = re.sub(r"(^|[,。;！!？?\n])\s*" + marker + r"\s*[=:]\s*" + name +
+                      r"\s*(?=$|[,。;！!？?\n])", r"\1", text)
     for key, path in [*role.items(), ("table", tables[0])]:
         name = re.escape(_norm(path.name))
         alias = {"main": "主文", "si": "补充材料", "table": "xanes表"}[key]
@@ -87,6 +93,8 @@ def bind(request, sources):
         if re.fullmatch(r"(?:第一列|首列|横轴)(?:为|是|的)?(?:光子)?能量(?:单位)?(?:为|是|:|=)?\(?(?:kev|ev)\)?", c):
             continue
         if re.fullmatch(r"(?:(?:请)?另存|保存|附上|保留|导出)(?:一份)?(?:所有|全部|完整)(?:半高)?交点(?:记录|明细|报告|数据)?", c):
+            continue
+        if re.fullmatch(r"(?:全部|所有)?半高交点(?:取|采用)归一化(?:强度|信号)0\.50*|(?:按|采用)相邻点线性插值", c):
             continue
         if re.fullmatch(r"(?:多个交点要说清楚|列出(?:全部|所有)交点|注明(?:所有|多个)交点|已有窗口别动|不要动已有窗口|"
                         r"(?:不要|不|勿)(?:修改|改动|覆盖|改)(?:任何|现有)?(?:原文件|源文件|原件|原稿)|"
