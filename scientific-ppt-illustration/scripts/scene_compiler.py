@@ -22,7 +22,7 @@ from pptx_primitives import Canvas,U,paint,native3d,page_linear_field,page_linea
 from advanced_drawingml import _checked_fill
 from edit_native import set_semantic_metadata
 from native_connections import connect_shapes,preset_connection_sites
-from advanced_drawingml import ENDS
+from advanced_drawingml import ENDS, END_SIZES
 from scene_layout import resolve_layout
 
 
@@ -139,6 +139,7 @@ class PreparedGeometry:
     path_commands: int = 0
     shape_count: int = 1  # Includes an adapter's own groups and descendants.
     sidecar_records: tuple = ()  # ((kind, full_record), ...) omitted from 16 KiB metadata
+    end_marker: tuple | None = None  # (type, width class, length class) at the last path point
 
 
 @dataclass(frozen=True)
@@ -172,7 +173,7 @@ def _prepare_rect(geometry,context):
 
 
 def _prepare_path(geometry,context):
-    _keys(geometry,('commands','ribbon','smooth'),'path geometry',('commands',))
+    _keys(geometry,('commands','ribbon','smooth','end_marker'),'path geometry',('commands',))
     commands=geometry['commands']
     if not isinstance(commands,list) or not commands or len(commands)>20000:
         raise ValueError('path commands must be a bounded nonempty array')
@@ -236,7 +237,31 @@ def _prepare_path(geometry,context):
     bounds=_box(x,y,max(w,.1),max(h,.1))
     if len({(round((a-x)*1000),round((b-y)*1000)) for a,b in points})<2:
         raise ValueError('path collapses at local path precision')
-    return PreparedGeometry(tuple(result),bounds,len(result))
+    marker=None
+    if 'end_marker' in geometry:
+        declared=geometry['end_marker']
+        if isinstance(declared,dict):
+            _keys(declared,('type','width','length'),'path end_marker',('type',))
+            typ,wide,long=declared['type'],declared.get('width','med'),declared.get('length','med')
+        else:typ,wide,long=declared,'med','med'
+        if not all(isinstance(k,str) and k in END_SIZES for k in (wide,long)):
+            raise ValueError('path end_marker size classes must be sm, med or lg')
+        marker=(typ,wide,long)
+        style=context.style or {};stroke=style.get('stroke')
+        color,alpha=stroke if isinstance(stroke,tuple) and len(stroke)==2 else (stroke,100)
+        if (typ not in ('triangle','stealth','arrow') or ribbon is not None or smooth is not None
+                or style.get('fill') is not None or not isinstance(color,str)
+                or not re.fullmatch(r'[0-9A-Fa-f]{6}',color) or alpha<=0
+                or round(style.get('line_width',0)*U)<=0):
+            raise ValueError('path end_marker requires a named directional marker and a plain unfilled visible RGB stroke')
+        if len(result)<2 or any(row[0] not in ('L','Q','C') for row in result[1:]):
+            raise ValueError('path end_marker requires a single open subpath')
+        last=result[-1]
+        tangent_start=result[-2][-2:] if last[0]=='L' else last[-4:-2]
+        def local(point):return (round((point[0]-x)*1000),round((point[1]-y)*1000))
+        if local(tangent_start)==local(last[-2:]):
+            raise ValueError('path end_marker has no final direction at native path precision')
+    return PreparedGeometry(tuple(result),bounds,len(result),end_marker=marker)
 
 
 def _prepare_text(geometry,context):
@@ -538,6 +563,8 @@ class SceneCompiler:
                 parameters,current[:2],current[2],MappingProxyType(dict(style)),
                 self.max_shapes,self.max_path_commands))
             if not isinstance(geometry,PreparedGeometry):raise ValueError('adapter must return PreparedGeometry')
+            if geometry.end_marker is not None and (kind!='path' or raw.get('native3d')):
+                raise ValueError('native arrow end requires an ordinary 2D open path')
             if not isinstance(geometry.bounds,(tuple,list)) or len(geometry.bounds)!=4:raise ValueError('adapter bounds invalid')
             box=tuple(_number(x,'adapter bounds') for x in geometry.bounds)
             _box(box[0],box[1],box[2]-box[0],box[3]-box[1])
@@ -696,10 +723,12 @@ class SceneCompiler:
                     (node.kind not in rendered_kinds and shape._element.xpath('.//p:pic'))):
                     raise ValueError('scene adapters must emit native shapes, paths, text or groups')
                 if node.native:native3d(shape,**node.native)
-                if any(node.style[key] is not None for key in ('line_cap','line_join','miter_limit')):
+                if node.geometry.end_marker is not None or any(node.style[key] is not None for key in ('line_cap','line_join','miter_limit')):
                     from advanced_drawingml import set_stroke
+                    end,wide,long=node.geometry.end_marker or ('none','med','med')
                     set_stroke(shape,node.style['stroke'],width=node.style['line_width']*U/12700,
-                        cap=node.style['line_cap'] or 'flat',join=node.style['line_join'] or 'miter')
+                        cap=node.style['line_cap'] or 'flat',join=node.style['line_join'] or 'miter',
+                        tail=end,tail_width=wide,tail_length=long)
                     if node.style['miter_limit'] is not None:
                         for item in shape._element.xpath('.//a:ln/a:miter'):
                             item.set('lim',str(round(node.style['miter_limit']*100000)))
