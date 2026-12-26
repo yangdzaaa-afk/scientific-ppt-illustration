@@ -39,10 +39,10 @@ def parameters(text):
     return {"bookmark":mark, "min_ppi":float(limits[0][1]), "relation":"strictly_below"}
 
 
-def paths(items):
+def paths(items, *, help_text=HELP):
     files=[Path(f).resolve(strict=True) for f in items]
     if len(files)!=2 or {p.suffix.lower() for p in files}!={".docx",".pdf"}:
-        raise ValueError(HELP)
+        raise ValueError(help_text)
     return (next(p for p in files if p.suffix.lower()==".pdf"),
             next(p for p in files if p.suffix.lower()==".docx"))
 

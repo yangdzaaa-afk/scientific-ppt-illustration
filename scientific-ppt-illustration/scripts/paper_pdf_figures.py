@@ -144,6 +144,29 @@ def _find(doc, images, src, rule, report, min_ppi, *, ordinary_print=False):
         report["effective_ppi_unrounded"] = actual
 
 
+def ordinary_word_frame(root, blip):
+    """Return the ordinary saved inline frame in points, not a Word page location."""
+    from office_pictures import PIC, WP, ordinary_inline_docpr
+    from native_scripts import protected_runs
+    from figure_pdf import _picture
+    para = next(blip.iterancestors(W+"p"), None)
+    pic = next(blip.iterancestors(PIC+"pic"), None)
+    inline = next(blip.iterancestors(WP+"inline"), None)
+    prop = ordinary_inline_docpr(para)
+    ext = inline.find(WP+"extent") if inline is not None else None
+    rect = _picture(pic, namespace=PIC) if pic is not None else None
+    frame = tuple(int(ext.get(k))/12700 for k in ("cx","cy")) if ext is not None else ()
+    protected = next(blip.iterancestors(W+"r"), None) in protected_runs(root)
+    if (prop is None or protected or not rect
+            or any(n.get("hidden","0") not in ("0","false","off") for n in inline.iter(WP+"docPr",PIC+"cNvPr"))
+            or not frame or min(frame)<=0 or rect[1] != (0, 0, *frame)
+            or any(n.tag.rsplit("}",1)[-1] in {"sizeRelH","sizeRelV","AlternateContent"}
+                   for n in inline.iter())
+            or any(n.tag.endswith("}AlternateContent") for n in inline.iterancestors())):
+        raise ValueError("unverified")
+    return frame
+
+
 def check_figures(archive, root, doc, report, figures, *, ordinary_print=False):
     _rules(figures)
     nodes, _, _, bookmarks = _structure(root)
@@ -173,26 +196,8 @@ def check_figures(archive, root, doc, report, figures, *, ordinary_print=False):
             record["issues"].append("missing_or_ambiguous_image")
             continue
         if ordinary_print:
-            from office_pictures import PIC, WP, ordinary_inline_docpr
-            from native_scripts import protected_runs
-            from figure_pdf import _picture
-            blip = pictures[0]
-            para = next(blip.iterancestors(W+"p"), None)
-            pic = next(blip.iterancestors(PIC+"pic"), None)
-            inline = next(blip.iterancestors(WP+"inline"), None)
-            prop = ordinary_inline_docpr(para)
-            ext = inline.find(WP+"extent") if inline is not None else None
             try:
-                rect = _picture(pic, namespace=PIC) if pic is not None else None
-                frame = tuple(int(ext.get(k))/12700 for k in ("cx","cy")) if ext is not None else ()
-                protected = next(blip.iterancestors(W+"r"), None) in protected_runs(root)
-                if (prop is None or protected or not rect
-                        or any(n.get("hidden","0") not in ("0","false","off") for n in inline.iter(WP+"docPr",PIC+"cNvPr"))
-                        or not frame or min(frame)<=0 or rect[1] != (0, 0, *frame)
-                        or any(n.tag.rsplit("}",1)[-1] in {"sizeRelH","sizeRelV","AlternateContent"}
-                               for n in inline.iter())
-                        or any(n.tag.endswith("}AlternateContent") for n in inline.iterancestors())):
-                    raise ValueError("unverified")
+                ordinary_word_frame(root, pictures[0])
             except (AttributeError, TypeError, ValueError):
                 record["issues"].append("unverified_word_inline_frame_or_crop")
                 continue

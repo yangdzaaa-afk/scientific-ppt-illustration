@@ -672,10 +672,13 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                 except (ValueError,OSError,TypeError) as error:raw_micro={'missing':str(error)}
     from route_support import pdf_type_parameters
     from word_pdf_print import parameters as pdf_figure_parameters
-    pdf_figure = (pdf_figure_parameters(request) if routed["route"] == "publication_pdf_review" and not chain and not pending_chain else None)
-    if pdf_figure and repeated_attachments:
-        pdf_figure = {"issue": "Supply each of the one PDF and one DOCX only once"}
-    pdf_type=(pdf_type_parameters(request) if not pdf_figure and routed["route"]=="publication_pdf_review" and not chain and not pending_chain else None)
+    from word_placed_pdf_type import parameters as placed_type_parameters
+    pdf_review = routed["route"] == "publication_pdf_review" and not chain and not pending_chain
+    placed_type = placed_type_parameters(request) if pdf_review else None
+    pdf_figure = pdf_figure_parameters(request) if pdf_review and not placed_type else None
+    if (placed_type or pdf_figure) and repeated_attachments:
+        (placed_type or pdf_figure)["issue"] = "Supply each of the one PDF and one DOCX only once"
+    pdf_type=pdf_type_parameters(request) if pdf_review and not (pdf_figure or placed_type) else None
     analysis_jobs = None
     if routed["route"] == "analysis_jobs_prepare" and not pending_chain:
         from analysis_handoff import check_modes, inputs, intent
@@ -738,6 +741,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             "executor":"figure_print.print_figures","delivery_boundary":"Whole pages from the original PPTX. No new desktop PowerPoint render on Linux; no alternate renderer substituted."}}
            if saved_print is not None else {}),
         **({"analysis_jobs":analysis_jobs} if analysis_jobs else {}),
+        **({"word_placed_type":placed_type} if placed_type else {}),
         **({"word_pdf_figure":pdf_figure} if pdf_figure else {}),
         **({"pdf_type_review":pdf_type} if pdf_type else {}),
         **({"native_panel_grid":native_grid} if native_grid else {}),
@@ -967,15 +971,25 @@ def _source_args(plan):
                 args["word_revision_binding"]=bind(paths[0],edit,frozen)
             except (OSError,ValueError,KeyError,BadZipFile) as error:args["source_role_issue"]=str(error)
         return args
-    if plan.get("word_pdf_figure"):
+    if plan.get("word_pdf_figure") or plan.get("word_placed_type"):
         from word_pdf_print import paths as pdf_word_paths
         from manuscript_semantics import check_readonly_docx
-        scope = plan["word_pdf_figure"]
+        mode = "word_placed_type" if plan.get("word_placed_type") else "word_pdf_figure"
+        scope = plan[mode]
         if scope.get("issue"):return {"source_role_issue":scope["issue"]}
         try:
-            pdf, word = pdf_word_paths(paths)
+            if mode == "word_placed_type":
+                from word_placed_pdf_type import HELP as type_help
+                pdf, word = pdf_word_paths(paths, help_text=type_help)
+            else:
+                pdf, word = pdf_word_paths(paths)
             check_readonly_docx(word)
-            return {"source":str(pdf), "word":str(word), "word_pdf_figure":scope}
+            if mode == "word_placed_type":
+                from paper_pdf_review import type_source
+                frozen={v["path"]:v["sha256"] for v in plan["workflow"]["artifacts"].values() if v.get("path")}
+                if type_source(pdf, frozen[str(pdf)])["page_count"] != 1:
+                    raise ValueError("A single full-page source Figure PDF is required")
+            return {"source":str(pdf), "word":str(word), mode:scope}
         except (OSError, ValueError) as error:
             return {"source_role_issue":str(error)}
     if plan.get('pdf_type_review'):
@@ -1341,7 +1355,7 @@ def _describe_source(plan, args=None):
                 routed["parameters"] = binding.get("parameters", {})
                 routed["documents"] = ["references/manuscript-workflow.md"]
                 support["host_boundary"] = binding["delivery_boundary"]
-            if mode in {"pdf_type_review","word_pdf_figure"}:
+            if mode in {"pdf_type_review","word_pdf_figure","word_placed_type"}:
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/pdf-review.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
@@ -1479,7 +1493,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
-    if plan.get("word_pdf_figure") and (destination is not None or operations is not None or allow_host or assemble or renderer):
+    if (plan.get("word_pdf_figure") or plan.get("word_placed_type")) and (destination is not None or operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"] = "This bound print audit only returns a report; no destination, host, renderer or edits"
         destination, operations, allow_host, assemble, renderer = None, None, False, False, None
     if (plan.get("native_panel_edit") or {}).get("background"):

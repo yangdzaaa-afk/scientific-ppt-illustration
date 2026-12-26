@@ -6,6 +6,7 @@ import json
 
 
 def source_mode(plan):
+    if plan.get("word_placed_type"):return "word_placed_type"
     if plan.get("word_pdf_figure"):return "word_pdf_figure"
     if plan.get("pdf_type_review"):return "pdf_type_review"
     if plan.get("saved_panel_order"):return "saved_panel_order"
@@ -100,6 +101,7 @@ _DESCRIPTIONS = {
                                  ["saved OPJU", "one uniform width in pt on one existing line group", "private Windows OriginPro"]),
     "origin_saved_group_palette": ("origin_projects.edit", "new .opju",
                                    ["saved OPJ/OPJU", "ordered #RRGGBB group palette", "private Windows OriginPro"]),
+    "word_placed_type": ("word_placed_pdf_type.inspect",None,["one complete single-page Figure PDF", "one DOCX with an explicitly named picture", "author-specified type threshold in pt"]),
     "word_pdf_figure": ("word_pdf_print.inspect",None,["one final PDF", "one DOCX with a named embedded raster", "explicit positive minimum effective PPI"]),
     "pdf_type_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive point-size threshold"]),
     "saved_panel_order": ("edit_native.patch_pptx","new .pptx",["one saved native PPTX","explicit slide, complete ordered panel identities and companion labels","one existing row or column; retain current sizes"]),
@@ -272,9 +274,12 @@ def describe_binding(mode, plan, args, *, inspect_content):
                     receipt["run_output"]="--output <new directory containing figures.pptx and index.json>"
             receipt["delivery_boundary"]=("A new editable Origin OLE PPT bundle requires private Windows OriginPro and PowerPoint, including clipboard use; verification reopens the embedded project. Desktop double-click and write-back are separate, untested."
                 if group.get("delivery") else "A native project requires Windows OriginPro; a PPT bundle additionally requires PowerPoint and the clipboard. No native host was started by discovery.")
-        elif mode=="word_pdf_figure":
-            from word_pdf_print import BOUNDARY
-            parameters=dict(plan["word_pdf_figure"])
+        elif mode in {"word_pdf_figure","word_placed_type"}:
+            if mode == "word_placed_type":
+                from word_placed_pdf_type import BOUNDARY
+            else:
+                from word_pdf_print import BOUNDARY
+            parameters=dict(plan[mode])
             if args.get("source_role_issue"):
                 receipt["input_issue"]=args["source_role_issue"]
             else:

@@ -1763,11 +1763,17 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route == "publication_pdf_review":
         from paper_pdf_review import review
 
-        if args.get("word_pdf_figure"):
-            from word_pdf_print import inspect as inspect_figure, parameters, paths as pdf_word_paths
+        if args.get("word_pdf_figure") or args.get("word_placed_type"):
+            from word_pdf_print import paths as pdf_word_paths
+            if args.get("word_placed_type"):
+                from word_placed_pdf_type import inspect as inspect_figure, parameters
+                mode = "word_placed_type"
+            else:
+                from word_pdf_print import inspect as inspect_figure, parameters
+                mode = "word_pdf_figure"
             pdf, word = pdf_word_paths(frozen)
             scope = parameters(manifest.metadata["request_text"])
-            if (scope != args["word_pdf_figure"] or not scope or scope.get("issue") or pdf != source
+            if (scope != args[mode] or not scope or scope.get("issue") or pdf != source
                     or word != source_path("word") or args.get("allow_host") or args.get("destination")):
                 raise ValueError("Frozen print-review request, PDF or Word source differs")
             report = inspect_figure(pdf, word, scope, frozen)
