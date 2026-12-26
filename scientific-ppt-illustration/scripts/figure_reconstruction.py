@@ -390,7 +390,7 @@ def _visible_tone(source_rgb, preview_rgb, background):
     return observation
 
 
-def compare_regions(source, preview, region, regions=None, *, tone_regions=None):
+def compare_regions(source, preview, region, regions=None, *, tone_regions=None, _on_region=None):
     """Locate missing or displaced visual mass on aligned images. No automatic acceptance."""
     from PIL import ImageChops, ImageStat
     from reference_scene import compare_composition
@@ -412,12 +412,10 @@ def compare_regions(source, preview, region, regions=None, *, tone_regions=None)
         _box(region, [0, 0, *ref.size])
         if abs(png.width*h/(png.height*w)-1) > .01:
             raise ValueError("Preview aspect differs from source region")
-        def rgb(im):
-            rgba = im.convert("RGBA")
-            return Image.alpha_composite(Image.new("RGBA", rgba.size, "white"), rgba).convert("RGB")
+        from compare_reference import white_rgb
         size = (max(1, round(w)), max(1, round(h)))
-        original = rgb(ref.crop((x, y, x+w, y+h))).resize(size)
-        rendered = rgb(png).resize(size, Image.Resampling.LANCZOS)
+        original = white_rgb(ref.crop((x, y, x+w, y+h))).resize(size)
+        rendered = white_rgb(png).resize(size, Image.Resampling.LANCZOS)
     if not regions:
         regions = {f"row{r+1}-col{c+1}": [x+c*w/4, y+r*h/4, w/4, h/4]
                    for r in range(4) for c in range(4)}
@@ -434,6 +432,8 @@ def compare_regions(source, preview, region, regions=None, *, tone_regions=None)
                      "source_luma_sd": round(contrast, 2), "preview_luma_sd": round(actual, 2),
                      "composition": compare_composition(a, b),
                      "possible_detail_loss": contrast >= 10 and actual < .5 * contrast})
+        if _on_region is not None:
+            _on_region(key,box,a,b)
         if tone_regions and key in tone_regions:
             rows[-1]["visible_tone"]=_visible_tone(a,b,tone_regions[key].upper())
     return sorted(rows, key=lambda row: -row["mean_abs_rgb_0_255"])

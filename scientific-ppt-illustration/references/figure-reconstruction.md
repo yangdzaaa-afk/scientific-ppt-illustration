@@ -101,7 +101,9 @@ python scripts/reference_reconstruction.py assess rebuilt/figure.pptx --referenc
 
 Windows 专用入口默认请求独立 PowerPoint 保存重开，输出 review 目录中的 PNG 和 PDF。已有文件用 python scripts/powerpoint_visual_review.py figure.pptx --output-dir review 。只生成草稿时可设 visual_review 为 false。宿主失败、未看图或尚未对照时保持草稿状态。人工或 Agent 在最终报告分别记录可编辑边界、导出结果、实际对照及未还原区域。脚本不自动签署视觉通过。
 
-可设置 review_regions 为 {"surface":[15,30,150,130],"legend":[15,155,370,30]}，框使用原图像素。默认按 4 × 4 区域定位差异。逐区对照原图和实际预览，特别检查对照组是否丢失差异、坐标轴和波形是否完整、箭头与标签是否遮挡、图例是否拥挤。RGB 平均绝对差和亮度标准差可帮助定位改动区域、比较同一输入的预览，不能单独判定质量。外部 preview 应由同一版 PPTX 导出。
+可设置 review_regions 为 {"surface":[15,30,150,130],"legend":[15,155,370,30]}，框使用原图像素。默认按 4 × 4 区域定位差异。逐区对照原图和实际预览，特别检查对照组是否丢失差异、坐标轴和波形是否完整、箭头与标签是否遮挡、图例是否拥挤。RGB 平均绝对差和亮度标准差可帮助定位改动区域、比较同一输入的预览，不能单独判定质量。外部 preview 应由同一版 PPTX 导出。`assess` 可附加 `--panel-dir 一个新目录 --panel-region 图例`（可重复选至多 8 个已记录区域），得到与指标使用同一像素的局部并排 PNG；左右分别是参考、提供的预览。程序验证源图和图稿的报告绑定，但不能证明外部预览来自该图稿，也不会按像素推断文字身份或自动移动对象。选择实际误差点作局部改稿后，用新图稿与其新报告、重新导出的 PNG 再次对照，不能沿用旧图稿的回执。
+
+例如仅修订源 Scene 的 `PhaseLabel` 位置时，可先用 `scientific_ppt.py --brief --execute --request "把 PhaseLabel 向下移动 2 px" --source rebuilt/scene.source.json --output moved`。普通 `scene_workflow` 的 `updated.pptx` **不是**参考重建包；把它和旧的 `reconstruction.json` 配对会正确地拒绝。若原 PPTX 没有另行手改，复制原来经审核的参考计划到同一目录，保留源图、SHA、区域、样式约束，只将 `scene_ir` 换成本轮 `moved/input/revised.scene-ir.json` 中的对象。用同一句复刻请求、原 PNG 和这份新计划重建到新目录；新包带本版报告。实际导出并核对与 `updated.pptx` 的图面后，再按同一命名区域评估。若 PPTX 中另有人工修改，不能这样从源重编覆盖；保留其副本，按场景版本流程审阅冲突。该说明不把截图鉴定为真实宿主导出。
 
 名称约定可帮助复查旧图。例如 A_plane 与 A_ball_0 用于判断直线多边形和球心的关系，A_label_0 与 B_label_0 等编号标签用于提醒检查重复布局。这些提示不会改写结构或判断化学结论。
 

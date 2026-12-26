@@ -390,7 +390,7 @@ def build(request: Path, output: Path, *, spec_override=None, expected_plan_sha2
                        candidates=planned["scene_candidates"])
 
 
-def assess(pptx: Path, report_path: Path | None = None, *, reference=None, preview=None, tone_regions=None) -> dict:
+def assess(pptx: Path, report_path: Path | None = None, *, reference=None, preview=None, tone_regions=None, panel_dir=None, panel_regions=None) -> dict:
     """Assess an existing reconstruction without modifying it.
 
     This deliberately separates package validity from visual fidelity. It is
@@ -414,6 +414,19 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
     stored = None
     if report_path is not None and Path(report_path).is_file():
         stored = json.loads(Path(report_path).read_text(encoding="utf-8-sig"))
+    want_panels = panel_dir is not None or panel_regions is not None
+    captures = {}
+    if want_panels:
+        if (panel_dir is None or not isinstance(panel_regions,(list,tuple)) or not 1<=len(panel_regions)<=8
+                or not all(isinstance(name,str) and name for name in panel_regions)
+                or len(set(panel_regions))!=len(panel_regions) or not reference or not preview
+                or not isinstance(stored,dict) or not stored.get("figure_sha256")
+                or not isinstance(stored.get("review_regions"),dict)
+                or any(name not in stored["review_regions"] for name in panel_regions)):
+            raise ValueError("Comparison panels need 1..8 distinct stored review regions, a new output directory, a bound deck report, original reference and actual preview")
+        from compare_reference import panel, save_selected
+        def capture(name,box,a,b):
+            if name in panel_regions:captures[name]=(box,panel(a,b))
     if tone_regions is not None and (not reference or not preview or not isinstance(stored,dict) or not stored.get("figure_sha256")):
         raise ValueError("Tone review needs a bound deck report, original reference, exported preview and named review region")
     if not isinstance(stored, dict):
@@ -442,7 +455,8 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
             if len(candidates) > 1:
                 regions = candidates
         result["region_differences"] = compare_regions(reference,preview,stored["region_px"],regions,
-                                                      **({"tone_regions":tone_regions} if tone_regions is not None else {}))
+                                                      **({"tone_regions":tone_regions} if tone_regions is not None else {}),
+                                                      **({"_on_region":capture} if want_panels else {}))
         if tone_regions is not None:
             result["visible_tone_boundary"]="Observed 8-bit display RGB after white alpha compositing. Crop reference to region_px and resize the exported page to its pixel dimensions; no geometric alignment is inferred. The explicit source mask is not semantic segmentation or a material base colour, and there is no automatic correction or render certification."
         result["comparison_source"] = "caller_supplied_preview"
@@ -469,6 +483,8 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
         "picture_coverage_ratio": package.get("picture_coverage_ratio", 0.0),
         "shape_count": sum(slide["counts"].get("p:sp", 0) for slide in package["slides"]),
     }
+    if want_panels:
+        result["comparison_panels"] = save_selected(panel_dir,panel_regions,captures)
     result["visual_fidelity"] = "unverified"
     return result
 
@@ -494,6 +510,9 @@ def main(argv=None):
     assess_parser.add_argument("--preview", type=Path)
     assess_parser.add_argument("--tone-region",action="append",metavar="NAME=RRGGBB",
                                help="Measure visible display RGB only in selected stored region, excluding its declared source background")
+    assess_parser.add_argument("--panel-dir",type=Path,help="Optional new directory for source-registered side-by-side PNGs")
+    assess_parser.add_argument("--panel-region",action="append",metavar="NAME",
+                               help="Compare this exact stored region (up to 8); does not identify or revise objects")
     args = parser.parse_args(argv)
     if args.action == "inspect":
         result = inspect_reference(args.reference)
@@ -529,6 +548,7 @@ def main(argv=None):
                 parser.error("--tone-region expects one unique NAME=RRGGBB per region")
             selected[name]=background.removeprefix("#")
         result = assess(args.pptx,args.report,reference=args.reference,preview=args.preview,
+                        panel_dir=args.panel_dir,panel_regions=args.panel_region,
                         **({"tone_regions":selected} if selected else {}))
     print(json.dumps(result, ensure_ascii=False, indent=2))
 

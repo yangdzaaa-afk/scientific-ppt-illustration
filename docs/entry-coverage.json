@@ -8,7 +8,7 @@
   },
   "summary": {
     "script_files": 317,
-    "handler_closure_scripts": 253,
+    "handler_closure_scripts": 254,
     "uncatalogued_scripts": 96,
     "capabilities_total": 130,
     "capabilities_by_status": {
@@ -2344,7 +2344,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 213
+        "closure_size": 214
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2901,7 +2901,7 @@
           "reference_reconstruction",
           "reference_style"
         ],
-        "closure_size": 211
+        "closure_size": 212
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2920,6 +2920,7 @@
           "test_reference_composition.py",
           "test_reference_portable_spheres.py",
           "test_reference_relations.py",
+          "test_reference_review_panels.py",
           "test_reference_style.py",
           "test_reference_style_route.py",
           "test_reference_visible_tone.py",
@@ -2931,7 +2932,7 @@
           "test_signed_reference_guidance.py",
           "test_task_router.py"
         ],
-        "file_count": 22,
+        "file_count": 23,
         "run_request_examples": [
           {
             "test": "test_author_scheme_svg.py",
@@ -4784,7 +4785,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 213
+        "closure_size": 214
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,

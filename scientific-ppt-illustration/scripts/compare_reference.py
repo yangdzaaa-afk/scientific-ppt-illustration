@@ -1,36 +1,66 @@
 # SPDX-License-Identifier: MIT
-"""Make equal-scale reference/render comparison panels without a similarity claim."""
+"""Equal-scale, white-paper reference/preview panels; no interpretation or pass claim."""
 import argparse
 from pathlib import Path
-from PIL import Image,ImageDraw
+from tempfile import TemporaryDirectory
+
+from PIL import Image, ImageDraw
+
+
+def white_rgb(im):
+    rgba = im.convert("RGBA")
+    return Image.alpha_composite(Image.new("RGBA", rgba.size, "white"), rgba).convert("RGB")
+
+
+def panel(reference, preview):
+    """Both inputs are already registered to the same crop. Never align content to hide an offset."""
+    if reference.size != preview.size:
+        raise ValueError("Comparison panel inputs are not registered")
+    w,h = reference.size
+    scale = min(3, 820/w, 550/h)
+    size = max(1,round(w*scale)), max(1,round(h*scale))
+    # Uniform nearest enlargement makes small actual pixels inspectable; only downsample for display.
+    method = Image.Resampling.NEAREST if scale >= 1 else Image.Resampling.LANCZOS
+    column = max(size[0],110)  # Keep both headers legible even for a tiny selected box.
+    canvas = Image.new("RGB",(column*2+30,size[1]+40),"white")
+    for i,(im,label) in enumerate(((reference,"Reference"),(preview,"Supplied preview"))):
+        x=5+i*(column+20)
+        ImageDraw.Draw(canvas).text((x,5),label,fill="#222222")
+        canvas.paste(im.resize(size,method),(x,32))
+    return canvas
+
+
+def save_selected(out, names, captures):
+    """Publish a new complete panel folder; source region names never become filenames."""
+    out=Path(out)
+    if out.exists() or out.is_symlink():raise FileExistsError(out)
+    if not all(name in captures for name in names):
+        raise ValueError("Requested review region has no registered pixels")
+    out.parent.mkdir(parents=True,exist_ok=True)
+    result=[]
+    with TemporaryDirectory(dir=out.parent) as folder:
+        stage=Path(folder)/"panels";stage.mkdir()
+        for i,name in enumerate(names,1):
+            box,im=captures[name]
+            filename=f"comparison-{i}.png"
+            im.save(stage/filename)
+            result.append({"region":name,"box_px":box,"file":str(out/filename)})
+        if out.exists() or out.is_symlink():raise FileExistsError(out)
+        stage.rename(out)
+    return result
 
 
 def compare(reference,preview,out):
-    reference=Image.open(reference).convert('RGB')
-    preview=Image.open(preview).convert('RGB')
-    aspect_error=abs(preview.width/preview.height/(reference.width/reference.height)-1)
-    if aspect_error>.01:
-        raise ValueError(f'画幅比例相差 {aspect_error:.1%}；先修复尺寸，不能拉伸成相似')
-    preview=preview.resize(reference.size,Image.Resampling.LANCZOS)
-    regions=[('Full composition',(0,0,reference.width,reference.height)),
-             ('Reaction pathway',(0,0,reference.width,round(reference.height*.41))),
-             ('Surface and molecules',(0,round(reference.height*.41),reference.width,reference.height))]
+    """Standalone unbound pair: show only the full page. Never assume reaction/surface regions."""
+    with Image.open(reference) as src, Image.open(preview) as exp:
+        if abs(exp.width/exp.height/(src.width/src.height)-1)>.01:
+            raise ValueError("Preview aspect differs from reference")
+        a=white_rgb(src);b=white_rgb(exp).resize(a.size,Image.Resampling.LANCZOS)
     target=Path(out);target.mkdir(parents=True,exist_ok=True)
-    paths=[]
-    for index,(title,box) in enumerate(regions):
-        a,b=reference.crop(box),preview.crop(box)
-        width=min(1100,a.width);height=round(a.height*width/a.width)
-        canvas=Image.new('RGB',(width*2+30,height+45),'#FFFFFF')
-        draw=ImageDraw.Draw(canvas)
-        draw.text((8,8),title+' | Reference',fill='#222222')
-        draw.text((width+23,8),'Native editable redraw',fill='#222222')
-        canvas.paste(a.resize((width,height),Image.Resampling.LANCZOS),(0,40))
-        canvas.paste(b.resize((width,height),Image.Resampling.LANCZOS),(width+30,40))
-        path=target/f'comparison-{index+1}.png'
-        if path.exists():
-            raise FileExistsError(path)
-        canvas.save(path);paths.append(str(path))
-    return paths
+    path=target/"comparison-1.png"
+    img=panel(a,b)
+    with path.open("xb") as stream:img.save(stream,format="PNG")
+    return [str(path)]
 
 
 if __name__=='__main__':
