@@ -590,6 +590,19 @@ def _source_args(plan):
             except (OSError, ValueError) as exc:
                 args["source_role_issue"] = str(exc)
             return args
+    if "scoped_word_text_revision" in plan["route"].get("matched_triggers",[]):
+        from word_literal_revision import bind, intent, BadZipFile
+        edit=intent(request) or {}
+        args["word_literal_revision"]=edit
+        if edit.get("issue"):args["source_role_issue"]=edit["issue"]
+        elif len(paths)!=1 or Path(paths[0]).suffix.lower()!=".docx":
+            args["source_role_issue"]="请选择当前版本的一份 DOCX；不会猜测要改正文还是 SI，或覆盖输入。"
+        else:
+            try:
+                frozen=plan["workflow"]["artifacts"]["source_1"]["sha256"]
+                args["word_revision_binding"]=bind(paths[0],edit,frozen)
+            except (OSError,ValueError,KeyError,BadZipFile) as error:args["source_role_issue"]=str(error)
+        return args
     if plan.get('pdf_type_review'):
         ed=plan['pdf_type_review']
         if ed.get('issue'):return {'source_role_issue':ed['issue']}
@@ -819,6 +832,10 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]="Inspect one authored solid RGB fill; execution changes only the existing colour value in a new PPTX."
+            if mode == "scoped_word_text_revision":
+                routed["parameters"]=binding.get("parameters",{})
+                routed["documents"]=["references/tracked-edits.md"]
+                support["host_boundary"]=binding["delivery_boundary"]
             if mode == "origin_xrd_candidate_cards":
                 routed["parameters"] = binding.get("parameters", {})
                 routed["documents"] = ["references/xrd-phases.md"]

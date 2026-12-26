@@ -795,11 +795,58 @@ def _equations(root, request):
     return dict(request, equations=anchored)
 
 
+def _text_format_pair(root, rows):
+    """Only let a paired text decision KEEP a simple run-format history on the retained text."""
+    safe = {W+k for k in ("rFonts", "b", "bCs", "i", "iCs", "color", "sz", "szCs",
+                           "smallCaps", "caps", "u", "strike", "dstrike", "vertAlign",
+                           "spacing", "kern", "position", "lang", "rStyle", "highlight")}
+    def signatures(node):
+        result = set()
+        for run in node:
+            text_tag = W+("delText" if node.tag==W+"del" else "t")
+            if (run.tag!=W+"r" or len(run.findall(W+"rPr"))>1 or len(run.findall(text_tag))!=1
+                    or any(c.tag not in {W+"rPr",text_tag} or (c.tag==text_tag and len(c)) for c in run)):
+                return None
+            props = run.find(W+"rPr")
+            if props is None: continue
+            changes = props.findall(W+"rPrChange")
+            if len(changes)>1 or any(c.tag not in safe and c not in changes for c in props):
+                return None
+            if any(len(c) for c in props if c not in changes):
+                return None
+            for c in changes:
+                if (len(c)!=1 or c[0].tag!=W+"rPr" or not (c.get(W+"id") or "").isdecimal()
+                        or not c.get(W+"author") or not c.get(W+"date")
+                        or set(c.attrib)-{W+"id",W+"author",W+"date"}
+                        or any(v.tag not in safe or len(v) for v in c[0])):
+                    return None
+                result.add((c.get(W+"author"), c.get(W+"date"),
+                            etree.tostring(c[0],method="c14n",exclusive=True)))
+        return result
+    decisions = {(r.get("id"),r.get("kind")):r.get("action") for r in rows if isinstance(r,dict)
+                 and isinstance(r.get("id"),str) and isinstance(r.get("kind"),str)}
+    okay = set()
+    for old in root.iter(W+"del"):
+        new = old.getnext()
+        if new is None or new.tag!=W+"ins" or old.getparent().tag!=W+"p": continue
+        a,b = (old.get(W+"id"),"del"), (new.get(W+"id"),"ins")
+        if (a not in decisions or decisions[a]!=decisions.get(b) or not old.get(W+"author")
+                or old.get(W+"author")!=new.get(W+"author") or not old.get(W+"date")
+                or old.get(W+"date")!=new.get(W+"date")): continue
+        histories = signatures(old),signatures(new)
+        # Fragmenting a run may create more copies of the same format history.
+        # Do not resolve standalone format changes or silently drop a history.
+        if histories[0] and histories[0]==histories[1]:
+            okay.update((a,b))
+    return okay
+
+
 def _revision_edits(root, rows):
     if not isinstance(rows, list):
         raise ValueError("revisions must be a list")
     protected = _field_runs(root) if rows else set()
     seen = set()
+    format_pairs = _text_format_pair(root, rows) if rows else set()
     # Limit decisions to simple inline text. A move or structural revision
     # has other anchors or properties that must be resolved by Word itself.
     for row in rows:
@@ -840,7 +887,7 @@ def _revision_edits(root, rows):
                     }
                     for child in run
                 )
-                or run.find(".//" + W + "rPrChange") is not None
+                or (run.find(".//" + W + "rPrChange") is not None and (identity,kind) not in format_pairs)
                 for run in node
             )
         ):

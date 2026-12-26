@@ -135,7 +135,12 @@ def _replacement(old, text, action):
             if len(middle) == 1:
                 result.append(_fragment(middle[0], W, text[left:right]))
             else:
-                result.append(_fragment(old[0], W, text[left:right], replacement=True))
+                # For an insertion inside or next to a word, inherit the adjacent
+                # run, not the start of the entire selection (which may be an
+                # unrelated italic word or carry a different journal-format history).
+                pos = min(start, len(original)-1)
+                style = middle[0] if middle else next(_slice(old, pos, pos+1))
+                result.append(_fragment(style, W, text[left:right], replacement=True))
     return result
 
 
