@@ -79,3 +79,20 @@ def binding(request, source=None):
     except ValueError as exc:
         return {"issue":str(exc)}
     return {"options":options}
+
+
+def followup_binding(text, source):
+    """The edited copy retains the slide list. Supply only an implicit deck subject."""
+    if re.search(r"附件|原稿|原文件|原图|修改前|编辑前|\b(?:original|attached|unmodified)\b",text,re.I):
+        return {"issue":"该组合只打印编辑后的副本；如需导出原稿，请另行指定。"}
+    bound = binding(text, source)
+    if bound is None:
+        remainder = re.sub(r"^\s*(?:请)?\s*(?:把|将)?\s*", "", text, count=1)
+        if re.match(r"^(?:please\s+)?export\s+",remainder,re.I):
+            implied = re.sub(r"^(?:please\s+)?export\s+", "Export this figure ", remainder, count=1, flags=re.I)
+        else:
+            # "把编辑后的图稿…" and a bare "按…导出…" both mean the first-stage artifact.
+            revised = re.match(r"(?:编辑|修改)后的?(?:图稿|幻灯片|pptx?)", remainder, re.I)
+            implied = "把PPT" + (remainder[revised.end():] if revised else remainder)
+        bound = binding(implied, source)
+    return bound or {"issue":"请明确对编辑后的整页导出哪些页、格式和印刷规格；不猜测额外操作。"}
