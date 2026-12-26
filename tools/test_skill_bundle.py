@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: MIT
+from hashlib import sha256
+from zipfile import ZipFile
+import pytest
+from skill_bundle import MAIN, PACKAGES, bundle, files, verify
+
+
+def test_portable_bundle_and_old_install(tmp_path):
+    root = tmp_path/"release tree"
+    names = [f"{MAIN}/scripts/scientific_ppt.py", *(f"{n}/SKILL.md" for n in PACKAGES)]
+    for name in names:
+        (root/name).parent.mkdir(parents=True, exist_ok=True)
+        (root/name).write_bytes(b"ok\r\n")
+    (root/MAIN/"untracked").write_bytes(b"private")
+    digest = sha256(b"ok\n").hexdigest()
+    (root/"SHA256SUMS").write_text("".join(f"{digest}  {n}\n" for n in names))
+    items = files(root)
+    target = tmp_path/"skills.zip"
+    bundle(root, target, items)
+    with pytest.raises(ValueError):
+        bundle(root, target, items)
+    dest = tmp_path/"路径 with spaces"
+    with ZipFile(target) as z:
+        assert set(z.namelist()) == set(names)
+        z.extractall(dest, names[:2])
+        with pytest.raises(ValueError, match=PACKAGES[1]):
+            verify(dest, items)
+        z.extractall(dest, names[2:])
+    verify(dest, items)
+    (dest/names[0]).write_bytes(b"local change")
+    with pytest.raises(ValueError, match="Changed file"):
+        verify(dest, items)
+    with pytest.raises(ValueError):
+        bundle(dest, tmp_path/"bad.zip", items)
+    assert not (tmp_path/"bad.zip").exists()
