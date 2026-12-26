@@ -266,14 +266,27 @@ def _fill(surface,commands,options):
     return compile_field(field,ColorRamp(tuple(knots)),native_frame(commands))
 
 
-def _surface(solid,camera,options,work,endpoint_radii=None,offset=0.):
+def _surface(solid,camera,options,work,endpoint_radii=None,offset=0.,*,collapsed_single=False):
     a=camera.project(solid.start);b=camera.project(solid.end);delta=_sub(b,a);length=sqrt(_dot(delta,delta))
     axis=_mul(delta,1/length);h=axis[2];k=hypot(*axis[:2])
-    if k<.12:raise ValueError('near-axial cylinder unsupported; projected axis too short')
     r=solid.radius*camera.scale
     if r<.1:raise ValueError('cylinder radius below native display floor')
-    e=(axis[0]/k,axis[1]/k);n=(-e[1],e[0])
+    # The frame of an exactly end-on cylinder has no unique transverse
+    # direction. Its orientation will not be used to draw any geometry.
+    e=(axis[0]/k,axis[1]/k) if k else (1.,0.);n=(-e[1],e[0])
     surface=CylinderSurface(solid,camera,axis,length,a,e,n,h,k,r,(),(),1 if h>0 else 0,None,'000000',(),0)
+    if collapsed_single:
+        # Every point in the entire finite solid lies at most D+r from the
+        # front endpoint's projected centre, and at most r*k in front of that
+        # endpoint's centre depth (the radial component is normal to the
+        # axis). If the corner of this bounding cylinder
+        # lies strictly in the front hemisphere, no ray can show the rod.
+        front=endpoint_radii[surface.cap_endpoint]*camera.scale
+        D=hypot(*delta[:2])
+        if D>=.25 or offset or hypot(D+r,r*k)+1e-6>=front:
+            raise ValueError('bond projection collapses without proven endpoint occlusion')
+        return surface
+    if k<.12:raise ValueError('near-axial cylinder unsupported; projected axis too short')
     offset*=camera.scale
     def ends(theta):
         q=r*sin(theta);u=r*max(0.,cos(theta))
@@ -339,7 +352,21 @@ def ray_cylinder(surface,page_point):
     w=(x-a[0],y-a[1],-a[2]);wd=_dot(w,d);aa=surface.k**2
     bb=2*(w[2]-wd*d[2]);cc=_dot(w,w)-wd*wd-surface.radius_px**2;disc=bb*bb-4*aa*cc
     hits=[]
-    if disc>=-1e-8:
+    if 0 < surface.k < .12:
+        # For an almost axial solid the page-depth quadratic loses digits in
+        # w²-(w·d)². In the transverse basis its side equation is directly
+        # (h*s-k*z_rel)²+q²=r². End-on rays require only the finite caps.
+        s0=sum(i*j for i,j in zip(w[:2],surface.e))
+        q=sum(i*j for i,j in zip(w[:2],surface.n))
+        rem=surface.radius_px**2-q*q
+        if rem>=0:
+            for radial in (-sqrt(rem),sqrt(rem)):
+                zr=(surface.h*s0-radial)/surface.k;t=surface.k*s0+surface.h*zr
+                if 0 <= t <= surface.length:
+                    normal=(radial*surface.h*surface.e[0]+q*surface.n[0],
+                            radial*surface.h*surface.e[1]+q*surface.n[1],-radial*surface.k)
+                    hits.append((a[2]+zr,'side',_unit(normal)))
+    elif aa and disc>=-1e-8:
         for z in ((-bb-sqrt(max(0.,disc)))/(2*aa),(-bb+sqrt(max(0.,disc)))/(2*aa)):
             point=_add(w,(0.,0.,z));t=_dot(point,d)
             if -1e-7<=t<=surface.length+1e-7:
@@ -429,14 +456,15 @@ def prepare_cylinder_bonds(structure,camera,displays,*,options=CylinderBondOptio
     by_atom={a.identity:a for a in atoms};rows=[]
     for bond in structure.bonds:
         a,b=by_atom[bond.a],by_atom[bond.b];delta=_sub(b.projected,a.projected);length=hypot(*delta[:2])
-        if length<.25:raise ValueError('bond projection collapses')
-        n=(-delta[1]/length,delta[0]/length);world_n=tuple(n[0]*camera.basis[0][j]+n[1]*camera.basis[1][j] for j in range(3))
+        collapsed=length<.25
+        if collapsed and bond.order!=1:raise ValueError('bond projection collapses')
+        n=(-delta[1]/length,delta[0]/length) if length else (1.,0.);world_n=tuple(n[0]*camera.basis[0][j]+n[1]*camera.basis[1][j] for j in range(3))
         offsets, _ = bond_offsets(structure, bond, options.radius, options.multiple_spacing, world_n,
                                   endpoint_radius=min(a.radius_world,b.radius_world))
         for strand, offset in enumerate(offsets):
             if abs(offset)+options.radius>=min(a.radius_world,b.radius_world)-1e-8:raise ValueError('entire endpoint cylinder disc must lie strictly inside both display spheres')
             shift=_mul(world_n,offset);solid=CylinderSolid(_add(a.world,shift),_add(b.world,shift),options.radius)
-            surface=_surface(solid,camera,options,work,(a.radius_world,b.radius_world),offset)
+            surface=_surface(solid,camera,options,work,(a.radius_world,b.radius_world),offset,collapsed_single=collapsed)
             for other in atoms:
                 if other.identity not in (bond.a,bond.b) and _sphere_distance(solid,other.world)<=other.radius_world+1e-8:
                     raise ValueError('nonincident sphere/cylinder penetration or tangency unsupported')
@@ -501,6 +529,8 @@ def prepare_cylinder_bonds(structure,camera,displays,*,options=CylinderBondOptio
         'endpoint_trim':'entire transverse q range; sphere/cylinder intersection or sphere silhouette for back exit',
         'separation':'nonincident exact sphere-to-closed-cylinder distance; conservative exterior capsule pairs',
         'ordering':'actual analytic front ray per connected projected intersection; disjoint surfaces cannot exchange order',
+        **({'endpoint_occluded_single_bonds':[c.bond_identity for c in cylinders if not c.surface.side_commands]}
+           if any(not c.surface.side_commands for c in cylinders) else {}),
         'curve_error':'sampled cubic residual, explicit flattening/chord and native allowances; not global interval/Hausdorff certificate',
         'chord_tolerance_px':options.chord_tolerance_px,'source_sha256':structure.source_sha256,'basis':camera.basis,
         'chemistry':chemistry,'chemistry_validation':None if chemistry_report is None else chemistry_report.record(),

@@ -78,6 +78,16 @@ select a view using the existing generic bond-projection scorer. The caller
 still supplies the scale and origin. Label placement continues to use the
 existing measured `label_layout` interface.
 
+A single bond seen along its axis can be present in the source yet have **no
+visible native rod**. For a projected axis under 0.25 logical pixels, the
+finite-cylinder adapter issues no rod only if its entire projected footprint
+and forward depth are strictly behind the nearer endpoint sphere. It still
+checks physical separation, preserves both endpoints and the declared bond
+order, and includes the strand in the fixed-view receipt's unissued count.
+A near-axial rod without that proof, or a collapsed multiple bond, still
+refuses. Use an explicitly different view to show those bonds rather than
+removing them from the input or drawing a misleading dot.
+
 **The legacy direct plan uses finite-width opaque planar ribbons.** Each
 strand spans the projected 3D endpoints, has constant transverse depth and
 affine depth along its length. Every transverse point participates in visibility.
