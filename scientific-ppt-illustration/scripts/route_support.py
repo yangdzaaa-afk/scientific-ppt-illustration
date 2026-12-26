@@ -1988,14 +1988,18 @@ def assess_route(result: dict[str, Any], request: str) -> dict[str, Any]:
                          "origin_palette for Origin curves"])
     if route == "figure_source_inspection":
         task = (result.get("matched_triggers") or ["unspecified_position"])[0]
-        required.append({
-            "data_window": "按数值和单位定位原始数据区间，核对所有系列、取样圈和放大窗的实际范围。平移标记不能改变放大数据。",
-            "unspecified_position": "结合前文或截图确认移动对象、固定对象和方向，不凭图号或元素名猜测目标。",
-            "inset": "分别定位取样圈、放大窗和引线，检查是否由辅助层 XY 曲线绘制。确认改取样范围还是移动窗口，近边可能指吸收边。",
-            "peak_labels": "核对参考谱图层、峰位、晶面对应和坐标范围，仅标指定峰。",
-            "plot_fill": "区分曲线填充、分区背景与线条，核对目标系列。",
-            "plot_style": "区分谱线、分峰填充、标注与 PPT 字体，按参照图逐项映射。",
-        }.get(task, "核对所选图层与对象。"))
+        if task == "pptx_object_inventory":
+            required = ["One original PPTX; read-only package inventory, no output path, calibration or host"]
+            missing = ["original PPTX"]
+        else:
+            required.append({
+                "data_window": "按数值和单位定位原始数据区间，核对所有系列、取样圈和放大窗的实际范围。平移标记不能改变放大数据。",
+                "unspecified_position": "结合前文或截图确认移动对象、固定对象和方向，不凭图号或元素名猜测目标。",
+                "inset": "分别定位取样圈、放大窗和引线，检查是否由辅助层 XY 曲线绘制。确认改取样范围还是移动窗口，近边可能指吸收边。",
+                "peak_labels": "核对参考谱图层、峰位、晶面对应和坐标范围，仅标指定峰。",
+                "plot_fill": "区分曲线填充、分区背景与线条，核对目标系列。",
+                "plot_style": "区分谱线、分峰填充、标注与 PPT 字体，按参照图逐项映射。",
+            }.get(task, "核对所选图层与对象。"))
         if any(s["route"] == "paper_linked_revision" for s in suggestions):
             required.append("先验收源图，再按明确范围同步 Word 或 SI。")
     composition = len(domains) > 1 or len(suggestions) > 1

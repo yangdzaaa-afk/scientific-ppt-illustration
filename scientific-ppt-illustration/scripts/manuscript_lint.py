@@ -15,7 +15,7 @@ from manuscript_semantics import _CAPTION, _FRONT_STRIP, build_index
 from manuscript_spec import load_spec
 
 _TOKEN = r"(?:[Ss]?\d{1,9}[A-Za-z]?|[A-Z])(?![A-Za-z0-9])"
-_LABEL = re.compile(r"\b((?i:Figures?|Figs?\.?|Tables?|Schemes?|Equations?|Eqs?\.?))\s+(" + _TOKEN + r")")
+_LABEL = re.compile(r"\b((?i:Figures?|Figs?\.?|Tables?|Schemes?|Equations?|Eqs?\.?))(?:(?<=\.)\s*|\s+)(" + _TOKEN + r")")
 _NEXT = re.compile(r"\s*(?P<sep>,(?:\s*(?i:and))?|(?i:and)\b|[–—-])\s*(?P<label>" + _TOKEN + r")")
 _UNIT = re.compile(r"(?<![A-Za-z])\d(?:[\d,.]*\d)?(°C|°F|K|mV|V|A|mA|μA|uA|nA|nm|μm|um|mm|cm|mL|μL|uL|L|mg|g|kg|mol|mmol|μmol|%)\b")
 _FULLWIDTH = re.compile(r"[，。；：！？]" )
@@ -76,35 +76,66 @@ def _check_numbers(captions):
     return findings
 
 
+_PAREN_PANELS = re.compile(r"\s*\(\s*([a-zA-Z](?:\s*(?:[,、]|and\b|[–—-])\s*[a-zA-Z])*)\s*\)",re.I)
+_SHORT_PANEL = re.compile(r"\s*(?P<sep>,(?:\s*and)?|and\b|[–—-])\s*(?P<letter>[a-z])(?![A-Za-z0-9])")
+_SPLIT_PANEL = re.compile(r"([–—-]|[,、]|and\b)",re.I)
+
+
 def _citation_labels(text):
-    """Expand e.g. Figures 1 and S2 or Figs. S1–S3; bound long ranges."""
+    """Expand common numeric and panel ranges without guessing unbounded identities."""
     for match in _LABEL.finditer(text):
         kind, previous = _kind(match[1]), match[2]
-        yield kind, previous
-        pos = match.end()
-        while more := _NEXT.match(text, pos):
-            label, sep = more["label"], more["sep"]
-            if sep in {"-", "–", "—"}:
-                start = re.fullmatch(r"([sS]?)([0-9]+)", previous)
-                stop = re.fullmatch(r"([sS]?)([0-9]+)", label)
-                if start and stop and start[1].lower() == (stop[1] or start[1]).lower():
-                    if start[1] and not stop[1]:
-                        label = start[1] + stop[2]
-                    low, high = int(start[2]), int(stop[2])
-                    if 1 < high - low <= 1000:
-                        for number in range(low + 1, high):
-                            yield kind, start[1] + str(number)
-                    elif high - low > 1000:
-                        yield "pending_range", f"{kind} {previous}–{label}"
-            yield kind, label
-            previous, pos = label, more.end()
+        pos=match.end()
+        def parenthesized(label, at):
+            m=_PAREN_PANELS.match(text,at) if kind in ("Figure","Scheme") and re.fullmatch(r"[sS]?\d+",label) else None
+            if not m:return [label],at
+            pieces=[p.strip() for p in _SPLIT_PANEL.split(m[1])]
+            letters=[pieces[0]]
+            for sep,nxt in zip(pieces[1::2],pieces[2::2]):
+                if sep in "-–—":
+                    lo,hi=ord(letters[-1].lower()),ord(nxt.lower())
+                    if hi<=lo:return [],m.end()
+                    letters.extend(chr(v) for v in range(lo+1,hi))
+                letters.append(nxt)
+            return [label+c for c in letters],m.end()
+        labels,pos=parenthesized(previous,pos)
+        if not labels:yield "pending_range",match.group(0);continue
+        for label in labels:yield kind,label
+        previous=labels[-1]
+        while True:
+            panel=re.fullmatch(r"([sS]?\d+)([A-Za-z])",previous) if kind in ("Figure","Scheme") else None
+            short=_SHORT_PANEL.match(text,pos) if panel else None
+            more=_NEXT.match(text,pos)
+            if short:
+                sep=short["sep"];label=panel[1]+short["letter"];pos=short.end()
+            elif more:
+                sep,label=more["sep"],more["label"];pos=more.end()
+            else:break
+            if sep in {"-","–","—"}:
+                right=re.fullmatch(r"([sS]?\d+)([A-Za-z])",label)
+                if panel and right:
+                    if panel[1].casefold()==right[1].casefold() and panel[2].lower()<right[2].lower():
+                        for ch in range(ord(panel[2].lower())+1,ord(right[2].lower())):yield kind,panel[1]+chr(ch)
+                    else:yield "pending_range",f"{kind} {previous}–{label}"
+                start=re.fullmatch(r"([sS]?)([0-9]+)",previous)
+                stop=re.fullmatch(r"([sS]?)([0-9]+)",label)
+                if start and stop and start[1].lower()==(stop[1] or start[1]).lower():
+                    if start[1] and not stop[1]:label=start[1]+stop[2]
+                    low,high=int(start[2]),int(stop[2])
+                    if 1<high-low<=1000:
+                        for number in range(low+1,high):yield kind,start[1]+str(number)
+                    elif high-low>1000:yield "pending_range",f"{kind} {previous}–{label}"
+            labels,pos=parenthesized(label,pos)
+            if not labels:yield "pending_range",f"{kind} {label}";break
+            for word in labels:yield kind,word
+            previous=labels[-1]
 
 
-def _check_references(index, captions, require=True, companions=()):
-    known = {(kind, row["label"].casefold()) for kind, rows in captions.items() for row in rows}
-    for other in companions:
-        known.update((kind, row["label"].casefold()) for kind, rows in _captions(other).items() for row in rows)
-    findings, first_seen = [], {}
+def _check_references(index, captions, require=True, companions=(), role="provided"):
+    from caption_bindings import catalog, resolve
+    other_role = "si" if role == "main" else "main" if role == "si" else "companion"
+    records = catalog([(role,index,captions)] + [(other_role,c,_captions(c)) for c in companions], _CAPTION)
+    findings, first_seen, evidence = [], {}, []
     rows_by_doc = ((doc, row) for doc in (index, *companions) for row in doc["paragraphs"])
     for doc, row in rows_by_doc:
         text = row["text"].strip()
@@ -120,17 +151,24 @@ def _check_references(index, captions, require=True, companions=()):
             if kind == "pending_range":
                 if doc is index:
                     findings.append(_finding("citation_range_unverified", "warning",
-                        f"Range too long to expand automatically: {label}", paragraph=row["paragraph"]))
+                        f"Range cannot be expanded unambiguously within bounds: {label}", paragraph=row["paragraph"]))
                 continue
-            key = (kind, label.casefold())
-            if key not in known and key[0] in {"Figure", "Scheme"}:
-                parent = (key[0], re.sub(r"(?<=\d)[a-z]$", "", key[1]))
-                if parent in known:
-                    key = parent
+            status,targets,key = resolve(records,kind,label)
+            if doc is index:
+                observation={"document_role":role, "paragraph":row["paragraph"], "kind":kind, "label":label,
+                             "context":"caption" if caption else "body", "status":status, "targets":targets}
+                evidence.append(observation)
+                if status=="ambiguous":
+                    findings.append(_finding("ambiguous_caption_target","warning",
+                        f"{kind} {label}: more than one caption location; no target selected", **observation))
+                elif status=="parent_only_unverified" and targets[0]["declared_panels"]:
+                    findings.append(_finding("panel_not_declared","warning",
+                        f"{kind} {label}: parent found, requested panel not among the explicitly enumerated letters; inspect the figure", **observation))
+
             if not caption:
                 # Keep "cited in body text" distinct from "mentioned by a caption".
                 first_seen.setdefault(key, row["paragraph"])
-            if doc is index and key not in known:
+            if doc is index and status == "missing":
                 findings.append(_finding("missing_caption", "error",
                     f"{kind} {label} has no matching caption", paragraph=row["paragraph"],
                     kind=key[0], label=label, **({"context": "caption"} if caption else {})))
@@ -142,7 +180,9 @@ def _check_references(index, captions, require=True, companions=()):
                     findings.append(_finding("unreferenced_caption", "warning",
                         f"{kind} {row['label']} is never cited in body text",
                         paragraph=row["paragraph"], kind=kind, label=row["label"]))
-    return findings
+    duplicates=[{"kind":kind,"label":rows[0]["label"],"targets":rows} for (kind,_),rows in records.items()
+                if len({r["document_role"] for r in rows})>1]
+    return findings, evidence, duplicates
 
 
 def _check_text(index, check_units=True):
@@ -271,26 +311,33 @@ def lint(source, *, spec=None, spec_name=None, companion=None, companion_spec=No
     selected = load_spec(spec, name=spec_name) if spec is not None or spec_name else None
     if companion is None:
         return lint_index(index, selected)
+    if Path(source).resolve()==Path(companion).resolve():
+        raise ValueError("A joint review needs distinct main manuscript and SI sources")
     other = build_index(companion)
-    result = lint_index(index, selected, companions=[other])
+    result = lint_index(index, selected, companions=[other], document_role="main")
     companion_spec = companion_spec or (selected or {}).get("supplement_spec")
     linked_spec = (load_spec(name=companion_spec) if isinstance(companion_spec, str)
                    else load_spec(companion_spec) if companion_spec else None)
-    linked = lint_index(other, linked_spec, companions=[index])
+    linked = lint_index(other, linked_spec, companions=[index], document_role="si")
     result["companion"] = linked
+    result["document_scope"] = {"mode":"joint_read_only",
+        "role_basis":"first file is main, second is SI; the supplied order is not inferred from file names",
+        "documents":[{"role":role,"file":Path(r["source"]).name,"source_sha256":r["source_sha256"],"profile":r["spec"]}
+                     for role,r in (("main",result),("si",linked))]}
     if linked["status"] == "review":
         result["status"] = "review"
     return result
 
 
-def lint_index(index, selected=None, *, companions=()):
+def lint_index(index, selected=None, *, companions=(), document_role="provided"):
     """Check the same immutable snapshot used for role inspection."""
     captions = _captions(index)
     findings = []
     findings.extend(_check_numbers(captions))
     lint_options = (selected or {}).get("lint", {})
-    findings.extend(_check_references(index, captions,
-        require=lint_options.get("require_caption_references", True), companions=companions))
+    ref_findings, refs, duplicates = _check_references(index,captions,require=lint_options.get("require_caption_references",True),
+                                           companions=companions,role=document_role)
+    findings.extend(ref_findings)
     findings.extend(_check_text(index, lint_options.get("check_units", True)))
     format_findings, pending, executed = _check_format(index, selected)
     findings.extend(format_findings)
@@ -304,7 +351,9 @@ def lint_index(index, selected=None, *, companions=()):
         "schema": "scientific-manuscript-lint-v1",
         "source": index["source"], "source_sha256": index["source_sha256"],
         "spec": selected.get("name") if selected else None,
-        "status": "review" if findings or manual_review else "found",
+        "status": "review" if findings or manual_review or duplicates or any(r["status"]=="parent_only_unverified" for r in refs) else "found",
+        "citation_bindings": refs, "cross_document_duplicate_captions":duplicates,
+        "citation_boundary": "Caption text only. Parent lookup does not prove a subpanel, image content, Word REF target or scientific claim.",
         "findings": findings,
         "rule_coverage": {"evaluated": [list(pair) for pair in sorted(executed)],
                           "pending": pending, "manual_policies": policies,

@@ -14,3 +14,5 @@ python scripts/origin_figures.py print SI_Figures.pptx si-pages --formats pdf
 - print.json 的 pictures 记录顶层图片的处理结果，images 记录实际像素和印刷 ppi，text_sizes 记录可读文字的字号、段数及其中纯数字的段数，vector_paths、stroke_pt 给出可提取路径数量和线宽。纯数字也可能是注释。不能把图中所有小字都当成坐标刻度。导出 600 dpi 位图不会给已有低清照片增加细节。
 - --reuse 只传入可信的上轮目录。按页核对源页、母版、主题、关联媒体、嵌入对象、作者、图片恢复选项及上次 PDF 指纹。仅换印刷宽度可在原 PDF 上统一缩放。只换位图分辨率或格式也可复用 PDF。遇到外部关系、显式日期域等不可靠来源会重新导出。主机字体或 Office 改变时省略 --reuse。
 - --quick 在输出就绪时返回。后续启动 Office 或交付前按[预览清理规则](quality-gates.md)确认 cleanup.json 的 cleanup 为 complete。普通同步调用会等私有实例退出。重建时始终使用新目录。
+
+**先制图、再导出时中途失败。** 若首步已生成 PPTX，统一入口会报告其路径及 SHA-256；若印刷失败，在首件旁以独占方式保存小型 `*.print-input.json`。在同一可信工作目录用相同制图请求、选项与原输入重试，只把核对过的 PPTX 交给原印刷阶段（仍需本次 `--allow-host`）。也可单独纠正下游页码/尺寸；这不会重新制作首件。源文件、产物、必需的 Scene 旁件或凭据不符时会拒绝，不覆盖旧内容。印刷输出目录已存在时不会自动使用或删除其中内容。移动至另一台 Windows 电脑或确需另存时，先对照已报告的 PPTX 摘要，再按 `print_continuation.manual_print` 指定页/宽度/格式/dpi 单独打印到新目录。该本地凭据是可恢复性检查，不是来源认证；不要使用不受信任的文件和凭据来续印。该功能只处理明确的两步制图→打印，不恢复任意外部工作流。

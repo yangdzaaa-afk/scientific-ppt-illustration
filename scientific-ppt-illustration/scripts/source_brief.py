@@ -25,11 +25,17 @@ def source_mode(plan):
         return "scene_request"
     if plan.get("portable_sphere_edit"):return "portable_sphere_edit"
     if plan.get("portable_sphere_issue"):return "portable_sphere_issue"
+    if route == "manuscript_semantics" or (route == "manuscript_lint" and len(plan["sources"]) <= 1
+            and not {"main", "si"} <= set(plan["route"].get("parameters", {}).get("documents", ()))):
+        return route
     if plan.get("native_shape_fill"):
         return "native_shape_fill"
     if plan.get("native_label_edit"):
         return "native_label_edit"
 
+    if route=="manuscript_lint":
+        from caption_bindings import requested_roles
+        if requested_roles(plan.get("source_request",plan["request"]))=="joint":return "explicit_joint_lint"
     if plan.get("native_group_move"):
         return "native_group_move"
     if plan.get("native_arrow_edit"):
@@ -68,6 +74,8 @@ _DESCRIPTIONS = {
     "scene_request": ("scene_workflow.run","new directory",["original Scene IR JSON", "finite edit or explicit lifecycle instruction"]),
     "portable_sphere_edit": ("edit_native.patch_pptx","new .pptx",["newly issued portable PPTX","one native sphere/explicit atom and RGB"]),
     "portable_sphere_issue": ("scene_delivery.compile_scene_ir","new .pptx or output directory",["authored Scene IR with supported top-level sphere or ball-and-stick owners"]),
+    "manuscript_semantics": ("manuscript_semantics.build_index", None, ["one saved DOCX manuscript"]),
+    "manuscript_lint": ("manuscript_lint.lint", None, ["saved DOCX; optional companion/spec for a separate joint check"]),
     "native_shape_fill": ("edit_native.patch_pptx","new .pptx",
                           ["existing PPTX","explicit slide and unique shape name or semantic ID","six-digit fill RGB"]),
     "native_label_edit": ("edit_native.patch_pptx","new .pptx",
@@ -90,6 +98,7 @@ _DESCRIPTIONS = {
                             ["scalar .cube/.cub", "explicit isovalue or source-bound options JSON"]),
     "xrd_peak_figure": ("xrd_pipeline.portable_peak_figure","new output directory",
                         ["measured 2theta/intensity table", "candidate phases and radiation"]),
+    "explicit_joint_lint": ("manuscript_lint.lint", None, ["main DOCX first", "a distinct SI DOCX second"]),
     "xanes_report": ("origin_spectra.raw_xanes_report",None,["one energy/absorption table with known unit"]),
     "crystal_structure": ("periodic_display_contacts.build_scene","new .pptx or output directory",
                           ["POSCAR/CONTCAR coordinates", "periodic display-contact rule"]),
@@ -252,6 +261,15 @@ def describe_binding(mode, plan, args, *, inspect_content):
             if micro.get("calibration"):
                 parameters["calibrated_nm_per_px"]=micro["calibration"]["step_nm"]
             receipt["delivery_boundary"]="Hybrid preserves original photograph; annotations only, not particle counts"
+        elif mode=="explicit_joint_lint":
+            receipt["delivery_boundary"]="Read-only; declared order is main then SI. No figure, Word field refresh or journal compliance is certified."
+            if args.get("companion") and not args.get("source_role_issue"):
+                roles=[]
+                for i,role in enumerate(("main","si"),1):
+                    a=plan["workflow"]["artifacts"]["source_"+str(i)]
+                    roles.append({"role":role,"file":Path(a["path"]).name,"source_sha256":a["sha256"]})
+                parameters={"role_basis":"explicit positional order","documents_in_order":roles,
+                            "journal":plan["route"].get("parameters",{}).get("journal")}
         elif mode == "bound_micrograph_edit":
             parameters=plan.get("bound_scale_edit") or {}
             if inspect_content and path and not receipt["missing_inputs"]:
@@ -272,6 +290,14 @@ def describe_binding(mode, plan, args, *, inspect_content):
             if inspect_content and path:
                 t = xrd_chart_source_table(path)
                 receipt["table"] = {"columns":t["header"],"rows":t["rows"]}
+        elif mode in {"manuscript_semantics", "manuscript_lint"}:
+            if issue := args.get("source_role_issue"):
+                receipt["input_issue"] = issue
+            elif digest:
+                receipt["source_sha256"] = digest
+                receipt["input_kind"] = "DOCX with Word main part; contents not audited in discovery"
+            if args.get("front_fields"):
+                parameters["requested_fields"] = list(args["front_fields"])
         elif mode == "xanes_report":
             from route_support import xanes_source_table
             parameters = args.get("xanes") or {}

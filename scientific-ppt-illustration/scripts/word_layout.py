@@ -571,7 +571,10 @@ def apply_layout(raw, rules):
     with ZipFile(BytesIO(raw)) as old, ZipFile(buf) as new, ZipFile(out, "w") as dest:
         if any(k.startswith("_xmlsignatures/") for k in old.namelist()):
             raise ValueError("Cannot preserve digital signatures")
-        for k in dict.fromkeys(old.namelist() + new.namelist()):
+        original = set(old.namelist())
+        members = dict.fromkeys(old.namelist() + new.namelist())
+        same_payloads = len(members) == len(original) == len(old.infolist())
+        for k in members:
             use = k in {
                 "word/document.xml",
                 "word/_rels/document.xml.rels",
@@ -580,7 +583,10 @@ def apply_layout(raw, rules):
                 re.fullmatch(r"word/(header|footer)\d+\.xml", k) and k in new.namelist()
             )
             z = new if use or k not in old.namelist() else old
-            dest.writestr(deepcopy(z.getinfo(k)), z.read(k))
+            data = z.read(k)
+            if same_payloads and z is new and data != old.read(k):
+                same_payloads = False
+            dest.writestr(deepcopy(z.getinfo(k)), data)
     result = Document(BytesIO(out.getvalue()))
     after = protected(result.element, omitted)
     if report["toc"] == "inserted":
@@ -588,4 +594,7 @@ def apply_layout(raw, rules):
     if before != after or text != _visible_text(result.element):
         raise ValueError("Body text, fields or protected structures changed")
     _verify_resized(result, figure_plans)
-    return out.getvalue(), report
+    # python-docx supplies fresh ZIP entry times even for identical XML. Only
+    # reuse original bytes after verifying every selected payload and new member,
+    # including header/footer stories, and after the normal protection checks.
+    return (raw if same_payloads else out.getvalue()), report

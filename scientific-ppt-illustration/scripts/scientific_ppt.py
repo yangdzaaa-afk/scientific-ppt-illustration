@@ -286,6 +286,13 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if svg_source:
         routed=route("编译 Scene IR")
         routed.update(query=request,source_context="provided_vector_svg")
+    # For a complete front-field request, a single attached DOCX can supply the
+    # implicit document type (e.g. "只提取摘要与关键词"). No style or edit is inferred.
+    if not chain and not pending_chain and len(source_paths) == 1 and source_paths[0].suffix.lower() == ".docx":
+        from manuscript_semantics import requested_front_fields
+        if requested_front_fields(request) and routed["route"] != "manuscript_semantics":
+            routed = route("只读提取 Word 的摘要和关键词")
+            routed.update(query=request, source_context="attached_readonly_docx")
     params = routed.get("parameters", {})
     joint_intent = (routed["route"] == "manuscript_format"
                     and params.get("journal")
@@ -538,6 +545,12 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                 analysis_jobs = {"jobs":jobs, "tables":[str(f.relative_to(source_paths[0].parent)) for f in tables]}
             except (OSError, ValueError, TypeError) as error:
                 source_role_issue = str(error)
+    if routed["route"]=="figure_source_inspection" and "pptx_object_inventory" in routed.get("matched_triggers",[]):
+        if source_paths and (len(source_paths)!=1 or source_paths[0].suffix.lower()!=".pptx"):
+            source_role_issue="Supply one original PPTX for the requested deck inventory, not an Origin project, image or second file"
+        routed["support"].update(missing_inputs=([source_role_issue] if source_role_issue else
+                                 ([] if source_paths else ["original PPTX"])),
+                                 host_boundary="Read-only PPTX package inspection; does not open PowerPoint or Origin")
     capabilities = routed["matches"][:limit]
     # ``capabilities`` already carries the ranked catalog matches; drop the
     # identical list from the embedded route summary to avoid sending every
@@ -664,6 +677,23 @@ def _source_args(plan):
         else:
             args["native_grouped_raw"]=grouped_raw_request(request,paths[0] if paths else None)
         return args
+    from caption_bindings import requested_roles
+    lint_roles=requested_roles(request) if route_id=="manuscript_lint" else None
+    if lint_roles in {"main","si","conflict"}:
+        args["explicit_lint_part"]=lint_roles
+        if lint_roles=="conflict" or len(paths)!=1 or Path(paths[0]).suffix.lower()!=".docx":
+            args["source_role_issue"]="单稿检查请只提供明确选中的一份 DOCX；不会读取要求排除的另一份稿件。"
+        return args
+    if lint_roles=="joint":
+        docs=[Path(p) for p in paths]
+        args["explicit_joint_lint"]=True
+        if (len(docs) not in (2,3) or any(p.suffix.lower()!=".docx" for p in docs[:2])
+                or docs[0].resolve()==docs[1].resolve() or (len(docs)==3 and docs[2].suffix.lower()!=".json")):
+            args["source_role_issue"]="联合检查需要两份不同 DOCX：按正文在前、SI 在后传入，不能把缺少的文件当成已检查。"
+            return args
+        args["companion"]=paths[1]
+        if len(paths)==3:args["spec"]=paths[2]
+        return args
     extras = source_fields(route_id, args.get("source")) + _OPTIONAL_SOURCES.get(route_id, ())
     if plan.get("portable_sphere_issue"):
         from sphere_portable import declared_source
@@ -699,6 +729,21 @@ def _source_args(plan):
             args[key]={k:v for k,v in bound.items() if k!="operations"}
         except (ValueError, OSError, KeyError, BadZipFile, XMLSyntaxError) as err:
             args["source_role_issue"]=str(err)
+    if route_id == "manuscript_semantics" or (route_id == "manuscript_lint" and len(paths) <= 1):
+        from manuscript_semantics import check_readonly_docx, requested_front_fields, unbound_front_request
+        if len(paths) > 1:
+            args["source_role_issue"] = "Select one saved manuscript for this read-only extraction"
+        elif paths:
+            try:
+                check_readonly_docx(paths[0])
+            except (OSError, ValueError) as error:
+                args["source_role_issue"] = str(error)
+        if route_id == "manuscript_semantics":
+            if fields := requested_front_fields(request):
+                args["front_fields"] = fields
+            elif unbound_front_request(request):
+                args["source_role_issue"] = "Specify the requested front fields separately; no partial edit or full-text export inferred"
+        return args
     if plan.get("bound_scale_edit"):args["bound_scale_edit"]=plan["bound_scale_edit"]
     if plan.get("raw_micrograph"):args["raw_micrograph"]=plan["raw_micrograph"]
     if plan.get("native_panel_grid"):
@@ -875,6 +920,9 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]="Read actual arrow and attachment properties; execution changes only the requested stroke attribute in a new PPTX."
+            if mode=="explicit_joint_lint":
+                routed["parameters"].update(binding.get("parameters",{}))
+                support["host_boundary"]=binding["delivery_boundary"]
             if mode == "native_panel_grid":
                 routed["primary"] = routed["entry"] = "scripts/scientific_ppt.py"
                 routed["required_mode"] = "native"
@@ -971,7 +1019,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     elif route_id == "manuscript_lint" and not args.get("spec"):
         from journal_library import lint_profile
 
-        args["profile"] = lint_profile(request, part="main" if args.get("companion") else None)
+        args["profile"] = lint_profile(request, part=args.get("explicit_lint_part") or ("main" if args.get("companion") else None)) if args.get("explicit_lint_part")!="conflict" else None
         if args.get("profile") and args.get("companion"):
             args["profile"]["supplement_spec"] = lint_profile(request, part="si")
     elif route_id == "manuscript_format" and not args.get("spec"):
@@ -1072,27 +1120,33 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         args["allow_host"] = True
     followup = plan.get("print_request")
     print_args = {}
+    continuation = None
+    print_issue = None
     if followup:
         from route_support import figure_print_parameters
 
         # A second print job consumes the verified output of the first, never the original.
-        print_args = {"source_artifact": "result_1", "figure_print": figure_print_parameters(followup),
-                      "allow_host": bool(allow_host)}
+        try:
+            print_options = figure_print_parameters(followup)
+        except ValueError as exc:
+            print_options = {}
+            print_issue = f"印刷参数需要确认：{exc}"
+        print_args = {"source_artifact":"result_1", "figure_print":print_options, "allow_host":bool(allow_host)}
+        if print_issue:
+            print_args["source_role_issue"] = print_issue
         if not destination:
             print_args["missing_pptx_destination"] = True
-        else:
-            dest = Path(destination).expanduser().absolute()
-            if dest.suffix.lower() == ".pptx":
-                deck, export = dest, dest.with_name(dest.stem + ".print")
-            elif not dest.suffix:
-                if dest.exists() or dest.is_symlink():
-                    raise FileExistsError(dest)
-                deck, export = dest / "candidate.pptx", dest / "print"
-            else:
-                raise ValueError("A combined edit and print requires a new .pptx or a new output folder")
-            if export.exists() or export.is_symlink() or deck.exists() or deck.is_symlink():
-                raise FileExistsError("Combined edit and print outputs must both be new")
-            args["destination"], print_args["destination"] = str(deck), str(export)
+        elif not print_issue:
+            from print_continuation import PrintContinuation
+
+            continuation = PrintContinuation(destination, plan["workflow"], request, args, print_args["figure_print"])
+            args["destination"] = str(continuation.deck)
+            print_args["destination"] = str(continuation.export)
+            print_issue = continuation.bind(plan["workflow"])
+            if continuation.reused:
+                print_args["resumed_print_input"] = True
+            if print_issue:
+                print_args["source_role_issue"] = print_issue
         if (route_id not in _PPTX_PRINT_PRODUCERS
                 or (route_id == "microscopy" and args.get("scale_intent") != "apply")
                 or (route_id == "template_style" and (args.get("template_style") or {}).get("mode")
@@ -1109,6 +1163,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if reference_inspection and args.get("reference_plan_required"):
         state["reference_inspection"] = reference_inspection
     if followup:
+        if continuation is not None:
+            continuation.finish(state, print_issue)
         state["requested_deliverables"] = [
             {"kind": kind, "status": state["nodes"][i + 2]["status"],
              "path": state["artifacts"].get("result_" + str(i + 1), {}).get("path")}
@@ -1134,13 +1190,31 @@ def _brief_result(state):
         if "slides" in report:
             report["slides"] = [
                 {"slide": page["slide"], "objects": len(page["shapes"]),
-                 "origin": [row["name"] for row in page["shapes"]
-                            if row.get("ole", {}).get("prog_id", "").lower().startswith("origin")],
+                 "origin": ([obj["name"] for obj in page["object_structure"]["packaged_compound_objects"]
+                             if (obj["program"] or "").lower().startswith("origin")] if "object_structure" in page else
+                            [row["name"] for row in page["shapes"]
+                             if row.get("ole", {}).get("prog_id", "").lower().startswith("origin")]),
                  "ellipses": [row["name"] for row in page["shapes"] if row.get("geometry") == "ellipse"
                               and row["type"] == "sp"],
-                 "pictures": sum(row["type"] == "pic" for row in page["shapes"])}
+                 "pictures": sum(row["type"] == "pic" for row in page["shapes"]),
+                 **({"groups":page["object_structure"]["groups"],
+                     "custom_paths":len(page["object_structure"]["custom_path_shapes"]),
+                     "native_shapes":page["object_structure"]["native_shapes"],
+                     "native_text_shapes":page["object_structure"]["native_text_shapes"],
+                     "connectors":page["object_structure"]["connectors"],
+                     "declared_ole_frames":page["object_structure"]["declared_ole_frames"],
+                     "packaged_compound_objects":page["object_structure"]["packaged_compound_objects"],
+                     "chart_frames":page["object_structure"]["chart_frames"],
+                     "table_frames":page["object_structure"]["table_frames"],
+                     "slide_hidden":page["object_structure"]["slide_hidden"],
+                     **({"unresolved_alternate_shape_containers":page["object_structure"]["unresolved_alternate_shape_containers"]}
+                        if "unresolved_alternate_shape_containers" in page["object_structure"] else {})}
+                    if "object_structure" in page else {})}
                 for page in report["slides"]]
-            report["details"] = "edit_native.py inventory SOURCE --slide N, origin_figures.py inspect SOURCE --full"
+            report["details"] = ("Omit --brief for per-shape IDs, parent groups and custom-path names; "
+                                 "origin_figures.py inspect SOURCE --full separately checks embedded project/EMF streams"
+                                 if "editability_boundary" in report else
+                                 "edit_native.py inventory SOURCE --slide N, origin_figures.py inspect SOURCE --full")
         artifact = dict(artifact, metadata=dict(meta, report=report))
     if artifact and artifact.get("path"):
         meta = dict(artifact["metadata"])
@@ -1161,6 +1235,7 @@ def _brief_result(state):
             meta["report"] = summary
             artifact = dict(artifact, metadata=meta)
     return {"status": state["status"], "route": state["metadata"]["route"],
+            **({"print_continuation": state["print_continuation"]} if "print_continuation" in state else {}),
             **({"requested_deliverables": state["requested_deliverables"]} if "requested_deliverables" in state else {}),
             **({"reference_inspection": state["reference_inspection"]} if "reference_inspection" in state else {}),
             "result": artifact, "errors": [n["error"] for n in state["nodes"] if n.get("error")],
