@@ -1448,6 +1448,8 @@ def _brief_result(state):
             summary = {k: report[k] for k in (
                 "slides", "molecules", "backend", "visual_validation", "editability", "review_required"
             ) if k in report}
+            if state["metadata"]["route"] == "analysis_jobs_prepare" and "wt_condition_summary" in report:
+                summary["wt_condition_summary"] = report["wt_condition_summary"]
             if report.get("mode")=="native_publication_grid" and report.get("print_type_review"):
                 summary["print_type_review"]=report["print_type_review"]
             if report.get("display_contacts"):

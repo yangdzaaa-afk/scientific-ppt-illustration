@@ -726,12 +726,16 @@ def analyze(config, folder):
                     last_table = (table_key, sha, names, data)
                     names, data = list(names), data.copy()
                 graphs, info = derive(job, names, data, rrde_config=cfg) if job["mode"] == "rrde" else derive(job, names, data)
+            if job["mode"] == "wt_exafs":
+                from wt_exafs_contract import executed_conditions
+
+                info["transform_conditions"] = executed_conditions(info)
             if "reference_matrix" in job:
                 if job["mode"] != "wt_exafs":
                     raise ValueError("Matrix reference applies to WT only")
                 from origin_special import compare_matrix
 
-                info["comparison"] = compare_matrix(job, config.parent, graphs[0])
+                info["comparison"] = compare_matrix(job, config.parent, graphs[0], info["transform_conditions"])
             if path is not None and digest(path.read_bytes()) != sha:
                 raise ValueError("Source changed")
             report[key.lower()] = {"input": job, "source_sha256": sha, "results": info}

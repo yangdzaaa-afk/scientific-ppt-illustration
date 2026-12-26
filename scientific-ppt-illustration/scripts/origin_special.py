@@ -436,21 +436,32 @@ def wavelet(job, col, graphs):
     )
 
 
-def compare_matrix(job, base, graph):
+def compare_matrix(job, base, graph, actual_conditions):
     """Compare only declared, coincident grids. No resampling or rescaling."""
     from origin_package import digest
+    from wt_exafs_contract import condition_check
 
     ref = job["reference_matrix"]
+    check = condition_check(actual_conditions, ref.get("conditions", {}))
+    # A historical export can carry unrecognized metadata. Retain its raw
+    # error diagnostics rather than treating an unconsumed claim as verified.
+    param = "width" if ref["kernel"] == "morlet" else "order"
+    extra = sorted(k for k in set(ref) - {"source","kernel","kweight",param,"xymap","rows","edge_commas","conditions"}
+                   if ref[k] is not None)
+    if extra:
+        check["unassessed_reference_fields"] = extra
+        if check["status"] == "matched":
+            check["status"] = "unverified"
     _, _, values, panel = graph
     if (
-        ref["kernel"] != job.get("kernel", "cauchy")
+        type(ref["kweight"]) not in (int, float)
+        or ref["kernel"] != job.get("kernel", "cauchy")
         or ref["kweight"] != job["kweight"]
         or len(ref["xymap"]) != 4
         or not np.allclose(ref["xymap"], panel["xymap"], rtol=0, atol=1e-9)
     ):
         raise ValueError("Reference grid, weights or kernel mismatch")
-    param = "width" if ref["kernel"] == "morlet" else "order"
-    if ref[param] != job[param]:
+    if type(ref[param]) not in (int,float) or ref[param] != job[param]:
         raise ValueError("Different wavelet parameters")
     path = base / ref["source"]
     raw = path.read_bytes()
@@ -477,6 +488,8 @@ def compare_matrix(job, base, graph):
     delta = other - values
     return dict(
         sha256=digest(raw),
+        condition_check=dict(check, basis="executed transform vs caller-declared reference conditions",
+                             scope="Cell errors on coincident displayed axes; neither numerical agreement nor matched declarations prove historical preprocessing, source identity or scientific equivalence."),
         rows=[first, last],
         source_rows=len(lines),
         cells=values.size,

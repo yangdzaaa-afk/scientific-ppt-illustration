@@ -162,6 +162,7 @@ def prepare(config, destination, frozen, *, request=""):
                 raise ValueError('Derived figures request has an unbound table')
         if any(_digest(p)!=frozen[p.resolve()] for p in paths):
             raise ValueError('An original analysis input changed before handoff')
+        wt_checks = []
         for job in jobs:
             if job['mode']=='wt_exafs':
                 observed=report[job['id'].lower()]['results']
@@ -170,10 +171,22 @@ def prepare(config, destination, frozen, *, request=""):
                     'k_unit','k_unit_basis','r_unit','source_k_column','source_chi_column','requested_k_range','used_k_range',
                     'output_k_range','delta_k','source_samples','input_samples','output_columns',
                     'input_weight','target_weight','applied_weight','resampled','phase_corrected')}}
+                if comp := observed.get("comparison"):
+                    wt_checks.append({"job":job["id"], "check":"reference_matrix",
+                        "status":comp["condition_check"]["status"], "rmse":comp["rmse"], "max_abs_error":comp["max_abs_error"]})
+                scale = observed.get("scale", {})
+                if check := scale.get("condition_check"):
+                    wt_checks.append({"job":job["id"], "check":"scale_group", "status":check["status"],
+                                      "normalization":scale["normalization"], "mode":scale["mode"]})
         receipt={'analysis':'analysis.json','figure_request':'request.json','jobs':jobs,'panels':[p['id'] for p in panels],
                  'source_sha256':{str(p.relative_to(config.parent)):frozen[p.resolve()] for p in paths},
                  'derived_sha256':{f.name:_digest(f) for f in sorted(out.iterdir())},
                  'host_started':False,'figure_created':False,'scientific_scope':'Results follow the supplied jobs, not an independent confirmation of the model or mechanism.'}
+        if wt_checks:
+            from collections import Counter
+            receipt["wt_condition_summary"] = {"counts":dict(Counter(c["status"] for c in wt_checks)),
+                "checks":wt_checks[:8], "additional_checks":max(0,len(wt_checks)-8),
+                "scope":"Declared/observed transform conditions only; errors are cell diagnostics. See analysis.json for every job."}
         if any(j["mode"]=="pca" for j in jobs):
             receipt["pca_convention"]="Scores are in each PCA job's derived CSV. components contains the two unrotated principal-axis coefficient vectors in declared feature order, not variable–score correlations; variance_ratio is a fraction, not percent."
         (out/'handoff.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2),encoding='utf-8')
