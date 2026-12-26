@@ -87,3 +87,54 @@ def settings(job):
              "legacy input convention; source unit not independently established")
     return dict(k_unit_basis=basis,k_column=job['k'],chi_column=job['chi'],source_k_column=kcol,source_chi_column=signal,
                 k_unit='Å^-1',r_unit='Å',requested_k_range=window,declared_delta_k=delta)
+
+
+# Conditions of the matrix calculation, not externally inferred beamline/chi preparation.
+def executed_conditions(result):
+    return {**{k:result[k] for k in ("used_k_range", "input_samples", "delta_k", "input_weight",
+                                      "resampled", "phase_corrected")},
+            "window":"none", "normalization":"none"}
+
+
+def condition_check(actual, declared):
+    """Do not derive a reference's input limits from its cropped display extent."""
+    if not isinstance(declared, dict):
+        raise ValueError("reference_matrix.conditions must be an object; omit unknown conditions")
+    if extras := sorted(set(declared) - set(actual)):
+        raise ValueError(f"Unsupported reference_matrix.conditions {extras}; no processing operation was inferred")
+    fields, missing = {}, []
+    finite = lambda x: type(x) in (int, float) and math.isfinite(x)
+    for key, current in actual.items():
+        other = declared.get(key)
+        if other is None:
+            missing.append(key)
+            continue
+        if key == "used_k_range":
+            if not (isinstance(other, list) and len(other)==2 and all(finite(x) for x in other)
+                    and 0 <= other[0] < other[1]):
+                raise ValueError("Reference used_k_range requires two finite increasing included bounds")
+            # Fixed tolerance in reciprocal angstroms, not proportional to the absolute k offset.
+            same = all(math.isclose(a,b,rel_tol=0,abs_tol=1e-9) for a,b in zip(current,other))
+        elif key == "delta_k":
+            if not finite(other) or other <= 0:
+                raise ValueError("Reference delta_k must be a finite positive measured spacing")
+            same = math.isclose(current,other,rel_tol=1e-6,abs_tol=1e-12)
+        elif key in {"input_samples", "input_weight"}:
+            if type(other) is not int or not (other>=2 if key=="input_samples" else 0<=other<=3):
+                raise ValueError(f"Invalid declared reference {key}")
+            same = current == other
+        elif key in {"resampled", "phase_corrected"}:
+            if type(other) is not bool:
+                raise ValueError(f"Declare reference {key} as a boolean or omit it")
+            same = current == other
+        else:
+            if not isinstance(other,str) or not other.strip():
+                raise ValueError(f"Declare reference {key} as a nonempty string or omit it")
+            if other.strip().casefold() in {"unknown", "unspecified", "unverified"}:
+                missing.append(key)
+                continue
+            same = current == other.strip().casefold()
+        if not same:
+            fields[key] = {"actual":current, "declared":other}
+    return {"status": "conflict" if fields else "unverified" if missing else "matched",
+            "differing":fields, "missing":missing}

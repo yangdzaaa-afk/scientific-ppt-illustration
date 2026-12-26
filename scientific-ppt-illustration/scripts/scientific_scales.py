@@ -135,6 +135,7 @@ def apply_matrix_scales(groups, panels, report, root):
         palette = palette or "Viridis.PAL"
         fields = {}
         signatures = set()
+        wt, methods = {}, {}
         for key in keys:
             if key not in lookup or key.lower() not in report:
                 raise ValueError(f"{key}: expected a named matrix job")
@@ -145,14 +146,30 @@ def apply_matrix_scales(groups, panels, report, root):
                     or panel.get("color_scale", {}).get("flip")):
                 raise ValueError(f"{key}: conflicting local scale and group settings")
             if job["mode"] == "wt_exafs":
-                signatures.add((job.get("kernel", "cauchy"), job.get("order"),
-                                job.get("width"), job["kweight"]))
+                wt[key] = report[key.lower()]["results"]["transform_conditions"]
+                methods[key] = {"kernel":job.get("kernel", "cauchy"), "order":job.get("order"),
+                                "width":job.get("width"), "kweight":job["kweight"]}
+                signatures.add(tuple(methods[key].values()))
             else:
                 signatures.add((job["mode"],))
             fields[key] = (job.get("quantity"), job.get("unit"),
                            *report[key.lower()]["results"]["matrix_range"])
         if options.get("mode", "shared") == "shared" and len(signatures) > 1:
             raise ValueError("Shared matrix scales require matching methods and WT parameters")
+        checks = {}
+        if len(wt) == len(keys) and len(wt) > 1:
+            from wt_exafs_contract import condition_check
+
+            for key in keys:
+                checks[key] = condition_check(wt[key], wt[keys[0]])
+                for name, value in methods[key].items():
+                    if value != methods[keys[0]][name]:
+                        checks[key]["differing"][name] = {"actual":value, "declared":methods[keys[0]][name]}
+            differences = sorted({name for c in checks.values() for name in c["differing"]})
+            if (differences and options.get("mode","shared") == "shared"
+                    and options.get("normalization","none") == "none"):
+                raise ValueError(f"Shared raw WT amplitude scale needs matching executed conditions: {differences}; "
+                                 "choose matching inputs, independent scales or explicit panel_max for relative patterns")
         for key, scale in plan_scales(fields, **options).items():
             panel = lookup[key]
             levels = scale.levels(intervals)
@@ -160,6 +177,12 @@ def apply_matrix_scales(groups, panels, report, root):
                 raise ValueError("Origin contour levels exceed the supported range")
             panel.update(levels=levels, palette=palette)
             record = dict(scale.record(), palette=palette, intervals=intervals, panels=keys)
+            if checks:
+                record["condition_check"] = {
+                    "status":"conflict" if differences else "matched",
+                    "reference_panel":keys[0], "different_within_group":differences,
+                    "different_from_reference":checks[key]["differing"],
+                    "scope":"Executed transform settings only; panel_max shows relative patterns, not absolute amplitudes. Upstream sample preparation is not verified."}
             if scale.normalization == "panel_max":
                 import numpy as np
 
