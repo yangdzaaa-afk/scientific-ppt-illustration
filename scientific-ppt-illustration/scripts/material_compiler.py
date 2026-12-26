@@ -257,6 +257,52 @@ def _outline(frame, x=0, y=0, width=None, height=None, ellipse=False):
     return tuple(commands)
 
 
+def _roll_linear_stops(frame, stops, local_angle, page_angle):
+    """Place original local material stations in the actual DrawingML fill frame.
+
+    The rectangle's silhouette is already rolled in its path coordinates.
+    Rotating only the fill direction leaves a much larger projected *bounding
+    box* span, so a cylinder can lose its flanks and specular band. Project
+    each original station onto the unscaled native axis; pad outside the drawn
+    face with its endpoint paint. Retain the interior samples; interpolate
+    only a clipped viewport boundary. Never change the silhouette or add geometry.
+    """
+    from native_color_field import native_frame
+    theta=radians(local_angle)
+    span=abs(cos(theta))*frame.size[0]+abs(sin(theta))*frame.size[1]
+    x,y,w,h=native_frame(_outline(frame)).viewport
+    encoded=radians((round(page_angle*60000)%21600000)/60000)
+    ux,uy=cos(encoded),sin(encoded)
+    native_span=abs(ux)*w+abs(uy)*h
+    center=.5+((frame.center[0]-x-w/2)*ux+(frame.center[1]-y-h/2)*uy)/native_span
+    lo=100*(.5-center*native_span/span)
+    hi=100*(.5+(1-center)*native_span/span)
+    def paint_at(p):
+        if p<=stops[0][0]:return stops[0][1:]
+        for l,r in zip(stops,stops[1:]):
+            if l[0]<=p<r[0]:
+                t=(p-l[0])/(r[0]-l[0])
+                return _mix(l[1],r[1],t),l[2]+t*(r[2]-l[2])
+        return stops[-1][1:]
+    result=[]; previous=None
+    def append(slot,source,rgb,alpha):
+        nonlocal previous
+        key=rgb,round(alpha*1000)
+        if previous is not None and slot==previous[0]:
+            if key==previous[2]:return
+            if source!=previous[1]:
+                raise ValueError('Distinct material stations collapse at native gradient precision')
+        result.append((slot/1000,rgb,alpha));previous=(slot,source,key)
+    # Nearly axial/tiny shapes can round the encoded EMU box just *inside*
+    # the ideal silhouette. Clip using the existing piecewise colour/alpha
+    # segment at that boundary, rather than rejecting an ordinary legal size.
+    append(0,lo,*paint_at(lo))
+    for pos,rgb,alpha in stops:
+        if lo<pos<hi:append(round(100000*(pos-lo)/(hi-lo)),pos,rgb,alpha)
+    append(100000,hi,*paint_at(hi))
+    return tuple(result)
+
+
 def _fit_fill(frame, stops, *, kind='linear', angle=0, focus=(.5, .5)):
     # Native gradients are aligned to a shape's page-space bounding box, not
     # an inferred 3D tangent. Convert local direction/focus explicitly.
@@ -268,7 +314,10 @@ def _fit_fill(frame, stops, *, kind='linear', angle=0, focus=(.5, .5)):
         bw = bh = a
     fx, fy = (focus[0]-.5)*2*a, (focus[1]-.5)*2*b
     wx, wy = fx*cos(theta)-fy*sin(theta), fx*sin(theta)+fy*cos(theta)
-    return FillPlan(kind, tuple(stops), (angle+frame.rotation_deg) % 360,
+    page_angle=(angle+frame.rotation_deg) % 360
+    if kind=='linear' and frame.kind in ('plane','cylinder_side') and frame.rotation_deg%90:
+        stops=_roll_linear_stops(frame,stops,angle,page_angle)
+    return FillPlan(kind, tuple(stops), page_angle,
                     (.5+wx/(2*bw), .5+wy/(2*bh)))
 
 

@@ -306,9 +306,25 @@ class MaterialCompilerTests(unittest.TestCase):
                     group = emit_material(Canvas(), 'Normal samples', plan)
                     shape = next(s for s in group.shapes if _metadata(s)['role'] == 'diffuse')
                     stops = _xml_stops(shape)
-                    self.assertEqual(len(stops), 17)
+                    # 17 normal samples; the rolled viewport additionally
+                    # needs the two constant endpoint pads. Test not just their
+                    # colors/count but every actual material-coordinate station.
+                    self.assertEqual(len(stops), 19 if rotation else 17)
+                    if rotation:
+                        self.assertEqual((stops[0][0],stops[-1][0]),(0.,100.))
+                        self.assertEqual(stops[0][1:],stops[1][1:])
+                        self.assertEqual(stops[-1][1:],stops[-2][1:])
+                        stops=stops[1:-1]
                     direction_length = math.sqrt(.6**2 + .3**2 + 1)
                     theta = math.radians(rotation)
+                    ux,uy=math.cos(theta),math.sin(theta)
+                    x,y,w,h=(v/U for v in (shape.left,shape.top,shape.width,shape.height))
+                    projections=[xx*ux+yy*uy for xx in (x,x+w) for yy in (y,y+h)]
+                    lo,hi=min(projections),max(projections)
+                    center=200*ux+180*uy
+                    for i,(pct,_,_) in enumerate(stops):
+                        physical=center+(i/16-.5)*160
+                        self.assertAlmostEqual(pct,(physical-lo)/(hi-lo)*100,delta=.00051)
                     lx = (-.6*math.cos(theta) - .3*math.sin(theta))/direction_length
                     lz = 1/direction_length
                     dark = _blend('306A98', '101925', spec.edge_darkening)
