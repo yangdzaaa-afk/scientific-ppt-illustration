@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 335,
-    "handler_closure_scripts": 271,
-    "uncatalogued_scripts": 113,
+    "script_files": 336,
+    "handler_closure_scripts": 272,
+    "uncatalogued_scripts": 114,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -115,6 +115,7 @@
     "uncatalogued_script_names": [
       "analysis_handoff",
       "apparatus_detail",
+      "authored_scene_input",
       "caption_bindings",
       "catalyst_states",
       "chemdraw_identity",
@@ -346,7 +347,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1377
+          1387
         ],
         "modules": [
           "crystal_scene",
@@ -426,7 +427,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1535
+          1545
         ],
         "modules": [
           "document_audit"
@@ -489,7 +490,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1551
+          1561
         ],
         "modules": [
           "manuscript_objects",
@@ -1594,7 +1595,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1539
+          1549
         ],
         "modules": [
           "manuscript_review"
@@ -2337,7 +2338,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1545
+          1555
         ],
         "modules": [
           "origin_delivery"
@@ -2583,7 +2584,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1523
+          1533
         ],
         "modules": [
           "paper_visual"
@@ -2667,7 +2668,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1480
+          1490
         ],
         "modules": [
           "palette_apply",
@@ -2758,7 +2759,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1475
+          1485
         ],
         "modules": [
           "path_text"
@@ -2894,7 +2895,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1560
+          1570
         ],
         "modules": [
           "paper_pdf_review",
@@ -2965,8 +2966,8 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1425,
-          1431
+          1435,
+          1441
         ],
         "modules": [
           "figure_reconstruction",
@@ -3131,7 +3132,7 @@
         "present": true,
         "lines": [
           608,
-          1507
+          1517
         ],
         "modules": [
           "panel_delivery",
@@ -3331,10 +3332,11 @@
           1360
         ],
         "modules": [
+          "authored_scene_input",
           "scene_delivery",
           "svg_import"
         ],
-        "closure_size": 192
+        "closure_size": 193
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -3343,6 +3345,7 @@
         "files": [
           "test_atom_recolor_compatibility.py",
           "test_author_scheme_svg.py",
+          "test_authored_scene_input.py",
           "test_ball_stick_scene.py",
           "test_curved_color_field.py",
           "test_curved_sweep.py",
@@ -3397,7 +3400,7 @@
           "test_variable_arrows.py",
           "test_visual_region.py"
         ],
-        "file_count": 55,
+        "file_count": 56,
         "run_request_examples": [
           {
             "test": "test_page_affine_alpha.py",
@@ -3519,7 +3522,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1413
+          1423
         ],
         "modules": [
           "scene_workflow"
@@ -3857,7 +3860,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1573
+          1583
         ],
         "modules": [
           "edit_native",
@@ -4466,7 +4469,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1497
+          1507
         ],
         "modules": [
           "native_cube_surface"
@@ -8425,12 +8428,13 @@
         "scene_compile"
       ],
       "modules": [
+        "authored_scene_input",
         "scene_delivery",
         "svg_import"
       ]
     },
     {
-      "line": 1377,
+      "line": 1387,
       "routes": [
         "crystal_structure"
       ],
@@ -8441,7 +8445,7 @@
       ]
     },
     {
-      "line": 1413,
+      "line": 1423,
       "routes": [
         "scene_workflow"
       ],
@@ -8450,7 +8454,7 @@
       ]
     },
     {
-      "line": 1425,
+      "line": 1435,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -8459,7 +8463,7 @@
       ]
     },
     {
-      "line": 1431,
+      "line": 1441,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -8470,7 +8474,7 @@
       ]
     },
     {
-      "line": 1475,
+      "line": 1485,
       "routes": [
         "path_text_edit"
       ],
@@ -8479,7 +8483,7 @@
       ]
     },
     {
-      "line": 1480,
+      "line": 1490,
       "routes": [
         "paper_visual_consistency"
       ],
@@ -8489,7 +8493,7 @@
       ]
     },
     {
-      "line": 1497,
+      "line": 1507,
       "routes": [
         "native_cube_surface"
       ],
@@ -8498,7 +8502,7 @@
       ]
     },
     {
-      "line": 1507,
+      "line": 1517,
       "routes": [
         "rendered_3d_scene"
       ],
@@ -8507,35 +8511,35 @@
       ]
     },
     {
-      "line": 1523,
+      "line": 1533,
       "routes": [
         "paper_visual"
       ],
       "modules": [
         "paper_visual"
-      ]
-    },
-    {
-      "line": 1535,
-      "routes": [
-        "document_audit"
-      ],
-      "modules": [
-        "document_audit"
-      ]
-    },
-    {
-      "line": 1539,
-      "routes": [
-        "manuscript_review"
-      ],
-      "modules": [
-        "manuscript_review"
       ]
     },
     {
       "line": 1545,
       "routes": [
+        "document_audit"
+      ],
+      "modules": [
+        "document_audit"
+      ]
+    },
+    {
+      "line": 1549,
+      "routes": [
+        "manuscript_review"
+      ],
+      "modules": [
+        "manuscript_review"
+      ]
+    },
+    {
+      "line": 1555,
+      "routes": [
         "origin_delivery"
       ],
       "modules": [
@@ -8543,7 +8547,7 @@
       ]
     },
     {
-      "line": 1551,
+      "line": 1561,
       "routes": [
         "document_comparison"
       ],
@@ -8553,7 +8557,7 @@
       ]
     },
     {
-      "line": 1560,
+      "line": 1570,
       "routes": [
         "publication_pdf_review"
       ],
@@ -8563,7 +8567,7 @@
       ]
     },
     {
-      "line": 1573,
+      "line": 1583,
       "routes": [
         "style_audit"
       ],

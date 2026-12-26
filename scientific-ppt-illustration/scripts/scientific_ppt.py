@@ -697,6 +697,15 @@ def _source_args(plan):
         args["source"] = paths[0]
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
+    if "authored_native_scene" in plan["route"].get("matched_triggers",()):
+        from authored_scene_input import requested,read,HELP
+        if requested(request) is not True:
+            return {**args,"source_role_issue":"此入口只按已给方案导出；另加的绘制、编辑或交付要求尚未绑定。"}
+        if len(paths)!=1:return {**args,"source_role_issue":HELP}
+        try:
+            _,args["authored_scene"] = read(paths[0],plan["workflow"]["artifacts"]["source_1"].get("sha256"))
+        except (ValueError,OSError) as e:args["source_role_issue"]=str(e)
+        return args
     if plan["route"].get("source_context") == "explicit_word_field_refresh":
         return {**args, "source_role_issue": plan["source_role_issue"]}
     if "saved_origin_project_inventory" in plan["route"].get("matched_triggers",()):
@@ -1060,6 +1069,9 @@ def _describe_source(plan, args=None):
             if mode == "scene_request":
                 routed["parameters"] = binding.get("parameters", {})
                 support["host_boundary"] = "Source and requested intent only; execution needs a new directory and remains guarded."
+            if mode=="authored_native_scene":
+                routed["parameters"]={}
+                support["host_boundary"]=binding["delivery_boundary"]
             if mode=="analysis_jobs_prepare":
                 routed["parameters"]=binding.get("parameters",{})
             if mode == "word_figure_image":
@@ -1200,6 +1212,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if "authored_native_scene" in plan["route"].get("matched_triggers",()) and (operations is not None or assemble or renderer):
+        args["source_role_issue"]="An as-is native scene export cannot apply extra operations, assembly or renderer overrides"
+        operations,assemble,renderer=None,False,None
     if route_id=="origin_embedded_replacement" and (operations is not None or assemble or renderer):
         args["source_role_issue"]="Only one existing Origin pair replacement is bound; remove other edit/build options"
         operations=None
@@ -1440,6 +1455,11 @@ def _brief_result(state):
     if artifact and artifact.get("path"):
         meta = dict(artifact["metadata"])
         report = meta.get("report")
+        if isinstance(report,dict) and "authored_native_export" in report:
+            report={k:report[k] for k in ("mode","object_count","authored_native_export","sidecar_required",
+                    "sidecar_object_count") if k in report}
+            meta["report"]=report
+            artifact=dict(artifact,metadata=meta)
         # An optional final-PDF handoff must not evict the already useful
         # panel order and source evidence from a previously compact brief.
         sized=({k:v for k,v in report.items() if k!="print_type_review"}
@@ -1498,7 +1518,7 @@ def main(argv=None):
         from route_support import pdf_type_parameters
         routed = None if args.source or anchor_request(args.request) or pdf_type_parameters(args.request) else route(args.request)
         source_plan = None
-        if routed is None or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
+        if routed is None or "authored_native_scene" in routed.get("matched_triggers",()) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
             routed = {**source_plan["route"], "matches": source_plan["capabilities"]}
         brief = {

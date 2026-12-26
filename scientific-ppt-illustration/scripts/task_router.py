@@ -1722,6 +1722,12 @@ def _route_uncached(text: str) -> dict:
     constraints = sorted({hit for hits in blocked.values() for hit in hits})
     top = route_task(text, _blocked=blocked)
     matches, aliases = _catalog_matches(text, top_route=top)
+    if "scene_compile" not in blocked and re.search(r"场景|绘图方案|图形方案|scene|drawing plan", text, re.I):
+        from authored_scene_input import requested
+        if requested(text) is not None:
+            item = next(row for row in ROUTES if row["route"]=="scene_compile")
+            return assess_route(_advice(text,[_route_summary(item,["authored_native_scene"],8100)],constraints,matches,
+                                "按提供的场景 JSON 原样编译，不推断增补。"),text)
     if ("chemdraw_revision" not in blocked and "chemdraw" in compact
             and any(word in compact for word in ("改", "替换", "颜色", "edit", "recolor"))):
         return assess_route({
