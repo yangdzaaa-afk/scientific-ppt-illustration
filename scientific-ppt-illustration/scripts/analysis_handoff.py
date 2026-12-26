@@ -35,7 +35,8 @@ _LCF_AS_IS=r"(?:不对齐|不归一化|不平移能量|不换算能量单位)"
 
 _XPS_HEADER = r"(?:请)?(?:先)?(?:只|仅)(?:执行|运行|核查)(?:提供的|这份|已有的)?xps(?:实测)?峰位(?:对比|比较)(?:任务)?配置"
 _XPS_FIELD = r"(?:实测峰位|峰位对比表|报告|派生表|绘图请求)"
-_XPS_NO_SHIFT = r"(?:不平移(?:结合能|能量)|保持原始结合能不变)"
+_XPS_NO_SHIFT = r"(?:不平移(?:结合能|能量)|保持原始结合能不变|不(?:再(?:次)?|重复)(?:荷电|电荷)?校正(?:结合能|能量)?)"
+_XPS_CORRECTED = r"(?:使用|保留)已(?:荷电|电荷)?校正的?结合能(?:列)?"
 
 def requested_mode(text):
     compact=''.join(unicodedata.normalize('NFKC',text).lower().split())
@@ -64,6 +65,9 @@ def check_modes(text, jobs):
     if requested_mode(text)=="xps_peak_track":
         if not jobs or any(not j.get("xps_peak_track") for j in jobs):
             raise ValueError("XPS 峰位对比仅执行匹配的实测结合能 peak_track 任务，不能混入其他任务")
+        compact="".join(unicodedata.normalize("NFKC",text).split())
+        if re.search(_XPS_CORRECTED,compact) and any(j["xps_peak_track"].get("source_state")!="already_corrected" for j in jobs):
+            raise ValueError("请求点名已校正结合能；所选列或声明没有可核实的已校正状态。")
         if re.search(_XPS_NO_SHIFT,''.join(unicodedata.normalize("NFKC",text).split())) and any(j["xps_peak_track"]["nonzero_offsets"] for j in jobs):
             raise ValueError("请求明确不平移结合能，但配置有非零偏移；未执行")
     if requested_mode(text)=='wt_exafs' and (not jobs or any(j['mode']!='wt_exafs' for j in jobs)):
@@ -82,7 +86,7 @@ def intent(text):
         clauses=[v for v in re.split(r'[,;。]',tail) if v]
         report=rf'(?:保留|输出|保存|导出)(?:派生的)?{field}(?:(?:、|及|和|与){field})*'
         return bool(clauses and any(re.fullmatch(_BOUNDARY,v) for v in clauses)
-                    and all(re.fullmatch(_BOUNDARY,v) or re.fullmatch(report,v) or mode=="xps_peak_track" and re.fullmatch(_XPS_NO_SHIFT,v)
+                    and all(re.fullmatch(_BOUNDARY,v) or re.fullmatch(report,v) or mode=="xps_peak_track" and (re.fullmatch(_XPS_NO_SHIFT,v) or re.fullmatch(_XPS_CORRECTED,v))
                             or mode=="calibration" and (re.fullmatch(_CAL_CI,v) or re.fullmatch(_CAL_MODEL,v))
                             or mode=="xanes_lcf" and (re.fullmatch(_LCF_UNIT,v) or re.fullmatch(_LCF_AS_IS,v)) for v in clauses))
     if not (re.search(_CONFIG, t) and '分析' in t and
@@ -174,10 +178,11 @@ def inputs(config, supplied=(), *, bind_wt=False):
             from xps_peak_track import AMBIGUOUS, candidate, source_job, settings
             selected=source_job(job,config.parent/job['source'])
             if candidate(selected):
-                if (AMBIGUOUS|{"source_reference_eV"}).intersection(cfg):
+                from xps_energy_provenance import STATE_KEYS
+                if (AMBIGUOUS|STATE_KEYS).intersection(cfg):
                     raise ValueError("Bind the source reference and energy operations on the individual XPS job")
                 c=settings(selected)
-                xps[job["id"]]={"window_basis":c["window_basis"],"nonzero_offsets":any(c["offsets_eV"].values())}
+                xps[job["id"]]={"source_state":c["source_state"],"window_basis":c["window_basis"],"nonzero_offsets":any(c["offsets_eV"].values())}
         if job["mode"]=="calibration":
             from calibration_contract import settings as calibration_settings
             calibrations[job["id"]]=calibration_settings(job,cfg)
@@ -341,6 +346,7 @@ def prepare(config, destination, frozen, *, request=""):
                 result=report[job["id"].lower()]["results"]["xps_comparison"]
                 job["xps_comparison"]={"series_count":len(result["series"]), "compare_to":result["compare_to"],
                     "window_basis":result["window_basis"], "nonzero_offsets":any(result["offsets_eV"].values()),
+                    "source_state":result["source_state"],"source_reference_label":result["source_reference_label"],
                     "source_reference_eV":result["source_reference_eV"],
                     "spectral_panel":job["id"]+"_spectra" if result["overlay"] else None}
             if job["mode"] == "peaks":

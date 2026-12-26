@@ -847,10 +847,14 @@ def analyze(config, folder):
                     from xps_peak_track import AMBIGUOUS, candidate, check_workbook, source_job
                     selected = source_job(job,path)
                     if candidate(selected):
-                        if (AMBIGUOUS|{"xps_energy","source_reference_eV"}).intersection(cfg):
+                        from xps_energy_provenance import STATE_KEYS
+                        if (AMBIGUOUS|STATE_KEYS|{"xps_energy"}).intersection(cfg):
                             raise ValueError("Declare XPS energy options on their particular comparison job")
                         check_workbook(job,path,names,data)
                     graphs, info = derive(selected,names,data)
+                    if path.suffix.lower()==".xlsx" and "xps_comparison" in info:
+                        from xps_energy_provenance import workbook_receipt
+                        workbook_receipt(job,info)
                 elif job["mode"] in ("dos","pdos"):
                     from dos_coordinates import headers
                     graphs,info=derive(job,names,data,dos_headers=headers(job,path))
