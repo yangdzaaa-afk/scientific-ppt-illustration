@@ -10,6 +10,8 @@ def source_mode(plan):
     if plan.get("saved_panel_order"):return "saved_panel_order"
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
+    if "saved_origin_project_inventory" in plan["route"].get("matched_triggers",()):return "origin_project_inventory"
+    if route=="origin_embedded_replacement":return route
     if route == "entity_provenance" and plan["sources"]:
         return "entity_candidate_scan"
     if "scoped_word_text_revision" in plan["route"].get("matched_triggers",[]):return "scoped_word_text_revision"
@@ -72,6 +74,8 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
+    "origin_project_inventory": ("origin_figures.inventory",None,["one .opj/.opju project","--allow-host and licensed Windows Origin to inspect all saved pages/layers"]),
+    "origin_embedded_replacement": ("origin_package.replace","new .pptx",["named original and donor PPTX","one existing slide/object key in each"]),
     "scoped_word_text_revision": ("manuscript_objects.apply","new .docx",["one current DOCX", "a unique quoted replacement or exact adjacent paired decision"]),
     "origin_xrd_candidate_cards": ("xrd_pipeline.run", "new .opju",
                                   ["one measured 2theta/intensity table", "explicit candidate cards and radiation", "private Windows OriginPro"]),
@@ -141,6 +145,17 @@ def describe_binding(mode, plan, args, *, inspect_content):
             receipt["delivery_boundary"] = "Read-only candidate evidence, not confirmed identity or a written graph. Unsupported source types are reported as skipped; no Office or Origin host."
             parameters["sources"] = [{"name":Path(path).name, "sha256":plan["workflow"]["artifacts"]["source_"+str(i)]["sha256"]}
                                      for i,path in enumerate(plan["sources"],1)]
+        elif mode=="origin_project_inventory":
+            from saved_origin_inventory import BOUNDARY
+            receipt["delivery_boundary"]=BOUNDARY
+            if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
+            elif digest:receipt["source_sha256"]=digest
+            parameters={"scope":"all saved graph pages and layers; no changes or host activation during discovery"}
+        elif mode == "origin_embedded_replacement":
+            from saved_origin_pair import BOUNDARY
+            receipt["delivery_boundary"]=BOUNDARY
+            if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
+            if args.get("origin_pair_binding"):parameters=args["origin_pair_binding"]
         elif mode == "scoped_word_text_revision":
             receipt["delivery_boundary"]="New DOCX copy; native inline tracked text only. Keep other fields, formats and prior revisions. No desktop activation or refresh."
             bound=args.get("word_revision_binding")

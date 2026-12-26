@@ -68,6 +68,15 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "evidence_level": "synthetic shared-X curves",
         "missing_defaults": ["CSV data", "confirmed region", "clear window placement"],
     },
+    "origin_embedded_replacement": {
+        "implementation_status":"implemented",
+        "required_inputs":["two named PPTX files with genuine Origin OLE and EMF","slide and object name in each","new PPTX path"],
+        "produces":["one new PPTX with a fixed-frame whole Origin object replacement"],
+        "host_boundary":"Transfers existing native project and preview bytes without activating Origin; no per-layer edit or live writeback.",
+        "execution":"origin_package.replace",
+        "evidence_level":"package identity, content/preview hashes and frame geometry",
+        "missing_defaults":["both named base and donor PPTX files","a new PPTX path"],
+    },
     "figure_source_inspection": {
         "implementation_status": "partial",
         "required_inputs": ["当前 PPTX 或可信 OPJ/OPJU（工程另加 --allow-host）"],

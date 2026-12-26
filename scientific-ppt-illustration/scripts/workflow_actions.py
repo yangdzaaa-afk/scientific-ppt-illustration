@@ -40,6 +40,7 @@ _READ_ONLY = {"xanes_report", "document_comparison", "publication_pdf_review", "
 _PANEL_ROUTES = {"field_panels", "microscopy", "rendered_3d_scene"}
 _FIGURE_PRINT_OPTIONS = {"slides", "width_mm", "formats", "dpi"}
 _EXTRA_SOURCES = {
+    "origin_embedded_replacement": ("donor",),
     "origin_curve_style": ("spec",),
     "origin_spectra": (),
     "manuscript_format": ("spec",),
@@ -60,7 +61,7 @@ _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
     "word_document_revision", "scientific_text_formatting", "chemdraw_revision", "manuscript_format",
     "journal_guidelines", "template_style", "figure_contract", "scene_compile", "crystal_structure",
-    "scene_workflow", "native_cube_surface", "xrd_peak_figure", "analysis_jobs_prepare",
+    "scene_workflow", "native_cube_surface", "xrd_peak_figure", "analysis_jobs_prepare", "origin_embedded_replacement",
 }
 
 
@@ -111,6 +112,8 @@ def _missing_parameters(action, execution):
         return ["explicit inter-step bindings required (no changes made): " + " -> ".join(args["unsupported_followup"])]
     if route=="reference_figure_reconstruction" and args.get("reference_anchor_move"):
         return [k for k in ("source","anchor_receipt","destination") if not args.get(k)]
+    if route=="origin_embedded_replacement":
+        return [k for k in ("source","donor","origin_pair_binding","destination") if not args.get(k)]
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
         return ["explicit action or direct script required"]
     if route == "analysis_jobs_prepare" and not args.get("analysis_jobs"):
@@ -607,6 +610,10 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         report = build(route, source, destination, allow_host=args.get("allow_host") is True)
         target = destination / "figures.pptx"
+    elif route=="origin_embedded_replacement":
+        from saved_origin_pair import apply,requested
+        edit=requested(manifest.metadata.get("request_text",""));target=Path(args["destination"])
+        report=apply([source,source_path("donor")],edit,frozen,args.get("origin_pair_binding"),target)
     elif _is_patch(route, source):
         from edit_native import patch_pptx
 

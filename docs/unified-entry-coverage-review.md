@@ -52,11 +52,11 @@
 | 规划中（planned）能力数 | 9 |
 | 实现文件缺失数（能力 implementation 列表） | 0 |
 | 声明路由数（task_router.ROUTES） | 46 |
-| 内联路由数（_local_route/_route_uncached） | 9 |
+| 内联路由数（_local_route/_route_uncached） | 10 |
 | route_task 顶层路由数 | 1 |
 | 仅建议回退（不可执行）路由数 | 1 |
-| 可执行路由总数 | 56 |
-| run_request 可接受的路由数 | 56 |
+| 可执行路由总数 | 57 |
+| run_request 可接受的路由数 | 57 |
 | 有派发分支但不可执行的路由数 | 0 |
 | 可执行但缺派发分支的路由数 | 0 |
 | primary 脚本缺失的路由数 | 0 |
@@ -69,9 +69,9 @@
 | 档位 B（经执行链间接导入）能力数 | 54 |
 | 档位 C（仅直接脚本）能力数 | 10 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
-| 路由执行链传递导入闭包脚本数 | 270 |
-| scripts 目录 Python 文件数 | 333 |
-| 未被任何能力 implementation 收录的脚本数 | 111 |
+| 路由执行链传递导入闭包脚本数 | 271 |
+| scripts 目录 Python 文件数 | 335 |
+| 未被任何能力 implementation 收录的脚本数 | 113 |
 | science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->
 
@@ -112,6 +112,7 @@
 | `origin_curve_analysis` | `scripts/origin_figures.py` | ROUTES | 宿主；source, destination, allow_host | L786: origin_analysis, origin_figures | 17 / 4 | jobs JSON → `origin_analysis.analyze` + `origin_figures.build`；figures 请求 → `build`；C121 经内联建议引用 |
 | `origin_decks` | `scripts/origin_decks.py` | ROUTES | 宿主；source, destination, allow_host；可选 report | L641: origin_decks | 2 / 0 | 新增（WS14）：C017 PPT 内嵌 Origin 图页读回评审（review）或按评审 JSON 重排（restyle，需 report） |
 | `origin_delivery` | `scripts/origin_delivery.py` | ROUTES | 只读；source | L1085: origin_delivery | 3 / 3 | 新增（WS14）：C017 交付文件夹确定性校验（source 为 `figures.pptx` 或 `index.json`） |
+| `origin_embedded_replacement` | `scripts/saved_origin_pair.py` | inline | 原生/文件；source, donor, origin_pair_binding, destination | `saved_origin_pair.apply` → `origin_package.replace` | tests/test_saved_origin_pair.py | 明确两份 PPTX 文件名、页码、图框名；不启动 Origin 或 PowerPoint、不修改内部层或其他图形。 |
 | `origin_spectra` | `scripts/origin_spectra.py` | ROUTES | 宿主；source, spec, destination, allow_host | L566: origin_spectra, xrd_pipeline | 8 / 2 |  |
 | `paper_linked_revision` | `scripts/paper_series.py` | ROUTES | 宿主；source, changes, destination, allow_host | L653: paper_series | 9 / 1 |  |
 | `paper_visual` | `scripts/paper_visual.py` | ROUTES | 只读；source, revised；可选 previous | L1063: paper_visual | 2 / 5 | 新增（WS14）：C123 跨文档（正文 vs SI）图稿视觉对比；请求含原生测量/溢出时需 --allow-host（PowerPoint + Origin） |
