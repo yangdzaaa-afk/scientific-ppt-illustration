@@ -450,6 +450,17 @@ class CompiledScene:
                 'connections':list(self.connections)}
 
 
+def scene_connection_site(kind, payload, site):
+    """Native preset sites for resolved compiler boxes, including fixed text frames."""
+    # Round x/y/width/height separately, exactly as the native writer does.
+    x,y,w,h=(round(v*U) for v in payload[:4])
+    sites=preset_connection_sites('rect' if kind=='text' else kind,w,h)
+    if isinstance(site,bool) or not isinstance(site,int) or not 0<=site<len(sites):
+        raise ValueError('connector site is outside the native preset site range')
+    px,py=sites[site]
+    return round(x+px),round(y+py)
+
+
 def root_paint_order(root_ids, connections):
     """Order of issued root shapes, including explicitly positioned native connectors."""
     before = {k: [] for k in root_ids}
@@ -646,15 +657,19 @@ class SceneCompiler:
             if not isinstance(identity,str) or identity not in root_ids:
                 raise ValueError('connector target must be a known root object')
             node=prepared[identity]
-            if node.kind not in ('rect','ellipse') or node.native:
-                raise ValueError('connector target must be a root 2D rect or ellipse')
-            # Match Canvas encoding of the actual rectangle payload. Recovering
-            # width from right-left may round differently at half-EMU ties.
-            x,y,w,h=(round(value*U) for value in node.geometry.payload)
-            sites=preset_connection_sites('ellipse' if node.kind=='ellipse' else 'rect',w,h)
-            if isinstance(site,bool) or not isinstance(site,int) or not 0<=site<len(sites):
-                raise ValueError('connector site is outside the native preset site range')
-            px,py=sites[site];return round(x+px),round(y+py)
+            if node.kind not in ('rect','ellipse','text') or node.native:
+                raise ValueError('connector target must be an ordinary root 2D rectangle, ellipse or fixed text box')
+            if node.kind=='text':
+                # Canvas.text sets noAutofit, no-wrap, zero margins and an explicit
+                # rectangle for these frames. With default autofit, Office may
+                # change the bounds and invalidate our saved endpoint coordinates.
+                text,runs=node.geometry.payload[4:]
+                runs=runs or [{'text':text}]
+                if (node.style['text_alignment'] is None or node.style['text_rotation']!=0
+                        or not any(any(ch.isprintable() and not ch.isspace() for ch in run['text'])
+                                   and round(run.get('alpha',node.style['text_alpha'])*1000)>0 for run in runs)):
+                    raise ValueError('Text anchor needs visible content in an unrotated fixed frame with explicit text_alignment')
+            return scene_connection_site(node.kind,node.geometry.payload,site)
         for raw in connections:
             _keys(raw,('id','source','target','source_site','target_site','kind','color','width_pt','tail','metadata','paint_before'),
                   'connection',('id','source','target'))
@@ -765,6 +780,17 @@ class SceneCompiler:
             return shape
         try:
             for node in nodes:emit(node)
+            # Registered generators must actually emit the geometry/identity used in
+            # preflight; never attach a supposedly bare text label to a supplied proxy.
+            text_nodes={n.identity:n for n in nodes if n.kind=='text'} if connections else {}
+            for ident in {c[k] for c in connections for k in ('source','target')} & text_nodes.keys():
+                obj=objects[ident];e=obj._element
+                if (not e.xpath('self::p:sp[p:nvSpPr/p:cNvSpPr[@txBox="1" or @txBox="true"]]') or
+                        not e.xpath('p:spPr/a:prstGeom[@prst="rect"]') or not e.xpath('p:spPr/a:noFill') or
+                        not any(ch.isprintable() and not ch.isspace() for ch in obj.text) or
+                        not e.xpath('p:txBody/a:bodyPr[@wrap="none"]/a:noAutofit') or
+                        obj.rotation or (obj.left,obj.top,obj.width,obj.height)!=tuple(round(v*U) for v in text_nodes[ident].geometry.payload[:4])):
+                    raise ValueError('Emitted text anchor is not the declared fixed native text box')
             for connection in connections:
                 shape=connect_shapes(canvas,connection['id'],objects[connection['source']],objects[connection['target']],
                     source_site=connection['source_site'],target_site=connection['target_site'],kind=connection['kind'],

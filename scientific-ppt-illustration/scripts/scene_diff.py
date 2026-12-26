@@ -19,12 +19,10 @@ import tempfile
 from zipfile import ZipFile
 
 from edit_native import N, FILL_TAGS, META_URI, _identity, _load, _local, _shapes, read_inventory
-from scene_compiler import CompiledScene
+from scene_compiler import CompiledScene, scene_connection_site
 from scene_registry import GENERATED_NATIVE_GROUP_KINDS, NATIVE_COMPONENT_MODULES, compiler_for_scene
 from scene_layout import resolve_layout
 from scene_diff_mesh import MESH_SCENE_COMPARISON
-from native_connections import preset_connection_sites
-from pptx_primitives import U
 
 
 LIMITS = [
@@ -244,9 +242,7 @@ def _scene_snapshot(value, compiler=None):
         endpoints = []
         for key in ('source', 'target'):
             target = nodes[geometry[key]]
-            x, y, width, height = (round(v * U) for v in target['geometry'])
-            px, py = preset_connection_sites(target['type'], width, height)[geometry[key + '_site']]
-            endpoints.append([round(x + px), round(y + py)])
+            endpoints.append(list(scene_connection_site(target['type'],target['geometry'],geometry[key+'_site'])))
         geometry['endpoints_emu'] = endpoints
         nodes[identity] = {
             'type': 'connector', 'geometry': json.loads(_json(geometry)),
