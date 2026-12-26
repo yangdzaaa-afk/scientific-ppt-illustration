@@ -1444,11 +1444,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                                                      preview_only=preview_only_request(request_text), **decks)
         target = result_path
     elif route=="reference_figure_reconstruction" and args.get("reference_anchor_move"):
-        from reference_anchor_move import execute,requested
+        from reference_anchor_move import execute,requested,output_path
         edit=requested(manifest.metadata.get("request_text",""))
         if not edit or edit!=args["reference_anchor_move"]:raise ValueError("Unbound logical-anchor request")
         report=execute(list(frozen),edit,frozen,destination,expected_binding=args["anchor_receipt"])
-        target=destination/"figure.pptx"
+        target=output_path(destination)/"figure.pptx"
     elif route == "reference_figure_reconstruction":
         from reference_reconstruction import build as build_reference
 

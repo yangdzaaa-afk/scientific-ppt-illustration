@@ -179,7 +179,7 @@ def prepare(config, destination, frozen, *, request=""):
                     wt_checks.append({"job":job["id"], "check":"scale_group", "status":check["status"],
                                       "normalization":scale["normalization"], "mode":scale["mode"]})
         receipt={'analysis':'analysis.json','figure_request':'request.json','jobs':jobs,'panels':[p['id'] for p in panels],
-                 'source_sha256':{str(p.relative_to(config.parent)):frozen[p.resolve()] for p in paths},
+                 'source_sha256':{p.relative_to(config.parent).as_posix():frozen[p.resolve()] for p in paths},
                  'derived_sha256':{f.name:_digest(f) for f in sorted(out.iterdir())},
                  'host_started':False,'figure_created':False,'scientific_scope':'Results follow the supplied jobs, not an independent confirmation of the model or mechanism.'}
         if wt_checks:

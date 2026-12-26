@@ -50,7 +50,7 @@ def test_default_scope_lint_routes_all_catalog_profiles(tmp_path):
     src = manuscript(
         tmp_path, [("A title", "Title"), ("Abstract", None), ("word " * 550, None)]
     )
-    journals = json.loads((ROOT / "assets/journals/catalog.json").read_text())[
+    journals = json.loads((ROOT / "assets/journals/catalog.json").read_text(encoding="utf-8"))[
         "journals"
     ]
     for journal in journals.values():
@@ -112,7 +112,7 @@ def test_journal_format_then_joint_review_publishes_complete_new_directory(tmp_p
     assert state["status"] == "succeeded", state["nodes"]
     assert all(p.is_file() for p in map(Path, [d["path"] for d in state["requested_deliverables"]]))
     assert {p.name for p in dst.iterdir()} == {"main.docx", "SI.docx", "journal-review.json"}
-    report = json.loads((dst / "journal-review.json").read_text())
+    report = json.loads((dst / "journal-review.json").read_text(encoding="utf-8"))
     assert report["format"]["spec"] == "jacs_article" and report["format"]["revisions"] > 0
     assert report["lint"]["spec"] == "jacs_article" and report["lint"]["companion"]["spec"] == "jacsat"
     assert report["lint"]["source_sha256"] == hashlib.sha256((dst / "main.docx").read_bytes()).hexdigest()
@@ -210,7 +210,7 @@ def test_extracted_thousands_scope_and_compatible_bounds(tmp_path):
     )
     out = tmp_path / "profile.json"
     execute("从投稿指南提取排版规范", [guide], out)
-    data = json.loads(out.read_text())
+    data = json.loads(out.read_text(encoding="utf-8"))
     assert [
         (r["kind"], r["value"]) for r in data["constraints"] if r["property"] == "words"
     ] == [("maximum", 5200)]
