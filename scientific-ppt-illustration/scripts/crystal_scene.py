@@ -225,8 +225,10 @@ def unpack_indexed_camera(structure,camera):
 
 def options_from_request(text, *, structure=None):
     """Only options the user actually stated: supercell, hkl planes, camera."""
+    from periodic_site_labels import requested as site_callouts_requested
+    callouts=site_callouts_requested(text)
     text, indexed = split_indexed_view(text)
-    options = {}
+    options = {'site_callouts':True} if callouts else {}
     supercell = _parse_supercell(text)
     if supercell:
         options["supercell"] = list(supercell)
@@ -282,7 +284,7 @@ def _fit_view(structure, colors, counts, planes, view, viewport):
 
 def build_scene(structure, *, destination_name="crystal", page=DEFAULT_PAGE,
                 supercell=(1, 1, 1), planes=(), camera=None, colors=None,
-                title=None, subtitle=None):
+                title=None, subtitle=None, site_callouts=False):
     """Assemble a Scene IR dict (schema_version 1) with one crystal object."""
     width, height = page
     if any(not MIN_PAGE <= float(v) <= MAX_PAGE for v in (width, height)):
@@ -304,6 +306,17 @@ def build_scene(structure, *, destination_name="crystal", page=DEFAULT_PAGE,
         geometry["supercell"] = {"counts": [int(v) for v in supercell]}
     if planes:
         geometry["planes"] = list(planes)
+    if site_callouts:
+        from periodic_site_labels import affected
+        from scene_periodic_structure import prepare_periodic_scene
+        from crystal_geometry import Supercell,MillerPlane
+        from spatial_geometry import Camera
+        if site_callouts is not True or title or subtitle:
+            raise ValueError('Callouts support one source crystal on a new page, not surrounding authored content')
+        sections=[MillerPlane(**{**p,'hkl':tuple(p['hkl'])}) for p in planes]
+        base=prepare_periodic_scene(structure,colors,Supercell(tuple(supercell)),Camera(**view),planes=sections)
+        selected=affected(base.crystal)
+        if selected:geometry['site_callouts']=[width,height]
     objects = []
     if title:
         objects.append({"id": "title", "type": "text",
@@ -322,5 +335,6 @@ def build_scene(structure, *, destination_name="crystal", page=DEFAULT_PAGE,
         "page": {"width": int(width), "height": int(height)},
         "objects": objects,
         "metadata": {"generator": "crystal_scene", "source": "crystal_structure route",
-                     **({"indexed_view": indexed_view} if indexed_view else {})},
+                     **({"indexed_view": indexed_view} if indexed_view else {}),
+                     **({"callout_label_count":len(selected)} if site_callouts and selected else {})},
     }

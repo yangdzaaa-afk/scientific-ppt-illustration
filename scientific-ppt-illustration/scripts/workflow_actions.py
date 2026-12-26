@@ -1487,6 +1487,10 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             scene = build_scene(structure, destination_name="crystal", **options)
         target, report = _compile_scene_ir(scene, destination)
         if contacts: report["display_contacts"]=receipt
+        if options.get("site_callouts"):
+            count=scene.get("metadata",{}).get("callout_label_count",0)
+            report["site_label_callouts"]={"status":"placed" if count else "no_site_label_collision",
+                "affected_labels":count,"atom_positions_changed":False,"live_attachment":False}
         report["structure"] = {
             "source_name": structure.source_name,
             "source_format": structure.source_format,

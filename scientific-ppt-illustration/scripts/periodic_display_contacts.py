@@ -29,6 +29,8 @@ def wants_contacts(text):
 def request_policy(text):
     # Projected native contacts cannot fulfill a request for an actual raster, live 3-D or bond analysis.
     # An explicitly named plane *normal* is a camera direction, not an extra plane to draw.
+    from periodic_site_labels import requested as site_callouts_requested
+    if site_callouts_requested(text):raise ValueError("Site-label callouts apply to periodic point-glyph diagrams, not occluded 3D sphere labels")
     from crystal_scene import split_indexed_view
     text,_=split_indexed_view(text)
     # An explicitly refused rendering mode is not a request for that mode.

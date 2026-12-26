@@ -150,7 +150,7 @@ def register_periodic_structure_scene(registry,PreparedGeometry,*,budget=Crystal
     def keys(value,allowed,required=()):
         if type(value) is not dict or set(value)-set(allowed) or set(required)-set(value):raise ValueError('unknown or missing periodic scene fields')
     def prepare(g,context):
-        keys(g,('structure','colors','supercell','camera','planes','slices','style'),('structure','colors','camera'))
+        keys(g,('structure','colors','supercell','camera','planes','slices','style','site_callouts'),('structure','colors','camera'))
         structure=PeriodicStructure.from_record(g['structure'])
         raw=g['camera'];keys(raw,Camera.__dataclass_fields__)
         camera=dict(raw);camera['origin']=context.point(*raw.get('origin',(0,0)));camera['scale']=context.numeric(raw.get('scale',1))*context.scale
@@ -183,8 +183,16 @@ def register_periodic_structure_scene(registry,PreparedGeometry,*,budget=Crystal
         # The compact re-sealed record used inside metadata is derived here so
         # the compiler can write the full record to a sidecar when needed.
         embedded,full=compact_record(p.structure)
+        if 'site_callouts' in g:
+            if context.scale!=1 or tuple(context.translation)!=(0,0):raise ValueError('Site callouts require a fixed final-page crystal')
+            from periodic_site_labels import prepare as prepare_callouts
+            p=prepare_callouts(p,g['site_callouts'])
         geometry=PreparedGeometry(p,p.bounds,p.path_commands,p.shape_count,
             sidecar_records=(('periodic_structure',full),) if full is not None else ())
         return geometry
-    def emit(canvas,identity,payload,style):return emit_periodic_scene(canvas,identity,payload)
+    def emit(canvas,identity,payload,style):
+        if type(payload) is PeriodicScene:return emit_periodic_scene(canvas,identity,payload)
+        from periodic_site_labels import RoutedSites,emit as emit_callouts
+        if type(payload) is not RoutedSites:raise ValueError('Unknown periodic scene payload')
+        return emit_callouts(canvas,identity,payload)
     return registry.register(kind,prepare,emit)

@@ -1662,6 +1662,7 @@ def _brief_result(state):
             if report.get("mode")=="native_publication_grid" and report.get("print_type_review"):
                 summary["print_type_review"]=report["print_type_review"]
             if state["metadata"]["route"]=="crystal_structure":
+                if report.get("site_label_callouts"):summary["site_label_callouts"]=report["site_label_callouts"]
                 camera=report.get("request_options",{}).get("camera",{})
                 if "indexed_view" in camera:
                     iv=camera["indexed_view"]
