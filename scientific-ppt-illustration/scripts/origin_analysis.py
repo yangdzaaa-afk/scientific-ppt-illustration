@@ -490,12 +490,99 @@ def derive(job, names, data):
     return graphs, result
 
 
+_DELIMITED = {".csv", ".tsv", ".txt"}
+
+
+def _text_column_pairs(spec):
+    """Return (analysis field, source header), without a position-based fallback."""
+    if isinstance(spec, list):
+        pairs = [(v, v) for v in spec]
+    elif isinstance(spec, dict):
+        pairs = list(spec.items())
+    else:
+        raise ValueError("Use a list of source headers or {analysis_field: source_header} for text columns")
+    if not pairs or any(not isinstance(v, str) or not v.strip() for row in pairs for v in row):
+        raise ValueError("Supply nonempty named text-table columns")
+    if any(len({row[i].strip() for row in pairs}) != len(pairs) for i in (0, 1)):
+        raise ValueError("Use distinct analysis fields and distinct source headers")
+    return pairs
+
+
+def _text_selection_options(path, job):
+    """Normalize once for the reader and the neighboring-job table cache."""
+    header_at = job.get("header_row", 1)
+    if type(header_at) is not int or header_at < 1:
+        raise ValueError("header_row is a positive one-based record number")
+    if "sheet" in job or job.get("missing", "reject") != "reject":
+        raise ValueError("Text analysis projection has no worksheets or missing-value imputation")
+    first, last = header_at + 1, None
+    if "rows" in job:
+        region = job["rows"]
+        if (not isinstance(region, list) or len(region) != 2
+                or any(type(v) is not int for v in region)
+                or not header_at < region[0] < region[1]):
+            raise ValueError("rows must select at least two data records after the header (inclusive, one-based)")
+        first, last = region
+    delim = job.get("delimiter", "," if path.suffix.lower() == ".csv" else "\t")
+    if not isinstance(delim, str) or len(delim) != 1 or delim in "\r\n":
+        raise ValueError("Use a single delimiter character for a projected text table")
+    encoding = job.get("encoding", "utf-8-sig")
+    if not isinstance(encoding, str) or not encoding:
+        raise ValueError("Use a named text encoding")
+    return header_at, first, last, delim, encoding
+
+
+def _project_text_table(path, job):
+    """Read numeric cells on the same declared CSV records. No dropping or padding."""
+    from itertools import islice
+    from math import isfinite
+
+    pairs = _text_column_pairs(job["columns"])
+    header_at, first, last, delim, encoding = _text_selection_options(path, job)
+    with path.open(encoding=encoding, newline="") as f:
+        reader = csv.reader(f, delimiter=delim, strict=True)
+        header = next(islice(reader, header_at-1, header_at), None)
+        if not header:
+            raise ValueError("Selected text-table header was not found")
+        # Trim exterior whitespace only; duplicate normalized column names
+        # cannot silently bind to the first matching measurement.
+        names = [v.strip() for v in header]
+        ix = []
+        for _, source in pairs:
+            name = source.strip()
+            if names.count(name) != 1:
+                raise ValueError(f"Missing or ambiguous source column: {source}")
+            ix.append(names.index(name))
+        values = []
+        for record, row in enumerate(islice(reader, first-header_at-1,
+                                            None if last is None else last-header_at), first):
+            if len(row) != len(header):
+                raise ValueError(f"Record {record} has a different field count; do not infer column alignment")
+            selected = []
+            for index in ix:
+                try:
+                    number = float(row[index])
+                except (ValueError, TypeError):
+                    number = float("nan")
+                if not isfinite(number):
+                    raise ValueError(f"Missing, non-numeric or nonfinite value in selected column {header[index]!r} at record {record}")
+                selected.append(number)
+            values.append(selected)
+    if len(values) < 2 or last is not None and len(values) != last-first+1:
+        raise ValueError("The requested data records must exist and include at least two rows")
+    return [name for name, _ in pairs], np.asarray(values, dtype=float)
+
+
 def read_source(path, job):
     if job["mode"] == "sisso":
+        if "columns" in job:
+            raise ValueError("SISSO binds its own numeric fields and sample IDs; do not supply a separate columns projection")
         from origin_sisso import read_sisso
 
         return read_sisso(path, job)
     if re.fullmatch(r"\.chik[123]", path.suffix.lower()):
+        if "columns" in job:
+            raise ValueError("Demeter exports have a dedicated k/chi contract, not a delimited table projection")
         if job["mode"] != "wt_exafs" or job["k"] != "k" or job["chi"] != "chi":
             raise ValueError("Demeter export requires wt_exafs with k and chi columns")
         with path.open(encoding="utf-8-sig", errors="replace") as f:
@@ -516,6 +603,11 @@ def read_source(path, job):
                 "Expected a single exported spectrum: k, energy, weighted chi"
             )
         return ["k", "energy", "chi"], data
+    if path.suffix.lower() in _DELIMITED:
+        if "columns" in job:
+            return _project_text_table(path, job)
+        if "rows" in job:
+            raise ValueError("Use explicit named columns to apply a text-table row interval")
     if "columns" in job:
         import openpyxl
 
@@ -572,6 +664,13 @@ def _table_key(job):
     ):
         return None
     mapping = job.get("columns", {})
+    if Path(job["source"]).suffix.lower() in _DELIMITED and "rows" in job and "columns" not in job:
+        raise ValueError("Use explicit named columns to apply a text-table row interval")
+    if "columns" in job and Path(job["source"]).suffix.lower() in _DELIMITED:
+        # Parsing controls must match too; a cache hit must not bypass a
+        # required refusal (for example reject vs an unimplemented drop policy).
+        return ("text_selection", job["source"], _text_selection_options(Path(job["source"]), job),
+                _text_column_pairs(mapping))
     if not isinstance(mapping, dict):
         raise ValueError("Use a mapping of column names to XLSX column numbers")
     options = ("source", "delimiter", "encoding", "sheet", "header_row", "rows")
@@ -596,6 +695,8 @@ def analyze(config, folder):
             ):
                 raise ValueError("Unique short job ID required")
             if job["mode"] == "operando" and "sources" in job:
+                if "columns" in job:
+                    raise ValueError("Independent operando files already have explicit X/Y bindings; use one table for a shared columns projection")
                 from origin_operando import operando_sources
 
                 graphs, info, sha = operando_sources(job, config.parent)
@@ -628,6 +729,15 @@ def analyze(config, folder):
             if path is not None and digest(path.read_bytes()) != sha:
                 raise ValueError("Source changed")
             report[key.lower()] = {"input": job, "source_sha256": sha, "results": info}
+            if path is not None and path.suffix.lower() in _DELIMITED and "columns" in job:
+                header_at = job.get("header_row", 1)
+                first = job["rows"][0] if "rows" in job else header_at+1
+                report[key.lower()]["input_projection"] = {
+                    "columns": dict(_text_column_pairs(job["columns"])),
+                    "header_record": header_at, "first_record": first,
+                    "last_record": first+len(data)-1, "rows": len(data),
+                    "order": "original CSV record order", "missing": "reject",
+                }
             for suffix, headers, values, panel in graphs:
                 stem = key + suffix
                 filename = stem + ".csv"

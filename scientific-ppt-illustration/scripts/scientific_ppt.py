@@ -523,6 +523,21 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                 except (ValueError,OSError,TypeError) as error:raw_micro={'missing':str(error)}
     from route_support import pdf_type_parameters
     pdf_type=(pdf_type_parameters(request) if routed["route"]=="publication_pdf_review" and not chain and not pending_chain else None)
+    analysis_jobs = None
+    if routed["route"] == "analysis_jobs_prepare" and not pending_chain:
+        from analysis_handoff import check_modes, inputs, intent
+        if intent(request) is not True:
+            source_role_issue = "Confirm a configuration-only numerical analysis; no unbound selection, extra edits or figure production"
+        elif not source_paths:
+            source_role_issue = "Supply an existing jobs JSON with its local numerical tables"
+        else:
+            try:
+                tables, jobs = inputs(source_paths[0], source_paths[1:])
+                check_modes(request,jobs)
+                source_paths = [source_paths[0], *tables]
+                analysis_jobs = {"jobs":jobs, "tables":[str(f.relative_to(source_paths[0].parent)) for f in tables]}
+            except (OSError, ValueError, TypeError) as error:
+                source_role_issue = str(error)
     capabilities = routed["matches"][:limit]
     # ``capabilities`` already carries the ranked catalog matches; drop the
     # identical list from the embedded route summary to avoid sending every
@@ -546,6 +561,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"contact_policy":contact_policy} if contact_policy else {}),
         **({"reference_anchor_move":anchor_edit} if anchor_edit else {}),
         **({"saved_panel_order":panel_order} if panel_order else {}),
+        **({"analysis_jobs":analysis_jobs} if analysis_jobs else {}),
         **({"pdf_type_review":pdf_type} if pdf_type else {}),
         **({"native_panel_grid":native_grid} if native_grid else {}),
         **({"native_panel_edit":panel_edit} if panel_edit else {}),
@@ -579,6 +595,11 @@ def _source_args(plan):
         args["source"] = paths[0]
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
+    if route_id == "analysis_jobs_prepare":
+        args.update(analysis_jobs=plan.get("analysis_jobs",{}))
+        if plan.get("source_role_issue"):
+            args["source_role_issue"]=plan["source_role_issue"]
+        return args
     if route_id == "origin_spectra":
         from route_support import explicit_xrd_card_request, raw_spectra_plan, _RAW_TABLE_SUFFIXES
         if explicit_xrd_card_request(request) and (not paths or Path(paths[0]).suffix.lower() in _RAW_TABLE_SUFFIXES):
@@ -799,6 +820,8 @@ def _describe_source(plan, args=None):
             if mode == "scene_request":
                 routed["parameters"] = binding.get("parameters", {})
                 support["host_boundary"] = "Source and requested intent only; execution needs a new directory and remains guarded."
+            if mode=="analysis_jobs_prepare":
+                routed["parameters"]=binding.get("parameters",{})
             if mode=="pdf_type_review":
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/pdf-review.md"]

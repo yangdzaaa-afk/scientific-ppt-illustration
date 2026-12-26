@@ -32,6 +32,14 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "host_boundary": "单图页原生曲线颜色/线宽/符号/图例位置/坐标范围与标题；保存重开读回并比对工作表数据哈希，原工程保留。",
         "evidence_level": "existing host-verified edits; group palette API contract plus native host gate", "missing_defaults": ["OPJU", "patch JSON", "new OPJU path"],
     },
+    "analysis_jobs_prepare": {
+        "implementation_status":"partial", "required_inputs":["analysis jobs JSON, its local numerical tables, new output directory"],
+        "produces":["analysis.json, derived CSVs, reusable request.json and hash-bound handoff.json"],
+        "execution":"origin_analysis.analyze via analysis_handoff.prepare",
+        "host_boundary":"只准备分析结果和建图请求，不启动 Origin/PowerPoint，不生成 PPTX/OPJU。",
+        "evidence_level":"portable numerical jobs and subsequent figure request inspection",
+        "missing_defaults":["explicit jobs and data sources"],
+    },
     "xrd_peak_figure": {
         "implementation_status": "partial", "required_inputs": ["one measured 2theta/intensity table", "candidate phases, radiation", "new output directory"],
         "produces": ["native PowerPoint XY chart with point-bound candidate hkl, complete observed-peak/phase screening report"],

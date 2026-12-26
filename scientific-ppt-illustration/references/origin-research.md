@@ -89,6 +89,16 @@ python scripts/origin_figures.py analyze work/synthetic/jobs.json work/derived
 python scripts/origin_figures.py build work/derived/request.json work/figures --purpose presentation
 ```
 
+**先分析、后建图（无需桌面宿主）**。已有分析配置时，可只做数值部分，不必为检查结果而打开 Origin。把任务引用的数据表放在配置所在目录或其普通子目录，保留配置里的相对路径、列名以及单位。仅传配置即可，入口会冻结这些本地表；不搜索别处的数据或推测模型。
+
+```sh
+python scripts/scientific_ppt.py --request "按这份任务配置只做数据分析，输出报告和派生表，不启动 Origin" --source work/jobs.json --execute --output work/derived
+```
+
+PCA 专项可说“只执行提供的 PCA 分析配置，保留派生的得分、载荷和方差解释率，不建 Origin 工程”。配置中必须只有 PCA 任务；报告的 `components` 是按原特征顺序给出的未旋转主轴系数，不是变量与主成分的相关载荷；`variance_ratio` 是比例。
+
+先看 `derived/analysis.json` 的结果、参数和源指纹，并按需要核对各面板 CSV。 `derived/handoff.json` 记录来源和全部派生文件指纹；`derived/request.json` 使用相对路径，整目录移动后仍可供既有 `origin_figures.py build` 接续。该阶段**不会**生成 OPJU、PPTX、正文或 SI，不代表已复核机制与图稿。含外部样式资源、越出工程目录的文件，或除配置外另提了未绑定的计算/绘图要求时，须明确后再做；既有建图与宿主路径不变。
+
 要直接组图可合并后两步为 `python scripts/origin_figures.py analyze jobs.json derived --build deck --purpose presentation`。fit 和参考曲线都要在原始采样点上比较。拟合结果不能替代用户确认的化学模型。
 
 [合成示例](../examples/origin_research_demo.py) 给出 jobs 配置和各模式的数据组织。每个任务独立指定 id、mode、source。输入为带列名的有限数值表，工作表、表头和编码按需指定。报告 analysis.json 保留原始配置、源哈希、结果和诊断，另存派生表与可选建图请求。分析不启动 Origin。拟合、统计及变换前核对实验背景、单位和用户选择，不将合成样例用于真实结论。
@@ -158,3 +168,9 @@ XPS 工作簿含多行表头、空列或已导出包络时，从用户指定工�
 Windows、OriginPro 2027。两轮并存会话测试分别保留一个有未保存数值的隐藏实例。正常路径覆盖 inventory、edit、extract-style、layout、export、recover 及单图 build，异常路径用错误数据集和缺失轴名。测试期间保留实例的 PID 与数值不变，每项任务后未多出 Origin 进程。合成双峰、DFT 和机器学习共九张原生图经过 PowerPoint 嵌入并回读 2,784 个有效数值。四图 LayoutPage 保存重开核对链接和位置；测试 178 mm / 600 DPI 及单图 85 mm / 300 DPI 导出。仅为这些样例的验证结果。
 
 新增合成示例覆盖双 Y 轴、XRD、BET、WT-EXAFS、EIS、混合峰和两幅残差图，8 个 Origin OLE 回读比对 35,118 个数值。前四图按 178 × 141 mm 组版，重开后最大轴框边缘偏差 0.012 mm 以内。局部编辑覆盖右 Y 标题和范围、三曲线组第二条线宽与单矩阵等高分级。
+
+### 带编号、化学式或不同长度 XY 列的文本原表
+
+CSV、TSV 或分隔 TXT 可以只读这个任务**明确命名的数值列**。例如，`"columns":["E0059_V","I0059_mA"]` 直接沿用原列名；`"columns":{"E_ref":"formation_DFT","E_pred":"formation_CHGNet"}` 将这两列绑定到任务使用的字段。名称必须唯一（仅忽略首尾空白）；别名不改变单位。表中的样本编号、分子式、备注和其他测量列可以保留在原位，不会被转成数。
+
+默认使用表头之后的**所有**记录，选中数据缺值、非数值或非有限即拒绝，不会删除不齐的点、补零、平滑或按 X 排序。仅当作者已经确定要使用的连续区间时才给 `"rows":[2,769]`：按 CSV 记录从 1 开始计数，两端含在内，默认表头是第 1 条；`header_row` 可另指定。被选区间内各记录的字段数必须与表头一致；未选列可以有明确的空单元格，但缺少分隔符导致字段错位时不猜测。原始文件完整摘要、绑定字段、数据记录区间和行数记录于 `analysis.json`；这是**输入矩阵**的行映射，不保证拟合、统计或变换产生的派生行与原来一一对应。未指定列时，既有数值整表读取仍要求全表数值完整。XLSX 仍使用原有工作表及一基列号映射，不将两种选择器混用。

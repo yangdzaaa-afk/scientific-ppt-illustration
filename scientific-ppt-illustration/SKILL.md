@@ -19,7 +19,7 @@ Origin 图放进 PPT 时，默认使用带源数据表的嵌入式 Origin Graph 
 
 XRD 参考峰标注、XPS/XANES/EXAFS 曲线及填充修改用 `origin_spectra`，先定位工程和数据集；XRD 可直接按物相名或 CIF 从内置 COD 物相库生成参考晶面标签，也可对原始扫描自动寻峰并按候选物相给出证据，候选物相筛选、辐射换算与科学边界见 [XRD 物相库](references/xrd-phases.md)。XANES 吸收边/白线与放大窗口用 `origin_spectra xanes`，EXAFS 轴标题与相位校正提示见 [Origin 图表](references/origin-figures.md)；“XANES 近边放大并保留 Origin 联动”可由 `origin_lens.magnify_from_data`（或 JSON 规格 `technique: XANES`）自动分析并建双圈；“原始 XRD 识别物相并生成带晶面标注和棒图的 Origin 工程”由 `xrd_pipeline.run` 串联寻峰、筛选与原生标注。对数轴或断轴联动放大图用 `origin_lens` 的 `axes`。查刊用 `journal_guidelines`，50 本常用期刊可先用 `journal_library` 离线取官方指南规范（规则带原文引用与快照日期），复核后把规范传给 `manuscript_format`；合规值不改写、推荐类规则不强制，章节、复杂表头、分节页眉页脚及目录用 [layout](references/manuscript-semantics-lint.md)。从正文、SI 自动建立 PPT 和 Origin 配色绑定用 [auto_bind_manuscript](references/paper-series.md)，保留歧义项供复核。
 
-优先把用户提供的数据、坐标与图稿做成可发表的图。日常绘图只检查画面、标注、排版和交付文件能否正常使用，保留原始数据，不主动开展数据审查、实验合理性评判或归档清理。用户给出批量计算构型并要求加入 SI 时，先看 [VESTA 批量组图](references/vesta-si.md)。
+优先把用户提供的数据、坐标与图稿做成可发表的图。已有分析任务配置、只想先看数值结果时，用统一入口说“按这份任务配置只做数据分析，不画图”，可在不启动 Origin 的情况下输出报告、派生表和后续[建图请求](references/origin-research.md)。日常绘图只检查画面、标注、排版和交付文件能否正常使用，保留原始数据，不主动开展数据审查、实验合理性评判或归档清理。用户给出批量计算构型并要求加入 SI 时，先看 [VESTA 批量组图](references/vesta-si.md)。
 
 先确定用户要交付的对象、来源文件、不可修改范围和验证级别。保护原件，所有编辑在副本中进行。只加载当前任务需要的一个入口文档和一个技术文档，不预读 references、assets 或完整能力数据库。
 
