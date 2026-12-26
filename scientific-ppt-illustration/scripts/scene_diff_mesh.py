@@ -113,7 +113,7 @@ class MeshSceneComparisonAdapter:
         options = {'light': [parameters.numeric(v) for v in raw_geometry.get('light', [-1, 1, 2])],
                    'ambient': parameters.numeric(raw_geometry.get('ambient', .35)),
                    'cull_backfaces': raw_geometry.get('cull_backfaces', True),
-                   'seam_width': parameters.numeric(raw_geometry.get('seam_width', 0 if 'depth_order' in raw_geometry else .4))}
+                   'seam_width': parameters.numeric(raw_geometry.get('seam_width', 0 if raw_geometry.get('depth_order')=='whole_face_overlap' else .4))}
         if 'depth_order' in raw_geometry:
             options['depth_order'] = raw_geometry['depth_order']
         if opaque:

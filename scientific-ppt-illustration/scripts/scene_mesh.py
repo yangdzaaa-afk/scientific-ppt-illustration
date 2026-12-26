@@ -241,14 +241,20 @@ def prepare_scene_mesh(geometry,context):
     settings['origin']=context.point(*_array(raw_camera.get('origin',[0,0]),2,'camera origin'))
     settings['scale']=context.numeric(raw_camera.get('scale',1))*context.scale
     light=tuple(context.numeric(value) for value in _array(geometry.get('light',[-1,1,2]),3,'light'))
+    checked = None
     if 'depth_order' in geometry:
-        if (geometry['depth_order'] != 'whole_face_overlap' or 'opaque_visibility' in geometry
-                or reports or context.numeric(geometry.get('seam_width',0)) != 0):
-            raise ValueError('Whole-face overlap order requires unprocessed native faces, no seams, and a single depth mode')
+        mode = geometry['depth_order']
+        legacy_faces = mode == 'culled_whole_face_overlap'
+        if (mode not in ('whole_face_overlap','culled_whole_face_overlap') or 'opaque_visibility' in geometry or reports
+                or (legacy_faces and geometry.get('cull_backfaces',True) is not True)
+                or (not legacy_faces and context.numeric(geometry.get('seam_width',0)) != 0)):
+            raise ValueError('Incompatible whole-face depth mode, processing, culling or seams')
         options = resolve_opaque_visibility({'mode':'local_depth','edge_mode':'none'},context,budgets)
-        return prepare_opaque_scene(layers, Camera(**settings), light=light,
+        checked = prepare_opaque_scene(layers, Camera(**settings), light=light,
             ambient=context.numeric(geometry.get('ambient',.35)), cull_backfaces=geometry.get('cull_backfaces',True),
             whole_faces=True, **options)
+        if not legacy_faces:
+            return checked
     if 'opaque_visibility' in geometry:
         options=resolve_opaque_visibility(geometry['opaque_visibility'],context,budgets)
         camera=Camera(**settings)
@@ -272,6 +278,15 @@ def prepare_scene_mesh(geometry,context):
         max_layers=budgets['max_layers'],max_faces=budgets['max_faces'],
         max_shapes=min(budgets['max_shapes'],context.max_shapes),
         max_path_commands=min(budgets['max_path_commands'],context.max_path_commands))
+    if checked is not None:
+        # Reorder *only* the original native paths, identifiers and materials;
+        # changing their geometry or dropping a different near-edge face would
+        # invalidate the correspondence with the visibility proof.
+        by_source = {(f[1],f[2]):f for f in prepared.faces}
+        order = [(f[1],f[2]) for f in checked.faces]
+        if set(order) != set(by_source) or len(order) != len(by_source):
+            raise ValueError('Depth verification and native painter disagree on the set of front faces')
+        return PreparedMeshScene(tuple(by_source[k] for k in order),prepared.bounds,prepared.seam_width)
     return (PreparedProcessedMeshScene(prepared.faces,prepared.bounds,prepared.seam_width,tuple(reports))
             if reports else prepared)
 

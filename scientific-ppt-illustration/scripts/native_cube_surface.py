@@ -141,7 +141,8 @@ def build(source, destination, request, *, expected_sha256, options=None):
         surfaces.append({k:mesh.metadata[k] for k in ('level','inside','boundary_status','boundary_edges','method')} |
                         {'name':name,'color':color,'faces':len(mesh.faces),'vertices':len(mesh.vertices)})
     # Orthographic fit changes display coordinates only; never move scientific vertices.
-    xy = [cam.coordinates(v)[:2] for _,mesh in named for v in mesh.vertices]
+    views = [[cam.coordinates(v) for v in mesh.vertices] for _,mesh in named]
+    xy = [v[:2] for layer in views for v in layer]
     xmin,ymin = map(min,zip(*xy)); xmax,ymax = map(max,zip(*xy))
     if xmax<=xmin or ymax<=ymin:
         raise ValueError('Isosurface is edge-on in the requested view; select another camera')
@@ -173,6 +174,36 @@ def build(source, destination, request, *, expected_sha256, options=None):
             'Opaque two-sided fixed-view source faces; positive-area overlaps ordered by affine depth. '
             'No caps, transparency or interactive solid. Crossing/cyclic/uncertain order or budget overflow '
             'is refused rather than flattened. Scalar sign alone has no assigned physical meaning.'))
+    elif signed:
+        # Separation on a screen axis, or strict separation along camera depth,
+        # makes a reversed *cross-sign* overlap impossible in face interiors.
+        # This cheap sufficient test certifies neither same-layer shading nor seams.
+        boxes = [[(min(col),max(col)) for col in zip(*layer)] for layer in views]
+        separated = any(hi_a < lo_b or hi_b < lo_a
+                        for (lo_a,hi_a),(lo_b,hi_b) in zip(*boxes))
+        if separated:
+            md['cross_sign_depth'] = 'separate_camera_extents'
+        else:
+            from mesh_visibility import VisibilityBudget
+            cap = VisibilityBudget().max_faces
+            reason = None
+            if sum(len(m.faces) for _,m in named) > cap:
+                reason = f'more than {cap} input faces'
+            else:
+                try:
+                    from shapely import set_precision, union_all  # bounded visibility backend
+                except ImportError:
+                    reason = 'optional Shapely 2 geometry backend unavailable'
+            if reason:
+                # Preserve the existing native draft for large/optional-backend
+                # workflows, but do not pass it off as depth-checked in --brief.
+                warning = f'Closed signed layer extents overlap; {reason}. Mean face depth can show the wrong sign. 正负面的遮挡顺序未经验证；请对照原始 Cube 后再使用。'
+                md.update(cross_sign_depth='unverified', visual_validation='depth_not_verified',
+                          review_required=[warning], boundary=md['boundary']+' '+warning)
+            else:
+                scene['objects'][0]['geometry'].update(depth_order='culled_whole_face_overlap',cull_backfaces=True)
+                md.update(cross_sign_depth='bounded_whole_face_order',depth_verification_face_limit=cap,
+                          boundary='Closed signed native faces: rear faces culled, overlapping face interiors ordered by affine depth within the visibility kernel tolerances at this fixed view. Original same-color face seams retained; not pixel or host validation. Inconclusive, crossing or cyclic order is refused. Scalar sign alone has no assigned physical meaning.')
     target,report = compile_scene_ir(scene,destination)
     report["scene_sha256"] = report["source_sha256"]
     report.update(md)
