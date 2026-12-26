@@ -599,7 +599,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if state==0:pending.append((child,0))
 
     compound_work=0;resolved_fills=0;unbound_fills=0;affine_count=0
-    opacity_groups=[];object_alpha_count=0
+    opacity_groups=[];object_alpha_count=0;point_caps=0
     ledger=ClipEngine(clips,clip_options,max_depth=max_depth,max_commands=max_path_commands)
     sequence=1;expanded_nodes=1
     contexts={'svg_root':{'matrix':matrix,'clip':clip_reference(root_properties['clip-path'])}}
@@ -618,7 +618,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         return result
 
     def walk(node,parent_matrix,inherited,depth,instance_path=(),clipped=False,symbol_view=None,in_symbol=False):
-        nonlocal commands,compound_work,resolved_fills,unbound_fills,affine_count,object_alpha_count
+        nonlocal commands,compound_work,resolved_fills,unbound_fills,affine_count,object_alpha_count,point_caps
         if not isinstance(node.tag,str):return None
         if depth>max_depth:raise ValueError('SVG expanded nesting depth budget exceeded')
         tag=_tag(node)
@@ -686,6 +686,26 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             style,paint_evidence,affine=_scene_style(properties,current,gradient_registry=gradients,
                 commands=parsed,viewport=viewbox,gradient_mode=gradient_mode,stroke_outline=clipped,
                 affine_strokes=affine_strokes)
+            # An explicit open zero-length line segment has no fill area, but a
+            # round SVG cap paints a disc. Do not confuse a move-only path, tiny
+            # real segment, curve, closed subpath or multiple subpaths with it.
+            if (not clipped and not affine and properties['opacity']==1 and
+                    len(parsed)==2 and parsed[0][0]=='M' and parsed[1][0]=='L' and
+                    parsed[0][1:]==parsed[1][1:] and style['line_cap']=='round' and
+                    style['stroke'] is not None and not paint_evidence):
+                a,b,c,d,e,f=current
+                x,y=parsed[0][1:]
+                diameter=style['line_width']  # similarity scale already applied
+                if diameter<.1:
+                    raise ValueError('SVG point cap is smaller than the supported .1 px footprint')
+                result.update(type='ellipse',geometry={
+                    'x':a*x+c*y+e-diameter/2, 'y':b*x+d*y+f-diameter/2,
+                    'width':diameter, 'height':diameter},
+                    style={'fill':style['stroke'],'stroke':None,'line_width':0})
+                result['metadata']['svg_point_cap']={'source_linecap':'round',
+                    'projected_diameter':diameter,'native_representation':'editable_filled_ellipse'}
+                point_caps+=1
+                return result
             if affine:
                 contexts[identity]['affine_stroke']=True
                 affine_count+=1
@@ -762,6 +782,9 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             'clipped_members':sum(v['clipped_visible_members'] for v in opacity_groups),
             'hidden_members':sum(len(v['fully_hidden_members']) for v in opacity_groups),
             'editable_source_id_examples':edit_examples(scene),'boundary':BOUNDARY}
+    if point_caps:
+        scene['metadata']['svg_point_caps']={'count':point_caps,
+            'boundary':'Round zero-length strokes are editable ellipses: edit the fill and diameter, not a live SVG pen width.'}
     if resolved_fills or unbound_fills:
         scene['metadata']['compound_fills']={'source_rule_resolved':resolved_fills,
             'unbound_legacy_paths':unbound_fills,
