@@ -49,7 +49,8 @@ def _candidate_rows(result: Mapping[str, Any]) -> list[dict[str, Any]]:
 def run(scan, output, *, composition=None, phases=None, substrate=None, radiation=None,
         tolerance=None, shift=None, zero_shift=None, top=None, annotate=True, sticks=True,
         max_peaks=8, label_pt=None, print_width_mm=None, rotation=0, colors=None,
-        origin_plot=None, plot_list=None, keep_intermediate=None, resolve=None, co_label=None):
+        origin_plot=None, plot_list=None, keep_intermediate=None, resolve=None, co_label=None,
+        candidate_only=False):
     """Execute the screening + native Origin edit chain on one raw scan."""
     from origin_spectra import edit, identify_scan
 
@@ -58,6 +59,15 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
     if output.suffix.lower() != ".opju" or output.exists() or output.is_symlink():
         raise ValueError("Supply a new OPJU output path")
     x, y, headers = _read_scan(scan, with_header=True)
+    if candidate_only:
+        from xrd_library import select, card_receipts, radiation as components
+        if not phases or composition or substrate or not radiation or len(phases) > 12:
+            raise ValueError("Candidate-only XRD requires explicit library IDs and radiation, not element expansion")
+        cards, unknown = select({"phases":phases})
+        if unknown or set(phases)!={row["id"] for row in cards}:
+            raise ValueError("Candidate-only XRD requires exact library IDs")
+        candidate_evidence = {"declared_candidate_ids":list(phases), "declared_candidate_cards":card_receipts(cards),
+                              "radiation_components_angstrom":components({"radiation":radiation}), "phase_confirmation":"none"}
 
     spec: dict[str, Any] = {}
     if composition:
@@ -82,6 +92,13 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
     # scan supports (strongest first), and if none are supported the best candidate
     # is kept only as an Origin plotting fallback while the report flags it.
     selected = list(phases) if phases else [p for p in supported if p]
+    if candidate_only:
+        # Named candidates constrain screening; unlike reviewed/known phases, they
+        # are not a licence to print hkl for chance coincidences or widen to elements.
+        supported_ids = {c.get("id") for c in candidates if c.get("status") == "supported"}
+        selected = [card for card in phases if card in supported_ids]
+        if not selected:
+            raise ValueError("No supported XRD candidate among the declared cards; no hkl labels or Origin output")
     fallback = False
     if not selected:
         if not candidates:
@@ -179,7 +196,9 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
         "composite_labels": [m.get("label") for m in report.get("labels", []) if m.get("composite")],
         "sticks": bool(sticks),
         "review_required": True,
-        "phase_selection_note": ("用户指定物相，直接标注。" if phases else
+        **(candidate_evidence if candidate_only else {}),
+        "phase_selection_note": ("按指定卡片限定候选；仅标注受支持候选，不确认物相。" if candidate_only else
+                                 "用户指定物相，直接标注。" if phases else
                                  "由原始扫描自动筛出的支持物相，候选只是证据不是结论；请核对组成与全部峰。" if not fallback else
                                  "未得到受支持物相，仅以最高分候选绘图，须人工确认。"),
         "origin_report": report,
@@ -199,7 +218,7 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
     from pptx.util import Pt
     from cli_runtime import publish_new_directory
     from origin_spectra import identify_scan
-    from xrd_library import select, radiation
+    from xrd_library import select, radiation, card_receipts
     from origin_algorithms import compute_nice_linear_step
     from route_support import xrd_chart_source_table
     from pptx_primitives import Canvas, U
@@ -291,8 +310,7 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
         report = {"source": scan.name, "source_sha256": expected_sha256, "source_columns": names,
                   "source_rows": len(x), "figure_sha256": sha256(deck.read_bytes()).hexdigest(),
                   "backend":"native_pptx_xy_chart", "source_order_preserved":True, "workbook_readback":checked,
-                  "radiation_components_angstrom": radiation(spec), "library_sources":[{"id":p["id"], "name":p["name"],
-                  "source":p["source"], "cif_sha256":p["sha256"]} for p in candidates],
+                  "radiation_components_angstrom": radiation(spec), "library_sources":card_receipts(candidates),
                   "labels":labels, "screening":found, "review_required":True,
                   "label_scope":"Unambiguous, supported measured peaks only, strongest first with slide spacing. All peaks, shoulders and unassigned signals remain in the report and raw chart. No phase fractions or automatic phase confirmation.",
                   "host_started":False, "origin_ole":False, "visual_validation":"not_run"}

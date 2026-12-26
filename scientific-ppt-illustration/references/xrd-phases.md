@@ -87,3 +87,5 @@ python scripts/xrd_pipeline.py scan.xy out.opju --composition "Cu&Ag-TiO2/Ti" --
 - 重叠峰（如 Ag (311) 与 Ti (20-21) 相差 0.028°）的联合归属见 `match_peaks` 的 `assign` 与 `shared` 结果；测试见 `tests/test_xrd_overlap.py`。
 
 原始扫描默认按实际采集的角域（零点校正后）评估缺失强峰；至少三个独立非基底 hkl 才能列为 supported。同一反射附近的多个局部极大或双线不重复计证。自然语言可直接声明波长，如 “λ=1.78896 Å” 或 “波长 0.178896 nm”；有矛盾的声明会被拒绝。
+
+**明确指定候选卡片，不等于限定元素组成。** 例如“从 XRD 原始数据自动寻峰，按内置参考卡片标注候选晶面，候选物相为 CuO，使用 Cu Kα 双线，生成 Origin 工程”（新 `.opju`，需授权 Windows OriginPro），或把末句换成“做成可编辑 PPT”（新目录，原生 XY 与工作簿，不是 Origin OLE）。两者都只查与该名称、化学式、别名或 COD ID 精确对应的已存记录：CuO 不会变成 Cu、Cu₂O 或含铜含氧的全库搜索。同化学式有多个晶型时，列出该化学式的候选记录；只要某一条时请给出 COD ID。未知名称不截短、不按元素补搜，内置计算棒谱也不冒充指定的 ICDD/JCPDS 商业卡。明确候选的 Origin 流程只把获得足够实测支持的候选交给原生标签与参考棒；无支持证据则在画图前停下。这仍不是物相确认或含量分析。新 OPJU 不是已嵌入 PPT 的对象；请勿把可编辑 XY 的验收当作 Origin OLE 双击写回。

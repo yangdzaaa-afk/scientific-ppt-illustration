@@ -1333,6 +1333,17 @@ def _xrd_request_spec(text: str) -> dict[str, Any]:
         "sticks": not _NO_STICKS.search(source),
         "sample_source": None, "elements": [], "problems": [],
     }
+    if explicit_xrd_card_request(source):
+        # Keep the named scope even if another field (e.g. radiation) still
+        # needs clarification. Never parse COD/ICDD text as element symbols.
+        spec["sample_source"] = "candidate_cards"
+        spec["sticks"] = "参考棒图" in source
+        try:
+            spec["phases"] = _declared_xrd_ids(source)
+            spec["radiation"] = _radiation_key(source)
+        except ValueError as error:
+            spec["problems"].append(str(error))
+        return spec
     for match in _SAMPLE_CLAUSE.finditer(source):
         body = next((group for group in match.groups() if group), None)
         if not body:
@@ -1495,6 +1506,16 @@ def _xrd_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
     from spectral_inputs import check_twotheta
 
     check_twotheta(table["header"][0])
+    if explicit_xrd_card_request(request):
+        binding = xrd_peak_figure_parameters(request, native=True)
+        if binding.get("missing"):
+            raise ValueError(binding["missing"])
+        xrd_chart_source_table(path, native=True)
+        return {"route":"origin_spectra", "raw":str(path), "phases":binding["phases"],
+                "radiation":binding["radiation"], "sample_source":"candidate_cards",
+                "annotate":True, "sticks":"参考棒图" in request}
+    if re.search(r"(?:嵌入|插入|插到|放入)\s*(?:新建|新)?\s*(?:pptx?|powerpoint)", request, re.I):
+        return {"route":"origin_spectra","raw":str(path),"source_role_issue":"XRD 原生 OPJU 不等于嵌入新 PPT 的 Origin 对象，不自动替代交付"}
     spec = _xrd_request_spec(request)
     if spec["problems"]:
         raise ValueError("；".join(dict.fromkeys(spec["problems"])))
@@ -2014,23 +2035,56 @@ def xrd_peak_figure_intent(request):
             and re.search(r"晶面|hkl", s))
 
 
-def xrd_peak_figure_parameters(request):
-    """Build a bounded portable chart only when all requested work is bound."""
+_COMMERCIAL_XRD_CARD = re.compile(r"icdd|jcpds|pdf\s*[-#号]?\s*\d+[-–]\d+|pdf\s*(?:标准)?卡|商业(?:参考|标准)?卡", re.I)
+
+
+def explicit_xrd_card_request(request):
+    text = unicodedata.normalize("NFKC", request)
+    return bool(re.search(r"候选(?:物相|相)\s*(?:为|是|[:=])|(?:内置|预存)(?:的)?(?:参考卡片?|计算参考谱)|(?<![A-Za-z])COD[- #:]?\d+", text, re.I)
+                or _COMMERCIAL_XRD_CARD.search(text))
+
+
+_XRD_CARD_NAME = re.compile(r"(?:候选物相|候选相|样品|物相)\s*(?:是|为|[:=])\s*(.+)", re.I)
+_XRD_CARD_ID = re.compile(r"(?:用|按|使用|采用|依据)?(?:内置|预存)?(?:参考卡片?|卡号)?\s*(COD-\d{7})", re.I)
+
+
+def _declared_xrd_ids(text):
+    """Only exact catalog IDs, names, formulae or aliases; no elemental lookup."""
     from xrd_library import select
+    if _COMMERCIAL_XRD_CARD.search(text):
+        raise ValueError("内置 COD 计算参考谱不是 ICDD/JCPDS 商业 PDF 卡；请提供有权使用的特定卡数据，不会按元素代搜。")
+    ids = []
+    for clause in re.split(r"[,，;；。]", text):
+        q = _XRD_CARD_NAME.fullmatch(clause.strip()) or _XRD_CARD_ID.fullmatch(clause.strip())
+        if not q:
+            continue
+        if ids:
+            raise ValueError("请用一处声明列出全部候选，勿将候选物相与样品认定或组成混用。")
+        for name in re.split(r"[、和与及]", q[1]):
+            rows, unknown = select({"phases":[name.strip()]})
+            if unknown or not rows:
+                raise ValueError(f"未知候选物相 {name.strip()!r}；不会改按元素或近似相搜索。")
+            ids.extend(row["id"] for row in rows)
+    return list(dict.fromkeys(ids))
+
+
+def xrd_peak_figure_parameters(request, *, native=False):
+    """Build a bounded portable chart only when all requested work is bound."""
     text = unicodedata.normalize("NFKC", request).strip()
     guidance = ("例如：从 XRD 数据自动寻峰，标注晶面，做成可编辑 PPT，候选物相为 Fe，使用 Cu Kα 双线。"
                 "只按已知辐射筛选候选，不拟合、定量或构建 Origin 工程。")
+    if native:
+        guidance = "例如：读取原始 XRD 数据，用内置参考卡片标注候选晶面，候选物相为 Si，使用 Cu Kα 双线，生成 Origin 工程。"
     clauses = [v.strip() for v in re.split(r"[,，;；。]", text) if v.strip()]
-    phases, rad = [], None
+    try:
+        phases = _declared_xrd_ids(text)
+    except ValueError as error:
+        return {"missing":str(error)}
+    rad = None
+    if native and re.search(r"pptx?|powerpoint", text, re.I):
+        return {"missing":"此 XRD 原生工程入口只生成 OPJU，不能把它当作已嵌入可编辑 Origin 对象的 PPT。请单独导出或选择原生 PPT XY 图表。"}
     for clause in clauses:
-        q = re.fullmatch(r"(?:候选物相|候选相|样品|物相)\s*(?:是|为|[:=])\s*(.+)", clause, re.I)
-        if q:
-            names = [v.strip() for v in re.split(r"[、和与及]", q[1])]
-            for name in names:
-                rows, unknown = select({"phases": [name]})
-                if unknown or not rows:
-                    return {"missing": f"未知候选物相 {name!r}。" + guidance}
-                phases.extend(r["id"] for r in rows)
+        if _XRD_CARD_NAME.fullmatch(clause) or _XRD_CARD_ID.fullmatch(clause):
             continue
         rad_part = re.sub(r"^(?:使用|采用|用|辐射为|辐射[:=])\s*", "", clause, flags=re.I)
         if (_DOUBLET.fullmatch(rad_part) or _RADIATION.fullmatch(rad_part)
@@ -2044,12 +2098,22 @@ def xrd_peak_figure_parameters(request):
             rad = new
             continue
         rest = re.sub(r"\s+", "", clause.casefold())
+        # The built-in cards are computed references, never commercial standards.
+        rest = re.sub(r"(?:用|按|依据|根据|使用)?(?:内置|预存)(?:的)?(?:参考卡片|参考卡|计算参考谱)(?:中)?", "", rest)
+        rest = rest.replace("候选晶面", "晶面")
+        if native:
+            # Origin/XRD is a different deliverable from the no-host PPT XY chart.
+            rest = re.sub(r"(?:并)?(?:生成|建立|新建|绘制)(?:带晶面标注(?:和参考棒图)?的)?(?:可编辑)?(?:origin(?:pro)?(?:原生)?工程|opju)$", "", rest)
+            rest = re.sub(r"(?:在|用)?origin(?:pro)?(?:中|里)?", "", rest)
+            rest = rest.replace("读取", "").replace("核对候选峰位", "").replace("自动识别物相", "").replace("参考棒图","")
         words = (r"不启动origin|不使用origin|不用origin|无需origin|不打开origin|"
                  r"自动寻峰|自动标注|原始数据|寻峰|作图|绘图|曲线|图表|谱图|"
                  r"可编辑|原生|powerpoint|pptx?|xrd|hkl|标注|晶面|从|请|帮我|把|用|这份|数据|"
                  r"并|做成|生成|绘制|画成|画出|制作|的|图")
         if re.sub(words, "", rest):
             return {"missing": "有未绑定的操作或参数，未写入图稿。" + guidance}
+    if len(phases) > 12:
+        return {"missing":"请将单次候选范围限定在 1–12 条已存参考记录。"}
     if not phases or rad is None:
         return {"missing": "需要明确的" + "和".join(x for x,absent in (("候选物相",not phases),("辐射条件",rad is None)) if absent) + "。" + guidance}
     return {"phases": list(dict.fromkeys(phases)), "radiation": rad}
@@ -2184,15 +2248,15 @@ def xanes_source_table(source, *, energy_unit=None, declared_absorption=False):
     return table, factor
 
 
-def xrd_chart_source_table(scan):
+def xrd_chart_source_table(scan, *, native=False):
     """Validate one explicitly labeled measured trace, without matching or charting."""
     from spectral_inputs import check_twotheta
     scan = Path(scan)
-    if scan.suffix.lower() not in {".csv", ".tsv", ".txt", ".xy", ".dat"}:
+    if scan.suffix.lower() not in ({".csv", ".tsv", ".txt", ".xy", ".dat"} | ({".xlsx"} if native else set())):
         raise ValueError("Supply a two-column delimited scan with a 2theta/degree header and named intensity")
     table = _read_raw_table(scan)
     names, cols = table["header"], table["columns"]
-    if len(cols) != 2 or table["rows"] > 20000 or names[0].casefold() == "x":
+    if len(cols) != 2 or (not native and table["rows"] > 20000) or names[0].casefold() == "x":
         raise ValueError("Specify one 2theta/degree and one intensity column (up to 20,000 measured rows)")
     check_twotheta(names[0])
     if not (re.search(r"intens|counts?|cps|强度|计数", names[1], re.I) or names[1].strip() == "I"):

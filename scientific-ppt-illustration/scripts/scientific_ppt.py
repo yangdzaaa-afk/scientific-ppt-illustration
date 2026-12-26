@@ -579,6 +579,17 @@ def _source_args(plan):
         args["source"] = paths[0]
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
+    if route_id == "origin_spectra":
+        from route_support import explicit_xrd_card_request, raw_spectra_plan, _RAW_TABLE_SUFFIXES
+        if explicit_xrd_card_request(request) and (not paths or Path(paths[0]).suffix.lower() in _RAW_TABLE_SUFFIXES):
+            args["candidate_cards_request"] = True
+            try:
+                if not paths:
+                    raise ValueError("请提供一份原始 2θ / 强度扫描表")
+                args.update(raw_spectra_plan(request, paths, route_id))
+            except (OSError, ValueError) as exc:
+                args["source_role_issue"] = str(exc)
+            return args
     if plan.get('pdf_type_review'):
         ed=plan['pdf_type_review']
         if ed.get('issue'):return {'source_role_issue':ed['issue']}
@@ -781,6 +792,10 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]="Inspect one authored solid RGB fill; execution changes only the existing colour value in a new PPTX."
+            if mode == "origin_xrd_candidate_cards":
+                routed["parameters"] = binding.get("parameters", {})
+                routed["documents"] = ["references/xrd-phases.md"]
+                support["host_boundary"] = binding["delivery_boundary"]
             if mode == "origin_grouped_raw":
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/origin-curves.md","references/origin-changes.md"]
@@ -870,7 +885,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     _describe_source(plan,args)
     from workflow_actions import _READ_ONLY, _is_patch
     reference_inspection = plan.get("reference_inspection")
-    if paths and route_id in {"origin_lens", "origin_spectra"}:
+    if paths and route_id in {"origin_lens", "origin_spectra"} and not args.get("candidate_cards_request"):
         # Raw experimental data needs no user-written JSON: the table's columns
         # decide XANES vs XRD and the request text supplies the phases,
         # substrate, radiation, question or energy window.  JSON specs and

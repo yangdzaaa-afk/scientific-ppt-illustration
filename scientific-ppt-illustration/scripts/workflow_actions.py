@@ -793,8 +793,18 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             # phase screening -> native Origin labels/sticks from the frozen scan.
             from xrd_pipeline import run as xrd_pipeline_run
 
+            from route_support import explicit_xrd_card_request, xrd_peak_figure_parameters
+            request = manifest.metadata["request_text"]
+            candidate_scope = explicit_xrd_card_request(request)
+            if candidate_scope:
+                declared = xrd_peak_figure_parameters(request, native=True)
+                if (declared.get("missing") or args.get("sample_source") != "candidate_cards"
+                        or args.get("phases") != declared.get("phases") or args.get("radiation") != declared.get("radiation")
+                        or args.get("composition") or args.get("substrate")):
+                    raise ValueError("Unbound XRD candidate card or radiation; refusing element fallback")
             report = xrd_pipeline_run(
                 source_path("raw"), target, phases=args.get("phases"),
+                **({"candidate_only": True} if candidate_scope else {}),
                 composition=args.get("composition"), substrate=args.get("substrate"),
                 radiation=args.get("radiation"), tolerance=args.get("tolerance"),
                 shift=args.get("shift"), zero_shift=args.get("zero_shift"), top=args.get("top"),

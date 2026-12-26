@@ -37,7 +37,7 @@ from route_support import (  # noqa: E402
     journal_scope,
     origin_decks_parameters,
     ordered_origin_group_palette,
-    origin_group_build_intent,
+    origin_group_build_intent, explicit_xrd_card_request,
     xanes_report_parameters,
     xrd_peak_figure_intent,
     request_documents,
@@ -997,6 +997,13 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 "forbid_full_slide_picture": True, "capability_ids": ("C017",)}
         return _advice(query_text, [_route_summary(item, ["editable_xrd_hkl_chart"], 8700)],
                        constraints, matches, "保留实测数据、显式候选相与辐射；从数值寻峰并生成可编辑的原生 PPT 曲线。")
+    if (not comparing and not checking and "origin_spectra" not in blocked
+            and re.search(r"xrd|衍射", compact) and re.search(r"origin|opju", compact)
+            and re.search(r"原始(?:数据|扫描|谱)|自动寻峰", compact) and explicit_xrd_card_request(query_text)
+            and not re.search(r"不用|不启动|不使用|无需|不打开|放大窗|取样圈", compact)):
+        item = next(x for x in ROUTES if x["route"] == "origin_spectra")
+        return _advice(query_text, [_route_summary(item, ["declared_xrd_candidate_cards"], 8700)],
+                       constraints, matches, "指定卡号限定候选范围；未绑定的附加工作由数据入口拒绝，不转成按元素搜库或批量绘图。")
     if "xanes_report" not in blocked and xanes_report_parameters(query_text) is not None:
         item = {"route": "xanes_report", "primary": "scripts/origin_spectra.py",
                 "documents": ("references/origin-figures.md",), "secondary": (),
