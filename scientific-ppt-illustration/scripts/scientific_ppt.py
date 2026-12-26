@@ -524,7 +524,19 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         # mention of an apparatus or label into a reconstruction request.
         redraw_verb = r"(?:重绘|重画|复原|复刻|重建|重构|还原)"
         typed_picture = r"这[张幅](?:[\u3400-\u9fffA-Za-z0-9 /-]{0,18}?)(?:装置图|剖面图|结构图|原理图|示意图|流程图|机理图)"
-        depicted_redraw = visual_sources and any(
+        # A topical basis "按附件里的参考图，" and its whole-page action
+        # can be separated by a comma. Do not bridge sentences, negations,
+        # color-only references or local-object commands.
+        topic_redraw = visual_sources and re.search(
+            r"(?:^|[。；;！？!?])\s*(?:请\s*)?(?:按(?:照)?|根据|参照|照着)\s*"
+            r"(?:(?:附件(?:中|里)?的?|所附的?|这[张幅]|该)[\w /-]{0,20}?)?(?:参考图|附图|原图|截图)\s*[，,：:]\s*"
+            r"(?:请\s*)?(?:原样|忠实|完整地)?(?:复刻|重绘|重建|重画|复原)\s*(?:一[页张幅]|整[页张幅])"
+            r"(?P<output>(?=[^，,。；;！？!?]{0,45}(?:可编辑|原生))[^，,。；;！？!?]{0,55}(?:PPTX?|PowerPoint)(?![A-Za-z0-9_]))", q, re.I)
+        if topic_redraw and (re.search(r"局部|某个|单个|已有|现有|既有|已经存在|不可编辑|无[需须]可编辑",topic_redraw['output'])
+                             or re.search(r"(?:只|仅)(?:做|作|进行)?局部(?:修正|修改|编辑|改动)",q)):
+            topic_redraw=None
+        explicit_ref_draw = explicit_ref_draw or bool(topic_redraw)
+        depicted_redraw = visual_sources and (bool(topic_redraw) or any(
             re.search(r"按原图\s*(?:复刻|重绘|重建)(?:成|为)\s*(?:原生|可编辑)(?:的|可编辑|原生|\s)*(?:PPTX?|PowerPoint)", x, re.I)
             or (re.search(ref, x, re.I) and re.search(r"重绘|重画|复原|复刻|重建|重构|重新(?:绘制|画)|(?:画|绘制|做)成|redraw|recreate|reconstruct", x, re.I))
             # "还原" also means a local undo: require a whole reference as the
@@ -533,7 +545,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                          r"还原(?:成|为)\s*(?:可编辑|原生)(?:的|可编辑|原生|\s)*(?:PPTX?|PowerPoint)\s*$", x, re.I)
             or re.search(redraw_verb+r"\s*"+typed_picture, x)
             or re.search(r"(?:把|将)\s*"+typed_picture+r"\s*(?:原样|忠实|整体)?\s*"+redraw_verb,x)
-            for x in positive)
+            for x in positive))
         # PNG + reviewed dimensions/colour is still a whole rebuild, not an edit of a missing PPTX.
         if visual_sources and not depicted_redraw and route_id=="localized_style_edit":
             from scene_oblique_tube import request_guide

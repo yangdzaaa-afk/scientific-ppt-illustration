@@ -89,3 +89,53 @@ def test_plain_placement_and_named_preset_are_not_reconstruction(raster):
 ])
 def test_restore_word_must_not_turn_scoped_or_negated_requests_into_full_rebuild(raster,request_text):
     assert not plan_request(request_text,sources=[raster]).get("reference_inspection")
+
+# A source-basis topic and a whole-page command may be separated by a comma.
+# Preserve the difference between a new editable reconstruction and a request
+# to touch one element in a pre-existing deck.
+_WHOLE_TOPIC = ('请按附件中的装置参考图，复刻一页可以分别编辑部件的原生 PowerPoint 科研示意图。'
+                '尽可能保留原图的构图、颜色、立体关系、可见细节、留白和朴素材质；'
+                '不要自作主张美化、增加文字、猜测看不到的结构。不能把原图整张嵌进去。请给我 PPTX。')
+
+@pytest.mark.parametrize('text',[
+    _WHOLE_TOPIC,
+    "根据附件中的设备参考图，复刻一页原生PPT示意图，保留颜色及材质。",
+    '参照附件中的装置参考图，重绘一页可编辑 PowerPoint；逐个部件可改，保持颜色和材质。',
+    '请按照所附的芯片参考图：忠实复刻一张可编辑原生 PPT，保留原图颜色和材质，不要美化。',
+])
+def test_explicit_topic_then_whole_native_page_inspects_original(raster,tmp_path,text):
+    original=raster.read_bytes();out=tmp_path/'draft'
+    first=run_request(text,sources=[raster],destination=out)
+    assert first['status']=='needs_input' and not out.exists()
+    h=first['reference_inspection'];spec=h['advanced_plan_template']
+    assert spec['sha256']==sha256(original).hexdigest() and not spec['scene_ir']['objects']
+    assert h['user_request']==text and h['style_policy']['mode']=='preserve'
+    spec['scene_ir']['objects']=[
+        {'id':'Housing','type':'rect','geometry':{'x':10,'y':10,'width':90,'height':55},'style':{'fill':'829FA5'}},
+        {'id':'Front','type':'ellipse','geometry':{'x':23,'y':20,'width':25,'height':12},'style':{'fill':'405A62'}}]
+    plan=tmp_path/'plan.json';plan.write_text(json.dumps(spec))
+    result=run_request(text,sources=[raster,plan],destination=out)
+    assert result['status']=='succeeded' and raster.read_bytes()==original
+    with ZipFile(out/'figure.pptx') as z: assert not any(n.startswith('ppt/media/') for n in z.namelist())
+    assert json.loads((out/'reconstruction.json').read_text())['delivery_status']=='draft_pending_visual_review'
+
+@pytest.mark.parametrize('text',[
+    '按附件中的参考图，复刻一张局部标签为可编辑 PowerPoint 元素。',
+    '请按照附件里的参考图，重绘一页已经存在的原生 PowerPoint，只作局部修正。',
+    '按附件中的装置参考图，只改一个部件的颜色，其他不改。',
+    '仅核对这句：“请按附件中的装置参考图，复刻一页可编辑 PowerPoint”，不要生成PPT。',
+    '请按附件中的装置参考图，不要复刻一页可编辑 PowerPoint；只检查现在的颜色和样式。',
+    '请按附件中的装置参考图，复刻一页可以分别编辑部件的原生 PowerPoint；只改一个标签，其他不改。',
+    '请按附件中的装置参考图，复刻一页可以分别编辑部件的原生 PowerPoint；只检查，不要生成新的PPT。',
+    '按附件中的参考图，复刻一页原生 PPT，给出精确原子坐标。',
+    '附件只作配色参考，修改已有 PPT 中的左侧装置，其他不改。',
+])
+def test_topic_clause_does_not_discard_actual_scope_or_consent(raster,text):
+    plan=plan_request(text,sources=[raster])
+    assert not plan.get('reference_inspection')
+
+def test_whole_native_page_cannot_silently_replace_supplied_existing_deck(raster,tmp_path):
+    p=tmp_path/'existing.pptx';p.write_bytes(b'not an editable source fixture')
+    for paths in ([p,raster],[raster,p]):
+        result=plan_request(_WHOLE_TOPIC,sources=paths)
+        assert not result.get('reference_inspection') and 'existing editable deck' in result.get('source_role_issue','')
