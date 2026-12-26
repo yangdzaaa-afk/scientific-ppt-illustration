@@ -36,16 +36,25 @@ def _finding(code, severity, message, **extra):
     return {"code": code, "severity": severity, "message": message, **extra}
 
 
+def _declaration(row):
+    match=_CAPTION.match(row["text"])
+    if match:return _kind(match[1]),match[2],match.end()
+    native=row.get("native_caption")
+    if native:return native["kind"],native["label"],native["prefix_end"]
+    return None
+
+
 def _captions(index):
     result = defaultdict(list)
     for row in index["paragraphs"]:
         if row.get("role") == "text_box" or row.get("container") == "text_box":
             continue
-        match = _CAPTION.match(row["text"])
-        if match:
-            kind = _kind(match[1])
-            result[kind].append({"label": match[2], "paragraph": row["paragraph"],
-                                 "text": row["text"], "role": row["role"]})
+        declaration=_declaration(row)
+        if declaration:
+            kind,label,end=declaration
+            result[kind].append({"label":label,"paragraph":row["paragraph"],"title_start":end,
+                                 "text": row["text"], "role": row["role"],
+                                 **({"declaration_basis":row["native_caption"]["basis"]} if row.get("native_caption") else {})})
     return result
 
 
@@ -143,10 +152,10 @@ def _check_references(index, captions, require=True, companions=(), role="provid
             continue
         # A caption's own number is a declaration, not a citation. Subsequent
         # references in its prose (e.g. "see Fig. S4") still need real targets.
-        declaration = _CAPTION.match(text)
+        declaration = _declaration(row)
         caption = bool(declaration or row["role"] in {"Figure", "Table", "Scheme", "Equation"})
         if declaration:
-            text = text[declaration.end():]
+            text = row["text"][declaration[2]:]
         for kind, label in _citation_labels(text):
             if kind == "pending_range":
                 if doc is index:

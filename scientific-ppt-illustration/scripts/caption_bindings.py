@@ -14,11 +14,13 @@ def catalog(documents, caption_pattern):
     for role,index,captions in documents:
         for kind,group in captions.items():
             for c in group:
-                after=c["text"][caption_pattern.match(c["text"]).end():]
+                start=c["title_start"] if "title_start" in c else caption_pattern.match(c["text"]).end()
+                after=c["text"][start:].lstrip()
                 records[(kind,c["label"].casefold())].append({
                     "document_role":role,"file":Path(index["source"]).name,
                     "source_sha256":index["source_sha256"],"paragraph":c["paragraph"],
-                    "label":c["label"],"declared_panels":sorted({m[1].lower() for m in _MARKER.finditer(after)}) if kind in ("Figure","Scheme") else []})
+                    "label":c["label"],**({"declaration_basis":c["declaration_basis"]} if "declaration_basis" in c else {}),
+                    "declared_panels":sorted({m[1].lower() for m in _MARKER.finditer(after)}) if kind in ("Figure","Scheme") else []})
     return records
 
 

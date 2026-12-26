@@ -184,6 +184,10 @@ def _properties(node, *, defaults=False, theme=None):
                 W + s for s in ("keepNext", "keepLines", "widowControl", "pageBreakBefore")
             }:
                 values[prop.tag[len(W):]] = _enabled(prop)
+            elif prop.tag in {W+s for s in ("vanish","webHidden","specVanish","vertAlign","position","rStyle")}:
+                name=prop.tag[len(W):]
+                values["caption_guard."+name]=(_enabled(prop) if name in ("vanish","webHidden","specVanish") else
+                    True if name=="rStyle" else prop.get(W+"val")!={"vertAlign":"baseline","position":"0"}[name])
             elif prop.tag == W + "outlineLvl":
                 values["outlineLvl"] = prop.get(W + "val")
             elif prop.tag in {W + s for s in ("rFonts", "sz", "spacing", "ind", "jc")}:
@@ -473,6 +477,7 @@ def _hyperlinks(root, relationships=None):
 
 def _paragraphs(root, styles, cascade, default):
     rows = []
+    native_prefixes = None
     bibliography = False
     abstract_block = False
     for number, paragraph in enumerate(root.iter(W + "p"), 1):
@@ -513,6 +518,16 @@ def _paragraphs(root, styles, cascade, default):
                 standalone_math=has_math and not plain_text.strip(),
                 outline_level=outline,
             )
+        native_caption=None
+        if (container=="body" and paragraph.getparent().tag==W+"body" and not _CAPTION.match(text)
+                and (semantic_style.get("id") or "").casefold()=="caption"
+                and (semantic_style.get("name") or "").casefold() in ("caption","题注")
+                and (paragraph.find(W+"fldSimple") is not None or paragraph.find(W+"r/"+W+"fldChar") is not None)
+                and not any(effective.get("caption_guard."+k) for k in ("vanish","webHidden","specVanish","vertAlign","position","rStyle"))):
+            from native_caption_labels import saved_prefixes,declaration
+            if native_prefixes is None:native_prefixes=saved_prefixes(root)
+            native_caption=declaration(text,native_prefixes.get(paragraph))
+            if native_caption:role,confidence,basis=native_caption["kind"],0.98,native_caption["basis"]
         if role == "references_heading":
             bibliography = True
         elif role == "text_box":
@@ -544,6 +559,7 @@ def _paragraphs(root, styles, cascade, default):
         }
         rows.append({
             "paragraph": number, "text": text, "style_id": style_id,
+            **({"native_caption":native_caption} if native_caption else {}),
             **({"identity_text": _visible_text(paragraph, scripts=True)}
                if paragraph.find(".//" + W + "vertAlign") is not None else {}),
             "style_name": style.get("name"), "role": role,
