@@ -571,7 +571,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             source_role_issue = "Supply an existing jobs JSON with its local numerical tables"
         else:
             try:
-                tables, jobs = inputs(source_paths[0], source_paths[1:])
+                tables, jobs = inputs(source_paths[0], source_paths[1:], bind_wt=True)
                 check_modes(request,jobs)
                 source_paths = [source_paths[0], *tables]
                 analysis_jobs = {"jobs":jobs, "tables":[str(f.relative_to(source_paths[0].parent)) for f in tables]}

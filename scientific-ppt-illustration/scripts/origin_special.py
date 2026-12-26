@@ -324,9 +324,26 @@ def eis(job, col, graph):
 
 
 def wavelet(job, col, graphs):
+    from wt_exafs_contract import settings
+    bound = settings(job)
     k = col(job["k"])
+    chi = col(job["chi"])
     increasing(k)
+    if not 16<=len(k)<=65536 or not np.isfinite(k).all() or not np.isfinite(chi).all() or k[0]<0:
+        raise ValueError("WT needs 16–65536 finite increasing nonnegative k samples and finite chi")
     dk = k[1] - k[0]
+    if not np.allclose(np.diff(k),dk,rtol=1e-6,atol=1e-12):
+        raise ValueError("WT requires uniform measured k spacing; no resampling")
+    if bound["declared_delta_k"] is not None and not np.isclose(dk,bound["declared_delta_k"],rtol=1e-6,atol=1e-12):
+        raise ValueError("delta_k disagrees with source spacing; no resampling")
+    bound.update(source_samples=len(k),source_k_range=[float(k[0]),float(k[-1])],delta_k=float(dk))
+    if (window:=bound["requested_k_range"]) is not None:
+        if window[0]<k[0] or window[1]>k[-1]:
+            raise ValueError("Requested k_range extends beyond the supplied source; no extrapolation")
+        region=(k>=window[0]) & (k<=window[1])
+        k,chi=k[region],chi[region]
+        if len(k)<16:raise ValueError("k_range must enclose at least 16 actual samples")
+    bound["used_k_range"]=[float(k[0]),float(k[-1])]
     weight = job["kweight"]
     existing = job.get("input_weight", 0)
     kernel = job.get("kernel", "cauchy")
@@ -334,7 +351,6 @@ def wavelet(job, col, graphs):
     if (
         len(k) < 16
         or min(k) < 0
-        or not np.allclose(np.diff(k), dk, rtol=1e-6, atol=1e-12)
         or type(weight) != int
         or not 0 <= weight <= 3
         or type(existing) != int
@@ -352,7 +368,7 @@ def wavelet(job, col, graphs):
     if type(limit) != int or not 2 <= limit <= len(k):
         raise ValueError("output_columns must select existing k samples")
     size = 1 << (2 * len(k) - 1).bit_length()
-    spectrum = np.fft.fft(col(job["chi"]) * k ** (weight - existing), n=size)
+    spectrum = np.fft.fft(chi * k ** (weight - existing), n=size)
     if kernel == "cauchy":
         order = job["order"]
         if "width" in job or type(order) != int or not 2 <= order <= 200:
@@ -409,6 +425,10 @@ def wavelet(job, col, graphs):
         kernel=kernel,
         fft_size=size,
         phase_corrected=False,
+        **bound,
+        resampled=False,
+        target_weight=weight,
+        output_k_range=[float(k[0]),float(k[limit-1])],
         input_weight=existing,
         applied_weight=weight - existing,
         input_samples=len(k),
