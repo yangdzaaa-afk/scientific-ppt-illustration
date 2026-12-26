@@ -57,3 +57,5 @@ For a flat, consistently bordered single PNG of projected facets or ordinary pla
 对白底、只有圆形投影的单帧 PNG，可运行
 `python scripts/reference_reconstruction.py disk-layers source.png candidate.json`。
 依赖见 `requirements-micro.txt`。该命令只生成待核对的 Scene IR，依据可见弧线、交叠区边界和表面采样估计前后顺序、圆心、半径及填充。纯色保持纯色，有连续明暗的区域可以使用线性渐变近似。不会默认添加高光。请核对 `scene_ir.metadata` 中的 `behind_front`、接触未定项 `unresolved_contact_pairs` 和颜色残差，确认后再用常规 build 流程。遮挡下的延伸只是二维假设，不能据此确定化学身份、三维坐标或粒径数据。混合装置、文字、空心轮廓、复杂纹理或顺序不清的区域需要另行审阅。
+
+**可见直边孔窗、镂空层与切面。** `visible-polygons` 现在也会尝试将一个平涂连通面的外边界和 1–8 个完全封闭、可分辨的直边留空（每个有 3–8 条足够长的直边）一起提交审核。参考图上被其他颜色占据的内部区域，不一定是真正的物理孔；候选只表示这块可见颜色在那里不出现，不恢复背面。逐项看 `review.png`，核对报告中的 `excluded_polygons_px`，再给候选号及准确原生命名。确认后是**一个带反向内轮廓的原生形状**，不是多个碎片或用背景色遮盖的“假孔”。孔内可看到独立对象或后来修改的底色，修改形状填充不会把孔填实。普通平面仍走原路径；旧版已审核的候选文件按原算法、原编号校验。可分辨的圆/椭圆、曲线、细桥、贴边、内部未分清或超过预算时，整体留待人工复核，不悄悄填平；亚像素圆角不是可测证据。PNG + 已审核计划才生成 PPTX；单张 PNG 和一句话不等于已经反演了 3D。

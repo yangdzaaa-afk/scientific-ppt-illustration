@@ -111,11 +111,11 @@ def _curve(mask,np,measure):
     return (pts,round(float(iou),6)),None
 
 
-def extract(source):
-    return _analyze(*_capture(source))
+def extract(source,*,include_enclosed=True):
+    return _analyze(*_capture(source),include_enclosed=include_enclosed)
 
 
-def _analyze(rgb,codes,digest):
+def _analyze(rgb,codes,digest,*,include_enclosed=True):
     np,ndi,measure=_deps();h,w=codes.shape
     edge=np.concatenate([codes[0],codes[-1],codes[1:-1,0],codes[1:-1,-1]])
     bg,count=Counter(map(int,edge)).most_common(1)[0]
@@ -170,6 +170,13 @@ def _analyze(rgb,codes,digest):
             if clearance.max()<4.5:
                 rejected['small_or_thin']+=1;continue
             fit,why=_curve(mask,np,measure)
+            enclosed=None
+            if include_enclosed and why=='non_simple_or_holes':
+                from reference_flat_cutouts import fit_visible,METHOD as RING_METHOD,BOUNDARY as RING_BOUNDARY
+                report['method']=RING_METHOD;report['enclosed_boundary']=RING_BOUNDARY
+                if sl[0].start==0 or sl[1].start==0 or sl[0].stop==h or sl[1].stop==w:why='enclosed_component_touches_page_edge'
+                else:enclosed,why=fit_visible(mask,[sl[1].start,sl[0].start],min_area,_curve,np,ndi,measure)
+                if enclosed:fit=(enclosed['shell'],enclosed['iou'])
             parts=[(mask,sl,fit)]
             if why=="complex_concave_face" and max(mask.shape)>=64:
                 # One bounded cut for a concave visible face with several notches.
@@ -205,6 +212,8 @@ def _analyze(rgb,codes,digest):
                 sy,sx=np.unravel_index(np.argmax(dist),dist.shape)
                 rows.append({'rgb':f'{color:06X}','visible_pixels':int(part.sum()),'mask_self_iou':iou,'label_xy':[int(left+sx-1),int(top+sy-1)],
                              'polygon_px':np.round(pts,3).tolist(),'bbox_px':[left,top,box[1].stop,box[0].stop]})
+                if enclosed:
+                    rows[-1].update(excluded_polygons_px=enclosed['excluded_polygons_px'],native_clearance_px=enclosed['native_clearance_px'])
                 if len(parts)>1:rows[-1]['partition']='visible_fragment'
                 if len(rows)>LIMITS[2]:return refuse('polygon_budget')
     rows.sort(key=lambda r:(r['bbox_px'][1],r['bbox_px'][0],r['rgb']))
@@ -226,10 +235,13 @@ def propose(source, output):
         # This labelled PNG is inspection evidence only, never fed into the native build.
         draw=ImageDraw.Draw(image)
         for row in r['candidates']:
-            pts=list(map(tuple,row['polygon_px']));draw.line([*pts,pts[0]],fill='#146b6c',width=2)
+            for ring in [row['polygon_px'],*row.get('excluded_polygons_px',[])]:
+                pts=list(map(tuple,ring));draw.line([*pts,pts[0]],fill='#146b6c',width=2)
             x,y=row['label_xy'];draw.text((x,y),row['id'],fill='white',stroke_width=2,stroke_fill='black',anchor='mm')
         image.save(stage/'review.png');stage.rename(output)
+    extras=[len(row['excluded_polygons_px']) for row in r['candidates'] if row.get('excluded_polygons_px')]
     return {'status':r['status'],'reason':r.get('reason'),'candidate_count':len(r['candidates']),
+            **({'compound_candidates':len(extras),'enclosed_visible_exclusions':sum(extras)} if extras else {}),
             'measured_nonpaper_fraction':r.get('covered_nonpaper_fraction',0),'candidate_file':str(output/'candidates.json'),
             'candidate_sha256':sha256(raw).hexdigest(),'review_png':str(output/'review.png'),'pptx_written':False}
 
@@ -241,7 +253,11 @@ def selected_plan(source, proposal, expected_sha, names, output):
     if proposal.stat().st_size>2_000_000:raise ValueError('Candidate file exceeds budget')
     raw=proposal.read_bytes()
     if sha256(raw).hexdigest()!=expected_sha:raise ValueError('Candidate report changed since review')
-    r=json.loads(raw);actual=extract(source)
+    from reference_flat_cutouts import METHOD as RING_METHOD
+    r=json.loads(raw)
+    if not isinstance(r,dict) or r.get('method') not in (METHOD,RING_METHOD):raise ValueError('Unknown visible region proposal method')
+    # A previously reviewed simple-island report keeps its former IDs and byte-level evidence.
+    actual=extract(source,include_enclosed=r['method']==RING_METHOD)
     if r!=actual or not r['candidates']:raise ValueError('Candidate report does not match this exact reference or has no supported polygons')
     by_id={row['id']:row for row in r['candidates']}
     if (not isinstance(names,dict) or not names or not set(names)<=by_id.keys() or not all(
@@ -249,16 +265,18 @@ def selected_plan(source, proposal, expected_sha, names, output):
             or len(set(names.values())|{'ReferencePaper','ReviewedVisibleRegions'})!=len(names)+2):
         raise ValueError('Choose unique explicit native names for reviewed candidate IDs')
     w,h=r['size_px'];objects=[]
-    def polygon(name,points,color):
-        return {'id':name,'type':'path','geometry':{'commands':[
-            ['M',*points[0]],*([ 'L',*p]for p in points[1:]),['Z']]},'style':{'fill':color,'stroke':None}}
+    def polygon(name,points,color,excluded=()):
+        commands=[]
+        for ring in (points,*excluded):commands.extend([['M',*ring[0]],*(['L',*p] for p in ring[1:]),['Z']])
+        return {'id':name,'type':'path','geometry':{'commands':commands},'style':{'fill':color,'stroke':None}}
     if r['background_rgb']!='FFFFFF':
         objects.append(polygon('ReferencePaper',[(0,0),(w,0),(w,h),(0,h)],r['background_rgb']))
     objects.append({'id':'ReviewedVisibleRegions','type':'group','children':[
-        polygon(names[row['id']],row['polygon_px'],row['rgb']) for row in r['candidates'] if row['id'] in names]})
+        polygon(names[row['id']],row['polygon_px'],row['rgb'],row.get('excluded_polygons_px',())) for row in r['candidates'] if row['id'] in names]})
     data={'source':str(source.resolve()),'sha256':r['sha256'],'delivery_mode':'Native','visual_review':False,
           'style_policy':{'mode':'preserve','source_look':'flat'},'scene_ir':{'schema_version':1,'page':{'width':w,'height':h},'objects':objects,
-            'metadata':{'candidate_method':METHOD,'selection_sha256':expected_sha,'reviewed_names':names,'boundary':BOUNDARY}}}
+            'metadata':{'candidate_method':r['method'],'selection_sha256':expected_sha,'reviewed_names':names,'boundary':BOUNDARY,
+                        **({'enclosed_boundary':r['enclosed_boundary']} if any(row.get('excluded_polygons_px') and row['id'] in names for row in r['candidates']) else {})}}}
     output.parent.mkdir(parents=True,exist_ok=True)
     with output.open('x',encoding='utf8') as f:json.dump(data,f,ensure_ascii=False,indent=2);f.write('\n')
     return {'status':'selected_plan_written','plan':str(output),'selected_regions':len(names),'manual_vertices':0,'pptx_written':False}

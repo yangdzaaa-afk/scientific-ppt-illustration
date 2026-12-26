@@ -255,6 +255,11 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
             'reviewed_plan':'A fixed unrotated text node (explicit text_alignment, width and height) can be a source or target in scene_ir.connections. Use its rectangle frame sites 0 top / 1 left / 2 bottom / 3 right, not inferred glyph edges. Multiple declared leaders can share it in the same container.',
             'scope':'Keep a bare label as text; no plaque, proxy or automatic connection for nearby labels. Use tail:none when the observed leader has no arrow. A literal edit on its saved text box need not edit each line.',
             'doc':'references/native-connections.md'}
+    if path.suffix.lower()=='.png' and re.search(r'孔洞|开孔|孔隙|穿孔|多孔|镂空|开窗|窗口|perforat|cut[ -]?outs?|apertures?',request,re.I):
+        packet['review_visible_cutouts']={
+            'candidate_command':'scripts/reference_reconstruction.py visible-polygons PNG NEW_REVIEW_DIR',
+            'after_review':'select-visible-polygons PNG candidates.json names.json PLAN.json --expected-sha256 HASH; then supply PNG + PLAN.json to this native reconstruction request.',
+            'scope':'Review visible flat straight-sided contours, not inferred physical holes. An accepted compound face remains one editable shape with transparent exclusions; curved or unclear internal edges require a reviewed plan.'}
     return packet
 
 
