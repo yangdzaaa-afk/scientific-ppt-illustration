@@ -10,7 +10,9 @@ from office_output import xml
 from office_pictures import locate
 from origin_package import digest
 
-_LABEL = re.compile(r"^\s*(?:Figure\s*|Fig\.?\s*|图\s*)([1-9][0-9]*)(?=\s*(?:[。:：|、]|\.(?!\d)|\([a-z]\)|$))", re.I)
+# The whole artwork needs its own label boundary. An adjacent (a) can be
+# the identity of a single subfigure, not punctuation for the whole Figure.
+_LABEL = re.compile(r"^\s*(?:Figure\s*|Fig\.?\s*|图\s*)([1-9][0-9]*)(?=\s*(?:[。:：|、]|\.(?!\d)|$))", re.I)
 _NUMBER = re.compile(r"[1-9][0-9]*")
 
 
@@ -98,7 +100,7 @@ def _read_bound(archive, document):
     p = selected.pop()
     number = _caption(p)
     if not number:
-        raise ValueError("Review required: registered main caption has no verified Arabic Figure label")
+        raise ValueError("Review required: registered main caption has no verified whole-Figure label (a panel label cannot identify the entire artwork)")
     # Do not select by number if two captions in this manuscript visibly claim it.
     if any(q is not p and (_caption_style(q) or q.find(W + "fldSimple") is not None) and _caption(q) == number
            for q in root.find(W + "body").findall(W + "p")):

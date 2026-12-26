@@ -123,7 +123,7 @@ def _select(z,number, *, scheme=False):
     else:
         candidates=[p for p in body.iter(W+"p") if _candidate(p,number)]
     if len(candidates)!=1 or (not scheme and _number(candidates[0])!=number):
-        raise ValueError("No unique ordinary Caption or SEQ Figure label with the requested number")
+        raise ValueError("Need one verified whole-Figure caption or SEQ Figure label; a subpanel or ambiguous label cannot authorize replacing the entire artwork")
     caption=candidates[0]
     ambiguous_label=re.compile(r"^\s*(?:figure|fig\.?|图)\s*"+re.escape(number)+r"(?=\s*(?:[.。:：|、]|$))", re.I)
     for p in body.iter(W+"p"):
