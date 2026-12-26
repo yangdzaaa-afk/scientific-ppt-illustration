@@ -1,6 +1,6 @@
 interface:
-  display_name: "科研绘图与 Figure 改稿"
-  short_description: "pptskill 科研组图与局部改稿，Origin 曲线、饼图和嵌入对象，参考图重建、VESTA 与正文、SI 联动"
+  display_name: "科研绘图、Origin 分析与 Word 稿件"
+  short_description: "pptskill 原生 PPT 复刻与改稿，Origin 谱图分析与分组编辑，Word 期刊排版及正文、SI 交叉引用核查"
 
 policy:
   allow_implicit_invocation: true

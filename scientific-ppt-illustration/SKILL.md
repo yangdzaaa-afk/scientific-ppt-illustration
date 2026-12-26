@@ -1,6 +1,6 @@
 ---
 name: scientific-ppt-illustration
-description: pptskill。科研改稿中说“我们自己的 PPT skill”、只报 Figure 或 SI 子图号、接着截图要求微调时使用。处理 Origin/OPJU 和 PPT 嵌入图的晶面标注、曲线渐变、谱图取样圈、放大窗、饼图、语义配色、坐标轴与图例。用于“用pptskill做一个这个图”、参考图复刻、拆成可编辑 PPT、视觉验收、多面板组图、单原子与标签精修、正文和 SI 手改稿换图、Word 图注和交叉引用、印刷 PDF 与学术汇报。也用于 VESTA 批量渲染 POSCAR、CONTCAR 或 .vesta 构型，ChemDraw、分子、催化机理、实验装置、显微图与学术动画。
+description: pptskill。科研 Word 正文与 SI 按 JACS 等期刊排版、原生 REF 域和书签错绑核查，OriginPro 原始 CSV 谱图分析、XANES 边位、OPJU 原生分组曲线调色和联动图例，均可独立使用，无需 PPT。科研改稿中说“我们自己的 PPT skill”、只报 Figure 或 SI 子图号、接着截图要求微调时使用。处理 Origin/OPJU 和 PPT 嵌入图的晶面标注、曲线渐变、谱图取样圈、放大窗、饼图、语义配色、坐标轴与图例。用于“用pptskill做一个这个图”、参考图复刻、拆成可编辑 PPT、视觉验收、多面板组图、单原子与标签精修、正文和 SI 手改稿换图、Word 图注和交叉引用、印刷 PDF 与学术汇报。也用于 VESTA 批量渲染 POSCAR、CONTCAR 或 .vesta 构型，ChemDraw、分子、催化机理、实验装置、显微图与学术动画。
 ---
 
 # Scientific PPT Illustration
@@ -15,8 +15,10 @@ description: pptskill。科研改稿中说“我们自己的 PPT skill”、只�
 
 ```powershell
 python scripts/scientific_ppt.py --brief --execute --request "画一张 H 型电解池示意图，放在一页可编辑的 PPT 里。" --output cell.pptx
-python scripts/scientific_ppt.py --brief --request "按这张参考图原样重建可编辑的 PPT" --source reference.png
+python scripts/scientific_ppt.py --brief --request "按这张参考图原样重建可编辑的 PPT" --source reference.png --reference-json observations.json
 ```
+
+单张陌生参考图先用上面的只读命令，按需从新文件读取观察坐标和模板。不要重复跑完整检查，候选轮廓的科学含义仍需确认。
 
 主文/SI 只读核查时，简报保留全部异常，已匹配的重复引用显示总数和示例。如需完整逐项记录，在同一条 `--brief --execute` 命令加 `--audit-json 新报告.json`；不指定则仍只写 stdout。
 

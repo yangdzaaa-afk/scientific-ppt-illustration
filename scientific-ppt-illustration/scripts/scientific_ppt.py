@@ -1529,7 +1529,16 @@ def main(argv=None):
     parser.add_argument("--entity-label", action="append", default=[], help="label to resolve during source scanning")
     parser.add_argument("--entity-aliases", type=Path, help="JSON mapping of entity IDs to aliases")
     parser.add_argument("--audit-json", type=Path, help="optional new full report JSON for a host-free read-only --brief --execute; inputs stay unchanged")
+    parser.add_argument("--reference-json", type=Path, help="save full reference measurements during --brief discovery and print a compact handoff")
     args = parser.parse_args(argv)
+    if args.reference_json is not None:
+        if not args.brief or args.execute or len(args.source) != 1:
+            parser.error("--reference-json requires --brief with one reference image and no execution")
+        from readonly_report_file import new_target
+        try:
+            args.reference_json = new_target(args.reference_json)
+        except ValueError as exc:
+            parser.error(str(exc).replace("--audit-json", "--reference-json"))
     if args.audit_json is not None:
         if not args.brief or not args.execute or args.output or args.operations or args.allow_host or args.assemble or args.renderer:
             parser.error("--audit-json is for host-free read-only --brief --execute, not a new edit or output deck")
@@ -1580,7 +1589,18 @@ def main(argv=None):
             brief["source_role_issue"] = source_plan["source_role_issue"]
         if source_plan and source_plan.get("reference_inspection"):
             brief["reference_inspection"] = source_plan["reference_inspection"]
-        print(json.dumps(brief, ensure_ascii=False))
+        if args.reference_json is not None:
+            from readonly_report_file import save
+            from reference_handoff_brief import compact
+            if routed["route"] != "reference_figure_reconstruction" or "reference_inspection" not in brief:
+                parser.error("No reference inspection for this request")
+            packet = brief["reference_inspection"]
+            summary = compact(packet)
+            receipt = save(args.reference_json, packet)
+            receipt["scope"] = "full reference_inspection for this image, not a reviewed drawing plan"
+            summary["full_handoff"] = "Read the saved reference_json for measurements and templates."
+            brief.update(reference_json=receipt, reference_inspection=summary)
+        print(json.dumps(brief, ensure_ascii=False, separators=(",", ":")))
         return
     if args.execute:
         if args.entity_label or args.entity_aliases:
@@ -1600,7 +1620,7 @@ def main(argv=None):
                 parser.error("No read-only structured report to export")
             from readonly_report_file import save
             result["audit_json"] = save(args.audit_json, report)
-        print(json.dumps(result, ensure_ascii=False, indent=2))
+        print(json.dumps(result, ensure_ascii=False, **({"separators": (",", ":")} if args.brief else {"indent": 2})))
         if state["status"] != "succeeded":
             raise SystemExit(2)
         return
