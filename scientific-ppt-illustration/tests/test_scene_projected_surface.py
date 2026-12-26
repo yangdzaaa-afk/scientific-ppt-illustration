@@ -101,9 +101,9 @@ class ProjectedSurfaceTests(TestCase):
 
 
 def test_rendered_front_row_occludes_back_row_and_reversing_order_reverses_overlap(tmp_path):
-    import shutil,subprocess,pytest
-    soffice=shutil.which('soffice') or shutil.which('libreoffice')
-    if not soffice:pytest.skip('LibreOffice rendering host unavailable')
+    import pytest
+    from visual_pdf_host import render_pdfs
+
     np=pytest.importorskip('numpy');fitz=pytest.importorskip('fitz')
     rows=[{'start':[65,60],'end':[125,60],'sites':['red','red']},
           {'start':[70,63],'end':[130,63],'sites':['blue','blue']}]
@@ -114,8 +114,7 @@ def test_rendered_front_row_occludes_back_row_and_reversing_order_reverses_overl
         path=tmp_path/(name+'.pptx')
         compiler().compile({'schema_version':1,'page':{'width':200,'height':120},'objects':[obj]}).canvas.save(path)
         files.append(path)
-    subprocess.run([soffice,'-env:UserInstallation='+(tmp_path/'profile').as_uri(),'--headless','--convert-to','pdf',
-                    '--outdir',str(tmp_path),*map(str,files)],check=True,timeout=90,capture_output=True)
+    render_pdfs(tmp_path, files)
     def pixel(key):
         with fitz.open(tmp_path/(key+'.pdf')) as pdf:
             p=pdf[0];pix=p.get_pixmap(matrix=fitz.Matrix(200/p.rect.width,120/p.rect.height),alpha=False)

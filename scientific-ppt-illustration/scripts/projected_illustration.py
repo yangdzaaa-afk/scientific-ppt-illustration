@@ -86,7 +86,11 @@ def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
         # Fixed-view glossy media often receive soft environmental bounce at
         # the rim. Separate the thin silhouette from this diffuse response;
         # do not darken the whole sphere to obtain an editable outline.
-        stops = [(0,peak,opacity),(14,light,opacity),(34,blend(base,'FFFFFF',.36*specular),opacity),
+        # PowerPoint can center the radial fill despite its off-axis focus.
+        # Leave the brightest region to the movable reflection when present.
+        diffuse = specular * (.32 if gloss else 1)
+        stops = [(0,blend(base,'FFFFFF',diffuse),opacity),(14,blend(base,'FFFFFF',.70*diffuse),opacity),
+                 (34,blend(base,'FFFFFF',.36*diffuse),opacity),
                  (52,base,opacity),(79,blend(base,'2D1417',.64*edge_mix),opacity),
                  (100,blend(base,'2D1417',.39*edge_mix),opacity)]
     if droplet:
@@ -106,8 +110,9 @@ def sphere(canvas,name,x,y,r,base,*,opacity=100,gloss=True,
         highlight=appearance.reflection_scale if appearance else .42
         hx, hy = (x-r*.46, y-ry*.58) if light_from is None else (
             x+r*(2*focus[0]-1-highlight/2), y+ry*(2*focus[1]-1-highlight*.345))
+        shoulder_pos, shoulder_alpha = (40,.72) if tinted_body else (25,.55)
         canvas.ellipse(name+' / reflection',hx,hy,r*highlight,ry*highlight*.69,
-                       radial_gradient([(0,'FFFFFF',opacity*specular),(25,'FFFFFF',opacity*.55*specular),
+                       radial_gradient([(0,'FFFFFF',opacity*specular),(shoulder_pos,'FFFFFF',opacity*shoulder_alpha*specular),
                                         (100,'FFFFFF',0)],(.4,.36)))
     return body
 

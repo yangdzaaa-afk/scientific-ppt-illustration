@@ -39,7 +39,7 @@ def _projected_plan(appearance, parsed, values, context, budget, PreparedGeometr
     # editable illustration recipe, not a calibrated rendering equation.
     rough = material.roughness
     profile = SphereAppearance(material.specular_strength*(1-.3*rough),
-                               .32+.40*rough,material.edge_darkening,.17,.18)
+                               .66+.14*rough,material.edge_darkening,.17,.18)
     rim_from = appearance.get('rim_light_from')
     if rim_from is None and 'rim_light_opacity' in appearance:
         raise ValueError('rim_light_opacity requires an explicit rim_light_from')
