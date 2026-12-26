@@ -1625,6 +1625,11 @@ def _brief_result(state):
         if isinstance(report,dict) and "material_swatch" in report:
             report={k:report[k] for k in ("mode","object_count","material_swatch") if k in report}
             meta["report"]=report;artifact=dict(artifact,metadata=meta)
+        if (isinstance(report,dict) and state["metadata"]["route"]=="scene_compile"
+                and "compound_fills" in report):
+            report={k:report[k] for k in ("mode","object_count","source_svg_sha256","compound_fills",
+                    "sidecar_required","sidecar_object_count") if k in report}
+            meta["report"]=report;artifact=dict(artifact,metadata=meta)
         if isinstance(report,dict) and "authored_native_export" in report:
             report={k:report[k] for k in ("mode","object_count","authored_native_export","sidecar_required",
                     "sidecar_object_count") if k in report}

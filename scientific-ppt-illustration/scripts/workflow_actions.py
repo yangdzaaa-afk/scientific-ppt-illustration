@@ -1438,6 +1438,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
             if source.stat().st_size > MAX_BYTES: raise ValueError("SVG source exceeds 1 MB limit")
             loaded = import_svg(source.read_bytes())
+            if loaded['metadata']['source_sha256'] != frozen[source]:
+                raise ValueError('Supplied SVG differs from the frozen source')
         elif args.get("authored_scene"):
             from authored_scene_input import read
             if destination.suffix and destination.suffix.lower()!=".pptx":
@@ -1460,6 +1462,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         elif source.suffix.lower() == ".svg":
             report.update(source_svg_sha256=loaded["metadata"]["source_sha256"],
                           source_boundary="Editable authored vector geometry and text, not an inferred chemical structure")
+            if "compound_fills" in loaded["metadata"]:
+                report["compound_fills"] = loaded["metadata"]["compound_fills"]
     elif route == "crystal_structure":
         from crystal_scene import build_scene, load_structure, options_from_request
 

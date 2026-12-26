@@ -202,7 +202,7 @@ class SvgImportTests(unittest.TestCase):
         contents=['<image href="x.png"/>','<defs/>','<use href="#x"/>',
             '<svg/>','<script/>','<g opacity=".5"><rect width="20" height="20"/></g>',
             '<rect width="20" height="20" fill="url(#gradient)"/>',
-            '<rect width="20" height="20" fill-rule="evenodd"/>',
+            '<rect width="20" height="20" fill-rule="positive"/>',
             '<rect width="20" height="20" style="clip-path:url(#clip)"/>',
             '<rect width="20" height="20" onclick="anything"/>',
             '<g>Lost label<rect width="20" height="20"/></g>',

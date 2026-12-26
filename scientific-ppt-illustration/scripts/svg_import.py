@@ -138,6 +138,10 @@ def _properties(node,inherited,*,text=False):
         if opacity!='inherit' and _alpha(opacity,'opacity')!=1:
             raise ValueError('SVG object/group opacity compositing is unsupported; use paint opacity')
     result=dict(inherited)
+    # Distinguish source declaration (including an inherited/inline value) from
+    # the compatibility default used by the original geometry-only importer.
+    if supplied.get('fill-rule','inherit').strip()!='inherit':
+        result['_source_fill_rule']=True
     result['opacity']=(inherited.get('opacity',1) if opacity=='inherit'
                        else _alpha(opacity,'opacity'))
     # clip-path is not inherited. Explicit inherit is outside this subset.
@@ -571,6 +575,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if state==1:raise ValueError('SVG circular local reference is unsupported')
             if state==0:pending.append((child,0))
 
+    compound_work=0;resolved_fills=0;unbound_fills=0
     sequence=1;expanded_nodes=1
     contexts={'svg_root':{'matrix':matrix,'clip':clip_reference(root_properties['clip-path'])}}
     def next_id(*,scene_node=True):
@@ -588,7 +593,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         return result
 
     def walk(node,parent_matrix,inherited,depth,instance_path=(),clipped=False,symbol_view=None,in_symbol=False):
-        nonlocal commands
+        nonlocal commands,compound_work,resolved_fills,unbound_fills
         if not isinstance(node.tag,str):return None
         if depth>max_depth:raise ValueError('SVG expanded nesting depth budget exceeded')
         tag=_tag(node)
@@ -656,6 +661,26 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
                 raise ValueError('SVG clipped gradients are unsupported; original paint frame must be preserved')
             result.update(type='svg_path',geometry={'d':data,'matrix':list(current)},style=style)
             if paint_evidence:result['metadata']['paint_gradient']=paint_evidence
+            compound=sum(row[0]=='M' for row in parsed)>1
+            if not clipped and style['fill'] is not None:
+                rule=properties['fill-rule']
+                if compound and not properties.get('_source_fill_rule'):
+                    unbound_fills+=1
+                elif (compound or (rule=='evenodd' and tag in ('path','polygon','polyline'))):
+                    from svg_compound_fill import resolve_fill, separated_on_axis
+                    # Preserve independent original contours instead of refusing or
+                    # flattening disjoint glyphs/marks just because they share a d.
+                    if compound and rule=='nonzero' and separated_on_axis(parsed):
+                        return result
+                    if style['stroke'] is not None or isinstance(style['fill'],dict):
+                        raise ValueError('SVG compound fill requires solid fill only; original stroke/gradient cannot be replaced by a union border')
+                    # Bound arrangement work across expanded use instances, before GEOS.
+                    compound_work+=len(parsed)**2
+                    if compound_work>131072:raise ValueError('SVG compound fill document work budget exceeded')
+                    rows,record=resolve_fill(parsed,current,rule,max_path_commands)
+                    result.update(type='path',geometry={'commands':rows})
+                    result['metadata']['svg_compound_fill']=record
+                    resolved_fills+=1
         return result
 
     children=[value for child in root if (value:=walk(child,matrix,root_properties,2,
@@ -683,9 +708,10 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         scene['metadata']['viewport_policy']='outermost viewport maps to the slide; local clipPath becomes native contours; off-page geometry otherwise retained'
         if any(key.startswith('symbol-viewport-') and key not in ids for key in clip_refs):
             scene['metadata']['viewport_policy']='outermost viewport maps to the slide; explicit symbol viewport and local clipPath become static native contours; off-page geometry otherwise retained'
-    else:
-        if any(p['fill-rule']!='nonzero' for p in source_properties.values()):
-            raise ValueError('SVG only nonzero fill-rule is supported without clipping')
+    if resolved_fills or unbound_fills:
+        scene['metadata']['compound_fills']={'source_rule_resolved':resolved_fills,
+            'unbound_legacy_paths':unbound_fills,
+            'boundary':'Only explicitly source-declared fills resolved. Undeclared compound paths retain legacy geometry; visually review overlap and holes.'}
     from scene_compiler import SceneCompiler
     SceneCompiler(max_nodes=max_elements,max_depth=max_depth,max_path_commands=max_path_commands).prepare(scene)
     return scene

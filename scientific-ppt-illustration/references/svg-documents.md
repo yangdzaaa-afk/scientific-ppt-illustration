@@ -7,7 +7,7 @@
 "$SKILL_PYTHON" -B scripts/compile_svg.py --svg source.svg --output new-figure.pptx
 ```
 
-CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；任一目标已存在即拒绝。可用 --width/--height 覆盖页面大小。API `import_svg(source,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000,gradient_mode="strict",clip_options=None)` 只接收 XML 字符串或字节内容，不读取文件、URL或外部资源。默认严格模式拒绝 SVG 渐变；`gradient_mode="native-approximation"` 或 CLI `--gradient-mode native-approximation` 显式接受未校准的原生显示近似。`clip_options=ClipOptions(...)` 控制受限本地裁剪；仅求裁剪时需要可选几何环境。返回值是标准 Scene IR，可另存、加入原生标注，或与其他场景对象组合。
+CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；任一目标已存在即拒绝。可用 --width/--height 覆盖页面大小。API `import_svg(source,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000,gradient_mode="strict",clip_options=None)` 只接收 XML 字符串或字节内容，不读取文件、URL或外部资源。默认严格模式拒绝 SVG 渐变；`gradient_mode="native-approximation"` 或 CLI `--gradient-mode native-approximation` 显式接受未校准的原生显示近似。`clip_options=ClipOptions(...)` 控制受限本地裁剪；裁剪和显式复合填充规则求解需要可选几何环境。返回值是标准 Scene IR，可另存、加入原生标注，或与其他场景对象组合。
 
 ## 支持的文档子集
 
@@ -20,8 +20,12 @@ CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；�
 | 变换 | matrix/translate/scale/rotate/skewX/skewY | 完整 CSS transform 语法、奇异矩阵 |
 | 颜色 | #RGB/#RRGGBB、原有基本色、currentColor/inherit、受限逗号 rgb()/rgba() 数值/百分数；独立 alpha 与 fill-opacity 合成 | CSS4 空格/slash 语法、HSL/颜色配置文件、未知颜色 token |
 | 渐变 | 默认 strict 拒绝；显式 native-approximation 可解析本地线性/受限径向渐变与 stop/href 并编码原生填充，显示误差未认证 | SVG 显示等价性、外部 paint server、重复/循环/悬空引用、渐变描边、pad 以外扩展、不合几何约束的径向场 |
-| 样式 | presentation 属性继承、局部 inline style 覆盖、stop-opacity/fill-opacity 合成、描边宽度/端帽/连接/miter limit；裁剪适配器中的 nonzero/evenodd 填充与 clip-rule | CSS 样式表、class、未走裁剪适配器的 evenodd、dash、vector-effect、非1对象/组 opacity |
+| 样式 | presentation 属性继承、局部 inline style 覆盖、stop-opacity/fill-opacity 合成、描边宽度/端帽/连接/miter limit；裁剪适配器中的 nonzero/evenodd 填充与 clip-rule；未裁剪源的有界直边复合填充（见下） | CSS 样式表、class、未支持的复合曲线规则、dash、vector-effect、非1对象/组 opacity |
 | 裁剪 | 根级 defs 中的本地 clipPath、直接基本几何/use 子项的并集、嵌套交集、显式 symbol 视口的静态裁剪、纯色填充与受支持纯色描边实体的孔岛轮廓 | 被裁渐变、dash/markers/vector-effect/paint-order/context paint、零长度点端帽、mask/filter、任意交叉/相接填充环、live clip 关系 |
+
+**重叠和真孔。** 将作者 SVG 作为唯一附件，说“按参考图重建可编辑PPT”。当普通未裁剪的实色复合路径在源 SVG 显式声明 `fill-rule="nonzero"` 或 `evenodd`（含继承及 inline 覆盖）时，求每个区域按源绕向叠加后的填充，输出**一个**带原来源 ID 的原生可编辑轮廓。相反绕向可能确实抵消，不应一律合并。保持孔、各岛和原填充透明度；后续可按 `svg:原id` 定位改色。这是已计算的边界，不是 PPT 中可实时重算的原始布尔历史。源有明确规则但无法验证时直接报错，不给错误的候选。
+
+只求各环自身简单、直边、无可见描边/渐变的路径；只有填充可按 SVG 规则将末点连回起点，此操作绝不补画描边；若同一轴上所有子路径的控制点包围盒严格分开，nonzero 源沿用各自原生轮廓/描边，不因同属一个 d 而重画；这不是单条自交验证。求解时每路径最多 16 环、128 条输入命令、1024 个区域，另有文档累计和原生精度限制。空填充、量化后无法区分的孔、原生不支持的点接触岛等拒绝。SVG 标准默认 nonzero 且填充可隐式闭合，见 [SVG 2](https://www.w3.org/TR/SVG2/painting.html#FillRuleProperty)；此入口**不把缺省规则当作用户显式授权改写轮廓**。没有显式规则的复合源照旧保留原几何，回执 `compound_fills.unbound_legacy_paths` 非零意味着交叠和孔尚需人工比较，而不是已通过图像复验。只提供像素或手填 `svg_path.d` 时也不会推测填充规则。带渐变、曲线或描边的真实参考可能仍需经审阅的独立轮廓/描边计划。
 
 未知元素、属性和样式字段均拒绝。空组、零尺寸几何和无可绘制路径也拒绝。SVG 内的 title/desc 保存为元数据，不会变成页面可见文字；非空白文本不会被静默丢弃。要加标注，使用已有原生文本对象。
 
