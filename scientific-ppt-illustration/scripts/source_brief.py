@@ -10,6 +10,11 @@ def source_mode(plan):
     if plan.get("saved_panel_order"):return "saved_panel_order"
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
+    if route == "origin_spectra":
+        from route_support import explicit_xrd_card_request, _RAW_TABLE_SUFFIXES
+        paths = plan["sources"]
+        if explicit_xrd_card_request(plan.get("source_request", plan["request"])) and (not paths or Path(paths[0]).suffix.lower() in _RAW_TABLE_SUFFIXES):
+            return "origin_xrd_candidate_cards"
     if route=="scientific_data_plot" and "native_grouped_raw_lines" in plan["route"].get("matched_triggers",[]):return "origin_grouped_raw"
     if route == "scene_workflow" and plan["sources"] and Path(plan["sources"][0]).suffix.lower() == ".json":
         return "scene_request"
@@ -46,6 +51,8 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
+    "origin_xrd_candidate_cards": ("xrd_pipeline.run", "new .opju",
+                                  ["one measured 2theta/intensity table", "explicit candidate cards and radiation", "private Windows OriginPro"]),
     "origin_grouped_raw": ("origin_figures.build","new OPJU or new output directory",["one raw shared-X numeric table","declared X/Y column roles and common ordinate title","private registered Windows OriginPro; PowerPoint additionally for an embedded PPT"]),
     "pdf_type_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive point-size threshold"]),
     "saved_panel_order": ("edit_native.patch_pptx","new .pptx",["one saved native PPTX","explicit slide, complete ordered panel identities and companion labels","one existing row or column; retain current sizes"]),
@@ -96,7 +103,17 @@ def describe_binding(mode, plan, args, *, inspect_content):
     # These existing source validators are also used by the actual builders.
     # Do not run the solver/mesh extractor, compile scenes, or open a desktop.
     try:
-        if mode=="origin_grouped_raw":
+        if mode == "origin_xrd_candidate_cards":
+            receipt["delivery_boundary"] = "Specified COD calculations are candidates only. No elemental expansion, ICDD cards, phase confirmation, PPT, or OLE. Windows OriginPro is needed for a new OPJU."
+            if args.get("raw") and args.get("sample_source") == "candidate_cards":
+                from xrd_library import select, radiation, card_receipts
+                cards, missing_cards = select({"phases": args["phases"]})
+                if missing_cards:
+                    raise ValueError("Missing declared XRD candidates")
+                parameters = {"candidate_cards": card_receipts(cards),
+                              "radiation":args["radiation"], "radiation_components_angstrom":radiation(args), "candidate_only":True}
+                receipt["source_sha256"] = digest
+        elif mode=="origin_grouped_raw":
             group=args.get("native_grouped_raw",{})
             if group.get("panel"):
                 from hashlib import sha256

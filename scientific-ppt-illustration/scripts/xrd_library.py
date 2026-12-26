@@ -213,6 +213,12 @@ def metadata(row):
     return {k: v for k, v in row.items() if k not in ("sites", "lines")}
 
 
+def card_receipts(rows):
+    """Stable identities + provenance for user-declared, calculated reference cards."""
+    return [{"id":p["id"], "name":p["name"], "kind":p["kind"], "source":p["source"],
+             "cif_sha256":p["sha256"]} for p in rows]
+
+
 def select(spec, base=Path(".")):
     """Select catalog phases by identifier, name/alias, formula or element set."""
     phases = list(load())
