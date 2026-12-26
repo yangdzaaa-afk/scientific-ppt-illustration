@@ -435,7 +435,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         source_role_issue = "请分别提供一份旧稿和一份新稿，不要多次附上同一路径。"
 
     if repeated_attachments and routed["route"] == "manuscript_lint":
-        source_role_issue = "联合检查不能将重复的同一路径当作不同的文稿或规范。"
+        source_role_issue = "联合检查需要两份不同的来源文件，不能将重复的同一路径当作不同的文稿或规范。"
 
     # A CIF/POSCAR is a coordinate source, not a reconstruction JSON.
     # Lattice edges are not chemical bonds. Never call atom markers and
