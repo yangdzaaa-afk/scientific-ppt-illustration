@@ -83,7 +83,7 @@ CSV/TSV 或选定 XLSX 表/列，数值需有限。每个 job 给唯一 id、sou
 | pourbaix、phase_map | 同上，加 phases 列表及从 0 开始的物种编码。只展示已有稳定相数据，不求解热力学 |
 | volcano、benchmark | x、series，保留给定描述符与性能，不自动拟合火山形 |
 | sticks | x、y 为已知反射位置与强度 |
-| xanes_lcf | x、y、series 为共网格参考谱，非负且和为 1 的线性组合，输出分数、残差与 RMSE |
+| xanes_lcf | 同一表中 x 是共用能量，y 是样品，series 是参考谱；在全谱或指定 window 内求非负、和为 1 的拟合系数、残差、RMSE。不对齐/归一化，不将系数当化学比例 |
 | xanes_edge、peak_track | x、series、window、conditions，指定窗口内最大一阶导数或最大强度的位置随条件变化，不自动判定价态或归属峰 |
 | exafs_fit、rietveld | x、y、fit，可选 series 为已有路径/物相分量，绘制实验、给定拟合和残差。未执行 EXAFS 物理拟合或 Rietveld 精修 |
 | correlation_2d | x、series 为有序光谱列，均值中心化后计算同步矩阵。asynchronous=true 时 perturbation 须给均匀递增条件 |

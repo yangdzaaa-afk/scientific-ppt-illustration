@@ -254,7 +254,9 @@ def measure(job, col, graph, graphs, *, rrde_config=None):
         components = series() if "series" in job else {}
         if m == "xanes_lcf":
             from scipy.optimize import minimize
+            from xanes_lcf_contract import select
 
+            x, y, components, r["fit_scope"] = select(job, x, y, components)
             if job["y"] in components or len(components) < 2:
                 raise ValueError("Provide two or more independent reference standards")
             a = np.column_stack(list(components.values()))
@@ -262,6 +264,8 @@ def measure(job, col, graph, graphs, *, rrde_config=None):
             # Remove the common offset under sum(w)=1 and normalize the objective
             # to avoid scale-dependent early convergence on weak spectra.
             delta = a - a[:, :1]
+            if not np.any(delta):
+                raise ValueError("Unidentifiable standards: identical on the fitted energy rows")
             scale = positive(np.max(abs(delta)))
             design = delta / scale
             target = (y - a[:, 0]) / scale
