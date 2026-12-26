@@ -698,6 +698,13 @@ def _source_args(plan):
         args["source"] = paths[0]
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
+    if "native_material_swatch" in plan["route"].get("matched_triggers",()):
+        from native_material_swatch import requested,HELP
+        declared=requested(request)
+        if paths:args["source_role_issue"]="独立样块不引用已有文件；不要把本样块当作参考图重建或文件内材料编辑。"
+        elif not declared or declared.get("issue"):args["source_role_issue"]=(declared or {}).get("issue",HELP)
+        else:args["material_swatch"]=declared
+        return args
     if "authored_native_scene" in plan["route"].get("matched_triggers",()):
         from authored_scene_input import requested,read,HELP
         if requested(request) is not True:
@@ -1070,7 +1077,7 @@ def _describe_source(plan, args=None):
             if mode == "scene_request":
                 routed["parameters"] = binding.get("parameters", {})
                 support["host_boundary"] = "Source and requested intent only; execution needs a new directory and remains guarded."
-            if mode=="authored_native_scene":
+            if mode in {"authored_native_scene","native_material_swatch"}:
                 routed["parameters"]={}
                 support["host_boundary"]=binding["delivery_boundary"]
             if mode=="analysis_jobs_prepare":
@@ -1214,7 +1221,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
-    if "authored_native_scene" in plan["route"].get("matched_triggers",()) and (operations is not None or assemble or renderer):
+    if {"authored_native_scene","native_material_swatch"}.intersection(plan["route"].get("matched_triggers",())) and (operations is not None or assemble or renderer):
         args["source_role_issue"]="An as-is native scene export cannot apply extra operations, assembly or renderer overrides"
         operations,assemble,renderer=None,False,None
     if route_id=="origin_embedded_replacement" and (operations is not None or assemble or renderer):
@@ -1462,6 +1469,9 @@ def _brief_result(state):
     if artifact and artifact.get("path"):
         meta = dict(artifact["metadata"])
         report = meta.get("report")
+        if isinstance(report,dict) and "material_swatch" in report:
+            report={k:report[k] for k in ("mode","object_count","material_swatch") if k in report}
+            meta["report"]=report;artifact=dict(artifact,metadata=meta)
         if isinstance(report,dict) and "authored_native_export" in report:
             report={k:report[k] for k in ("mode","object_count","authored_native_export","sidecar_required",
                     "sidecar_object_count") if k in report}
@@ -1534,7 +1544,7 @@ def main(argv=None):
         from route_support import pdf_type_parameters
         routed = None if args.source or anchor_request(args.request) or pdf_type_parameters(args.request) else route(args.request)
         source_plan = None
-        if routed is None or "authored_native_scene" in routed.get("matched_triggers",()) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
+        if routed is None or {"authored_native_scene","native_material_swatch"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
             routed = {**source_plan["route"], "matches": source_plan["capabilities"]}
         brief = {

@@ -112,6 +112,8 @@ def _missing_parameters(action, execution):
         return ["explicit inter-step bindings required (no changes made): " + " -> ".join(args["unsupported_followup"])]
     if route=="reference_figure_reconstruction" and args.get("reference_anchor_move"):
         return [k for k in ("source","anchor_receipt","destination") if not args.get(k)]
+    if route=="scene_compile" and args.get("material_swatch"):
+        return [] if args.get("destination") else ["destination"]
     if route=="origin_embedded_replacement":
         return [k for k in ("source","donor","origin_pair_binding","destination") if not args.get(k)]
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
@@ -1360,7 +1362,13 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route == "scene_compile":
         # Explicit Scene IR JSON (schema_version 1, page, objects) -> editable
         # native PPTX, with the extended scientific adapters registered.
-        if source.suffix.lower() == ".svg":
+        if args.get("material_swatch"):
+            from native_material_swatch import scene as swatch_scene, requested as request_swatch
+            swatch=request_swatch(manifest.metadata["request_text"])
+            if swatch!=args["material_swatch"] or frozen or (destination.suffix and destination.suffix.lower()!=".pptx"):
+                raise ValueError("Standalone native swatch requires the declared material, no attachment, and a new PPTX/directory")
+            loaded=swatch_scene(swatch)
+        elif source.suffix.lower() == ".svg":
             from svg_import import import_svg, MAX_BYTES
 
             if source.stat().st_size > MAX_BYTES: raise ValueError("SVG source exceeds 1 MB limit")
@@ -1377,11 +1385,14 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 and "objects" in loaded and "page" in loaded):
             raise ValueError("scene_compile requires Scene IR JSON (schema_version 1 with page and objects)")
         target, report = _compile_scene_ir(loaded, destination, **({"portable_spheres":True} if args.get("portable_spheres") is True else {}),
-                                           **({"report_emitted_types":True} if args.get("authored_scene") else {}))
+                                           **({"report_emitted_types":True} if args.get("authored_scene") or args.get("material_swatch") else {}))
         if args.get("authored_scene"):
             report["authored_native_export"]={"input_sha256":frozen[source],"emitted_scene_types":report.pop("emitted_scene_types"),
                                              "boundary":"Native shapes from the authored plan, not automatic image reconstruction or visual acceptance."}
-        if source.suffix.lower() == ".svg":
+        if args.get("material_swatch"):
+            report["material_swatch"]={**swatch,"emitted_scene_types":report.pop("emitted_scene_types"),
+                                      "boundary":"Illustrative native shapes; not measured microstructure or freely rotatable 3-D."}
+        elif source.suffix.lower() == ".svg":
             report.update(source_svg_sha256=loaded["metadata"]["source_sha256"],
                           source_boundary="Editable authored vector geometry and text, not an inferred chemical structure")
     elif route == "crystal_structure":

@@ -11,6 +11,7 @@ def source_mode(plan):
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
     if "saved_origin_project_inventory" in plan["route"].get("matched_triggers",()):return "origin_project_inventory"
+    if "native_material_swatch" in plan["route"].get("matched_triggers",()):return "native_material_swatch"
     if "authored_native_scene" in plan["route"].get("matched_triggers",()):return "authored_native_scene"
     if route=="origin_embedded_replacement":return route
     if route == "entity_provenance" and plan["sources"]:
@@ -75,6 +76,7 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
+    "native_material_swatch": ("material_compiler.emit_material","new .pptx or output directory",["one named standalone swatch shape, recipe and base colour; no file required"]),
     "authored_native_scene": ("scene_delivery.compile_scene_ir","new .pptx or output directory",["one authored Scene IR JSON with page and native objects"]),
     "origin_project_inventory": ("origin_figures.inventory",None,["one .opj/.opju project","--allow-host and licensed Windows Origin to inspect all saved pages/layers"]),
     "origin_embedded_replacement": ("origin_package.replace","new .pptx",["named original and donor PPTX","one existing slide/object key in each"]),
@@ -147,6 +149,11 @@ def describe_binding(mode, plan, args, *, inspect_content):
             receipt["delivery_boundary"] = "Read-only candidate evidence, not confirmed identity or a written graph. Unsupported source types are reported as skipped; no Office or Origin host."
             parameters["sources"] = [{"name":Path(path).name, "sha256":plan["workflow"]["artifacts"]["source_"+str(i)]["sha256"]}
                                      for i,path in enumerate(plan["sources"],1)]
+        elif mode=="native_material_swatch":
+            from native_material_swatch import BOUNDARY
+            receipt["delivery_boundary"]=BOUNDARY
+            if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
+            if args.get("material_swatch"):parameters=args["material_swatch"]
         elif mode=="authored_native_scene":
             from authored_scene_input import BOUNDARY
             receipt["delivery_boundary"]=BOUNDARY

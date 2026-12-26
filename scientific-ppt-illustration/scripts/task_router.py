@@ -1722,6 +1722,14 @@ def _route_uncached(text: str) -> dict:
     constraints = sorted({hit for hits in blocked.values() for hit in hits})
     top = route_task(text, _blocked=blocked)
     matches, aliases = _catalog_matches(text, top_route=top)
+    if "scene_compile" not in blocked and re.search(r"材质样块|材质样片",text):
+        from native_material_swatch import requested
+        if requested(text) is not None:
+            item = next(row for row in ROUTES if row["route"]=="scene_compile")
+            advice = _route_summary(item,["native_material_swatch"],8100)
+            advice["documents"] = ["references/material-compiler.md"]
+            return assess_route(_advice(text,[advice],constraints,matches,
+                                "按明确声明生成一个原生材质样块；不推断实测材料或其余科研构图。"),text)
     if "scene_compile" not in blocked and re.search(r"场景|绘图方案|图形方案|scene|drawing plan", text, re.I):
         from authored_scene_input import requested
         if requested(text) is not None:

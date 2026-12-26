@@ -121,3 +121,7 @@ prepare 返回 `PreparedGeometry(plan, plan.bounds, path_commands, shape_count)`
 - [LightRig](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.lightrig?view=openxml-3.0.1) 与 [Shape3DType](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.shape3dtype?view=openxml-3.0.1)：原生三维 scene 光照与 `prstMaterial` 是另一套格式机制，旧 `native3d` 接口保留；新矢量配方没有把 roughness 写成 PBR 属性。
 
 下一项真实缺口是经过 PowerPoint 渲染校准的连续曲面光照与非轴向渐变拟合精度，而不是更多材质名称。更一般的曲面/相机、真实投影阴影和透明合成需要明确几何与独立数值/实机验证后组合；本轮不依赖并行光学/曲面模块。
+
+## 只需要画一个可编辑样块时
+
+无须先写场景 JSON：`scientific_ppt.py --brief --execute --request "画一个原生可编辑的金属球材质样块，基色 #B87333，左上光照，输出 PPT。" --output swatch.pptx`。也支持陶瓷平板、圆柱侧面的哑光聚合物等配对；可选末尾声明“纹理强度 0.15”。基色、材质与画框都须明确。无光照声明时使用左上示意光源，未声明纹理时为 0。产物为名为 `material-swatch` 的原生组；可按组移动或进入组修改形状。这个入口只绘制单独的固定视角示意样块，不推断实测材质、不美化其他图，也不把照片转换为 3-D 模型。
