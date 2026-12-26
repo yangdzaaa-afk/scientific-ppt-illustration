@@ -299,10 +299,12 @@ def _role(text, style, has_math, has_picture, standalone_math=False, outline_lev
         return "keywords", 0.97, "keywords marker"
     if re.fullmatch(r"(?:references|bibliography|参考文献)\s*[:：]?", lower):
         return "references_heading", 0.98, "bibliography heading"
-    if _AUTHOR.match(text) or style_name in {"author", "authors", "作者"} or _BYLINE.fullmatch(text):
-        return "author", 0.90, "author marker, style or byline"
+    if _AUTHOR.match(text) or style_name in {"author", "authors", "作者"}:
+        return "author", 0.90, "author marker or style"
     if style_name in {"title", "document title", "标题"} or style_id in {"title", "documenttitle"}:
         return "title", 0.95, "paragraph style"
+    if _BYLINE.fullmatch(text):
+        return "author", 0.90, "byline"
     if level := re.fullmatch(r"(?:heading|标题)\s*([1-9])", style_name or style_id):
         return f"heading{level[1]}", 0.98, "heading style"
     if outline_level is not None and 0 <= int(outline_level) <= 8:

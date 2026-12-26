@@ -282,6 +282,26 @@ def _check_format(index, spec):
                     f"{role} {key} differs from the selected spec", paragraph=row["paragraph"],
                     role=role, expected=rule["value"], observed=values,
                     kind=rule["kind"], strength=rule["strength"]))
+    for policy in spec.get("policies", []):
+        if not isinstance(policy, dict) or policy.get("strength") != "prohibited":
+            continue
+        terms = policy.get("excluded_title_words")
+        if not isinstance(terms, list) or not terms or not all(isinstance(t, str) and t.strip() for t in terms):
+            continue
+        pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, terms)) + r")\b", re.I)
+        for row in index["paragraphs"]:
+            if row["role"] != "title" or not row["text"].strip():
+                continue
+            executed.add(("title", "excluded_title_words"))
+            hits = pattern.findall(row["text"])
+            if hits:
+                findings.append(_finding("prohibited_title_word", "error",
+                    "The selected journal excludes these words from the manuscript title",
+                    role="title", paragraph=row["paragraph"], observed=hits,
+                    strength="prohibited", source_url=policy.get("source")))
+        if ("title", "excluded_title_words") not in executed:
+            pending.append({"role": "title", "property": "excluded_title_words",
+                            "reason": "no recognized manuscript title"})
     prov = spec.get("provenance", {})
     for role, rules in fields.items():
         for key, rule in rules.items():

@@ -3702,6 +3702,11 @@
        "strength": "optional"
       },
       {
+       "text": "标题不得使用 First 或 Novel，另需人工核对系列编号与缩写。",
+       "strength": "prohibited",
+       "excluded_title_words": ["First", "Novel"]
+      },
+      {
        "role": "abstract",
        "property": "words",
        "kind": "maximum",
@@ -3738,6 +3743,18 @@
      "part": "main",
      "rules": [
       {
+       "text": "标题不得使用 First 或 Novel，另需人工核对系列编号与缩写。",
+       "strength": "prohibited",
+       "excluded_title_words": ["First", "Novel"]
+      },
+      {
+       "role": "abstract",
+       "property": "words",
+       "kind": "maximum",
+       "value": 250,
+       "strength": "recommended"
+      },
+      {
        "role": "manuscript",
        "property": "words",
        "kind": "maximum",
@@ -3745,7 +3762,7 @@
        "strength": "required"
       },
       {
-       "text": "字数包括摘要、正文和图表题注与脚注，参考文献另计。",
+       "text": "字数包括摘要、正文及图表标题、脚注和题注，不包括参考文献。图表须靠近首次提及处，逐项检查图下编号和说明、表格简短标题。",
        "strength": "required"
       }
      ]
@@ -3773,7 +3790,7 @@
    "pending": [
     "期刊专属规则来自 ACS 官网 author guidelines 页的整理结果，但该页本次未下载为本地快照：source 只有 URL 与 sha256，没有 source.documents、snapshot 与英文 quote；条目只覆盖页面明列的稿件类型与上限，不得据此推断官网未写明的限制。",
     "ISSN 未见于本地语料（ACS 页面未下载），暂按公开书目信息记于 issn_bibliographic（检索用），投稿前请按 source.url 核对。",
-    "期刊专属规则共 8 条（4 个稿件类型分组）；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
+    "期刊专属规则覆盖 4 个分组；其余稿件类型、阶段只按 publishers.ACS 共享规则（SI、图稿尺寸等）执行。待下载期刊专属页面全文后补齐 quote 与上限。"
    ]
   },
   "accacs": {

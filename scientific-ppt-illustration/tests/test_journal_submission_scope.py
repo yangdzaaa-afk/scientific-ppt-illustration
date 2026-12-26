@@ -119,3 +119,42 @@ def test_nature_title_rule_has_specific_catalog_page_and_does_not_apply_to_si(tm
     assert r['journal_scope']['part']=='main' and r['companion']['journal_scope']['part']=='si'
     assert not [v for v in r['companion']['findings'] if v.get('role')=='title']
     assert all(x['source'].startswith('https://www.nature.com/') for x in r['rule_coverage']['manual_policies'])
+
+
+@pytest.mark.parametrize("title,words,expected", [
+    ("Novel Electrodes and FIRST Results", 264, ["Novel", "FIRST"]),
+    ("Novelty and Firsthand Evidence", 250, []),
+    ("First-order Reactions", 251, ["First"]),
+])
+def test_jacs_communication_title_and_split_abstract_are_scoped(tmp_path, title, words, expected):
+    d = Document()
+    d.add_paragraph(title, "Title")
+    d.styles.add_style("Abstract", WD_STYLE_TYPE.PARAGRAPH)
+    for n in (125, words - 125):
+        d.add_paragraph("trial " * n, "Abstract")
+    d.add_heading("Results", 1)
+    d.add_paragraph("A novel method was used first.")
+    main = tmp_path / "main.docx"
+    d.save(main)
+    assert not any(f["code"] == "prohibited_title_word" for f in _report(NC, [main])["findings"])
+    si = tmp_path / "SI.docx"
+    d.save(si)
+    query = "按 JACS Communication 投稿要求只读核查正文和 SI 的标题、摘要、图注、表格、原生 Word REF 域和书签，不修改原稿。"
+    result = _report(query, [main, si])
+    assert result["journal_scope"]["article_type"] == "Communication"
+    assert ["title", "excluded_title_words"] in result["rule_coverage"]["evaluated"]
+    titles = [f for f in result["findings"] if f["code"] == "prohibited_title_word"]
+    assert [f["observed"] for f in titles] == ([expected] if expected else [])
+    assert all(f["source_url"] == ACS_URL and f["strength"] == "prohibited" for f in titles)
+    counts = [f for f in result["findings"] if f.get("role") == "abstract"]
+    assert [f["observed"] for f in counts] == ([words] if words > 250 else [])
+    assert all(f["strength"] == "recommended" and f["source_url"] == ACS_URL for f in counts)
+    assert not any(f.get("role") in ("title", "abstract") for f in result["companion"]["findings"])
+
+
+def test_explicit_title_style_precedes_only_the_byline_guess():
+    from manuscript_semantics import _role
+    phrase = "Novel Electrodes and FIRST Results"
+    assert _role(phrase, {"name": "Title"}, False, False)[0] == "title"
+    assert _role("Alice Kent and Bob Stone", {}, False, False)[0] == "author"
+    assert _role("Authors: Alice Kent and Bob Stone", {"name": "Title"}, False, False)[0] == "author"
