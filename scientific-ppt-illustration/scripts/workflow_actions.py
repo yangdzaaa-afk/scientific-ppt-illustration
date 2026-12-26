@@ -1644,7 +1644,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             import sys
             spec.setdefault("visual_review", sys.platform == "win32")
         report = build_reference(config, destination, spec_override=spec,
-                                 **({"expected_plan_sha256":frozen[config]} if spec.get("portable_spheres") is True else {}))
+                                 **({"expected_plan_sha256":frozen[config]} if spec.get("portable_spheres") is True or "shared_opaque_depth" in spec else {}))
         target = destination / "figure.pptx"
     elif route == "path_text_edit":
         from path_text import build

@@ -260,6 +260,9 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
             'candidate_command':'scripts/reference_reconstruction.py visible-polygons PNG NEW_REVIEW_DIR',
             'after_review':'select-visible-polygons PNG candidates.json names.json PLAN.json --expected-sha256 HASH; then supply PNG + PLAN.json to this native reconstruction request.',
             'scope':'Review visible flat straight-sided contours, not inferred physical holes. An accepted compound face remains one editable shape with transparent exclusions; curved or unclear internal edges require a reviewed plan.'}
+    if re.search(r'相互遮挡|交错遮挡|相交面|交叉遮挡|共同深度|共享深度|局部深度|相机深度|shared depth|interleav.*occlusion',request,re.I):
+        packet['shared_opaque_mesh_guide']={'declaration':{'shared_opaque_depth':{'group':'<reviewed root group>','output':'editable_visible_faces'}},
+            'scope':'For two or more reviewed opaque mesh components in the same orthographic world/camera. Their local depth is solved together; the PNG alone does not identify depth or hidden geometry. See references/scene-mesh.md.'}
     return packet
 
 
@@ -303,6 +306,8 @@ def _normalise_request(data) -> dict:
     if ("component_groups" in data or "required_labels" in data) and (
             "scene_ir" in data or "chart_figure" in data or "objects" not in data):
         raise ValueError("component_groups and required_labels need a basic objects plan")
+    if 'shared_opaque_depth' in data and (not isinstance(data.get('scene_ir'),dict) or 'objects' in data or 'chart_figure' in data):
+        raise ValueError('shared_opaque_depth requires a reviewed native mesh scene, not raster or chart inference')
     if 'line_profiles' in data and (not isinstance(data.get('scene_ir'),dict) or 'objects' in data or 'chart_figure' in data):
         raise ValueError('line_profiles requires an explicit Native scene_ir')
     if 'face_paint' in data and (not isinstance(data.get('scene_ir'),dict) or 'objects' in data or 'chart_figure' in data):
@@ -420,7 +425,7 @@ def build(request: Path, output: Path, *, spec_override=None, expected_plan_sha2
         return build_chart_reference(request, output, spec)
     if "scene_ir" in spec:
         from reference_scene_bridge import build_scene_reference
-        if spec.get("portable_spheres") is True:
+        if spec.get("portable_spheres") is True or "shared_opaque_depth" in spec:
             return build_scene_reference(request,output,spec,expected_plan_sha256=expected_plan_sha256)
         return build_scene_reference(request, output, spec)
     shortlist = []

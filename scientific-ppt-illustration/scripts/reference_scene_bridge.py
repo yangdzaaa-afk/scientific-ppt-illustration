@@ -25,7 +25,7 @@ def plan_scene_reference(request, spec):
 
     request = Path(request)
     allowed = {'source','sha256','scene_ir','width_mm','region_px','review_regions',
-               'delivery_mode','require_split','embed_reference','visual_review','style_policy','portable_spheres','face_paint','line_profiles'}
+               'delivery_mode','require_split','embed_reference','visual_review','style_policy','portable_spheres','face_paint','line_profiles','shared_opaque_depth'}
     if set(spec)-allowed or not isinstance(spec.get('source'),str) or not isinstance(spec.get('scene_ir'),dict):
         raise ValueError('Scene IR reference plan needs source, sha256 and one explicit scene_ir; do not mix legacy objects or composition')
     if spec.get('embed_reference'):
@@ -88,6 +88,9 @@ def plan_scene_reference(request, spec):
     if spec['delivery_mode']=='Native' and any(k.startswith('rendered_') for k in used):
         raise ValueError('Rendered Scene IR nodes require explicit Hybrid mode')
     face_declaration = {}
+    if 'shared_opaque_depth' in spec:
+        from reference_shared_depth import declaration
+        face_declaration['shared_opaque_depth']=declaration(spec)
     if 'face_paint' in spec:
         from reference_face_paint import declaration
         face_declaration['face_paint'] = declaration(spec,style_policy)
@@ -111,7 +114,8 @@ def build_scene_reference(request, output, spec, *, expected_plan_sha256=None):
     request,output=Path(request),Path(output)
     if output.exists() or output.is_symlink():raise FileExistsError(output)
     portable=spec.get("portable_spheres") is True
-    if portable:
+    shared="shared_opaque_depth" in spec
+    if portable or shared:
         # A stored plan digest must refer to the actual authored file, not a
         # caller-supplied replacement dict. Only missing host-review defaults may differ.
         from reference_reconstruction import _normalise_request
@@ -125,13 +129,22 @@ def build_scene_reference(request, output, spec, *, expected_plan_sha256=None):
         def encoded(value):
             return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False)
         if encoded(_normalise_request(authored))!=encoded(spec):
-            raise ValueError("Portable reference issuance needs the exact reviewed plan, not replacement scene data")
+            raise ValueError(("Portable reference issuance" if portable else "Shared-depth issuance")+" needs the exact reviewed plan, not replacement scene data")
     planned=plan_scene_reference(request,spec)
     source=(request.parent/spec['source']).resolve(strict=True)
     output.parent.mkdir(parents=True,exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as folder:
         stage=Path(folder)/'result';stage.mkdir()
         scene=spec['scene_ir']; paint_receipt={}
+        if shared:
+            from reference_shared_depth import resolve
+            scene,depth_record=resolve(spec)
+            audit=stage/'shared-depth.audit.json';audit.write_text(json.dumps(depth_record,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
+            (stage/'shared-depth.reviewed-plan.json').write_bytes(data)
+            paint_receipt['shared_opaque_depth']={**planned['shared_opaque_depth'],'visible_members':depth_record['visible_members'],
+                'fully_hidden_members':depth_record['fully_hidden_members'],'visible_faces':len(depth_record['visible_faces']),
+                'audit':audit.name,'audit_sha256':sha256(audit.read_bytes()).hexdigest(),'reviewed_plan':'shared-depth.reviewed-plan.json',
+                'reviewed_plan_sha256':reviewed_sha}
         if 'face_paint' in spec:
             from reference_face_paint import resolve
             scene, measured=resolve(source,scene,planned['region_px'],planned['style_policy'])
@@ -170,6 +183,9 @@ def build_scene_reference(request, output, spec, *, expected_plan_sha256=None):
                 raise ValueError('Reference image may not be embedded as a delivered component')
         index=read_inventory(figure)
         rows=[r for slide in index['slides'] for r in slide['shapes']]
+        if shared:
+            from reference_shared_depth import verify_saved
+            verify_saved(rows,depth_record)
         pictures=[r['name'] for r in rows if r['type']=='pic']
         review=None;comparison=None
         if spec.get('visual_review'):
@@ -194,6 +210,10 @@ def build_scene_reference(request, output, spec, *, expected_plan_sha256=None):
                                 'scientific_fidelity':'requires_human_review'},
                 'scene_source':'scene.source.json','scene_record':'scene.record.json',
                 'scene_sidecar':'scene.sidecar.json' if (stage/'scene.sidecar.json').exists() else None}
+        if shared:
+            if sha256(request.read_bytes()).hexdigest()!=reviewed_sha:raise ValueError('Shared-depth reviewed plan changed during build')
+            report['native_editability']['shared_mesh_visibility']='Visible faces stay within their original named member groups. Fully hidden faces remain in the reviewed 3D model only.'
+            report['next_edit']['mesh_reprojection']='For a move or camera/depth change use shared-depth.reviewed-plan.json and the original PNG. scene.source.json contains only the visible paths for this camera.'
         if portable:
             if sha256(request.read_bytes()).hexdigest()!=reviewed_sha:
                 raise ValueError("Reviewed reference plan changed during build")

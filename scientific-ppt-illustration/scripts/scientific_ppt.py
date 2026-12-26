@@ -1783,6 +1783,7 @@ def _brief_result(state):
                 summary.update({k:report[k] for k in ("source_sha256","output_sha256","changed_parts","changes",
                                     "validation","untouched_parts","limitations") if k in report})
             if "native_gradient_stop" in report:summary["native_gradient_stop"]=report["native_gradient_stop"]
+            if "shared_opaque_depth" in report:summary["shared_opaque_depth"]=report["shared_opaque_depth"]
             if report.get("method_flow"):
                 summary.update({k:report[k] for k in ("node_count","edge_count","conditions","order","graph","native_reopened","boundary")})
             if "review_copy" in report:

@@ -133,3 +133,13 @@ tolerance允许且仅允许 VisibilityTolerance 的 depth、area_px2、normal、
 生成器提供 opaque/centroid 各两参数变体共四个PPTX，保留标准场景侧车、完整比较/可见性证据、参数差分、独立世界射线核验、逐文件审计和成本。worker 初交接的 not run 为当时状态；[第四轮实机证据](../assets/validation/round4-mesh-scene-macos-20261203.json) 已记录这四个变体在 PowerPoint 16.115.2 的显示、视检和保存重开，以及代表性根组和叶路径编辑。
 
 [第五轮索引证据](../assets/validation/round5-mesh-index-macos-20261203.json) 另覆盖 sparse-96、ribbons-6x6、apertures-dense 三个 indexed 页面的渲染、视检与保存重开，以及 sparse-96 根组移动和 apertures-dense 后板叶路径移动/改色。这是索引独立入口的实机范围，不能替代其他 Scene IR 场景的逐例验收。所测稀疏案例候选扫描明显减少，密集交叠无稳定耗时收益且可能更慢；具体测量和预算见索引文档。原独立接口关于量化微缝、数值容差、有限描边宽度、透视/透明和非精确谓词的边界完全沿用。
+
+### 审定参考图：多个部件在同一相机下相互遮挡
+
+每个部件各自设置 local_depth 只解决该部件内部的遮挡。两个交错构件在左边 A 在前、右边 B 在前时，互换两个普通 PPT 组的先后顺序无法解决。若你已掌握各自的三维顶点/面、确知它们属于同一世界坐标和同一正交相机，可以在**参考重建计划顶层**加一条：
+
+    "shared_opaque_depth":{"group":"Depth assembly","output":"editable_visible_faces"}
+
+scene_ir 中保留名为 Depth assembly 的原生根组；其两个或更多直接子对象仍是已有的 mesh_scene。每个子对象显式给出 layers（每层 name/vertices/faces，fill 可在层上声明，也可按原 Scene 规则从成员、组或场景继承明确的纯 RGB）、相同 camera、光照/环境光/剔除策略、共同预算，opaque_visibility 为 mode:local_depth、edge_mode:none；不给缝线（seam_width:0），不引入新材质。审计中会注明每层基色来自哪一级；没有声明颜色时不猜。其他固定页面对象仍按原顺序绘制。把审定计划和参考 PNG 一起交给自然语言复刻入口。未声明时仍按普通组工作，不从图片假设共享相机或正确的三维交叉。
+
+构建时所有这些原始面仅送入一次共同的原生遮挡计算，然后按原部件名分组。一个可见源面的名称仍为「部件 / 层 / face 原索引」；层名在不同部件间可重复。可指定确切页及形状名修改该可见面的填充，不会改其他面或前方夹片。真正完全挡住的面/部件不伪造为透明 PPT 对象；完整几何与输入指纹保存在 shared-depth.reviewed-plan.json，审计的源层、源面及可见归属见 shared-depth.audit.json。变动摄像机、三维位置或要露出原隐藏面时，改原计划并重新计算，不要把已裁去的二维面当成实体模型拖开。本路线不接受透视、半透明、不同相机/光照、带处理阶段或独立变换的网格、共享表面的描边重画以及依赖帧变化的布局/连接符；无法消解的共面重叠或超预算时不生成替代稿。边缘仍须结合实际渲染复核。
