@@ -53,6 +53,42 @@ def _read_table(table):
     return header,rows
 
 
+_DASH = {"solid":"SOLID", "dash":"DASH", "dot":"ROUND_DOT", "dash_dot":"DASH_DOT"}
+
+
+def _line_styles(panel):
+    return panel.get("line_styles", ["solid"] * len(panel["colors"]))
+
+
+def _key_kind(panels):
+    kinds = {p["kind"] for p in panels}
+    return kinds.pop() if len(kinds) == 1 else "color_only"
+
+
+def _apply_dash(line, key):
+    from pptx.enum.dml import MSO_LINE_DASH_STYLE
+    line.dash_style = MSO_LINE_DASH_STYLE[_DASH[key]]
+
+
+def _draw_key(canvas, name, kind, color, dash, box, line_pt, marker_pt):
+    """Match the data mark. A mixed-kind legend may only claim common colors."""
+    from pptx.util import Pt
+    from pptx_primitives import U
+    x, y, w, h = box
+    mid = x + w/2
+    if kind in ("line","line_symbol"):
+        key = canvas.path(name,[("M",x,y),("L",x+w,y)],None,color)
+        key.line.width = Pt(line_pt)
+        _apply_dash(key.line, dash)
+    if kind in ("scatter", "line_symbol"):
+        diam = min(float(Pt(marker_pt))/U, w, .8*h)
+        canvas.ellipse(name if kind=="scatter" else name+" marker",
+                       mid-diam/2,y-diam/2,diam,diam,color)
+    elif kind in ("column","color_only"):
+        side = min(w, .64*h, float(Pt(6))/U)
+        canvas.rect(name,mid-side/2,y-side/2,side,side,color)
+
+
 def _prepare(request,spec):
     from reference_reconstruction import inspect_reference
     if (set(spec)-{"source","sha256","chart_figure","width_mm","delivery_mode","embed_reference","require_split","visual_review","style_policy"}
@@ -77,7 +113,7 @@ def _prepare(request,spec):
     if not isinstance(panels,list) or not 1<=len(panels)<=16:raise ValueError("Expected 1–16 editable chart panels")
     seen=set(); compiled=[]; total=0
     for p in panels:
-        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","colors","table","ranges","frame"}:
+        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","colors","table","ranges","frame","line_styles"}:
             raise ValueError("Unknown chart panel setting")
         if (not isinstance(p.get("id"),str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",p["id"])
                 or seen.intersection((p["id"],p["id"]+"_mark"))):
@@ -99,12 +135,23 @@ def _prepare(request,spec):
         if not isinstance(p.get("colors"),list) or len(p["colors"])!=len(header)-1 or any(
                 not isinstance(s,str) or not re.fullmatch("#[A-Fa-f0-9]{6}",s) for s in p["colors"]):
             raise ValueError("Supply one explicit RGB color per measured series")
+        if "line_styles" in p and (p["kind"] not in ("line","line_symbol")
+                or not isinstance(p["line_styles"],list) or len(p["line_styles"])!=len(header)-1
+                or any(not isinstance(k,str) or k not in _DASH for k in p["line_styles"])):
+            raise ValueError("Supply one solid/dash/dot/dash_dot per line series only")
         compiled.append((p,header,rows))
     legend=config.get("shared_legend")
     if legend is not None:
         _box(legend)
-        if any(h[1:]!=compiled[0][1][1:] or p["colors"]!=panels[0]["colors"] for p,h,_ in compiled):
+        if any(h[1:]!=compiled[0][1][1:] or [c.upper() for c in p["colors"]]!=
+               [c.upper() for c in panels[0]["colors"]] for p,h,_ in compiled):
             raise ValueError("Shared legend requires exactly the same ordered series identities and colors")
+        if _key_kind(panels)=="color_only":
+            colors=[c.upper() for c in panels[0]["colors"]]
+            if len(set(colors))!=len(colors) or any(any(k!="solid" for k in _line_styles(p)) for p in panels):
+                raise ValueError("Mixed chart kinds can share only distinct colors, not a line-style key; omit shared_legend for per-chart legends")
+        elif any(_line_styles(p)!=_line_styles(panels[0]) for p in panels):
+            raise ValueError("Shared legend requires matching ordered line styles; omit shared_legend for per-chart legends")
     boxes=[p["box"] for p,_,_ in compiled]+([legend] if legend is not None else [])
     for i,(x,y,w,h) in enumerate(boxes):
         for a,b,c,d in boxes[:i]:
@@ -123,7 +170,9 @@ def _summary(ref,width,entries,legend):
             "source_sha256":ref["sha256"],"size_px":ref["size_px"],"width_mm":width,
             "delivery_mode":"Native","panels":[{"id":p["id"],"mark":p["mark"],"kind":p["kind"],
                "series":headers[1:],"rows":len(data),"table_sha256":p["table"]["sha256"],
-               "provenance":p["table"]["provenance"],"box":p["box"]} for p,headers,data in entries],
+               "provenance":p["table"]["provenance"],"box":p["box"],
+               **({"line_styles":p["line_styles"]} if "line_styles" in p else {})} for p,headers,data in entries],
+            "shared_legend_encoding":_key_kind([p for p,_,_ in entries]) if legend else None,
             "shared_legend":"editable labels; not cross-chart style-linked" if legend else None,
             "next_edit":"PowerPoint Edit Data opens each chart's embedded workbook; stable slide shape IDs support scoped edits."}
 
@@ -150,6 +199,7 @@ def build_chart_reference(request,output,spec):
     from pptx.enum.chart import XL_TICK_MARK
     from native_scripts import normalize_runs
     def diagram_box(v):return tuple(a*b for a,b in zip(v,(w,h,w,h)))
+    marker_pt=3
     for p,header,rows in panels:
         x,y,pw,ph=diagram_box(p["box"])
         if min(pw,ph)<80:raise ValueError("Panel too small for a chart, labels and native workbook")
@@ -177,7 +227,11 @@ def build_chart_reference(request,output,spec):
                     run.font.color.rgb=RGBColor.from_string("202020")
             normalize_runs(frame._txBody,braced=True)
         if p["kind"] in ("line","line_symbol"):
-            for series in chart.series:series.format.line.width=Pt(line_pt)
+            for series,dash in zip(chart.series,_line_styles(p),strict=True):
+                series.format.line.width=Pt(line_pt)
+                if "line_styles" in p:_apply_dash(series.format.line,dash)
+        if p is panels[0][0] and p["kind"] in ("line_symbol","scatter"):
+            marker_pt=chart.series[0].marker.size
         set_semantic_metadata(chart_shape,{"id":p["id"],"role":"quantitative_chart","table_sha256":p["table"]["sha256"]})
         if p.get("frame","axes")=="axes":
             frame=chart_shape.chart._chartSpace.chart.plotArea
@@ -188,11 +242,16 @@ def build_chart_reference(request,output,spec):
     if legend:
         x,y,lw,lh=diagram_box(legend);p,header,_=panels[0]
         slot=lw/(len(header)-1)
-        for i,(name,color) in enumerate(zip(header[1:],p["colors"])):
+        from pptx.enum.text import MSO_ANCHOR
+        kind=_key_kind([panel for panel,_,_ in panels])
+        for i,(name,color,dash) in enumerate(zip(header[1:],p["colors"],_line_styles(p),strict=True)):
             ox=x+i*slot
-            c.path(f"legend {i+1} sample",[("M",ox,y+lh*.53),("L",ox+slot*.18,y+lh*.53)],None,color[1:],1.6)
-            c.text(f"legend {i+1} label",name,ox+slot*.21,y,slot*.78,lh,
-                   size=body_pt,font_name="Arial")
+            _draw_key(c,f"legend {i+1} sample",kind,color[1:],dash,
+                      (ox,y+lh*.5,slot*.18,lh),line_pt,marker_pt)
+            label=c.text(f"legend {i+1} label",name,ox+slot*.21,y,slot*.78,lh,
+                         size=body_pt,font_name="Arial")
+            label.text_frame.vertical_anchor=MSO_ANCHOR.MIDDLE
+            label.text_frame.margin_top=label.text_frame.margin_bottom=label.text_frame.margin_left=0
     out.parent.mkdir(parents=True,exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as td:
         stage=Path(td)/"figure";stage.mkdir()

@@ -123,3 +123,83 @@ def test_chart_plan_keeps_style_policy_explicit_and_does_not_ignore_enhancement(
     with pytest.raises(ValueError,match="not an unbound enhancement effect"):
         build(cfg,forbidden)
     assert not forbidden.exists()
+
+
+def _shared_key_encoding(path):
+    """Inspect saved real geometry/paint, not the report or semantic names alone."""
+    shapes=Presentation(path).slides[0].shapes
+    key={}
+    for sh in shapes:
+        if sh.name.startswith("legend ") and ("sample" in sh.name):
+            geom=sh._element.xpath("p:spPr/a:prstGeom")
+            rgb=sh._element.xpath("p:spPr/a:solidFill/a:srgbClr" if geom else
+                                  "p:spPr/a:ln/a:solidFill/a:srgbClr")
+            dash=sh._element.xpath("p:spPr/a:ln/a:prstDash")
+            assert geom or sh._element.xpath("p:spPr/a:custGeom/a:pathLst/a:path/a:lnTo")
+            assert len(rgb)==1
+            key[sh.name]=(geom[0].get("prst") if geom else "stroke",rgb[0].get("val"),
+                          dash[0].get("val") if dash else None)
+    return key
+
+
+@pytest.mark.parametrize("kind,expected",[("line","stroke"),("line_symbol","stroke"),("scatter","ellipse"),("column","rect")])
+def test_native_shared_keys_use_the_plot_encoding(tmp_path,kind,expected):
+    ref,cfg,s=fixture(tmp_path)
+    for p in s["chart_figure"]["panels"]:
+        p["kind"]=kind
+        if expected=="stroke":
+            p["line_styles"]=["dot","dash_dot"]
+            p["colors"]=["#252525","#252525"]   # authors distinguish IDs by stroke, not hue
+    cfg.write_text(json.dumps(s));out=tmp_path/"out";build(cfg,out)
+    deck=out/"figure.pptx";saved=Presentation(deck)
+    keys=_shared_key_encoding(deck)
+    labels=[q for q in saved.slides[0].shapes if q.name.endswith(" label")]
+    assert len(labels)==2 and all(q._element.xpath("p:txBody/a:bodyPr")[0].get("anchor")=="ctr" for q in labels)
+    for sh in (q for q in saved.slides[0].shapes if q.has_chart):
+        for i,(ser,rgb) in enumerate(zip(sh.chart.series,p["colors"],strict=True)):
+            rgb=rgb[1:].upper()
+            xml=ser._element
+            if expected=="stroke":
+                dash=["sysDot","dashDot"][i]
+                assert xml.xpath("./c:spPr/a:ln/a:prstDash")[0].get("val")==dash
+                assert xml.xpath("./c:spPr/a:ln/a:solidFill/a:srgbClr")[0].get("val")==rgb
+            else:
+                dash=None
+            if kind in ("scatter","line_symbol"):
+                assert xml.xpath("./c:marker/c:symbol")[0].get("val")=="circle"
+                assert xml.xpath("./c:marker/c:spPr/a:solidFill/a:srgbClr")[0].get("val")==rgb
+            if kind=="scatter":assert xml.xpath("./c:spPr/a:ln/a:noFill")
+            if kind=="column":assert xml.xpath("./c:spPr/a:solidFill/a:srgbClr")[0].get("val")==rgb
+            name=f"legend {i+1} sample"
+            assert keys[name]==(expected,rgb,dash)
+            if kind=="line_symbol":assert keys[name+" marker"]==("ellipse",rgb,None)
+    assert len(keys)==(4 if kind=="line_symbol" else 2)
+
+
+def test_mixed_shared_key_only_claims_common_color(tmp_path):
+    _,cfg,s=fixture(tmp_path);out=tmp_path/"out"
+    report=build(cfg,out)
+    assert report["shared_legend_encoding"]=="color_only"
+    assert {key[0] for key in _shared_key_encoding(out/"figure.pptx").values()}=={"rect"}
+
+
+@pytest.mark.parametrize("invalid",["reversed","scatter_with_dash","mixed_dash","mixed_same_color","wrong_length","unknown","unhashable"])
+def test_never_guess_or_discard_declared_line_styles(tmp_path,invalid):
+    _,cfg,s=fixture(tmp_path);a,b=s["chart_figure"]["panels"]
+    for p in (a,b):p.update(kind="line",line_styles=["solid","dash"])
+    if invalid=="reversed":b["line_styles"].reverse()
+    elif invalid=="scatter_with_dash":b["kind"]="scatter"
+    elif invalid in ("mixed_dash","mixed_same_color"):
+        b["kind"]="column";del b["line_styles"]
+        if invalid=="mixed_same_color":
+            del a["line_styles"]
+            for p in (a,b):p["colors"]=["#333333","#333333"]
+    elif invalid=="wrong_length":a["line_styles"].pop()
+    elif invalid=="unknown":a["line_styles"][0]="guess"
+    elif invalid=="unhashable":a["line_styles"][0]=[]
+    cfg.write_text(json.dumps(s));out=tmp_path/"bad"
+    with pytest.raises(ValueError,match="line|colors"):build(cfg,out)
+    assert not out.exists()
+    if invalid in ("reversed","mixed_dash","mixed_same_color"):
+        del s["chart_figure"]["shared_legend"];cfg.write_text(json.dumps(s))
+        assert build(cfg,out)["shared_legend_encoding"] is None

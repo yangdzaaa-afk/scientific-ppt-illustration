@@ -216,7 +216,9 @@ python scripts/reference_reconstruction.py refresh old/figure.pptx old/reconstru
 
 有曲线或柱图的参考图仅用于观察版式，不能从像素反推定量数据。代理将用户提供的原始表（或已注明的公开/合成原始表）绑定到图框，走同一参考图构建入口：传参考图、复核计划、一个新的输出目录。例如 `scientific_ppt.py --brief --execute --request "按参考图重建可编辑PPT" --source reference.png --source reviewed-plan.json --output result`。助手准备计划，不用让用户抄 JSON。无原始数据则说明缺项。不要用渐变或投影替换平面图。
 
-在复核计划的 `source/sha256/width_mm/delivery_mode: Native` 外用 `chart_figure.panels`，每项给唯一 `id`、`mark`、`box`（相对整页左上角的 x/y/宽/高，0..1）、`kind`（line、line_symbol、scatter、column）、`axes`（两条含单位轴名）、`colors`（每个 Y 一个 #RRGGBB），以及 `table: {csv, sha256, provenance}`。其中 csv 是原始 UTF-8 CSV 的完整文本，sha256 必须与该 UTF-8 内容一致（保留 CRLF）；provenance 只用 provided/public/synthetic，公开数据应另存其出处。首列 X，其余每列一个 Y，保留点序，必须为有限数。误差棒、缺失值、各系列不同 X、对数坐标等不在此通道支持范围，不用插值弥补。可写 `ranges: {x:[min,max,majorStep],y:[min,max,majorStep]}`（柱图 X 为类别）、`frame: "axes"|"box"`；图框不相叠。顶层 `chart_figure.style` 可指定 `body_pt/mark_pt/line_pt`（最终物理 pt）。若所有图共享相同有序命名和颜色，可以用 `shared_legend: [x,y,w,h]` 放置独立、可编辑的共用图例；它**不会**自动跟随手改的跨图配色。
+在复核计划的 `source/sha256/width_mm/delivery_mode: Native` 外用 `chart_figure.panels`，每项给唯一 `id`、`mark`、`box`（相对整页左上角的 x/y/宽/高，0..1）、`kind`（line、line_symbol、scatter、column）、`axes`（两条含单位轴名）、`colors`（每个 Y 一个 #RRGGBB），以及 `table: {csv, sha256, provenance}`。其中 csv 是原始 UTF-8 CSV 的完整文本，sha256 必须与该 UTF-8 内容一致（保留 CRLF）；provenance 只用 provided/public/synthetic，公开数据应另存其出处。首列 X，其余每列一个 Y，保留点序，必须为有限数。误差棒、缺失值、各系列不同 X、对数坐标等不在此通道支持范围，不用插值弥补。可写 `ranges: {x:[min,max,majorStep],y:[min,max,majorStep]}`（柱图 X 为类别）、`frame: "axes"|"box"`；图框不相叠。顶层 `chart_figure.style` 可指定 `body_pt/mark_pt/line_pt`（最终物理 pt）。若所有图共享相同有序命名和颜色，可以用 `shared_legend: [x,y,w,h]` 放置独立、可编辑的共用图例；它**不会**自动跟随手改的跨图配色或线型。
+
+若原图用线型区别系列，在 line 或 line_symbol 面板写 `"line_styles":["solid","dash"]`，逐一对应 Y 列，可选 solid、dash、dot、dash_dot。必须显式核对，不按颜色或像素自动猜；省略不主动换样式。同类型的共享图例用真实的线、线加点、独立圆点或柱形色块；所有面板的系列名、颜色和线型顺序须一致。混合图种只能在各系列颜色不同且不依赖线型时共用纯色方块；否则省略 shared_legend，保留各图原生图例。共享标记和文字均可编辑，但手改数据系列样式后要单独更新共享图例。
 
 输出 figure.pptx 的各面板是真正的 PowerPoint 图表，每张带独立 Excel 工作簿。保存后逐行核对工作簿和图表缓存，不承诺视觉复刻与桌面验收已完成。可在 PowerPoint 中用“编辑数据”修改，按语义 ID 在已有版本上定位并移动图框，或单独调整面板字母。不是 Origin OLE；需要回 Origin 编辑时改用相应 Origin 工作流。
 
