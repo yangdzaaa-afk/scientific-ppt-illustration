@@ -101,6 +101,8 @@ def _read_bound(archive, document):
     number = _caption(p)
     if not number:
         raise ValueError("Review required: registered main caption has no verified whole-Figure label (a panel label cannot identify the entire artwork)")
+    from word_figure_label_style import require_label_style
+    require_label_style(archive,root,p,number)
     # Do not select by number if two captions in this manuscript visibly claim it.
     if any(q is not p and (_caption_style(q) or q.find(W + "fldSimple") is not None) and _caption(q) == number
            for q in root.find(W + "body").findall(W + "p")):

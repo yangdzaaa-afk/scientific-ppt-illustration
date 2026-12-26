@@ -832,6 +832,10 @@ def analyze(config, folder):
                     graphs, info = derive(options, names, readings)
                     if workbook:
                         info["dtg_conditions"]["workbook"] = workbook
+                elif job["mode"] in ("nmr","chromatogram"):
+                    from peak_window_integrals import source_job
+                    options = source_job(job, path, cfg, names, len(data))
+                    graphs, info = derive(options, names, data)
                 elif job["mode"] == "partial_current" and path.suffix.lower() == ".xlsx":
                     from faradaic_percent import workbook_points
                     points, basis = workbook_points(path, job, names, data)

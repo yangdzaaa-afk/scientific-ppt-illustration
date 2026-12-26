@@ -211,6 +211,12 @@ def prepare(config, destination, frozen, *, request=""):
                 if "ecsa_cm2" in fit:job["cdl"]["ecsa_cm2"] = fit["ecsa_cm2"]
             if requests := report[job['id'].lower()].get('group_requests'):
                 job['group_requests'] = requests
+            if job["mode"] in ("nmr","chromatogram"):
+                result = report[job["id"].lower()]["results"]
+                if peak := result.get("integration"):
+                    job["peak_windows"] = {"baseline":peak["baseline"],"regions":len(peak["regions"]),
+                        "insufficiently_sampled":sum(v["status"]!="sampled" for v in peak["regions"].values()),
+                        "quantitation":result.get("quantitation_status","not_requested")}
             if job["mode"] == "correlation_2d":
                 axes = report[job["id"].lower()]["results"].get("asynchronous_axes")
                 if axes:

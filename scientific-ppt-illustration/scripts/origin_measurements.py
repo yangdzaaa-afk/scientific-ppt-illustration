@@ -371,51 +371,8 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
     )
     if "labels" in job:
         graphs[-1][3]["drawing"] = {"labels": job["labels"]}
-    if "standard" in job and (m != "nmr" or "regions" not in job):
-        raise ValueError("Internal-standard nuclear counts apply only to NMR regions")
-    if "regions" not in job:
-        return {}
-    # Integrate supplied, baseline-corrected intensities. Never auto-phase spectra.
-    if not (np.all(np.diff(x) > 0) or np.all(np.diff(x) < 0)):
-        raise ValueError("Non-monotone axis")
-    from scipy.integrate import trapezoid
-
-    idx = x.argsort()
-    areas = {}
-    for k, (lo, hi) in job["regions"].items():
-        if not x.min() <= lo < hi <= x.max():
-            raise ValueError("Region out of range")
-        t = np.r_[lo, np.sort(x[(lo < x) & (x < hi)]), hi]
-        areas[k] = trapezoid(np.interp(t, x[idx], y[idx]), t)
-    r = dict(integrals=areas)
-    if "standard" in job:
-        ref = job["standard"]
-        regions = sorted(job["regions"].values())
-        if (
-            ref not in areas
-            or len(areas) < 2
-            or any(a[1] > b[0] for a, b in zip(regions, regions[1:]))
-        ):
-            raise ValueError(
-                "Give a standard and distinct non-overlapping analyte regions"
-            )
-        amounts = {
-            k: positive(v) / positive(job["nuclei"][k]) for k, v in areas.items()
-        }
-        r["amount_mmol"] = {
-            k: v * positive(job["standard_mmol"]) / amounts[ref]
-            for k, v in amounts.items()
-        }
-        graph(
-            "_quantity",
-            ["Region", "Amount (mmol)"],
-            np.arange(1, len(areas) + 1),
-            {"Amount": list(r["amount_mmol"].values())},
-            ["column"],
-            drawing={"categories": list(areas)},
-            legend="hide",
-        )
-    return r
+    from peak_window_integrals import integrate
+    return integrate(job, col, axes, graph)
 
 
 def _async_axis_roles(axes, axis_order=None):

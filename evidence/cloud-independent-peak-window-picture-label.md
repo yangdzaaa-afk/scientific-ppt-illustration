@@ -1,0 +1,7 @@
+# Independent integration acceptance: peak windows and native Word captions
+
+Integration base: 94eeb882388a6cb8a5b89bf2417e3ddb58035f53.
+
+- Peak-window patch SHA256 1a766e4f3e563db3a37d35de078cf405e164fc7660ffa797f0300d66853d5cea. Independent frozen replay checked 38 previous requests, 44 corrected requests and 44 further unified CLI replays including portable native chart data inspection. 130 targeted integration tests passed; child suite 198. Explicit endpoint/zero/blank/precorrected evidence distinguishes raw, baseline and net integrals; a window without sufficient measured support cannot produce a qNMR quantity. Original signal and files preserved. Public chromatograms tested without extrapolating a concentration.
+- Caption patch SHA256 c129066c36ccfd16b8a3455ec21f676b0889746fc7d678fc21ee8db0f2db4350. Fresh integration replay: five unsafe cases refuse, three genuine figure replacements preserve all unaffected original records; five further style/field controls and two hidden-space/ordinary-space controls pass. LibreOffice render independently observes 3.70 pt superscript displacement, concealed terminal digit, and preserved ordinary colored label. Registered Word and saved PPT paths refuse unsafe labels and accept a stable native caption without rendering or applying a live-host edit.
+- Cloud-only: no desktop PowerPoint, Word or Origin acceptance claim. The original and SI figure-number expansion is a separate workflow.

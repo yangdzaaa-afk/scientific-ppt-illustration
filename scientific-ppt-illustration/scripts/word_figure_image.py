@@ -106,6 +106,8 @@ def _select(z,number, *, scheme=False, qualified=False):
     if len(candidates)!=1 or (not scheme and _number(candidates[0])!=number):
         raise ValueError("Need one verified whole-Figure caption or SEQ Figure label; a subpanel or ambiguous label cannot authorize replacing the entire artwork")
     caption=candidates[0]
+    from word_figure_label_style import require_label_style
+    require_label_style(z,root,caption,number,scheme=scheme)
     ambiguous_label=re.compile(r"^\s*(?:figure|fig\.?|图)\s*"+re.escape(number)+r"(?=\s*(?:[.。:：|、]|$))", re.I)
     for p in body.iter(W+"p"):
         if p is caption or not (prefix if scheme else ambiguous_label).match(_text(p)):continue
