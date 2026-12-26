@@ -173,10 +173,16 @@ def describe_binding(mode, plan, args, *, inspect_content):
             from polarization_sources import config,active as measured_profile
             from polarization_voltage import raw_technique
             cfg=(config(path) or {}) if path else {}
-            types={("gitt" if time_profile(p) else "polarization") for sh in cfg.get("figures",[]) if isinstance(sh,dict)
+            from nyquist_trace import active as nyquist_profile,BOUNDARY as NYQUIST_BOUNDARY
+            types={("gitt" if time_profile(p) else "nyquist" if nyquist_profile(p) else "polarization") for sh in cfg.get("figures",[]) if isinstance(sh,dict)
                    for p in sh.get("panels",[]) if measured_profile(p)}
             if path and raw_technique(path,plan.get("source_request",plan["request"]))=="GITT":types.add("gitt")
-            if "gitt" in types:
+            if path and raw_technique(path,plan.get("source_request",plan["request"]))=="EIS":types.add("nyquist")
+            if "nyquist" in types:
+                receipt["mode"]="origin_nyquist_trace" if len(types)==1 else "origin_electrochem_profiles"
+                receipt["delivery_boundary"]=NYQUIST_BOUNDARY
+                receipt["required_inputs"]=["one measured Nyquist figures JSON or one clear two-column Re/Im table","original impedance units, imaginary sign and common area basis","licensed Windows Origin for native delivery"]
+            elif "gitt" in types:
                 receipt["mode"]="origin_gitt_trace" if len(types)==1 else "origin_electrochem_profiles"
                 receipt["delivery_boundary"]=TIME_BOUNDARY if len(types)==1 else BOUNDARY+" "+TIME_BOUNDARY
                 receipt["required_inputs"]=["one electrochemical figures JSON or one explicit two-column GITT table","measured time/voltage units and electrode or cell identity","licensed Windows Origin for native delivery"]

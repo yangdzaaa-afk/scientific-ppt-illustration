@@ -207,7 +207,7 @@ python scripts/audit_pptx.py work/run1/figures.pptx --strict
 | LSV、CV | rhe、rawReference 或 voltage | geometricArea 或 ecsa | 电压默认 V：已确认 mV 的 X 真正乘 0.001，µV 乘 10⁻⁶；显式 mV/µV 轴或指令优先。只换单位，不换参比、电流或 Y 误差；CV 保留原始扫描顺序。X 误差目前不支持。两列原表可直接说“用 Origin 绘制 CV”，多列用配置指明选列。表头不明须补实测 potential_unit/已知 potential_reference，不按数量级猜 |
 | GITT | 原始数值时间；seconds 或 hours 可指定显示单位 | voltage；默认 V，显式 mV/µV 优先 | 真实换算时间、Y 电压及其对称电压误差，保留脉冲、弛豫、原行序和已知参比；分步时钟不冒充全程时间，端电压不标成单电极电位。两列原表可直接画，多通道用 curves 配置。这里不自动分段、扣 IR 或计算扩散系数。 |
 | i–t | seconds 或 hours | geometricArea 或 ecsa | 原始电流用显式轴名，不能标作电流密度 |
-| EIS | ohm 或 areaNormalized | 与横轴相同 | Nyquist 默认散点，要求 `imaginary` 为 `negative_imaginary`，即输入已为负虚部。原始虚部需明确写轴名和符号 |
+| EIS | ohm 或 areaNormalized | 与横轴相同 | Nyquist 原始表只绘制可确认的 Re(Z) 与 Im(Z)/−Im(Z)，默认纵轴 −Im(Z)（实测 Im 数值真正变号），显式 Im(Z) 的纵轴使用带符号虚部。旧 `imaginary: negative_imaginary` 仍表示**源列已经取负**，不能与列名矛盾。未说明符号时不看数据正负猜。Ω 前缀或实测 Ω·面积可换同量纲单位，不按未知面积归一。多列 Gamry 表用 curves 选择 Zreal/Zimag，不把 Zmod 当实部；明示两列 Nyquist 原表亦可直接绘制。本入口不做拟合。 |
 | XPS | 默认结合能 eV | 默认强度 a.u. | 默认 `reverse_x: true` 仅反转显示，核查纵轴和图例位置 |
 | XRD | 默认 2 Theta (°) | 默认强度 a.u. | 计数、时间归一化或其他横轴改用显式 axes |
 | insitu | raman 或 ftir | intensity 或 absorbance | 多 Y 按输入顺序叠绘。列标题保留实测时间或电位。热图走独立 contour 及坐标核验流程 |

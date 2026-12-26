@@ -109,12 +109,15 @@ def table(path, item, *, _polar_prepared=False):
         bind_polarization(item,list(map(str,headers)))
         proofs=item["polarization_basis"];original=data[:,0].copy()
         headers=list(headers);headers[0]=proofs[0]["plot_x"]
-        if proofs[0].get("family")=="gitt":
+        if proofs[0].get("family") in ("gitt","nyquist"):
             from gitt_trace import scaled
             data[:,0]=scaled(original,proofs[0],"x")
             for j,proof in enumerate(proofs,1):
                 data[:,j]=scaled(data[:,j],proof,"y");headers[j]=proof["plot_y"]
         else:data[:,0]=convert(original,proofs[0])
+        if proofs[0].get("family")=="nyquist":
+            from nyquist_trace import verify_labels
+            verify_labels(headers[1:])
         for proof in proofs[1:]:
             proof.update({k:proofs[0][k] for k in ("source_x_sha256","plot_x_sha256")})
         if path.suffix.lower()==".xlsx":

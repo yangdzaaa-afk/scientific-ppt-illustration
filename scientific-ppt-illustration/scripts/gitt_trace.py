@@ -134,11 +134,11 @@ def binding(p,x,y,err=None):
             "source_yerr_unit":eu,"yerr_multiplier":_SCALE[eu]/_SCALE[target] if eu else None,"plot_yerr":shown(err,target) if err is not None else None}
 def scaled(raw,proof,role):
     import numpy as np
-    f=proof[{'x':'time_multiplier','y':'voltage_multiplier','yerr':'yerr_multiplier'}[role]]
+    f=proof['column_multipliers'][role] if 'column_multipliers' in proof else proof[{'x':'time_multiplier','y':'voltage_multiplier','yerr':'yerr_multiplier'}[role]]
     with np.errstate(over='ignore',under='ignore',invalid='ignore'):out=raw if f==1 else raw*f
     # In a declared ragged curve policy, preserve legitimate missing Y/error positions, never manufacture a gap/zero.
     valid=~np.isnan(raw)
-    if not np.all(np.isfinite(out[valid])) or np.any((raw[valid]!=0)&(out[valid]==0)):raise ValueError("GITT coordinate conversion exceeds finite precision")
+    if not np.all(np.isfinite(out[valid])) or np.any((raw[valid]!=0)&(out[valid]==0)):raise ValueError("Electrochemical coordinate conversion exceeds finite precision")
     proof["source_"+role+"_sha256"]=hashlib.sha256(raw.astype("<f8").tobytes()).hexdigest()
     proof["plot_"+role+"_sha256"]=hashlib.sha256(out.astype("<f8").tobytes()).hexdigest();return out
 def alias(name,proof):

@@ -17,7 +17,7 @@ def canonical(word):
 def raw_technique(path,request):
     if Path(path).suffix.lower() not in RAW:return None
     if not re.search(r"绘|画|作图|plot|graph",request,re.I) or re.search(r"变异系数|交叉验证|coefficient of variation|cross[- ]validation",request,re.I):return None
-    found={q for q,r in (("CV",r"(?<![A-Za-z])CV(?![A-Za-z])|循环伏安"),("LSV",r"(?<![A-Za-z])LSV(?![A-Za-z])|线性扫描伏安"),("GITT",r"(?<![A-Za-z])GITT(?![A-Za-z])|恒流间歇滴定")) if re.search(r,request,re.I)}
+    found={q for q,r in (("CV",r"(?<![A-Za-z])CV(?![A-Za-z])|循环伏安"),("LSV",r"(?<![A-Za-z])LSV(?![A-Za-z])|线性扫描伏安"),("GITT",r"(?<![A-Za-z])GITT(?![A-Za-z])|恒流间歇滴定"),("EIS",r"(?<![A-Za-z])Nyquist(?![A-Za-z])|奈奎斯特")) if re.search(r,request,re.I)}
     return "/".join(sorted(found)) if found else None
 
 # Remove just an explicit voltage-unit change, not a neighbouring reference,
@@ -50,7 +50,7 @@ def requested(request):
 def allow_unit_phrase(request):
     return _CHANGE.sub("（同参比电压单位显示）",request)
 
-def selected(path,item):
+def selected(path,item,*,include_yerr=False):
     """Only read the requested header row(s), never use curve/series display aliases as physical evidence."""
     from contextlib import ExitStack
     from itertools import islice
@@ -78,13 +78,14 @@ def selected(path,item):
                 cache[name,h]=["" if v is None else str(v) for v in row]
             return cache[name,h]
         if specs is None:
-            h=header({});return [(h[0],y) for y in h[1:]]
+            h=header({});return [(h[0],y,None) if include_yerr else (h[0],y) for y in h[1:]]
         if not isinstance(specs,list) or not specs or len(specs)>256:raise ValueError("Select 1–256 explicit polarization traces")
         out=[]
         for spec in specs:
             if not isinstance(spec,dict) or not {"x","y"}<=spec.keys():raise ValueError("Select named X and Y measurements")
             if set(spec)&{"xerr","x_error","xerr_plus","xerr_minus"}:raise ValueError("The native curve writer supports symmetric Y error only; X uncertainty cannot be dropped or put on Y")
-            h=header(spec);out.append((h[resolve_strict_col_index(h,spec["x"])],h[resolve_strict_col_index(h,spec["y"])]))
+            h=header(spec);coords=tuple(h[resolve_strict_col_index(h,spec[r])] for r in ("x","y"))
+            out.append((*coords,h[resolve_strict_col_index(h,spec["yerr"])] if "yerr" in spec else None) if include_yerr else coords)
         return out
 
 def shown(label,unit):
@@ -96,9 +97,11 @@ def joined_title(source,ref,target):
     out=shown(source,target)
     return out if not ref or _label(out)[1] else f"{out} vs {ref}"
 
-def resolve(item,path,preset,choice=None,*,bare=False,time_options=None):
+def resolve(item,path,preset,choice=None,*,bare=False,time_options=None,nyquist_options=None):
     from gitt_trace import active as time_profile,resolve as resolve_time
     if time_profile(item):return resolve_time(item,path,preset,time_options,bare=bare)
+    from nyquist_trace import active as nyquist_profile,resolve as resolve_nyquist
+    if nyquist_profile(item):return resolve_nyquist(item,path,preset,nyquist_options,bare=bare)
     from origin_profiles import chart
     from polarization_sources import current
     if set(item)&{"xerr","x_error","xerr_plus","xerr_minus"}:raise ValueError("An X-error binding is unsupported; no uncertainty is silently discarded")
