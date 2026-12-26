@@ -29,6 +29,60 @@ def contract(value=None):
     return {'mode':mode,'source_look':look}
 
 
+def _thin_edge_blends(im, unresolved, palette):
+    """Check short antialiased strokes whose centres never reach full ink."""
+    # Bound work on photos. A missed pixel must still touch solid paint and
+    # blend towards a second nearby, independently established solid colour.
+    if unresolved.histogram()[255] > 512:
+        return False
+    pixels = im.load()
+    columns, rows = unresolved.getprojection()
+    for y, active in enumerate(rows):
+        if not active:
+            continue
+        for x, active_column in enumerate(columns):
+            if not active_column or not unresolved.getpixel((x, y)):
+                continue
+            base = palette.intersection(
+                pixels[i, j]
+                for j in range(max(0, y-2), min(im.height, y+3))
+                for i in range(max(0, x-2), min(im.width, x+3))
+            )
+            if not any(_is_blend(pixels[x, y], a, b) and
+                       _connected_ink(im, x, y, a, b) for a in base for b in palette-base):
+                return False
+    return True
+
+
+def _connected_ink(im, x, y, base, ink):
+    # A detached miniature gradient close to a solid patch is not its edge.
+    frontier = seen = {(x, y)}
+    pixels = im.load()
+    for _ in range(8):
+        step = set()
+        for u, v in frontier:
+            for i in range(max(0, u-1), min(im.width, u+2)):
+                for j in range(max(0, v-1), min(im.height, v+2)):
+                    if (i, j) in seen:
+                        continue
+                    if pixels[i, j] == ink:
+                        return True
+                    if _is_blend(pixels[i, j], base, ink):
+                        step.add((i, j))
+        if not step:
+            break
+        seen = seen | step
+        frontier = step
+    return False
+
+
+def _is_blend(pixel, a, b):
+    # Allow integer channel rounding, but require a single coverage fraction.
+    axis = max(range(3), key=lambda k: abs(a[k] - b[k]))
+    t = (pixel[axis] - a[axis]) / (b[axis] - a[axis])
+    return 0 < t < 1 and all(abs(p - u - t*(v-u)) <= 1 for p,u,v in zip(pixel,a,b))
+
+
 def _edge_only_palette(im):
     """Detect ordinary antialiasing only when *every* other pixel is edge-bound.
 
@@ -39,6 +93,7 @@ def _edge_only_palette(im):
     histogram=im.getcolors(maxcolors=2048)
     if not histogram:return False
     core=[]
+    palette=set()
     def mask_for(c):
         diff=ImageChops.difference(im,Image.new('RGB',im.size,c))
         r,g,b=diff.split()
@@ -47,6 +102,7 @@ def _edge_only_palette(im):
         m=mask_for(c)
         if m.filter(ImageFilter.MinFilter(3)).getbbox():
             core.append(m)
+            palette.add(c)
             if len(core)>8:return False
     if len(core)<2:return False
     direct=Image.new('L',im.size);seen=direct.copy();two=direct.copy()
@@ -56,7 +112,8 @@ def _edge_only_palette(im):
         two=ImageChops.lighter(two,ImageChops.darker(seen,near))
         seen=ImageChops.lighter(seen,near)
     # Non-palette pixels must lie near at least two distinct solid colours.
-    return not ImageChops.invert(ImageChops.lighter(direct,two)).getbbox()
+    unresolved = ImageChops.invert(ImageChops.lighter(direct,two))
+    return not unresolved.getbbox() or _thin_edge_blends(im, unresolved, palette)
 
 
 def source_style(source,policy=None):

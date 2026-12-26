@@ -146,6 +146,39 @@ def test_visually_verify_preserved_flat_outline_and_gentle_ramp_against_same_sha
     assert np.abs(pixels('outline')-sources['outline'])[25:125,40:140].mean()<10
 
 
+def test_thin_ink_stroke_cannot_authorize_unrequested_gradient(tmp_path):
+    from reference_style import source_style
+    im = Image.new('RGB', (160, 100), 'white')
+    draw = ImageDraw.Draw(im)
+    draw.rectangle((20, 30, 80, 60), fill='black')
+    for x in range(81, 88):
+        for y in (40, 41):
+            im.putpixel((x, y), (10*(x-80)+y-40,)*3)
+    src = tmp_path/'flat.png'
+    im.save(src)
+    assert source_style(src)['antialias_only_palette']
+    config = tmp_path/'plan.json'
+    config.write_text(json.dumps({
+        'source': src.name, 'sha256': sha256(src.read_bytes()).hexdigest(),
+        'width_mm': 100, 'objects': [
+            {'id': 'block', 'kind': 'rect', 'box_px': [20, 30, 61, 31],
+             'fill': {'stops': [[0, 'FFFFFF', 100], [100, '000000', 100]]}}
+        ]
+    }))
+    result = run_request('按参考图重绘可编辑PPT，保持原样', sources=[src, config],
+                         destination=tmp_path/'wrong')
+    assert 'gradFill' in str(result) and not (tmp_path/'wrong').exists()
+    # A different hue or a separate ramp cannot be dismissed as text.
+    im.putpixel((86, 40), (40, 100, 70))
+    im.save(src)
+    assert not source_style(src)['plain_native_guard']
+    im.putpixel((86, 40), (60,)*3)
+    for x in range(84, 88):
+        im.putpixel((x, 52), (20*(x-80),)*3)
+    im.save(src)
+    assert not source_style(src)['plain_native_guard']
+
+
 def test_antialiased_art_and_tiny_genuine_gradient_do_not_share_a_classifier(tmp_path):
     from reference_style import source_style
     big=Image.new('RGB',(960,600),'white');draw=ImageDraw.Draw(big)
