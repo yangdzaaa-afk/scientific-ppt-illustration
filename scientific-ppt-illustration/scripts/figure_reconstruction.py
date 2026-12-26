@@ -85,7 +85,7 @@ def _box(box, limit):
     return box
 
 
-def _points(commands, region):
+def _bounded_path(commands, region):
     from pptx_primitives import transform_path
     if (
         not isinstance(commands, list)
@@ -97,18 +97,58 @@ def _points(commands, region):
     ):
         raise ValueError("Supply path_px with M and at least one segment")
     transform_path(commands)
+    l, t, w, h = region
+
+    def inside(p):
+        return l <= p[0] <= l+w and t <= p[1] <= t+h
+
+    def split(op, pts, depth=0):
+        # de Casteljau subdivision preserves the curve and its tangents. Only
+        # emit subcurves whose entire control hull fits the source region.
+        if not inside(pts[0]) or not inside(pts[-1]):
+            raise ValueError("Path outside source region")
+        if all(map(inside, pts[1:-1])):
+            return [[op, *(v for pair in pts[1:] for v in pair)]]
+        if depth >= 12:
+            raise ValueError("Path outside source region or unresolved boundary")
+        left, right = [pts[0]], [pts[-1]]
+        while len(pts) > 1:
+            pts = [((a+c)/2, (b+d)/2) for (a,b), (c,d) in zip(pts, pts[1:])]
+            left.append(pts[0])
+            right.append(pts[-1])
+        return split(op, left, depth+1) + split(op, right[::-1], depth+1)
+
+    bounded = []
+    start = current = None
+    for command in commands:
+        op, *coords = command
+        if op == "Z":
+            current = start
+            bounded.append(command)
+            continue
+        pts = list(zip(coords[::2], coords[1::2], strict=True))
+        if op == "M":
+            start = pts[0]
+        if op in ("Q", "C") and current is not None and not all(map(inside, pts)):
+            bounded.extend(split(op, [current, *pts]))
+        else:
+            bounded.append(command)
+        current = pts[-1]
     points = [
         pair
-        for _, *values in commands
+        for _, *values in bounded
         for pair in zip(values[::2], values[1::2], strict=True)
     ]
     if len(set(points)) < 2 or not any(c[0] in ("L", "C", "Q") for c in commands):
         raise ValueError("Empty path")
     x, y = zip(*points, strict=True)
-    l, t, w, h = region
     if min(x) < l or max(x) > l + w or min(y) < t or max(y) > t + h:
         raise ValueError("Path outside source region")
-    return [min(x), min(y), max(x) - min(x), max(y) - min(y)]
+    return bounded, [min(x), min(y), max(x) - min(x), max(y) - min(y)]
+
+
+def _points(commands, region):
+    return _bounded_path(commands, region)[1]
 
 
 def _surface(item):
@@ -227,12 +267,12 @@ def _draw(canvas, item, region, scale, source, folder, binding=None, light_from=
         allowed.update({"box_px", "asset", "sha256"})
     else:
         allowed.update({"fill", "stroke", "width_pt"})
-        allowed.update({"path_px", "arrow", "dash"} if kind == "path" else {"box_px"})
+        allowed.update({"path_px", "arrow", "dash", "line_join"} if kind == "path" else {"box_px"})
     role = item.get("role", kind)
     if item.keys() - allowed or not isinstance(role, str) or not role.strip():
         raise ValueError(f"{name}: invalid {kind} fields")
     if kind == "path":
-        src = _points(item.get("path_px"), region)
+        commands, src = _bounded_path(item.get("path_px"), region)
     else:
         src = _box(item.get("box_px"), region)
     box = [
@@ -282,7 +322,7 @@ def _draw(canvas, item, region, scale, source, folder, binding=None, light_from=
         width = Pt(pt) / U
         if kind == "path":
             path = transform_path(
-                item["path_px"],
+                commands,
                 scale=scale,
                 origin=(-region[0] * scale, -region[1] * scale),
             )
@@ -293,6 +333,11 @@ def _draw(canvas, item, region, scale, source, folder, binding=None, light_from=
                 if not stroke or item["dash"] not in ("dash", "dot", "dashDot", "lgDash"):
                     raise ValueError("Invalid stroked path dash")
                 shape._element.spPr.ln.append(el("prstDash", val=item["dash"]))
+            if "line_join" in item:
+                join = item["line_join"]
+                if not stroke or join not in ("miter", "round", "bevel"):
+                    raise ValueError("line_join requires a stroke and miter, round or bevel")
+                shape._element.spPr.ln.append(el(join, **({"lim": 400000} if join == "miter" else {})))
             if arrow:
                 shape._element.spPr.ln.append(el("tailEnd", type="triangle"))
         elif kind == "ellipse":

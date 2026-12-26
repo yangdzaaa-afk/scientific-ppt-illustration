@@ -64,6 +64,48 @@ def run(tmp_path, spec):
     return reconstruct(config, tmp_path / "result")
 
 
+@pytest.mark.parametrize("segment,tag", [
+    (["Q", 100, 120, 180, 60], "quadBezTo"),
+    (["C", 40, 110, 160, 110, 180, 60], "cubicBezTo"),
+])
+def test_visible_curve_with_external_controls_stays_one_editable_path(tmp_path, source, segment, tag):
+    from figure_reconstruction import _bounded_path
+    path = [["M", 20, 60], segment]
+    split, box = _bounded_path(path, source["region_px"])
+    assert len(split) == 3
+    assert split[1][-2:] == [100, 90 if tag == "quadBezTo" else 97.5]
+    assert box[1] + box[3] <= 100
+    source["objects"] = [dict(id="shell", kind="path", path_px=path,
+                              stroke="636363", line_join="miter")]
+    run(tmp_path, source)
+    shapes = Presentation(tmp_path/"result/figure.pptx").slides[0].shapes
+    assert len(shapes) == 1
+    xml = shapes[0]._element.xml
+    assert xml.count("<a:"+tag) == 2 and '<a:miter lim="400000"' in xml
+    assert len(path) == 2
+
+
+@pytest.mark.parametrize("segment", [
+    ["Q", 100, 144, 180, 60], ["C", 40, 200, 160, 60, 180, 60],
+    ["L", 191, 40], ["Q", 80, 50, 160, 101],
+])
+def test_actual_outside_curve_or_endpoint_is_rejected(tmp_path, source, segment):
+    source["objects"][2]["path_px"] = [["M", 20, 60], segment]
+    with pytest.raises(ValueError, match="Path outside"):
+        run(tmp_path, source)
+    assert not (tmp_path/"result/figure.pptx").exists()
+
+
+def test_path_join_requires_stroke_and_supported_choice(tmp_path, source):
+    source["objects"][2]["line_join"] = "spline"
+    with pytest.raises(ValueError, match="line_join"):
+        run(tmp_path, source)
+    source["objects"][2] = dict(id="tri", kind="path", fill="AAAAAA", line_join="round",
+                                path_px=[["M",20,20],["L",30,20],["L",30,40],["Z"]])
+    with pytest.raises(ValueError, match="line_join"):
+        run(tmp_path, source)
+
+
 @pytest.mark.parametrize("embed", [False, True])
 def test_build_and_revise(tmp_path, source, embed):
     old = (tmp_path / "reference.png").read_bytes()
