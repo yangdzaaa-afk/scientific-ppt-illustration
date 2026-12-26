@@ -116,3 +116,23 @@ def test_unknown_warnings_and_skip_reasons_survive_without_mutating_full_state()
     assert s["circular_arc_hints"]["reason"]=="unsafe to enumerate" and s["future_warning"]==raw["scene_candidates"]["future_warning"]
     assert b["future_binding"]==raw["future_binding"] and b["available_guides_not_detections"]==["plain","surface"]
     assert b["deferred_for_changed_style_or_separate_data"]==1 and "optics" not in str(b)
+
+
+def test_reference_measurements_saved_once_without_deck_or_second_inspection(tmp_path,capsys):
+    src = jpeg(tmp_path)
+    args = ["--brief", "--request", "按这张参考图复原原生 PPT", "--source", str(src)]
+    raw = call(args, capsys)["reference_inspection"]
+    dest = tmp_path / "evidence.json"
+    result = call([*args, "--reference-json", str(dest)], capsys)
+    assert json.loads(dest.read_bytes()) == raw
+    assert result["reference_json"]["sha256"] == hashlib.sha256(dest.read_bytes()).hexdigest()
+    assert result["reference_inspection"]["schema"] == "scientific-reference-handoff-brief-v1"
+    assert "--request" not in result["reference_inspection"]["full_handoff"]
+    assert not list(tmp_path.glob("*.pptx"))
+    with pytest.raises(SystemExit):
+        main([*args, "--reference-json", str(dest)])
+    assert json.loads(dest.read_bytes()) == raw
+    for extra in (["--execute"], ["--allow-host"], ["--source", str(src)]):
+        with pytest.raises(SystemExit):
+            main([*args, "--reference-json", str(tmp_path/"bad.json"), *extra])
+        assert not (tmp_path/"bad.json").exists()
