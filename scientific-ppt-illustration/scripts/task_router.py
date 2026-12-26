@@ -1075,7 +1075,7 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 "verification": "scientific", "required_mode": "metadata_or_manual",
                 "forbid_full_slide_picture": True, "capability_ids": ("C017",)}
         return _advice(query_text, [_route_summary(item, ["read_only_raw_xanes"], 8700)],
-                       constraints, matches, "从两列实测能量/吸收数据只读分析吸收边或白线、推荐局部窗口，不生成图稿或工程。")
+                       constraints, matches, "只读分析双列吸收边或白线，半高边位按共用能量轴给出条件性 0.5 上穿点，不生成图稿或工程。")
     spectra = re.search(r"xanes|exafs|吸收谱|吸收边", compact)
     no_zoom = bool(re.search(r"(?:不要|不需要|不|别|无需|禁止)(?:局部)?(?:放大|zoom)", compact))
     relevant_overlay = (spectra and re.search(r"参考|比较|对比|foil|标准样|叠|同一|reference|overlay", compact)

@@ -6,6 +6,8 @@
 
 [English](README.en.md) · [使用指南](docs/README.md) · [完整能力](docs/capabilities.md) · [分类作品](docs/gallery/README.md) · [论文工作流](docs/publication.md)
 
+可选的自然语言入口：把 [Word 正文与 SI](word-manuscript-si-crossrefs/SKILL.md) 和 [Origin 谱图](originpro-spectra-grouped-curves/SKILL.md) 所在的两个目录与 `scientific-ppt-illustration` 并排放到技能目录，保留原目录名。两个入口共用主包，无需修改全局配置。
+
 <!-- counts:start -->
 
 **130** 能力登记 · **94** 技法索引 · **346** Python 脚本模块

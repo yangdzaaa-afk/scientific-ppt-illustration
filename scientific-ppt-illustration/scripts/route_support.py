@@ -47,8 +47,8 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "evidence_level": "point/workbook and label bindings", "missing_defaults": ["raw scan, candidate names and radiation"],
     },
     "xanes_report": {
-        "implementation_status": "partial", "required_inputs": ["one two-column energy/absorption table with a known energy unit"],
-        "produces": ["source-bound edge/white-line analysis and a recommended window, not an Origin or PowerPoint file"],
+        "implementation_status": "partial", "required_inputs": ["energy/absorption table with known units (shared X for half-height, otherwise one spectrum)"],
+        "produces": ["source-bound edge/white-line analysis or conditional half-height crossings, not an Origin or PowerPoint file"],
         "execution": "origin_spectra.raw_xanes_report", "host_boundary": "只读数值分析，不启动桌面宿主，不从位图估数。",
         "evidence_level": "numerical report", "missing_defaults": ["energy/absorption table"],
     },
@@ -2157,6 +2157,23 @@ def xanes_report_parameters(request):
     white = "白线" in text
     if edge == white or "xanes" not in text or not re.search(r"分析|核对|检查|计算|报告|看看|算一下|在哪|是多少", text):
         return None
+    if "半高边位" in text:
+        # Keep compound edits and detector transformations out of this read-only job.
+        units = re.findall(r"(?:第一列|首列|横轴)(?:为|是|:|=)?(?:能量)?(kev|ev)", text)
+        rest = re.sub(r"(?:第一列|首列|横轴)(?:为|是|:|=)?(?:能量)?(?:kev|ev)", "", text)
+        rest = re.sub(r"其余([一二两三四五六七八九1-9])列为样品谱", r"\1条谱", rest)
+        counts = re.findall(r"([一二两三四五六七八九1-9])条", rest)
+        rest = re.sub(r"[一二两三四五六七八九1-9]条", "", rest)
+        words = (r"不用导数峰代替|不启动origin|不用powerpoint|不改源文件|核实半高定义|"
+                 r"xanes(?:\.csv)?|只读|帮我|分析|计算|看看|核对|各自|半高边位|归一化谱|其余|为|样品|谱|的|里")
+        if len(counts)>1 or len(units)>1 or re.sub(r"[,。.;:?？]+", "", re.sub(words,"",rest)):
+            return None
+        count = None
+        if counts:
+            n = counts[0].replace("两","二")
+            count = int(n) if n.isdigit() else "一二三四五六七八九".index(n)+1
+        return {"question":"half_height", "energy_unit":units[0] if units else None,
+                "sample_count":count}
     # Only an explicitly declared column unit overrides the conventional
     # implicit eV of the lower-level API. A requested window is not a unit.
     units = re.findall(r"(?:第一列|首列|横轴|能量轴)(?:的?单位)?(?:为|是|:|=)?(kev|ev)", text)
@@ -2311,7 +2328,7 @@ def grouped_raw_request(request, source):
     return result
 
 
-def xanes_source_table(source, *, energy_unit=None, declared_absorption=False):
+def xanes_source_table(source, *, energy_unit=None, declared_absorption=False, question=None, sample_count=None):
     """Check the actual table contract, without running the numerical analysis."""
     from spectral_inputs import energy_scale
 
@@ -2319,9 +2336,16 @@ def xanes_source_table(source, *, energy_unit=None, declared_absorption=False):
     if source.suffix.lower() not in {".csv", ".tsv", ".txt", ".dat", ".xy"}:
         raise ValueError("Supply a two-column delimited energy/absorption table (not a bitmap or project)")
     table = _read_raw_table(source)
-    if len(table["header"]) != 2:
+    half = question == "half_height"
+    if half:
+        labels = table["header"]
+        if len(labels)<2 or len(set(x.casefold() for x in labels)) != len(labels):
+            raise ValueError("Expected named spectra with distinct columns")
+        if sample_count is not None and len(labels)-1 != sample_count:
+            raise ValueError("Requested spectrum count differs from table")
+    elif len(table["header"]) != 2:
         raise ValueError("Select a single known energy/absorption column pair; do not infer detector or sample roles")
-    x_name, y_name = table["header"]
+    x_name, *signals = table["header"]
     # A bare X/E (including a headerless scan) is not evidence of physical units.
     header_scale = energy_scale(x_name)
     explicit = bool(re.search(r"eV", x_name, re.I))
@@ -2330,8 +2354,12 @@ def xanes_source_table(source, *, energy_unit=None, declared_absorption=False):
     factor = energy_scale(energy_unit) if energy_unit else header_scale
     if explicit and factor != header_scale:
         raise ValueError("Declared energy unit contradicts the source column")
-    if re.match(r"(?:i[0-9]+|i[_ -]?(?:trans|fluo)|counts?|cps|detector)(?:$|[^a-z0-9])", y_name.strip(), re.I):
+    detector = re.compile(r"(?:i[0-9]+|i[_ -]?(?:trans|fluo)|counts?|cps|detector)(?:$|[^a-z0-9])", re.I)
+    if any(detector.match(name.strip()) for name in signals):
         raise ValueError("Detector intensity is not an absorption spectrum; supply the measured absorption column")
+    if half:
+        return table, factor
+    y_name = signals[0]
     if not declared_absorption and not re.search(r"absorp|absorb|(?<![a-z])mu(?:t|\*t)?(?![a-z])|μ|吸收|吸光", y_name, re.I):
         raise ValueError("Confirm the second column is absorption, e.g. 第二列为吸收信号")
     return table, factor

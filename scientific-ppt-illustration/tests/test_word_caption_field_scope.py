@@ -126,3 +126,19 @@ def test_generic_sequence_kind_not_only_figures_and_tables(literal,target):
     inline(d.add_paragraph('See '+literal+' '),'REF target','7',False)
     row=inspect_local_refs(d._element)['fields'][0]
     assert (row['status'],row['literal_kind'],row['target_sequence_kind'])==('caption_kind_mismatch',literal,target)
+
+
+@pytest.mark.parametrize("hidden",[False,True])
+def test_format_history_does_not_mask_wrong_ref_or_certify_hidden_text(hidden):
+    d = doc()
+    for r in d.element.xpath("//w:r"):
+        props = r.get_or_add_rPr()
+        history = elt("rPrChange", id="4", author="Editor")
+        old = elt("rPr")
+        old.append(elt("sz", val="22"))
+        history.append(old)
+        props.append(history)
+        if hidden:
+            props.insert(0, elt("vanish"))
+    row = inspect_local_refs(d.element)["fields"][0]
+    assert row["status"] == ("local_target_cache_unverified" if hidden else "caption_kind_mismatch")
