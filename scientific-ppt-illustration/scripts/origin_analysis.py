@@ -49,6 +49,57 @@ def shirley(x, y):
     raise ValueError("Shirley iteration did not converge. Review endpoints.")
 
 
+def _area_design(unit_profiles, free, ties, names, background):
+    """Linear response to each independently varied area, at fixed current shapes.
+
+    Each area is fixed, free, or affine in one earlier area's root. A satellite
+    tied to a root contributes its entire scaled unit-area profile to that
+    column. Additive offsets belong to the prediction, not the derivative.
+    """
+    roots = [idx for idx in free if idx % 4 == 0]
+    k = len(roots)
+    base = 0 if background is None else background.shape[1]
+    info = {'free_area_roots': [names[idx // 4] for idx in roots],
+            'free_area_directions': k, 'joint_background_columns': base,
+            'scope': 'Local sampled unit-area responses at the fitted shapes; '
+                     'full column rank does not establish practical resolution, chemical identity or uniqueness.'}
+    if not k:
+        return info | {'sampled_area_rank': 0}
+    owners = {idx: (i, 1.) for i, idx in enumerate(roots)}
+    for target, parent, factor, _ in ties:
+        if target % 4 == 0 and parent in owners:
+            j, gain = owners[parent]
+            owners[target] = j, gain * factor
+    design = np.zeros((unit_profiles.shape[1], k + base))
+    for idx, (j, gain) in owners.items():
+        design[:, j] += gain * unit_profiles[idx // 4]
+    if base:
+        design[:, k:] = background
+    if not np.isfinite(design).all():
+        raise ValueError('Peak response exceeds finite precision; cannot certify component areas')
+    # Same rank in exact arithmetic for strictly positive per-sample sigma.
+    # Normalize columns, not peak separation or instrument resolution: use
+    # only the usual float64 matrix-rank tolerance, not a subjective cutoff.
+    scales = np.max(np.abs(design), axis=0)
+    scaled = design / np.where(scales > 0, scales, 1.)
+    singular = np.linalg.svd(scaled, compute_uv=False)
+    tol = singular[0] * max(scaled.shape) * np.finfo(scaled.dtype).eps
+    rank = int(np.count_nonzero(singular > tol))
+    # Apply the *same* absolute tolerance when subtracting the background
+    # subspace, instead of two dimension/scale-dependent rank cutoffs.
+    background_rank = int(np.count_nonzero(np.linalg.svd(scaled[:, k:], compute_uv=False) > tol)) if base else 0
+    area_rank = rank - background_rank
+    if area_rank < k:
+        raise ValueError(
+            f'Peak areas are not independently identifiable on the supplied samples '
+            f'(sampled area rank {area_rank}/{k}, free roots: {", ".join(info["free_area_roots"])}). '
+            'A good total fit does not determine the separate areas; no component breakdown is published. '
+            'Use only investigator-justified ties, fixed parameters, or a separately declared envelope model.'
+        )
+    return info | {'sampled_area_rank': area_rank,
+                   'scaled_design_smin_over_smax': float(singular[-1] / singular[0])}
+
+
 def deconvolve(x, y, spec, baseline=None, sigma=None):
     """Constrained least squares. Scalars freeze parameters, triples give bounds and initial value."""
     from scipy.optimize import least_squares
@@ -194,11 +245,14 @@ def deconvolve(x, y, spec, baseline=None, sigma=None):
             params[idx] = params[source] * factor + offset
         return params.reshape(-1, 4)
 
-    def components(values):
+    def components(values, *, unit_area=False):
         from scipy.special import voigt_profile
 
         curves = []
         for model, p in zip(models, unpack(values), strict=True):
+            if unit_area:
+                p = p.copy()
+                p[0] = 1.
             if model == "split_gaussian":
                 area, mu, left, right = p
                 width = np.where(x <= mu, left, right)
@@ -224,6 +278,13 @@ def deconvolve(x, y, spec, baseline=None, sigma=None):
         return delta if sigma is None else delta / sigma
 
     guess = start[free]
+    area_info = None
+    if not any(idx % 4 == 0 for idx in free):
+        area_info = _area_design(None, free, ties, names, design)
+    elif all(idx % 4 == 0 for idx in free):
+        # The supplied shape profiles cannot move. Refuse an invariant ambiguity
+        # before optimization, independent of initial area guesses.
+        area_info = _area_design(components(guess, unit_area=True), free, ties, names, design)
     if design is not None:
         coeff = np.linalg.lstsq(design, y - components(guess).sum(axis=0), rcond=None)[
             0
@@ -248,6 +309,10 @@ def deconvolve(x, y, spec, baseline=None, sigma=None):
     )
     if not result.success:
         raise ValueError(result.message)
+    if area_info is None:
+        # Equal starting shapes need not remain equal: do not reject a model on
+        # starting guesses when it actually allows shape parameters to vary.
+        area_info = _area_design(components(result.x, unit_area=True), free, ties, names, design)
     parts = components(result.x)
     baseline = background(result.x)
     fit = baseline + parts.sum(axis=0)
@@ -258,6 +323,8 @@ def deconvolve(x, y, spec, baseline=None, sigma=None):
         },
         "models": dict(zip(names, models, strict=True)),
         "rmse": float(np.sqrt(np.mean((fit - y) ** 2))),
+        "area_identifiability": area_info,
+        "rank_basis": "Local optimizer Jacobian; full numerical rank is not experimental identification.",
         "rank": int(np.linalg.matrix_rank(result.jac)),
         "free": count,
         "loss": loss,
