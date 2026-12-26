@@ -352,17 +352,20 @@ def _check_format(index, spec):
 
 
 def lint(source, *, spec=None, spec_name=None, companion=None, companion_spec=None, native_refs=False, companion_native_refs=None):
-    index = build_index(source, native_refs=native_refs)
     selected = load_spec(spec, name=spec_name) if spec is not None or spec_name else None
+    def preflight(rule):
+        return (rule or {}).get("provenance", {}).get("id") == "jacsat"
+    index = build_index(source, native_refs=native_refs, revision_preflight=preflight(selected))
     if companion is None:
         return lint_index(index, selected)
     if Path(source).resolve()==Path(companion).resolve():
         raise ValueError("A joint review needs distinct main manuscript and SI sources")
-    other = build_index(companion, native_refs=native_refs if companion_native_refs is None else companion_native_refs)
-    result = lint_index(index, selected, companions=[other], document_role="main")
     companion_spec = companion_spec or (selected or {}).get("supplement_spec")
     linked_spec = (load_spec(name=companion_spec) if isinstance(companion_spec, str)
                    else load_spec(companion_spec) if companion_spec else None)
+    other = build_index(companion, native_refs=native_refs if companion_native_refs is None else companion_native_refs,
+                        revision_preflight=preflight(linked_spec))
+    result = lint_index(index, selected, companions=[other], document_role="main")
     linked = lint_index(other, linked_spec, companions=[index], document_role="si")
     result["companion"] = linked
     result["document_scope"] = {"mode":"joint_read_only",
@@ -397,6 +400,11 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
             findings.append(_finding("word_ref_incomplete_field_structure", "warning",
                 "Unbalanced field markers in this document; the native field inventory may be incomplete.",
                 document_role=document_role))
+    markup = index.get("submission_markup")
+    if markup and markup["submission_markup_status"] != "no_detected_markup":
+        findings.append(_finding("submission_markup_review", "warning",
+            "Check saved revisions/comments separately from Track Changes before submission. Annotated files belong to review only.",
+            document_role=document_role, source_url="https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat"))
     findings.extend(_check_text(index, lint_options.get("check_units", True)))
     format_findings, pending, executed = _check_format(index, selected)
     findings.extend(format_findings)
@@ -414,6 +422,7 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
                               if k in provenance}} if provenance.get("id") else {}),
         "status": "review" if findings or manual_review or duplicates or any(r["status"]=="parent_only_unverified" for r in refs) else "found",
         **({"native_word_references": dict(native, document_role=document_role)} if native is not None else {}),
+        **({"submission_markup": markup} if markup else {}),
         "citation_bindings": refs, "cross_document_duplicate_captions":duplicates,
         "citation_boundary": "Caption text only. Parent lookup does not prove a subpanel, image content, Word REF target or scientific claim.",
         "findings": findings,

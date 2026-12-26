@@ -695,7 +695,7 @@ def _front_matter(paragraphs, roles):
     return result
 
 
-def build_index(source, *, front_fields=(), native_refs=False):
+def build_index(source, *, front_fields=(), native_refs=False, revision_preflight=False):
     path, data, archive = _archive(source)
     with archive:
         root = etree.fromstring(archive.read("word/document.xml"))
@@ -731,6 +731,9 @@ def build_index(source, *, front_fields=(), native_refs=False):
         tables = _tables(root, paragraphs)
         fields = _fields_report(root)
         refs = {}
+        if revision_preflight:
+            from word_revision_inventory import inspect
+            refs["submission_markup"] = inspect(archive, root)
         if native_refs:
             from word_ref_audit import inspect_local_refs
             refs["native_word_references"] = inspect_local_refs(root)

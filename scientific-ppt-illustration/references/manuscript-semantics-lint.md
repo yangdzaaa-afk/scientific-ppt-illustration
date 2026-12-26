@@ -155,3 +155,15 @@ python scripts/scientific_ppt.py --execute --request "把这篇论文按照 JACS
 例如“按 JACS Communication 投稿要求只读核查正文和 SI 的标题、摘要、图注、表格、原生 Word REF 域和书签，不修改原稿。”按正文、SI 的顺序传入两份 DOCX。检查 journal_scope 和 rule_coverage，另存完整审查记录。只有已识别的主标题才核对禁用词。摘要按多段合计，约 250 词为建议。2,200 词总限需另核实图中文字和脚注。按 [JACS 官网](https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat) 复核题注位置、表题、首次提及位置和图内标识。
 
 如果联合排版因缺少适用的正文样式而停下，先交付只读检查。已有明确排版授权和独立样式时，用同一入口以原稿和已确认的 JSON 样式为输入另存候选 DOCX。再用候选稿和原 SI 重跑只读核查，核对两个文件的 SHA-256。不要将 Article 无模板排版套到 Communication。若要核对主图，另以候选稿和指定 PPT 按 [预览流程](peer-figure-sync.md) 生成审阅包。核对图内编号与题注，只有明确授权换图才继续写稿。
+
+### JACS Communication：本地样式和投稿检查分开
+
+需要同时排版和核查时，按正文 DOCX、不同的 SI DOCX、独立的本地样式 JSON 的顺序给文件，并在请求中点名样式。例：
+
+```powershell
+python scripts/scientific_ppt.py --brief --execute --request "用本地样式 style.json 排版正文，按 JACS Communication 投稿要求核查正文和 SI 的标题、摘要、原生 Word REF 域和书签，不修改 SI。" --source main.docx --source SI.docx --source style.json --output review-bundle
+```
+
+如 `{"roles":{"body":{"size_pt":12,"line_spacing":1.5}}}`。这个组合入口只收明确授权的角色排版属性，不加载继承文件，不接受布局、投稿规则或编辑操作。报告区分本地偏好及其指纹与 JACS 主文/SI 各自的核查依据。新目录内的 `main.docx` 是保留修订的审阅候选稿，`SI.docx` 与输入完全相同。没有替换图片、刷新域或运行 Word。后续换图仍按独立审阅流程绑定新候选的版本。
+
+[ACS JACS 指南](https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat)区分投稿稿件与供审阅的标注稿。`submission_markup` 分开报告主文/SI 的跟踪设置、保存的修订元素（按类型、作者、所在部件）及批注数量；元素数并非 Word 界面的修订项数。已有修订不因关闭跟踪或切换「无标记」而消失，参见 [Microsoft 的说明](https://support.microsoft.com/en-us/word/accept-or-reject-tracked-changes-in-word)。本工具不接受、不拒绝修订；`no_detected_markup` 只表示检查范围内没有发现，不是可投稿证明。此核查也不能判断图内文字或替代人工核图。

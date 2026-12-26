@@ -262,6 +262,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                 if matched and xanes_report_parameters(request[matched.end():]):
                     request = request[matched.end():]
                     break
+    from journal_local_typography import candidate as local_journal_candidate
+    local_journal = local_journal_candidate(request, source_paths)
     labels = [str(item).strip() for item in (entity_labels or []) if str(item).strip()]
     if entity_aliases is not None and not isinstance(entity_aliases, dict):
         raise ValueError("entity_aliases must be an object mapping IDs to aliases")
@@ -269,7 +271,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     # The compound action validates every clause as one bound request; avoid
     # splitting its independent read-only inputs from their authorized output.
     from peer_sync_request import route_for as peer_stage
-    parts = [request] if joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
+    parts = [request] if local_journal or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
                                       for t in parts[1:])
@@ -282,7 +284,12 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     from saved_figure_print import binding as saved_print_binding
     saved_print=(saved_print_binding(request,source_paths[0]) if len(parts)==1 and len(source_paths)==1
                  and source_paths[0].suffix.lower()==".pptx" else None)
-    if saved_print is not None:
+    if local_journal:
+        from journal_local_typography import CANON
+        routed = route(CANON)
+        routed.update(query=request, source_context="local_typography_journal_candidate")
+        stages, chain = [routed["route"]], None
+    elif saved_print is not None:
         # The attachment supplies only the missing deck type, not the print specification.
         # Reuse the registered host route; replace its discovery-example parameters entirely.
         stages=["figure_print"];chain=None
@@ -670,6 +677,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"scoped_edit_print":print_scope} if print_scope else {}),
         **({"unsupported_chain": pending_chain} if pending_chain else {}),
         **({"joint_journal": True} if joint_journal else {}),
+        **({"local_journal": True} if local_journal else {}),
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
         **({"contact_policy":contact_policy} if contact_policy else {}),
         **({"reference_anchor_move":anchor_edit} if anchor_edit else {}),
@@ -709,6 +717,12 @@ def _source_args(plan):
     args = {}
     if paths:
         args["source"] = paths[0]
+    if plan.get("local_journal"):
+        from journal_local_typography import bind
+        try:
+            return bind(request, paths)
+        except (ValueError, OSError) as error:
+            return {"source_role_issue": str(error)}
     from workflow_actions import _OPTIONAL_SOURCES, source_fields
 
     if "native_material_swatch" in plan["route"].get("matched_triggers",()):
@@ -1059,6 +1073,17 @@ def _source_args(plan):
 
 def _describe_source(plan, args=None):
     route_id = plan["route"]["route"]
+    if plan.get("local_journal"):
+        from journal_local_typography import HELP
+        binding = _source_args(plan) if args is None else args
+        plan["source_binding"] = {k:binding[k] for k in ("source","companion","local_style") if k in binding}
+        scoped = dict(required_inputs=[HELP], missing_inputs=[binding.get("source_role_issue", "new review directory")],
+                      host_boundary="Local typography only; main review candidate plus unmodified SI, no Word host or submission clearance.")
+        plan["route"]["support"].update(scoped)
+        for node in plan["workflow"]["nodes"]:
+            if node["action"] == "route:manuscript_format":
+                node["metadata"]["support"].update(scoped)
+        return
     if route_id in {"word_figure_sync", "origin_peer_style"}:
         binding = _source_args(plan) if args is None else args
         plan["source_binding"] = {k: binding[k] for k in ("source","deck","mode","labels","receipt","peers","target_panel") if k in binding}
@@ -1265,7 +1290,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
-    if route_id in {"word_figure_sync", "origin_peer_style"} and (operations is not None or assemble or renderer):
+    if (plan.get("local_journal") or route_id in {"word_figure_sync", "origin_peer_style"}) and (operations is not None or assemble or renderer):
         args["source_role_issue"] = "Unsupported extra operations, assembly or renderer override; no staged work will run"
         operations, assemble, renderer = None, False, None
     if {"authored_native_scene","native_material_swatch"}.intersection(plan["route"].get("matched_triggers",())) and (operations is not None or assemble or renderer):
@@ -1294,7 +1319,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         from route_support import joint_journal_scope
 
         args.update(joint_journal=True, journal_request=request, profile=profile(request, part="main"),
-                    journal_scope_issue=joint_journal_scope(request, plan["route"]["parameters"]))
+                    journal_scope_issue=joint_journal_scope(args.get("review_request", request), plan["route"]["parameters"]))
     elif route_id == "manuscript_lint" and not args.get("spec"):
         from journal_library import lint_profile
 
@@ -1550,6 +1575,12 @@ def _brief_result(state):
             summary = {k: report[k] for k in (
                 "slides", "molecules", "backend", "visual_validation", "editability", "review_required"
             ) if k in report}
+            if "review_copy" in report:
+                summary["review_copy"] = report["review_copy"]
+                if "typography_source" in report["format"]:
+                    summary["typography_source"] = report["format"]["typography_source"]
+                summary["journal_checks"] = {role: {k: item[k] for k in ("spec","status","summary")}
+                    for role, item in (("main",report["lint"]), ("si",report["lint"]["companion"]))}
             if state["metadata"]["route"] == "analysis_jobs_prepare" and "wt_condition_summary" in report:
                 summary["wt_condition_summary"] = report["wt_condition_summary"]
             if state["metadata"]["route"] == "scientific_data_plot" and report.get("xps"):

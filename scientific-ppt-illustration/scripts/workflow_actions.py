@@ -159,7 +159,7 @@ def _missing_parameters(action, execution):
                    if not args.get(key) or Path(args[key]).suffix.lower() != ".docx"]
         if args.get("journal_scope_issue"):
             missing.append(args["journal_scope_issue"])
-        if not args.get("profile"):
+        if not (args.get("profile") or args.get("local_style")):
             missing.append("authorized body typography for this journal, article type and submission stage")
         if not args.get("destination") or Path(args["destination"]).suffix:
             missing.append("new output directory, not a DOCX file")
@@ -981,7 +981,20 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         with TemporaryDirectory(dir=destination.parent) as tmp:
             stage = Path(tmp) / "bundle"
             stage.mkdir()
-            report = journal_review_bundle(source, companion, stage, args["journal_request"])
+            if args.get("local_style"):
+                from journal_local_typography import bind, read_style
+                paths = list(frozen)
+                request = manifest.metadata["request_text"]
+                verified = bind(request, paths)
+                local = source_path("local_style")
+                if (Path(verified["source"]) != source or Path(verified["companion"]) != companion
+                        or Path(verified["local_style"]) != local or args["journal_request"] != request):
+                    raise ValueError("Journal request source roles changed")
+                style = read_style(local, frozen[local])
+                report = journal_review_bundle(source, companion, stage, verified["review_request"], local_style=style,
+                                               style_source={"name": local.name, "sha256": frozen[local]})
+            else:
+                report = journal_review_bundle(source, companion, stage, args["journal_request"])
             if (report["format"]["source_sha256"] != frozen[source]
                     or report["lint"]["companion"]["source_sha256"] != frozen[companion]):
                 raise ValueError("Main or SI changed after the sources were frozen")

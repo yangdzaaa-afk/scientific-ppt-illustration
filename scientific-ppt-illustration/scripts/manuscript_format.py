@@ -400,7 +400,7 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
             "source_sha256": index["source_sha256"], "profile": selected.get("provenance")}
 
 
-def journal_review_bundle(main, supplement, stage, request):
+def journal_review_bundle(main, supplement, stage, request, *, local_style=None, style_source=None):
     """Format the main candidate and jointly check it with an untouched SI copy.
 
     The caller publishes the fresh staging directory only after every check succeeds.
@@ -412,12 +412,14 @@ def journal_review_bundle(main, supplement, stage, request):
     from journal_library import lint_profile, profile
     from manuscript_lint import lint
 
-    typography = profile(request, part="main")
+    typography = local_style if local_style is not None else profile(request, part="main")
     checks = {p: lint_profile(request, part=p) for p in ("main", "si")}
     if not typography or not all(checks.values()):
         raise ValueError("No authorized formatting and joint review profiles for this scope")
     output, si = stage / "main.docx", stage / "SI.docx"
     formatted = apply_styles(main, None, output, profile=typography)
+    if style_source:
+        formatted["typography_source"] = {"kind": "explicit_local_preference_not_journal_rule", **style_source}
     copyfile(supplement, si)
     from caption_bindings import journal_ref_roles
     native = journal_ref_roles(request)
@@ -430,5 +432,10 @@ def journal_review_bundle(main, supplement, stage, request):
         "format": formatted, "lint": joint, "review_required": True, "visual_validation": "not_run",
         "files": {"formatted_main": output.name, "unchanged_si": si.name, "joint_lint_report": "journal-review.json"},
     }
+    if "submission_markup" in joint:
+        report["review_copy"] = {"submission_readiness": "not_certified", "role": "formatted_review_candidate",
+            "track_changes_setting": joint["submission_markup"]["track_changes_setting"],
+            "unresolved_revision_elements": joint["submission_markup"]["unresolved_revision_elements"],
+            "scope": "Track Changes off or no markup shown is not acceptance/rejection; SI remains unchanged."}
     (stage / "journal-review.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     return report
