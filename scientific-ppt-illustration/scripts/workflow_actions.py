@@ -120,7 +120,7 @@ def _missing_parameters(action, execution):
     if route == "reference_figure_reconstruction" and args.get("reference_plan_required"):
         return ["agent-reviewed object or scene plan with source hash; see reference_inspection (no PPTX written)"]
     if route == "rendered_3d_scene" and Path(str(args.get("source",""))).suffix.lower() in {".cube",".cub"}:
-        return ["Rendered/Hybrid needs a render-scene JSON with explicit layers: type=isosurface, original cube_text and levels; --assemble supplies Hybrid PPTX. No native/raster substitution."]
+        return ["Rendered/Hybrid needs a render-scene JSON with explicit layers: kind=isosurface, unchanged original cube_text and explicit levels; --assemble supplies Hybrid PPTX. No native/raster substitution."]
     if route == "native_cube_surface":
         if args.get("cube_boundary"):
             return [args["cube_boundary"]]
@@ -1221,12 +1221,30 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 canvas.save(candidate)
                 report = {"slides": 1, "molecules": 1}
             else:
-                spec = json.loads(source.read_text("utf-8-sig"))
+                event_binding = None
+                if route == "organic_mechanism":
+                    from organic_event_request import read_bound, requested as requested_events
+                    named = requested_events(manifest.metadata.get("request_text",""))
+                else:
+                    named = None
+                if named or "named_organic_events" in args:
+                    if (not named or named.get("issue") or named!=args.get("named_organic_events") or set(frozen)!={source}):
+                        raise ValueError("Unbound named chemical event request")
+                    spec,event_binding=read_bound(source,frozen[source],named)
+                    if event_binding!=args.get("organic_event_binding"):
+                        raise ValueError("Explicit reaction event declaration changed")
+                else:
+                    spec = json.loads(source.read_text("utf-8-sig"))
                 if route == "coordination_diagram" and any(
                         p.get("kind") != "biomolecules" or p.get("view") != "coordination"
                         for p in spec["pages"]):
                     raise ValueError("Expected native coordination pages")
                 report = build(spec, candidate, root=source.parent)
+                if event_binding:
+                    from hashlib import sha256 as source_digest
+                    if source_digest(source.read_bytes()).hexdigest()!=frozen[source]:
+                        raise ValueError("The author's mechanism plan changed during compilation")
+                    report["event_declarations"]=event_binding
             if route == "coordination_diagram":
                 from organic_biomolecules import verify_coordination
 
@@ -1321,8 +1339,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         request_text = (manifest.metadata.get("request_text") if manifest is not None else None) or ""
         options = options_from_request(request_text, structure=structure)
         contacts = None
-        if source.name.upper() in {"POSCAR","CONTCAR"} or source.suffix.lower() in {".poscar",".vasp"}:
-            from periodic_display_contacts import wants_contacts, request_policy, build_scene as contact_scene
+        from periodic_display_contacts import coordinate_source, wants_contacts, request_policy, build_scene as contact_scene
+        if coordinate_source(source):
             if wants_contacts(request_text):
                 contacts=request_policy(request_text)
                 if contacts is None:
@@ -1330,6 +1348,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 if frozen[source] != structure.source_sha256:
                     raise ValueError("Source coordinates changed after freezing.")
         if contacts:
+            if destination.suffix and destination.suffix.lower() != ".pptx":
+                raise ValueError("Fixed-view native contacts require a new .pptx file or an output directory without a file suffix, not a PNG/PDF/rendered model.")
             if set(options)-{"camera"}:
                 raise ValueError("Contact mode supports one cell and an optional view; it does not silently discard supercells or planes.")
             scene, receipt=contact_scene(structure,contacts,camera=options.get("camera"))

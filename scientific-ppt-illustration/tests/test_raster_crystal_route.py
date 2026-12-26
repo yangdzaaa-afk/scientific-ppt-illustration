@@ -48,9 +48,19 @@ def test_raster_crystal_reference_discovers_actual_source_and_builds(tmp_path,ra
 
 
 def test_original_crystal_source_still_compiles(tmp_path):
-    plan=plan_request(REQUEST,sources=[CIF])
+    # This file is NaCl, not the rutile in the visual reference request.
+    # A genuine cell/point request remains supported; a rod request without
+    # a rule cannot count this same point-only deck as its completed output.
+    q='根据这份 CIF 绘制原生晶胞线框与原子点阵'
+    plan=plan_request(q,sources=[CIF])
     assert plan['route']['route']=='crystal_structure' and 'reference_inspection' not in plan
-    assert run_request(REQUEST,sources=[CIF],destination=tmp_path/'crystal')['status']=='succeeded'
+    result=run_request(q,sources=[CIF],destination=tmp_path/'crystal')
+    assert result['status']=='succeeded'
+    info=result['artifacts']['result_1']['metadata']['report']['structure']
+    assert info['elements']==['Cl','Na'] and info['site_count']==8
+    assert info['source_sha256']==hashlib.sha256(CIF.read_bytes()).hexdigest()
+    missing=run_request(REQUEST,sources=[CIF],destination=tmp_path/'not-a-rutile-reference')
+    assert missing['status']=='needs_input' and not (tmp_path/'not-a-rutile-reference').exists()
 
 
 @pytest.mark.parametrize('reverse',[False, True])

@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 324,
-    "handler_closure_scripts": 260,
-    "uncatalogued_scripts": 102,
+    "script_files": 325,
+    "handler_closure_scripts": 261,
+    "uncatalogued_scripts": 103,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -147,6 +147,7 @@
       "office_documents",
       "office_output",
       "office_zip",
+      "organic_event_request",
       "origin_advanced",
       "origin_algorithms",
       "origin_analysis",
@@ -262,10 +263,11 @@
           "check_chemdraw",
           "chemdraw_ole",
           "organic_biomolecules",
+          "organic_event_request",
           "organic_synthesis",
           "pptx_primitives"
         ],
-        "closure_size": 152
+        "closure_size": 153
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -332,7 +334,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1315
+          1333
         ],
         "modules": [
           "crystal_scene",
@@ -346,6 +348,7 @@
       "reachable": true,
       "tests": {
         "files": [
+          "test_cif_display_contacts.py",
           "test_native_cube_surface.py",
           "test_periodic_display_contacts.py",
           "test_raster_crystal_route.py",
@@ -353,8 +356,12 @@
           "test_scene_delivery_controls.py",
           "test_scene_workflow.py"
         ],
-        "file_count": 6,
+        "file_count": 7,
         "run_request_examples": [
+          {
+            "test": "test_cif_display_contacts.py",
+            "request": "以 CIF 绘制原生球棍图，Si–O 1.45–1.8 Å，仅晶胞内"
+          },
           {
             "test": "test_native_cube_surface.py",
             "request": "把下面的CONTCAR制作成原生晶胞和原子点阵 PPT"
@@ -407,7 +414,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1471
+          1491
         ],
         "modules": [
           "document_audit"
@@ -470,7 +477,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1487
+          1507
         ],
         "modules": [
           "manuscript_objects",
@@ -606,7 +613,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1268
+          1286
         ],
         "modules": [
           "scene_delivery",
@@ -763,9 +770,10 @@
       "tests": {
         "files": [
           "test_entry_gaps_round2.py",
-          "test_figure_task_contract.py"
+          "test_figure_task_contract.py",
+          "test_named_organic_event_request.py"
         ],
-        "file_count": 2,
+        "file_count": 3,
         "run_request_examples": [
           {
             "test": "test_entry_gaps_round2.py",
@@ -1033,7 +1041,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1238
+          1256
         ],
         "modules": [
           "graphical_abstract",
@@ -1560,7 +1568,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1475
+          1495
         ],
         "modules": [
           "manuscript_review"
@@ -1828,7 +1836,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1268
+          1286
         ],
         "modules": [
           "scene_delivery",
@@ -1901,21 +1909,23 @@
           "check_chemdraw",
           "chemdraw_ole",
           "organic_biomolecules",
+          "organic_event_request",
           "organic_synthesis",
           "pptx_primitives"
         ],
-        "closure_size": 152
+        "closure_size": 153
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
       "reachable": true,
       "tests": {
         "files": [
+          "test_named_organic_event_request.py",
           "test_query_capabilities.py",
           "test_raster_mechanism_route.py",
           "test_route_discovery.py"
         ],
-        "file_count": 3,
+        "file_count": 4,
         "run_request_examples": [
           {
             "test": "test_direct_execution.py",
@@ -1924,6 +1934,14 @@
           {
             "test": "test_direct_execution.py",
             "request": "用 SMILES C1CCC 画分子结构"
+          },
+          {
+            "test": "test_named_organic_event_request.py",
+            "request": "用 SMILES CC(=O)N 画分子结构"
+          },
+          {
+            "test": "test_named_organic_event_request.py",
+            "request": "按作者声明只绘制 SET 机理图"
           },
           {
             "test": "test_scientific_ppt.py",
@@ -1977,10 +1995,11 @@
           "check_chemdraw",
           "chemdraw_ole",
           "organic_biomolecules",
+          "organic_event_request",
           "organic_synthesis",
           "pptx_primitives"
         ],
-        "closure_size": 152
+        "closure_size": 153
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -2284,7 +2303,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1481
+          1501
         ],
         "modules": [
           "origin_delivery"
@@ -2530,7 +2549,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1459
+          1479
         ],
         "modules": [
           "paper_visual"
@@ -2614,7 +2633,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1416
+          1436
         ],
         "modules": [
           "palette_apply",
@@ -2705,7 +2724,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1411
+          1431
         ],
         "modules": [
           "path_text"
@@ -2841,7 +2860,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1496
+          1516
         ],
         "modules": [
           "paper_pdf_review",
@@ -2912,8 +2931,8 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1361,
-          1367
+          1381,
+          1387
         ],
         "modules": [
           "figure_reconstruction",
@@ -3078,7 +3097,7 @@
         "present": true,
         "lines": [
           605,
-          1443
+          1463
         ],
         "modules": [
           "panel_delivery",
@@ -3275,7 +3294,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1298
+          1316
         ],
         "modules": [
           "scene_delivery",
@@ -3466,7 +3485,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1349
+          1369
         ],
         "modules": [
           "scene_workflow"
@@ -3800,7 +3819,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1509
+          1529
         ],
         "modules": [
           "edit_native",
@@ -4339,7 +4358,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1238
+          1256
         ],
         "modules": [
           "graphical_abstract",
@@ -4405,7 +4424,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1433
+          1453
         ],
         "modules": [
           "native_cube_surface"
@@ -8205,12 +8224,13 @@
         "check_chemdraw",
         "chemdraw_ole",
         "organic_biomolecules",
+        "organic_event_request",
         "organic_synthesis",
         "pptx_primitives"
       ]
     },
     {
-      "line": 1238,
+      "line": 1256,
       "routes": [
         "graphical_abstract",
         "image_placement"
@@ -8221,7 +8241,7 @@
       ]
     },
     {
-      "line": 1268,
+      "line": 1286,
       "routes": [
         "experimental_device_scene",
         "native_scene"
@@ -8232,7 +8252,7 @@
       ]
     },
     {
-      "line": 1298,
+      "line": 1316,
       "routes": [
         "scene_compile"
       ],
@@ -8242,7 +8262,7 @@
       ]
     },
     {
-      "line": 1315,
+      "line": 1333,
       "routes": [
         "crystal_structure"
       ],
@@ -8253,7 +8273,7 @@
       ]
     },
     {
-      "line": 1349,
+      "line": 1369,
       "routes": [
         "scene_workflow"
       ],
@@ -8262,7 +8282,7 @@
       ]
     },
     {
-      "line": 1361,
+      "line": 1381,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -8271,7 +8291,7 @@
       ]
     },
     {
-      "line": 1367,
+      "line": 1387,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -8282,7 +8302,7 @@
       ]
     },
     {
-      "line": 1411,
+      "line": 1431,
       "routes": [
         "path_text_edit"
       ],
@@ -8291,7 +8311,7 @@
       ]
     },
     {
-      "line": 1416,
+      "line": 1436,
       "routes": [
         "paper_visual_consistency"
       ],
@@ -8301,7 +8321,7 @@
       ]
     },
     {
-      "line": 1433,
+      "line": 1453,
       "routes": [
         "native_cube_surface"
       ],
@@ -8310,7 +8330,7 @@
       ]
     },
     {
-      "line": 1443,
+      "line": 1463,
       "routes": [
         "rendered_3d_scene"
       ],
@@ -8319,7 +8339,7 @@
       ]
     },
     {
-      "line": 1459,
+      "line": 1479,
       "routes": [
         "paper_visual"
       ],
@@ -8328,7 +8348,7 @@
       ]
     },
     {
-      "line": 1471,
+      "line": 1491,
       "routes": [
         "document_audit"
       ],
@@ -8337,7 +8357,7 @@
       ]
     },
     {
-      "line": 1475,
+      "line": 1495,
       "routes": [
         "manuscript_review"
       ],
@@ -8346,7 +8366,7 @@
       ]
     },
     {
-      "line": 1481,
+      "line": 1501,
       "routes": [
         "origin_delivery"
       ],
@@ -8355,7 +8375,7 @@
       ]
     },
     {
-      "line": 1487,
+      "line": 1507,
       "routes": [
         "document_comparison"
       ],
@@ -8365,7 +8385,7 @@
       ]
     },
     {
-      "line": 1496,
+      "line": 1516,
       "routes": [
         "publication_pdf_review"
       ],
@@ -8375,7 +8395,7 @@
       ]
     },
     {
-      "line": 1509,
+      "line": 1529,
       "routes": [
         "style_audit"
       ],

@@ -327,8 +327,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     source_role_issue = saved_print.get("issue") if saved_print else None
     raster_types = {".png", ".jpg", ".jpeg"}
     has_raster = any(p.suffix.lower() in raster_types for p in source_paths)
-    has_structure = any(p.suffix.lower() in {".cif", ".mcif", ".vasp", ".poscar"}
-                        or p.name.upper() in {"POSCAR", "CONTCAR"} for p in source_paths)
+    from periodic_display_contacts import coordinate_source, wants_contacts
+    has_structure = any(coordinate_source(p) for p in source_paths)
     if (not chain and not pending_chain and len(source_paths)==2 and has_raster
             and any(p.suffix.lower()==".docx" for p in source_paths)
             and "scoped_word_figure_image" not in routed.get("matched_triggers", ())):
@@ -338,27 +338,26 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             routed=route("把 Word 图1换成这张新图")
             routed.update(query=request,source_context="word_figure_raster_pair")
 
-    # A POSCAR/CONTCAR is a coordinate source, not a reconstruction JSON.
+    # A CIF/POSCAR is a coordinate source, not a reconstruction JSON.
     # Lattice edges are not chemical bonds. Never call atom markers and
     # cell outlines a completed ball-and-stick model.
     if (not pending_chain and len(source_paths)==1 and
-            (source_paths[0].name.upper() in {"POSCAR","CONTCAR"} or source_paths[0].suffix.lower() in {".poscar",".vasp"})
+            has_structure and (source_paths[0].suffix.lower() not in {".cif",".mcif"} or wants_contacts(request))
             and routed["route"] in {"reference_figure_reconstruction","crystal_structure","rendered_3d_scene","scientific_ppt_illustration"}
             and re.search(r"原生|native|可编辑",request,re.I)
             and re.search(r"晶胞|原子点阵|球棍|ball.and.stick",request,re.I)
             and not re.search(r"参考图|截图|图片|不要画|仅检查|只检查|只读|仅导出|不生成",request)):
         if routed["route"] != "crystal_structure":
-            routed=route("根据 POSCAR 绘制原生晶胞")
+            routed=route("根据晶体结构绘制原生晶胞")
             routed["query"]=request
     if (not pending_chain and routed["route"] == "crystal_structure" and len(source_paths) == 1 and
-            (source_paths[0].name.upper() in {"POSCAR","CONTCAR"} or source_paths[0].suffix.lower() in {".poscar",".vasp"})):
-        from periodic_display_contacts import wants_contacts
+            has_structure):
         if wants_contacts(request):
             from periodic_display_contacts import _HELP,request_policy
             try:
                 contact_policy = request_policy(request)
                 if not contact_policy:
-                    source_role_issue=("POSCAR/CONTCAR contains coordinates, not a periodic bond list. "+_HELP)
+                    source_role_issue=("CIF/POSCAR coordinates alone are not a bond list. "+_HELP)
             except ValueError as error:
                 source_role_issue=str(error)
     if (not pending_chain and has_raster and has_structure
@@ -670,6 +669,21 @@ def _source_args(plan):
             except (KeyError, OSError, ValueError, BadZipFile) as error:
                 args["source_role_issue"] = str(error)
         return args
+    if route_id == "organic_mechanism":
+        from organic_event_request import bind, requested
+        named = requested(request)
+        if named:
+            args["named_organic_events"] = named
+            if named.get("issue"):
+                args["source_role_issue"] = named["issue"]
+            elif len(paths) != 1:
+                args["source_role_issue"] = "Supply one authored event plan with explicit reaction participants; no event will be guessed"
+            else:
+                try:
+                    args["organic_event_binding"] = bind(paths[0], plan["workflow"]["artifacts"]["source_1"]["sha256"], named)
+                except (OSError, ValueError, TypeError) as error:
+                    args["source_role_issue"] = str(error)
+            return args
     if "scoped_word_text_revision" in plan["route"].get("matched_triggers",[]):
         from word_literal_revision import bind, intent, BadZipFile
         edit=intent(request) or {}
@@ -966,6 +980,10 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]="Only the whole native group offset moves; cross-boundary attached connectors are not rerouted."
+            if mode == "named_organic_events":
+                routed["parameters"] = binding.get("parameters", {})
+                routed["documents"] = ["references/organic-electrons.md", "references/organic-synthesis.md"]
+                support["host_boundary"] = binding["delivery_boundary"]
             if mode == "native_arrow_edit":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
@@ -1280,9 +1298,16 @@ def _brief_result(state):
             ) if k in report}
             if report.get("mode")=="native_publication_grid" and report.get("print_type_review"):
                 summary["print_type_review"]=report["print_type_review"]
+            if report.get("display_contacts"):
+                c=report["display_contacts"]
+                summary["display_contacts"]={k:c[k] for k in ("counts","coordinate_unit","source_sha256","policy","meaning")}
+                summary["structure"]=report["structure"]
             if report.get("workflow")=="reference_anchor_move":
                 summary.update({k:report[k] for k in ("updated_pptx","updated_report","delta_source_px","original_raster_checked")})
             summary["details"] = "omit --brief for the complete report"
+            if report.get("event_declarations"):
+                ev=report["event_declarations"]
+                summary["event_declarations"]={k:ev[k] for k in ("source_sha256","required_events","only_named_events","declaration_count","other_steps_or_pages","boundary")}
             meta["report"] = summary
             artifact = dict(artifact, metadata=meta)
     return {"status": state["status"], "route": state["metadata"]["route"],

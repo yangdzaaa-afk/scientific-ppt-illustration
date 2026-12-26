@@ -963,6 +963,13 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
             item = next(x for x in ROUTES if x["route"] == "word_document_revision")
             return _advice(query_text, [_route_summary(item, ["scoped_word_figure_image"], 8600)], constraints, matches,
                            "只替换一份 Word 稿件中题注身份和图位都唯一的内嵌图，不改图注、REF 域或其他图。")
+    if ("organic_mechanism" not in blocked and
+            re.search(r"hat|set|pcet|夺氢|氢原子|单电子|质子[耦偶]|electron.{0,8}transfer|hydrogen.{0,8}(?:atom|abstraction)",query_text,re.I)):
+        from organic_event_request import requested as named_event_request
+        if named_event_request(query_text) and not re.search(r"只读|只检查|仅检查|inspect only|read.only|how to|如何画|怎么画",query_text,re.I):
+            item = next(x for x in ROUTES if x["route"] == "organic_mechanism")
+            return _advice(query_text, [_route_summary(item, ["named_authored_electron_event"], 8600)], constraints, matches,
+                           "以作者完整反应步骤中声明的事件为准；不从普通箭头、标题、分子名或所求图型补机理。")
     if "修订" in query_text and "word_document_revision" not in blocked and re.search(r'[“"]',query_text):
         from word_literal_revision import intent
         if intent(query_text):

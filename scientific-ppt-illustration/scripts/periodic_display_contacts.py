@@ -16,11 +16,28 @@ _PAIR=re.compile(r'(?<![A-Za-z])([A-Z][a-z]?)\s*[-–—·]\s*([A-Z][a-z]?)\s*(?
 _RADII=re.compile(r'(?:按|用|采用|使用)\s*(?:元素)?共价半径(?:之和|和|(?=的|近邻|自动连|连线|连接))(?:\s*(?:的|[x×*])?\s*('+_NUM+r')\s*倍?)?')
 _HELP='For illustrative rods choose one rule: e.g. “Na–Cl 2.6–3.0 Å” or “按共价半径之和的 1.1 倍画示意连接”; choose “包含跨晶胞近邻” or “仅晶胞内”. Manual chemical assignments remain separate.'
 
+def coordinate_source(path):
+    from pathlib import Path
+    path=Path(path)
+    return path.name.upper() in {"POSCAR","CONTCAR"} or path.suffix.lower() in {".poscar",".vasp",".cif",".mcif"}
+
 def wants_contacts(text):
-    q=re.sub(r'(?:不用|不要|禁止|无需|不画|不做)\s*(?:绘制|生成|制作)?\s*(?:球棍(?:图|模型)?|ball.and.stick)', '',text,flags=re.I)
+    q=re.sub(r'(?:不用|不要|禁止|无需|不画|不做|别)\s*(?:再)?(?:画|绘制|生成|制作)?\s*(?:球棍(?:图|模型)?|ball.and.stick)', '',text,flags=re.I)
+    q=re.sub(r"(?:no|without|not|do not (?:draw|make|create))\s+(?:an?\s+)?ball.and.stick",'',q,flags=re.I)
     return bool(re.search(r'球棍|ball.and.stick',q,re.I))
 
 def request_policy(text):
+    # Projected native contacts cannot fulfill a request for an actual raster, live 3-D or bond analysis.
+    # An explicitly refused rendering mode is not a request for that mode.
+    if re.search(r"只读|(?:仅|只)(?:检查|核对|分析|查看)|不要(?:生成|新建|创建|写入)(?:新的?)?(?:PPT|图稿)|read[- ]only|inspect only|do not (?:draw|create|generate|write)",text,re.I):
+        raise ValueError("Read-only inspection is not permission to create a native ball-and-stick deck.")
+    render=r'(?:PNG|位图|栅格图|Rendered|Hybrid|混合交付|可(?:自由)?旋转|交互式三维)'
+    positive=re.sub(r'(?:不要|不用|禁止|无需|不需要|不做)\s*(?:渲染(?:成|为)?|输出|生成|导出)?\s*'+render,'',text,flags=re.I)
+    if re.search(render,positive,re.I) or re.search(r'(?:不要|不用|禁止|无需)\s*(?:原生|native)',text,re.I):
+        raise ValueError('Native display contacts are fixed-view editable shapes, not a rendered PNG, Hybrid panel or rotatable model; choose the intended delivery separately.')
+    positive=re.sub(r'(?:不要|不用|禁止|无需|不必|不)\s*(?:标出|标注|测量|分析|确定|推断)\s*(?:全部|所有|实际|真实)?(?:键角|键长|配位数|键级)','',positive)
+    if re.search(r'(?:标出|标注|测量|分析|确定|推断)\s*(?:全部|所有|实际|真实)?(?:键角|键长|配位数|键级)',positive):
+        raise ValueError('Display contacts do not perform or label a bond-length, angle, valence or coordination analysis.')
     # A negated rule is never permission to create those contacts.
     if re.search(r'(?:不要|禁止|不用|不按|不使用)[^，。；,;]{0,18}(?:共价半径|[A-Z][a-z]?\s*[-–—·]\s*[A-Z][a-z]?)',text):
         raise ValueError('A distance rule is negated; specify only the affirmative display rule and bounds.')
@@ -31,6 +48,12 @@ def request_policy(text):
         low,high=float(m[3])*scale,float(m[4])*scale
         if not (0<=low<high<=20):raise ValueError('Require 0 <= min < max <= 20 angstrom')
         pairs[key]=(low,high)
+    # Never silently drop a second pair with a missing unit/range or silently
+    # apply an all-element radii rule where a specific pair was requested.
+    for m in re.finditer(r'(?<![A-Za-z])([A-Z][a-z]?)\s*[-–—·]\s*([A-Z][a-z]?)(?![A-Za-z])',text):
+        pair=tuple(sorted(m.group(1,2)))
+        if pair not in pairs or (_PAIR.match(text,m.start()) is None and re.match(r'\s*[:=：]?\s*[+.\d-]',text[m.end():])):
+            raise ValueError('Each named element pair needs its own explicit distance range and angstrom/nm unit. '+_HELP)
     radii=list(_RADII.finditer(text))
     if len(radii)>1 or (pairs and radii):raise ValueError('Choose either pair ranges or one covalent-radius rule, not both.')
     if not (pairs or radii):return None
@@ -143,4 +166,12 @@ def build_scene(structure,policy,*,camera=None):
     scene={'schema_version':1,'page':{'width':720,'height':500},'metadata':{'display_contact_plan':md},
            'objects':[{'id':'distance-contacts','type':'ball_stick','geometry':{'structure':model.record(),'style':'vesta','chemistry':'none','camera':c},
                        'metadata':{k:v for k,v in md.items() if k not in ('contacts_angstrom','distance_rules_angstrom','source_sites')}}]}
+    if structure.source_format.startswith("cif"):
+        # The XYZ passed to the display adapter is deliberately finite. Keep the
+        # unreduced CIF, symmetry operations, expanded sites and alias provenance
+        # in the source scene record, not just that derived XYZ.
+        scene["metadata"]["periodic_source"]=structure.record()
+        provenance={"periodic_record_sha256":structure.sha256,"source_format":structure.source_format,
+                    "source_symmetry":structure.symmetry}
+        md.update(provenance);scene["objects"][0]["metadata"].update(provenance)
     return scene,md
