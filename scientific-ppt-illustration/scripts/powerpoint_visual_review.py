@@ -42,9 +42,10 @@ def _roundtrip(app, source, saved, folder, result):
             raise ValueError("PowerPoint reopen changed slide or object inventory")
         result["powerpoint_reopen"] = result["native_reopen"] = "pass"
         result["visual_export"] = "fail"
-        width = 1800
-        height = max(1, round(width * deck.PageSetup.SlideHeight / deck.PageSetup.SlideWidth))
+        widths = result.pop("_widths", {})
         for i in range(1, len(after) + 1):
+            width = widths.get(i, 1800)
+            height = max(1, round(width * deck.PageSetup.SlideHeight / deck.PageSetup.SlideWidth))
             png = folder / f"page-{i}.png"
             deck.Slides(i).Export(str(png), "PNG", width, height)
             with Image.open(png) as image:
@@ -82,7 +83,7 @@ def _roundtrip(app, source, saved, folder, result):
         del deck
 
 
-def review(path, output_dir=None, *, refinement=None, isolate=(), _owned_app=None):
+def review(path, output_dir=None, *, refinement=None, isolate=(), _owned_app=None, page_widths=None):
     from contextlib import nullcontext
 
     from office_session import powerpoint_session
@@ -105,6 +106,10 @@ def review(path, output_dir=None, *, refinement=None, isolate=(), _owned_app=Non
             stage = Path(tmp) / "exports"
             stage.mkdir()
             selected = None
+            if page_widths:
+                if isolate or refinement or any(type(v) is not int or not 1 <= v <= 12000 for v in page_widths.values()):
+                    raise ValueError("Invalid per-slide export widths")
+                result["_widths"] = dict(page_widths)
             if isolate:
                 result["_isolate"] = tuple(isolate)
             with (powerpoint_session() if _owned_app is None else nullcontext(_owned_app)) as app:

@@ -9,6 +9,8 @@ description: pptskill。科研 Word 正文与 SI 按 JACS 等期刊排版、原�
 
 ## 一次进入正确流程
 
+- **按同组图改一个 Origin 子图，或按最新版 PPT 更新 Word 组图**：先看[同组实测与换图](references/peer-figure-sync.md)。用 origin_peer_style.py 和 figure_sync.py 分阶段处理。占位图不能定规格，核实原图全幅与局部后再判断标注。
+
 - **材料齐全、动作明确**：同一条命令带用户原话、全部授权源文件和新输出，直接 `--brief --execute`。它会先路由和绑定，不必先跑 `task_router.py`、完整 plan 或读取全目录。只读检查不传 `--output`；不修改源稿。
 - **缺材料、含糊或仅问怎么做**：用 `--brief` 而不执行，仍传现有 `--source`；看 `source_binding`、`input_issue`、缺项和宿主边界。缺新输出路径不等于缺原始数据。只问无法从提供材料确定的科学含义或权限，不让用户代写 JSON。
 - **路由未命中或任务跨领域**：先看拒绝原因，不假装完成后续步骤。按窄关键词运行 `python scripts/query_capabilities.py --query "关键词" --limit 3`；只读匹配的 `doc`/示例或 `--id Cxxx --full`。所有细项仍可在[任务与底层入口索引](references/agent-capability-index.md)找到，无须把整份索引或 `assets/capabilities.json` 放进上下文。路由命中只代表建议，不代表已生成、可编辑或已验收。
