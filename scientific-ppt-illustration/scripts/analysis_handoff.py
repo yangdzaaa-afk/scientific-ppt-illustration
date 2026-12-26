@@ -126,7 +126,11 @@ def inputs(config, supplied=(), *, bind_wt=False):
             conditions(job, positional_headers(job, config.parent/job['source']))
         if job["mode"] == "rrde":
             from rrde_currents import conditions
-            conditions(job, cfg)  # request missing/conflicting declarations before publishing results
+            from eis_units import positional_headers
+            from rrde_potential import conditions as potential
+            headers=positional_headers(job, config.parent/job['source'], technique='RRDE')
+            conditions(job, cfg, headers=headers)
+            potential(job, cfg, headers=headers)
     declared = [config.parent/p for p in rels]
     if any(Path(x).resolve() not in {f.resolve() for f in declared} for x in supplied):
         raise ValueError('An attached file is not used by the declared analysis jobs')

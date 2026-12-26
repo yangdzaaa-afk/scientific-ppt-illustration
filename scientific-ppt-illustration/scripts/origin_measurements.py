@@ -28,7 +28,7 @@ def grid(job, col):
     return x, y, z
 
 
-def measure(job, col, graph, graphs, *, rrde_config=None):
+def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None):
     m = job["mode"]
     axes = job.get("axes")
 
@@ -115,19 +115,21 @@ def measure(job, col, graph, graphs, *, rrde_config=None):
             raise ValueError("Supply RRDE axes with the potential reference and unit")
         from rrde_currents import conditions, magnitudes
 
-        contract = conditions(job, rrde_config)
+        contract = conditions(job, rrde_config, headers=rrde_headers)
         disk, ring = magnitudes(job, col, contract)
+        from rrde_potential import values
+        x, x_contract = values(job, col, rrde_config, headers=rrde_headers)
         efficiency = contract["collection"]
         total = positive(disk + ring / efficiency)
         n = 4 * disk / total
         peroxide = 200 * ring / efficiency / total
         graph(
-            "", [axes[0], "Electron transfer number"], get("x"), {"n": n}, legend="hide"
+            "", [axes[0], "Electron transfer number"], x, {"n": n}, legend="hide"
         )
         graph(
             "_peroxide",
             [axes[0], "H₂O₂ selectivity (%)"],
-            get("x"),
+            x,
             {"H₂O₂": peroxide},
             legend="hide",
         )
@@ -136,6 +138,7 @@ def measure(job, col, graph, graphs, *, rrde_config=None):
             n=n.tolist(),
             peroxide_pct=peroxide.tolist(),
             current_contract=contract,
+            potential_contract=x_contract,
             model="Two-/four-electron ORR; total disk reduction and peroxide oxidation ring currents, before collection correction. No background or efficiency calibration inferred.",
             outside_two_four_e_rows=np.flatnonzero(outside).tolist(),
         )

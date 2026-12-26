@@ -37,7 +37,7 @@ def _header_unit(label):
     return None
 
 
-def conditions(job, config=None):
+def conditions(job, config=None, *, headers=None):
     """Resolve only declarations attached to this job or its selected current columns."""
     cfg = config if config is not None else {}
     sign = job.get("current_sign", "disk_negative_ring_positive")
@@ -56,7 +56,7 @@ def conditions(job, config=None):
         if not isinstance(field, str) or not field.strip():
             raise ValueError(f"Supply the RRDE {channel} current column")
         cols = job.get("columns")
-        label = cols.get(field) if isinstance(cols, dict) else field
+        label = headers.get(field) if headers is not None else cols.get(field) if isinstance(cols, dict) else field
         found = {}
         hdr = _header_unit(label)
         if hdr:

@@ -57,7 +57,7 @@ def _header_unit(header, role):
     return _unit(m[0],role)
 
 
-def positional_headers(job, path):
+def positional_headers(job, path, *, technique="EIS"):
     """Read only an explicitly identified XLSX header, not a guessed row or projected alias."""
     cols=job.get('columns')
     if path.suffix.lower()!='.xlsx' or not isinstance(cols,dict) or 'header_row' not in job:
@@ -66,13 +66,13 @@ def positional_headers(job, path):
     at=job['header_row']; rows=job.get('rows')
     if (type(at)!=int or not isinstance(rows,list) or len(rows)!=2 or type(rows[0])!=int
             or not 1<=at<rows[0] or not cols or any(type(i)!=int or not 1<=i<=16384 for i in cols.values())):
-        raise ValueError('EIS XLSX header_row must precede the declared data rows and columns')
+        raise ValueError(f'{technique} XLSX header_row must precede the declared data rows and columns')
     book=openpyxl.load_workbook(path,read_only=True,data_only=True)
     try:
         if not isinstance(job.get('sheet'),str) or job['sheet'] not in book.sheetnames:
-            raise ValueError('Select the exact EIS worksheet for positional headers')
+            raise ValueError(f'Select the exact {technique} worksheet for positional headers')
         values=next(book[job['sheet']].iter_rows(min_row=at,max_row=at,max_col=max(cols.values()),values_only=True),())
-        if len(values)<max(cols.values()):raise ValueError('Missing selected EIS XLSX source header')
+        if len(values)<max(cols.values()):raise ValueError(f'Missing selected {technique} XLSX source header')
         return {k:values[i-1] for k,i in cols.items()}
     finally:book.close()
 

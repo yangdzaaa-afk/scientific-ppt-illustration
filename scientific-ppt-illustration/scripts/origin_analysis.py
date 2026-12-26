@@ -276,7 +276,7 @@ def deconvolve(x, y, spec, baseline=None, sigma=None):
     return baseline, parts, fit, info
 
 
-def derive(job, names, data, *, rrde_config=None, eis_headers=None):
+def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers=None):
     mode = job["mode"]
 
     def col(k):
@@ -473,7 +473,7 @@ def derive(job, names, data, *, rrde_config=None, eis_headers=None):
         from origin_measurements import MODES, measure
 
         if mode in MODES:
-            return graphs, measure(job, col, graph, graphs, rrde_config=rrde_config)
+            return graphs, measure(job, col, graph, graphs, rrde_config=rrde_config, rrde_headers=rrde_headers)
         from origin_screening import MODES as MODELS
         from origin_screening import evaluate
 
@@ -731,7 +731,8 @@ def analyze(config, folder):
                         raise ValueError("Specify EIS input units on the particular EIS or DRT job, not globally")
                     graphs, info = derive(job, names, data, eis_headers=positional_headers(job, path))
                 elif job["mode"] == "rrde":
-                    graphs, info = derive(job, names, data, rrde_config=cfg)
+                    from eis_units import positional_headers
+                    graphs, info = derive(job, names, data, rrde_config=cfg, rrde_headers=positional_headers(job, path, technique='RRDE'))
                 else:
                     graphs, info = derive(job, names, data)
             if job["mode"] == "wt_exafs":
