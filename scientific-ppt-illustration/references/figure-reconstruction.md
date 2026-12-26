@@ -235,3 +235,5 @@ python scripts/reference_reconstruction.py assess bundle/figure.pptx \
 ```
 
 `particle-core` 必须是该报告中已有、你明确选定的 `review_regions` 名称；`F8F7F4` 是它**已知**的纸面/背景色，不能确定时不要启用。可以重复选不同名称；最多 64 个，选中矩形的注册像素合计不超过 16,777,216（重叠也计）。原图取 `region_px` 的裁剪；预览须同内容同方向，按原裁剪像素大小调整。同一注册位置，RGBA 先合白，RGB 为 8-bit 显示值；源像素相对于指定背景任一通道差 **>12** 才纳入，预览严格用源掩码（不能把缺画的球从比较中抹掉）。输出像素数、源均色、预览均色以及 `preview_minus_source_mean_rgb`；空掩码不报告数值。色差正负只表示该通道偏亮/暗，不是下一步应给 `base_rgb` 加减的量。大框、错位、遮挡、近背景色以及框内另一图元都会影响结果，尽量选择不含边缘/文字的内部小区域，另查原 MAE、轮廓和预览。未显式选择时，原比较输出不变；这些观察不是自动验收、前景语义分割或 PowerPoint 真机认证。
+
+在已审核的 `scene_ir` 中，如果线稿明确有方向且后续要按“箭头”改线色或线宽，可给普通 `type:"path"` 指定 `geometry.end_marker:"triangle"`、`"stealth"` 或 `"arrow"`，配 `style:{"fill":null,"stroke":"246789","line_width":2}`。只接受单条开放 M/L/Q/C 路径、可见的实色描边、非零末端方向，不与 ribbon、smooth 或原生 3D 混用。可写成 `"end_marker":{"type":"stealth","width":"lg","length":"lg"}`；宽和长独立选用标准 sm / med / lg 档位（默认 med），不是自定义物理尺寸。标记固定在最后一个路径点，随同一描边改色；不会把两个独立形状强行认作同一箭头。可放入已命名的原生组，保留文字和路径独立编辑。用户可对保存稿说`把第1页箭头“Flow”的线色改为 #008394`。几何边框仍描述路径，不是精确箭头墨迹外框；标记不是自动路由，也不建立拖动联动。旧式 objects 中的 `path.arrow:true` 与连接器/曲线避障已有路径保持不变。

@@ -87,7 +87,7 @@ def _numeric_geometry(value):
     if isinstance(value, dict):
         return {k: ([row[1:] for row in v] if k == 'commands' else _numeric_geometry(v))
                 for k, v in value.items()
-                if k not in ('text', 'd', 'op', 'cap', 'join')}
+                if k not in ('text', 'd', 'op', 'cap', 'join', 'end_marker')}
     if isinstance(value, list):
         return [_numeric_geometry(v) for v in value]
     return value
@@ -210,6 +210,7 @@ def _scene_snapshot(value, compiler=None):
         else:
             effective_style = {k: node.style[k] for k in
                                ('fill', 'stroke', 'line_width', 'line_cap', 'line_join', 'miter_limit')}
+            if node.geometry.end_marker is not None:effective_style['end_marker']=node.geometry.end_marker
         nodes[identity] = {
             'type': kind, 'geometry': json.loads(_json(payload)),
             'bounds': list(node.geometry.bounds), 'style': json.loads(_json(effective_style)),
