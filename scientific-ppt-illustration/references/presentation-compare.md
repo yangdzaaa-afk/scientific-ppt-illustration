@@ -11,3 +11,5 @@ python scripts/presentation_compare.py old.pptx new.pptx --output ppt-diff.json
 `origin_changes` 记录按当前页序和对象名称定位的 OLE 内容指纹与图框。`media_changes` 记录嵌入资源变化。`animation_changes` 比较原生时间线。`byte_identical` 单独给出逐字节比较结果。
 
 这份报告描述文件结构和嵌入资源的变化。图稿中的科学含义、动画播放效果、字体回退和复杂主题继承仍需结合 PowerPoint 导出页核对。
+
+`native_chart_changes` 通过同一张幻灯片的稳定 ID 和图表框的 shape ID 追到实际 Chart 部件以及 `c:externalData` 指向的内嵌 XLSX，不按 `chart1.xml` 文件名或页序猜测。分别列出图表定义、系列引用/缓存、工作簿内容及可识别的图表样式资源；只有同一部件的内容在两边都可读取时才报告相应内容差异。仅重新压缩同内容 XLSX 不算数据变化；更换已存部件绑定单列 `part_binding`。缺失或外部来源见 `unverified_native_chart_sources`，不读取外链或推断底层数值。[Microsoft：图表的外部/内嵌数据关系](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.charts.externaldata)。

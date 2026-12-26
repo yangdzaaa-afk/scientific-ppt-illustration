@@ -214,6 +214,12 @@ def _snapshot(deck, page, panels, *, initial=False):
         wanted.add(entry["name"] if initial else entry["ids"][0])
     selected = {row["shape_id"] for row in rows if row["type"] in {"grpSp", "pic"}
                 and row["name" if initial else "shape_id"] in wanted}
+    chart_ids={r["shape_id"] for r in rows if r["type"]=="graphicFrame"
+               and r["name" if initial else "shape_id"] in wanted}
+    charts={}
+    if chart_ids:
+        from native_chart_evidence import selected as chart_sources
+        charts=chart_sources(deck,page,chart_ids)
     artwork = {}
     if selected:
         from panel_refresh import inventory
@@ -251,6 +257,7 @@ def _snapshot(deck, page, panels, *, initial=False):
             "types": [n["type"] for n in (main, label, *also)],
             "title": label["text"].replace(mark, "", 1),
         }
+        if ids[0] in charts:panel["native_chart_source"]=charts[ids[0]]
         if ids[0] in artwork:
             panel["artwork_sha256"] = artwork[ids[0]]["expected_sha256"]
         for field in ("span", "break_before", "compact_native"):
@@ -343,6 +350,7 @@ def register(config, output):
         ("layout", "width_px", "semantic_palette", "palette_bindings", "visual_semantics", "auto_bind_semantics", "entity_graph"),
     )
     deck = (path.parent / spec["base"]).resolve(strict=True)
+    deck_pin=_pin(deck)
     ids = _slide_ids(deck)
     slide = spec["slide"]
     if (
@@ -363,7 +371,7 @@ def register(config, output):
         "version": 1,
         "round": 0,
         "base": str(deck),
-        "sha256": _pin(deck),
+        "sha256": deck_pin,
         "slide_id": ids[slide - 1],
         "panels": panels,
         "layout": spec.get("layout", {}),
@@ -391,19 +399,34 @@ def register(config, output):
         _palette_plan(deck, slide, palette_record, bindings,
                       auto_bind=bool(spec.get("auto_bind_semantics", False)))
         state["palette_bindings"] = bindings
+    if any("native_chart_source" in p for p in panels.values()) and _pin(deck)!=deck_pin:
+        raise ValueError("PPT source changed during native chart registration")
     _save(Path(output), state)
     return state
 
 
 def _inspect(state, folder):
     deck = (folder / state["base"]).resolve(strict=True)
+    deck_pin=_pin(deck)
     page = _slide_ids(deck).index(state["slide_id"]) + 1
     panels = _snapshot(deck, page, state["panels"])
     findings = []
-    if state["sha256"] != _pin(deck):
+    deck_changed=state["sha256"] != deck_pin
+    if deck_changed:
         findings.append({"document": "figure.pptx", "field": "manual_edits"})
     for key, old in state["panels"].items():
         now = panels[key]
+        prior,latest=old.get("native_chart_source"),now.get("native_chart_source")
+        if prior or latest:
+            from native_chart_evidence import SCHEMA,changes
+            if not isinstance(prior,dict) or prior.get("schema")!=SCHEMA:prior=None
+            field=None;delta=changes(prior,latest) if prior else []
+            if any(v and v.get("state")=="unverified" for v in (prior,latest)):
+                field="native_chart_source_unverified"
+            elif not prior and deck_changed:field="native_chart_baseline_unavailable"
+            elif delta:field="native_chart_source_changed"
+            if field:findings.append({"panel":key,"field":field,"slide":page,"slide_id":state["slide_id"],"shape_id":now["ids"][0],
+                                      "components":delta,"before":prior,"current":latest})
         if old.get("artwork_sha256") and now.get("artwork_sha256") != old["artwork_sha256"]:
             findings.append({"panel": key, "field": "manual_artwork",
                              "old": old["artwork_sha256"], "current": now.get("artwork_sha256")})
@@ -417,7 +440,8 @@ def _inspect(state, folder):
                         "current": now.get(field),
                     }
                 )
-    docs = {}
+    docs = {};word_images=[]
+    chart_findings=[f for f in findings if f["field"].startswith("native_chart_")]
     for name, item in state["documents"].items():
         path = (folder / item["source"]).resolve(strict=True)
         if not _valid_output(name, path.suffix.lower()) or name.casefold() in {
@@ -425,10 +449,17 @@ def _inspect(state, folder):
         }:
             raise ValueError("Invalid series document output name")
         docs[name] = path
-        if _pin(path) != item["sha256"]:
+        doc_pin=_pin(path)
+        if doc_pin != item["sha256"]:
             findings.append({"document": name, "field": "manual_edits"})
-        if "image" in item and _picture(path, item["image"]) != item["image_sha256"]:
-            findings.append({"document": name, "field": "changed_picture"})
+        if "image" in item:
+            current_image=_picture(path,item["image"])
+            if chart_findings and path.suffix.lower()==".docx":
+                if _pin(path)!=doc_pin:raise ValueError("Word source changed during registered picture inspection")
+                word_images.append({"document":name,"role":item.get("role","main"),"file_sha256":doc_pin,
+                                    "selector":{k:v for k,v in item["image"].items() if k in ("name","bookmark")},
+                                    "image_sha256":current_image,"matches_registered_image":current_image==item["image_sha256"]})
+            if current_image!=item["image_sha256"]:findings.append({"document":name,"field":"changed_picture"})
         if "origin" in item:
             graphs = scan(path)
             for frame, pin in item["pins"].items():
@@ -440,6 +471,9 @@ def _inspect(state, folder):
                             "frame": frame,
                         }
                     )
+    if (chart_findings or any("native_chart_source" in p for p in panels.values())) and _pin(deck)!=deck_pin:
+        raise ValueError("PPT source changed during native chart inspection")
+    for finding in chart_findings:finding["registered_word_images_for_review"]=word_images
     graph = state.get("entity_graph")
     if graph:
         path = Path(graph["source"])
@@ -1242,11 +1276,15 @@ def audit(manifest, bindings, previous=None):
     info.update(
         round=state["round"], pending=state.get("pending", {}), detected=findings
     )
-    info["review"].extend(
-        f
-        for f in findings
-        if f["field"] not in {"manual_edits", "name", "label", "also"}
-    )
+    for f in findings:
+        if f["field"] in {"manual_edits","name","label","also"}:continue
+        if f["field"].startswith("native_chart_"):
+            # Exact part hashes stay once in detected; don't repeat them in
+            # each nested review/manuscript summary.
+            info["review"].append({k:f[k] for k in ("panel","field","slide","slide_id","shape_id","components")} |
+                                  {"word_images_for_review":[w["document"] for w in f["registered_word_images_for_review"]],
+                                   "details":"see detected; no render or Word update verified"})
+        else:info["review"].append(f)
     marks = {k: v["mark"] for k, v in panels.items()}
     for name, item in state["documents"].items():
         for rule in item.get("links", []):

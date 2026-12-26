@@ -89,7 +89,9 @@ def _shape_snapshot(row, node, layer):
 
 def _snapshot(path):
     data, _, members, _, slides = _load(path)
-    result = {"sha256": _digest(data), "slides": {}, "timing": {}, "slide_order": []}
+    from native_chart_evidence import ChartEvidence
+    sources=ChartEvidence(members.__getitem__,members,lambda k:len(members[k]))
+    result = {"sha256": _digest(data), "slides": {}, "timing": {}, "slide_order": [],"charts":{}}
     ids = xml(members["ppt/presentation.xml"]).findall("p:sldIdLst/p:sldId", N)
     for sid, (number, part, root) in zip(ids, slides, strict=True):
         slide_id = int(sid.get("id"))
@@ -103,6 +105,9 @@ def _snapshot(path):
             parent = node.getparent()
             index = layer.get(parent, 0)
             shapes.append(_shape_snapshot(row, node, index))
+            if fact:=sources.frame(node,part):
+                result["charts"][slide_id,row["shape_id"]]={"slide":number,"slide_id":slide_id,"shape_id":row["shape_id"],
+                                                          "name":row["name"],"source":fact}
             layer[parent] = index + 1
         result["slides"][slide_id] = {"number": number, "shapes": shapes}
         result["timing"][part] = _xml_digest(root.find("p:timing", N))
@@ -167,7 +172,18 @@ def compare(source, revised):
                     "shapes": rows,
                 }
             )
+    from native_chart_evidence import changes as chart_delta
+    chart_changes=[];unverified=[]
+    for key in sorted(before["charts"].keys()|after["charts"].keys()):
+        left=before["charts"].get(key);right=after["charts"].get(key)
+        if changed:=chart_delta((left or {}).get("source"),(right or {}).get("source")):
+            chart_changes.append({"slide_id":key[0],"shape_id":key[1],"components":changed,"before":left,"after":right})
+        if any(v and v["source"]["state"]=="unverified" for v in (left,right)):
+            unverified.append({"slide_id":key[0],"shape_id":key[1],"before":left,"after":right})
     return {
+        **({"native_chart_changes":chart_changes,"unverified_native_chart_sources":unverified,
+            "native_chart_boundary":"Saved classic chart definitions, series reference/cache XML, supported chart styles, and declared internal XLSX member payloads. Workbook changes do not establish which cells, numerical values or rendered figures changed. No recalculation, rendered equivalence, dependent Word image currency or external link resolution."}
+           if before["charts"] or after["charts"] else {}),
         "source_sha256": before["sha256"],
         "revised_sha256": after["sha256"],
         "byte_identical": before["sha256"] == after["sha256"],
