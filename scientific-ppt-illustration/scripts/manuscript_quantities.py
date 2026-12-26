@@ -238,7 +238,11 @@ def _reference(row, root, sources, books, stack):
     unit = row.get("unit")
     if "unit_cell" in row:
         unit = _header_unit(sheet[row["unit_cell"].upper()].value)
-    return _read_value(dict(row), cell.value, unit)
+    record = _read_value(dict(row), cell.value, unit)
+    if record["status"] == "read":
+        from workbook_percent import read_percent
+        return read_percent(record, cell, _unit(unit))
+    return record
 
 
 def _observation(row, root, documents, cache):
