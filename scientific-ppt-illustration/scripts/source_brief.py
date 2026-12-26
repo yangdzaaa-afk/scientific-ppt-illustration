@@ -498,6 +498,11 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 spec = bound_reference_plan(config,path,digest,expected_plan_sha256=plan_sha,require_portable=args.get("require_portable_reference") is True)
                 from reference_style import bind_enhancement_request
                 bind_enhancement_request(spec.get("style_policy"),plan["request"])
+                if "chart_figure" in spec:
+                    from reference_chart_figure import bind_live_legend
+                    spec=bind_live_legend(spec,plan["request"])
+                    if isinstance(spec["chart_figure"],dict) and "native_legend" in spec["chart_figure"]:
+                        parameters={"native_legend":spec["chart_figure"]["native_legend"]}
                 if "portable_spheres" in spec:
                     from reference_reconstruction import _normalise_request
                     normalized=_normalise_request(spec)

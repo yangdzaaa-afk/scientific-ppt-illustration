@@ -1651,6 +1651,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         request_text = (manifest.metadata.get("request_text") if manifest is not None else None) or ""
         from reference_style import bind_enhancement_request
         bind_enhancement_request(spec.get('style_policy'),request_text)
+        if "chart_figure" in spec:
+            from reference_chart_figure import bind_live_legend
+            spec=bind_live_legend(spec,request_text)
         objects = spec.get("objects")
         # An explicitly requested single primitive is a valid native drawing;
         # retain the prior one-object contract without disabling an explicit

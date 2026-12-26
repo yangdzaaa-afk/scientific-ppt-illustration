@@ -89,6 +89,65 @@ def _draw_key(canvas, name, kind, color, dash, box, line_pt, marker_pt):
         canvas.rect(name,mid-side/2,y-side/2,side,side,color)
 
 
+_LEGEND_POSITIONS = ("top", "bottom", "left", "right")
+
+
+def _native_legend(config):
+    if "native_legend" not in config:return None
+    pos=config["native_legend"];panels=config.get("panels")
+    if (pos not in _LEGEND_POSITIONS or config.get("shared_legend") is not None
+            or not isinstance(panels,list) or len(panels)!=1 or not isinstance(panels[0],dict)
+            or not isinstance(panels[0].get("colors"),list) or len(panels[0]["colors"])<2):
+        raise ValueError("native_legend needs one chart with at least two named series, one top/bottom/left/right position and no shared_legend box")
+    return pos
+
+
+def bind_live_legend(spec, request):
+    """Bind explicit live-key intent to this reviewed chart only, never move a detached key silently."""
+    config=spec.get("chart_figure")
+    if not isinstance(config,dict):return spec
+    _native_legend(config)
+    affirmative=(r"联动图例|图例(?:应|需|须|要|必须|自动|能|会|跟)*随(?:着)?(?:修改的)?(?:曲线|系列)"
+                 r"|图例[^，,不]{0,12}[，,]并(?:自动)?跟?随(?:修改的)?(?:曲线|系列)"
+                 r"|\blive[- ]linked (?:chart )?legend\b|\blegend (?:that |must |should |automatically )*"
+                 r"(?:tracks?|follows?) (?:the )?(?:chart )?series")
+    requested_position=None
+    for clause in re.split(r"[。；;.!?！？\n]", request.casefold()):
+        active=False
+        for hit in re.finditer(affirmative,clause):
+            before=clause[:hit.start()]
+            if re.search(r"(?:不要|不能|禁止|不使用|不采用|不用|\bdo not|\bdon['’]t|\bnever|\bwithout)"
+                         r"\s*(?:让|用|使用|启用|采用|(?:use|using|add|want|require)\s+)?(?:a |an |any )?\s*$",before):
+                if "native_legend" in config:
+                    raise ValueError("Explicit prohibition of a live-linked legend conflicts with native_legend.")
+                continue
+            if not re.search(r"(?:无需|不需要|不要求|不必|并非|不是|不|\bnot|\bno)\s*(?:使用|启用|a |an |any )?\s*$",before):
+                active=True
+        if not active:continue
+        if config.get("shared_legend") is not None:
+            raise ValueError("A detached shared_legend cannot follow chart-series edits. For one live key, "
+                             "omit shared_legend and review a native_legend position; external slide-key geometry is not retained.")
+        panels=config.get("panels")
+        if not isinstance(panels,list) or len(panels)!=1:
+            raise ValueError("Explicit live legend placement needs one reviewed chart; separate chart legends cannot act as one cross-chart key.")
+        if not isinstance(panels[0],dict) or not isinstance(panels[0].get("colors"),list) or len(panels[0]["colors"])<2:
+            raise ValueError("The live legend contract needs at least two named series.")
+        directions={"top":r"上方|顶部|上侧|置顶|\btop\b|\babove\b","bottom":r"下方|底部|下侧|置底|\bbottom\b|\bbelow\b",
+                    "left":r"左侧|左边|\bleft\b","right":r"右侧|右边|\bright\b"}
+        # Only read a position immediately attached to the legend, not a
+        # statement about a curve, axis or source feature elsewhere in the brief.
+        positions=[k for k,v in directions.items() if re.search(
+            r"(?:图例(?:位置)?(?:位于|放在|放到|在|居)?(?:图表|绘图区|图框)?|legend (?:at |on |to |is |positioned |the |chart |plot )*)(?:"+v+r")",clause)]
+        if len(positions)>1:raise ValueError("Review one native chart legend position.")
+        if positions:
+            if "native_legend" in config and config["native_legend"]!=positions[0]:
+                raise ValueError("Requested live legend position conflicts with the reviewed chart plan.")
+            if requested_position and requested_position!=positions[0]:
+                raise ValueError("Review one native chart legend position.")
+            requested_position=positions[0]
+    return dict(spec,chart_figure=dict(config,native_legend=requested_position)) if requested_position else spec
+
+
 def _prepare(request,spec):
     from reference_reconstruction import inspect_reference
     if (set(spec)-{"source","sha256","chart_figure","width_mm","delivery_mode","embed_reference","require_split","visual_review","style_policy"}
@@ -103,7 +162,7 @@ def _prepare(request,spec):
     width=spec.get("width_mm",180)
     if type(width) not in (int,float) or not 45 <= width <= 480:raise ValueError("Chart figure width_mm outside 45..480")
     config=spec["chart_figure"]
-    if not isinstance(config,dict) or set(config)-{"panels","shared_legend","style"}:
+    if not isinstance(config,dict) or set(config)-{"panels","shared_legend","native_legend","style"}:
         raise ValueError("Unknown chart figure setting")
     style=config.get("style",{})
     if (not isinstance(style,dict) or set(style)-{"body_pt","line_pt","mark_pt"}
@@ -141,6 +200,7 @@ def _prepare(request,spec):
             raise ValueError("Supply one solid/dash/dot/dash_dot per line series only")
         compiled.append((p,header,rows))
     legend=config.get("shared_legend")
+    _native_legend(config)
     if legend is not None:
         _box(legend)
         if any(h[1:]!=compiled[0][1][1:] or [c.upper() for c in p["colors"]]!=
@@ -162,16 +222,17 @@ def _prepare(request,spec):
 
 def chart_plan(request,spec):
     _,ref,width,entries,legend=_prepare(request,spec)
-    return _summary(ref,width,entries,legend)
+    return _summary(ref,width,entries,legend,spec["chart_figure"].get("native_legend"))
 
 
-def _summary(ref,width,entries,legend):
+def _summary(ref,width,entries,legend,native_legend=None):
     return {"workflow":"reference_figure_reconstruction","backend":"native_chart_figure",
             "source_sha256":ref["sha256"],"size_px":ref["size_px"],"width_mm":width,
             "delivery_mode":"Native","panels":[{"id":p["id"],"mark":p["mark"],"kind":p["kind"],
                "series":headers[1:],"rows":len(data),"table_sha256":p["table"]["sha256"],
                "provenance":p["table"]["provenance"],"box":p["box"],
                **({"line_styles":p["line_styles"]} if "line_styles" in p else {})} for p,headers,data in entries],
+            **({"native_legend":{"position":native_legend,"style_source":"chart series","layout":"inside chart; host lays out key and plot"}} if native_legend else {}),
             "shared_legend_encoding":_key_kind([p for p,_,_ in entries]) if legend else None,
             "shared_legend":"editable labels; not cross-chart style-linked" if legend else None,
             "next_edit":"PowerPoint Edit Data opens each chart's embedded workbook; stable slide shape IDs support scoped edits."
@@ -210,6 +271,12 @@ def build_chart_reference(request,output,spec):
         chart_shape.left,chart_shape.top=round(x*U),round(y*U)
         chart_shape.width,chart_shape.height=round(pw*U),round(ph*U)
         chart=chart_shape.chart
+        if "native_legend" in spec["chart_figure"]:
+            from pptx.enum.chart import XL_LEGEND_POSITION
+            position=XL_LEGEND_POSITION[spec["chart_figure"]["native_legend"].upper()]
+            if chart.legend.position!=position:chart.legend.position=position
+            chart.legend.include_in_layout=False  # OOXML overlay=false; reserve space in chart
+            chart.legend.font.size=Pt(body_pt)
         # Figure typography is set in final physical points, not scaled down a
         # second time because a chart occupies half a page. Suppress the default
         # template's bold titles and unsolicited minor marks on flat journal plots.
@@ -260,7 +327,7 @@ def build_chart_reference(request,output,spec):
         audit=validate_delivery_mode(deck,"Native",require_split=spec["require_split"])
         if audit["errors"]:raise ValueError(f"Native data chart audit failed: {audit['errors']}")
         verified = verify_chart_tables(deck,panels)
-        report=_summary(ref,width,panels,legend)
+        report=_summary(ref,width,panels,legend,spec["chart_figure"].get("native_legend"))
         report.update(sha256=ref["sha256"],figure_sha256=sha256(deck.read_bytes()).hexdigest(),
                       reference_image_used=False,split_editable=True,delivery_status="draft_pending_visual_review",
                       powerpoint_validation="not_run",visual_validation="not_run",
