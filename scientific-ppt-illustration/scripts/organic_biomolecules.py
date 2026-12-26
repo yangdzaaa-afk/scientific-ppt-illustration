@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Editable schematic projections. No conformer, sequence or linkage inference."""
 
-from itertools import combinations
+from collections import defaultdict
+from itertools import combinations, permutations
 from math import hypot
 
 from chemdraw_ole import SchemeScale
@@ -430,6 +431,34 @@ def _check_stereo(kind, labels, stereo):
             raise ValueError("Stereochemistry conflicts with ordered ligand positions")
 
 
+def _coord_bond_name(index, z):
+    suffix = " toward" if z > 0 else " away" if z < 0 else ""
+    return f"Site {index}{suffix}"
+
+
+def _coord_bond_paths(cx, cy, site, w, h):
+    """Declared projection primitives, clipped to the ligand text footprint (scene units)."""
+    x, y, z = site
+    d = hypot(x, y)
+    u, v = x / d, y / d
+    stop = d - min(w / 2 / abs(u) if u else d, h / 2 / abs(v) if v else d) - 3
+
+    def at(r, offset=0):
+        return cx + r * u - v * offset, cy + r * v + u * offset
+
+    if z == 0:
+        return [[at(20), at(stop)]]
+    if z > 0:
+        return [[at(20), at(stop, 5), at(stop, -5)]]
+    paths = []
+    for k in range(7):
+        t = k / 6
+        r = 20 + t * (stop - 20)
+        half = 0.7 + 4.3 * t
+        paths.append([at(r, -half), at(r, half)])
+    return paths
+
+
 def _coordination(c, page, pt, lw, accent):
     entries = page["entries"]
     if not isinstance(entries, list) or not 1 <= len(entries) <= 3:
@@ -477,35 +506,17 @@ def _coordination(c, page, pt, lw, accent):
             for j, ((x, y, z), label) in enumerate(
                 zip(GEOMETRIES[kind], labels, strict=True), 1
             ):
-                d = hypot(x, y)
-                u, v = x / d, y / d
                 w, h = _extent(label, pt)
                 if w > 58:
                     raise ValueError("Use short ligand labels")
-                stop = (
-                    d - min(w / 2 / abs(u) if u else d, h / 2 / abs(v) if v else d) - 3
-                )
-
-                def at(r, offset=0, cx=cx, cy=cy, u=u, v=v):
-                    return cx + r * u - v * offset, cy + r * v + u * offset
-
-                name = f"Site {j}"
+                bond_name = _coord_bond_name(j, z)
                 slots[i, j - 1] = (cx + x, cy + y, w, h)
-                if z == 0:
-                    _line(c, name, [at(20), at(stop)], lw)
-                elif z > 0:
-                    c.path(
-                        name + " toward",
-                        polygon([at(20), at(stop, 5), at(stop, -5)]),
-                        INK,
-                    )
-                else:
-                    for k in range(7):
-                        t = k / 6
-                        r = 20 + t * (stop - 20)
-                        half = 0.7 + 4.3 * t
-                        _line(c, name + " away", [at(r, -half), at(r, half)], lw * 0.75)
-                _text(c, name + " ligand", label, cx + x, cy + y, pt)
+                for points in _coord_bond_paths(cx, cy, (x, y, z), w, h):
+                    if z > 0:
+                        c.path(bond_name, polygon(points), INK)
+                    else:
+                        _line(c, bond_name, points, lw * .75 if z < 0 else lw)
+                _text(c, f"Site {j} ligand", label, cx + x, cy + y, pt)
             _text(c, "Centre", entry["centre"], cx, cy, pt, accent, True)
             if charge:
                 extent = 133 if kind == "octahedral" else 102
@@ -609,27 +620,108 @@ def _coord_bridge_path(group_shape, line):
             for pt in path.xpath("./*/a:pt")]
 
 
+def _coord_mark_points(grp, shape, wedge):
+    """Decode one painted native segment/solid triangle; no guessed transforms or theme defaults."""
+    from pptx.oxml.ns import qn
+    sp = shape._element.spPr
+    xf = sp.xfrm
+    geom = sp.xpath("./a:custGeom/a:pathLst/a:path")
+    if (len(geom) != 1 or sp.xpath("./a:prstGeom") or xf is None or xf.rot or xf.flipH or xf.flipV
+            or xf.off is None or xf.ext is None or min(shape.width, shape.height) <= 0):
+        raise ValueError("Unsupported native coordination bond transform or path")
+    path = geom[0]
+    seq = ["moveTo", "lnTo", "lnTo", "close"] if wedge else ["moveTo", "lnTo"]
+    if [n.tag for n in path] != [qn("a:" + v) for v in seq]:
+        raise ValueError("Native coordination bond path commands changed")
+    if wedge:
+        fills = sp.xpath("./a:solidFill")
+        painted = path.get("fill", "norm") == "norm"
+    else:
+        fills = sp.xpath("./a:ln/a:solidFill")
+        lines = sp.xpath("./a:ln")
+        painted = (path.get("stroke", "1") in ("1", "true") and len(lines) == 1
+                   and int(lines[0].get("w", "0")) > 0)
+        if sp.xpath("./a:ln/a:custDash|./a:ln/a:prstDash[not(@val='solid')]|"
+                    "./a:ln/a:headEnd[@type and @type!='none']|./a:ln/a:tailEnd[@type and @type!='none']"):
+            raise ValueError("Unsupported dashed or arrowed native coordination bond")
+    # Do not require a specific colour, line weight or absolute z order. Unsupported
+    # paints do not establish a *visible* stroke / filled wedge from this source.
+    if not painted or len(fills) != 1 or len(fills[0]) != 1:
+        raise ValueError("Missing visible solid coordination bond paint")
+    color = fills[0][0]
+    if (color.tag not in {qn("a:" + k) for k in ("srgbClr", "schemeClr", "prstClr", "sysClr", "scrgbClr", "hslClr")}
+            or any(n.tag in (qn("a:alphaOff"), qn("a:alphaMod")) or
+                   (n.tag == qn("a:alpha") and int(n.get("val", "0")) <= 0) for n in color)):
+        raise ValueError("Unverified coordination bond opacity")
+    w, h = int(path.get("w", 0)), int(path.get("h", 0))
+    if min(w, h) <= 0:
+        raise ValueError("Missing native coordination path viewport")
+    points = []
+    for op, node in zip(seq, path, strict=True):
+        if op == "close" and not len(node):
+            continue
+        if op == "close" or len(node) != 1 or node[0].tag != qn("a:pt"):
+            raise ValueError("Malformed native coordination path point")
+        p = node[0]
+        points.append(_group_point(grp, shape.left + int(p.get("x", "")) * shape.width / w,
+                                   shape.top + int(p.get("y", "")) * shape.height / h))
+    return points
+
+
+def _coord_bonds(grp, marks, expected, wedge):
+    # Match the actual endpoints (or all three triangle vertices), one-to-one.
+    # Hatches may be reordered, segments traced backwards, and triangles wound
+    # either way. Collapsing or repeating any primitive must not verify.
+    remaining = list(expected)
+    for shape in marks:
+        actual = _coord_mark_points(grp, shape, wedge)
+        for i, path in enumerate(remaining):
+            if any(all(hypot(x-u, y-v) <= .1 for (x, y), (u, v) in zip(actual, trial, strict=True))
+                   for trial in permutations(path)):
+                remaining.pop(i)
+                break
+        else:
+            raise ValueError(f"Native coordination bond detached or distorted: {shape.name}")
+    if remaining:
+        raise ValueError("Native coordination bond mark is missing")
+
+
 def _coord_entry_sites(grp, entry):
-    """Verify actual visible native labels, charge and relative sites against an authored entry."""
-    slots = {}
-    shapes = {s.name: s for s in grp.shapes}
+    """Verify this source-authored group's complete native inventory, text and actual bonds."""
+    from edit_native import _identity
+    from pptx.oxml.ns import qn
+    slots, members = {}, defaultdict(list)
+    kind = entry["geometry"]
+    expected = {"Centre": 1, "Geometry": 1}
+    if entry["charge"]:
+        expected.update({"Total charge": 1, "Charge bracket": 2})
+    for j, (_, _, z) in enumerate(GEOMETRIES[kind], 1):
+        expected[f"Site {j} ligand"] = 1
+        expected[_coord_bond_name(j, z)] = 7 if z < 0 else 1
+    if _identity(grp._element).get("hidden", "0") not in ("0", "false"):
+        raise ValueError("Hidden coordination group")
+    for shape in grp.shapes:
+        if shape._element.tag != qn("p:sp") or _identity(shape._element).get("hidden", "0") not in ("0", "false"):
+            raise ValueError("Expected visible native coordination shapes")
+        members[shape.name].append(shape)
+    if {k: len(v) for k, v in members.items()} != expected:
+        raise ValueError("Unexpected, repeated or missing native coordination objects")
+    shapes = {name: items[0] for name, items in members.items()}
     centre = shapes["Centre"]
     _coord_text(centre, entry["centre"])
-    kind = entry["geometry"]
     geometry = kind.replace("_", " ").capitalize()
     if entry.get("stereochemistry"):
         geometry += " · " + entry["stereochemistry"]
     _coord_text(shapes["Geometry"], geometry)
     charge = entry["charge"]
-    if bool(charge) != ("Total charge" in shapes):
-        raise ValueError("Native coordination charge changed")
     if charge:
         magnitude = str(abs(charge)) if abs(charge) > 1 else ""
         _coord_text(shapes["Total charge"], "^{" + magnitude + ("+" if charge > 0 else "−") + "}")
     def center(shape):
         return _group_point(grp, shape.left + shape.width / 2, shape.top + shape.height / 2)
     cx, cy = center(centre)
-    for j, (ligand, (dx, dy, _)) in enumerate(zip(entry["ligands"], GEOMETRIES[kind], strict=True)):
+    for j, (ligand, site) in enumerate(zip(entry["ligands"], GEOMETRIES[kind], strict=True)):
+        dx, dy, z = site
         value = ligand if isinstance(ligand, str) else (
             ligand.get("notation", "") + " " + ligand["label"]).strip()
         shape = shapes[f"Site {j + 1} ligand"]
@@ -639,13 +731,16 @@ def _coord_entry_sites(grp, entry):
             raise ValueError("Visible coordination site position changed")
         pt = shape.text_frame.paragraphs[0].runs[0].font.size
         if pt is None:
-            raise ValueError("No explicit ligand font size for bridge verification")
-        slots[j] = (x, y, *_extent(value, pt.pt))
+            raise ValueError("No explicit ligand font size for coordination bond verification")
+        w, h = _extent(value, pt.pt)
+        slots[j] = (x, y, w, h)
+        key = _coord_bond_name(j + 1, z)
+        _coord_bonds(grp, members[key], _coord_bond_paths(cx, cy, site, w, h), wedge=z > 0)
     return slots
 
 
 def verify_coordination(path, pages):
-    """Read back ligand labels, relative sites, centre/charge/stereo, and drawn bridges."""
+    """Read back visible coordination bonds, relative sites, labels, charge/stereo, and bridges."""
     from edit_native import _identity, _metadata
     from pptx import Presentation
 

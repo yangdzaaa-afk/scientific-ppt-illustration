@@ -134,22 +134,15 @@ def select(data, edit):
         entry = meta.get("entry")
         if (not isinstance(entry,dict) or entry.get("geometry") not in GEOMETRIES or not isinstance(entry.get("centre"),str)
                 or type(entry.get("charge")) is not int or not isinstance(entry.get("ligands"),list)
-                or len(entry["ligands"])!=len(GEOMETRIES[entry["geometry"]]) or any(names.count(n)!=1 for n in names if n in ("Centre","Geometry","Total charge") or n.endswith(" ligand"))):
+                or len(entry["ligands"])!=len(GEOMETRIES[entry["geometry"]])):
             raise ValueError("配位组缺少完整且唯一的原有位点身份；请检查原始稿。")
-        for n, (_,_,depth) in enumerate(GEOMETRIES[entry["geometry"]],1):
-            # Seven native hatches form one receding bond in this authored schematic.
-            label=f"Site {n}" + (" toward" if depth>0 else " away" if depth<0 else "")
-            if names.count(label) != (7 if depth<0 else 1):
-                raise ValueError("原生配位键或方向标记已改变，无法确认原始位点；不移动。")
-        if any(_identity(s._element).get("hidden","0") not in ("0","false") for s in group.shapes):
-            raise ValueError("Hidden coordination marks cannot confirm the visible author identity")
         stereo = entry.get("stereochemistry")
         try:
             labels = [v if isinstance(v,str) else (v.get("notation","")+" "+v["label"]).strip() for v in entry["ligands"]]
             _coord_entry_sites(group,entry)
             if stereo: _check_stereo(entry["geometry"],labels,stereo)
         except (KeyError,ValueError,IndexError,TypeError,AttributeError) as exc:
-            raise ValueError("可见配位中心、配体标注/位置、总电荷或构型与作者元数据不一致；不移动。") from exc
+            raise ValueError("不能从原生路径、位点和标注确认可见配位键与作者声明一致；不移动。") from exc
         if stereo != desired["stereochemistry"] or ("centre" in desired and entry["centre"] != desired["centre"]):
             continue
         # Match only an author's complete literal ligand label; no chemical name or formula inference.
