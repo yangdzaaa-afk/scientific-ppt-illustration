@@ -691,3 +691,40 @@ def test_real_origin_three_series_magnifier(tmp_path):
     assert report["mapping"]["multi_sample"] is True and report["mapping"]["question"] == "difference"
     assert report["region"][:2] == pytest.approx(report["mapping"]["zoom_x_range"], rel=0.02)
     assert report["region"][2:] == pytest.approx(report["mapping"]["y_range"], abs=0.05)
+
+
+def test_saved_lens_rejects_stale_legend_and_occupied_output(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import origin_lens as ol
+
+    main = SimpleNamespace(activate=lambda:None,
+                           label=lambda _:SimpleNamespace(text="Static sample name"),
+                           plot_list=lambda:[SimpleNamespace(name="Data_B")])
+    monkeypatch.setattr(ol, "verify", lambda graph:[0,1,0,1])
+    monkeypatch.setattr(ol, "_window_box", lambda layer:[10,10,30,30])
+    with pytest.raises(ValueError,match="linked legend"):
+        ol._linked_state([main,object()])
+    src=tmp_path/"existing.opju";src.write_bytes(b"preserve")
+    with pytest.raises(ValueError,match="new OPJU"):
+        ol.check_saved_move(src,src)
+    assert src.read_bytes()==b"preserve"
+
+
+@pytest.mark.skipif(os.environ.get("ORIGIN_LENS_REAL")!="1", reason="Requires private Origin")
+def test_saved_move_round_trip_public_xanes(tmp_path):
+    from origin_lens import build, check_saved_move
+
+    csv=ROOT.parent/"docs/gallery/xas-study/xanes.csv"
+    # Installed skills may not include the repository's gallery.
+    if not csv.is_file():
+        x, curves=three_samples()
+        csv=write_csv(tmp_path/"synthetic.csv",x,curves)
+    out=tmp_path/"lens.opju"
+    build(csv,out,[8920,9050,.82,1.22],[60,45,25])
+    before=out.read_bytes()
+    report=check_saved_move(out,tmp_path/"moved.opju")
+    a,b=report["before"],report["after"]
+    assert report["mouse_drag"]=="not_tested" and out.read_bytes()==before
+    assert a["window"][0]!=b["window"][0] and a["window"][2:]==b["window"][2:]
+    assert a["region"][0]<b["region"][0] and a["datasets"]==b["datasets"]
+    assert len(a["legend"])==3 and a["legend"]==b["legend"]
