@@ -55,3 +55,11 @@ The current layout is explicit. It does not automatically infer a publication gr
 The JSON result includes measured `timing_ms` values for validation, panel assembly, decoration, saving and the total build. These are local wall-clock measurements for the supplied request and are useful for regression comparisons. They are not fixed performance guarantees and do not include a later Office rendering or PDF export.
 
 Validation currently covers mixed image/native assembly, native text labels and arrows, output shape identities, and path containment. PowerPoint desktop rendering has not been separately qualified for every Office build.
+
+### 不让科研组图的深底、暖底或原生线性渐变掉成白色
+
+直接给单页 PPT 供稿，说“将附件中的两张独立 PPT 科研图合成一页 1×2 文章 Figure，保留原生图形和可编辑对象”。每份图依次从**幻灯片、版式、母版**查其真实页面背景。在这条已校验共同主题与色图的入口，支持不透明纯色、首尾完整的有限线性渐变，以及能解析到这些填充的主题样式矩阵引用。循用普通共同纸面不会为每格新添白色矩形；不引入整页位图、母版、品牌标志或额外“高级”光效。
+
+与组图纸面不同的合格背景会成为该面板第一层的可编辑原生矩形（例如 `panel-b.background`），只覆盖原始画布在图中的实际矩形，不铺到标签、间隙和其他面板。源颜色、主题色和线性渐变色站保留；半透明科学图元仍在它上面。提交后的简报可区分来源是 slide/layout/master；这些是文件/结构核查，不等于 Office 实机视觉验收。单面板纯 RGB 背景可在最新的已保存图上说：`只把面板 b 的背景颜色改为 #E4EAD9`。没有独立底板、已不是整幅框、主题色或多色站渐变时，不会把其他对象/渐变偷偷改成单色。要编辑特定渐变色站，请保留原生对象并给出单独的明确操作。
+
+此范围不导入可见的非占位版式/母版图稿。页面明确隐藏继承图形时，不把已隐藏的对象误当作背景；版式仅隐藏母版图形时，版式自己的图形仍需核对。显示开关不取消独立声明的页面背景填充。位图/图案/路径渐变背景、透明页底、依赖主题之外的资源、复杂背景特效或尚不能安全复制的继承图稿，需在源稿先整理成已审定的本页原生图形或单独确认；不默默用纯白代替。不是跨面板隐含遮挡的推断，也不重排图表的数据/坐标。参考：[python-pptx 背景继承规则](https://python-pptx.readthedocs.io/en/latest/dev/analysis/sld-background.html)，[Open XML 样式矩阵填充引用索引](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.fillreference)。

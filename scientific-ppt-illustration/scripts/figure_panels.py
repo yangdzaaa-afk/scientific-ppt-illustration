@@ -182,7 +182,7 @@ def _copy_slide(item, original, slide, ids):
     allowed = {P + t for t in ("sp", "cxnSp", "pic", "grpSp", "graphicFrame")}
     if not nodes or any(n.tag not in allowed for n in nodes):
         raise ValueError("Expected a nonempty slide of native figures")
-    if original._element.find(P + "cSld/" + P + "bg") is not None:
+    if "panel_key" not in item and original._element.find(P + "cSld/" + P + "bg") is not None:
         raise ValueError("Use a native background shape in place of a slide background")
     for node in nodes:
         if node.find(".//" + P + "ph") is not None:
@@ -208,6 +208,11 @@ def _copy_slide(item, original, slide, ids):
                     "Use top-level ChemDraw drawings. Select Origin via embedded_panel."
                 )
     _rebind(nodes, original, slide, ids)
+    backdrop=None
+    if "panel_key" in item:
+        from native_panel_backdrop import prepare
+        backdrop=prepare(original,slide,item,ids)
+        if backdrop:nodes.insert(0,backdrop[0])
     key = item["id"]
     x, y, w, h = [v * EMU for v in item["page_box_mm"]]
     sw, sh = item["size"]
@@ -264,7 +269,7 @@ def _copy_slide(item, original, slide, ids):
         for node in block:
             _scale_text_and_strokes(node, scale)
             group._element.insert_element_before(node, "p:extLst")
-    item["native_objects"] = {"groups": groups, "drawings": drawings, **({"charts":charts} if charts else {}), "scale": scale}
+    item["native_objects"] = {**({"background":backdrop[1]} if backdrop else {}),"groups": groups, "drawings": drawings, **({"charts":charts} if charts else {}), "scale": scale}
 
 
 def _copy_origin(item, original, slide, ids):

@@ -96,6 +96,8 @@ def request_grid(text,paths):
 def requested_edit(text):
     # Exact, scoped operation only. Never infer the target from colour,
     # position, title similarity or an unrelated drawing in another panel.
+    bg=re.fullmatch(r'\s*(?:请)?(?:只)?(?:把|将)?\s*(?:面板|子图|panel)\s*([a-z])\s*(?:的)?(?:原生)?背景(?:填充)?(?:颜色|色)?\s*(?:改为|改成|设为|换成)\s*(#[0-9a-f]{6})\s*[。.]?\s*',text,re.I)
+    if bg:return {'panel':bg[1].lower(),'background':True,'rgb':bg[2][1:].upper()}
     match=re.fullmatch(r'\s*(?:请)?(?:只)?(?:把|将)?\s*(?:面板|子图|panel)\s*([a-z])\s*(?:中|内|里的|中名为|里)\s*(?:名为|名称为)?\s*[“"]([^”"\n]{1,128})[”"]\s*(?:的)?(?:形状|对象)?\s*(?:的)?填充(?:颜色|色)?\s*(?:改为|改成|设为|换成)\s*(#[0-9a-f]{6})\s*[。.]?\s*',text,re.I)
     return {'panel':match[1].lower(),'name':match[2],'rgb':match[3][1:].upper()} if match else None
 
@@ -104,6 +106,18 @@ def panel_operations(donor,edit):
     from edit_native import read_inventory
     inv=read_inventory(donor)
     if len(inv['slides'])!=1:return None
+    if edit.get('background'):
+        from native_panel_backdrop import plate,A,P
+        from pptx import Presentation
+        s=Presentation(donor).slides[0];n=plate(s,edit['panel'])
+        if n is None:return None
+        sp=n.find(P+'spPr');fills=[p for p in sp if p.tag in {A+k for k in ('solidFill','gradFill','blipFill','pattFill','noFill','grpFill')}]
+        if len(fills)!=1 or fills[0].tag!=A+'solidFill' or len(fills[0])!=1:return None
+        clr=fills[0][0]
+        if clr.tag!=A+'srgbClr' or len(clr) or not re.fullmatch('[0-9a-fA-F]{6}',clr.get('val','')):return None
+        i=int(n.find(P+'nvSpPr/'+P+'cNvPr').get('id'))
+        if [r['shape_id'] for r in inv['slides'][0]['shapes']].count(i)!=1:return None
+        return [{'slide':1,'shape_id':i,'fill_rgb':edit['rgb']}]
     expected=re.compile(r'figure-panel:'+re.escape(edit['panel'])+r':block-[1-9]\d*$')
     found=[]
     for r in inv['slides'][0]['shapes']:
@@ -181,6 +195,12 @@ def build_grid(paths,target,grid,frozen):
         if gate['errors']:raise ValueError('Native panel validation failed: '+str(gate['errors']))
         result=Presentation(temp);slide=result.slides[0];native_charts={s.name:s for s in slide.shapes if s.has_chart}
         for item,p in zip(panels,paths,strict=True):
+            if item["native_objects"].get("background"):
+                from native_panel_backdrop import plate,digest,A,P
+                rec=item["native_objects"]["background"];shape=plate(slide,item["panel_key"])
+                if shape is None:raise ValueError("Saved panel backdrop is not its first full-frame native child")
+                fill=shape.find(P+'spPr/'+A+('solidFill' if rec['fill_kind']=='solid' else 'gradFill'))
+                if fill is None or digest(fill)!=rec['source_fill_sha256']:raise ValueError("Saved backdrop paint differs from the donor")
             original=[s for s in Presentation(p).slides[0].shapes if s.has_chart]
             names=item['native_objects'].get('charts',[])
             if len(names)!=len(original):raise ValueError('Lost an original native chart')
@@ -201,6 +221,9 @@ def build_grid(paths,target,grid,frozen):
                 {'id':i['id'],'label':i['label'] if grid['labels'] else None,'source':p.name,'source_sha256':frozen[p],
                  'art_box_mm':i['page_box_mm'],'label_box_mm':labels[i['id']] if grid['labels'] else None,
                  'native_objects':i['native_objects'],'charts':i['chart_evidence']} for i,p in zip(panels,paths,strict=True)]}
+        backdrops=[{'panel':i['panel_key'],'source':i['native_objects']['background']['source_level'],
+                    'fill':i['native_objects']['background']['fill_kind']} for i in panels if 'background' in i['native_objects']]
+        if backdrops:report['native_panel_backgrounds']=backdrops
         if 'width_mm' in grid:report['print_type_review']=print_type_handoff(w)
         os.link(temp,target)
     return report

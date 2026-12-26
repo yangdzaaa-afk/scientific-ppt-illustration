@@ -1390,6 +1390,14 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if (plan.get("native_panel_edit") or {}).get("background"):
+        from native_panel_grid import panel_operations
+        if operations is not None or assemble or renderer or allow_host:
+            args["source_role_issue"]="Do not combine a panel background-only change with other operations, assembly or a renderer"
+            operations,assemble,renderer,allow_host=None,False,None,False
+        else:
+            operations=panel_operations(paths[0],plan["native_panel_edit"])
+            if not operations:args["source_role_issue"]="Need a unique full-frame native panel backdrop with an editable solid RGB fill; preserve inherited paper, gradients and theme colors rather than guessing"
     if plan.get("native_grouping") and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="Grouping cannot include other operations, assembly, renderer or host authorization"
         operations,assemble,renderer,allow_host=None,False,None,False
@@ -1752,6 +1760,8 @@ def _brief_result(state):
                     "phase_confirmation", "phase_selection_note", "labels_added") if k in report})
                 summary["candidates"] = [{k:v for k,v in c.items() if k != "missing_strong"}
                                          for c in report["candidates"]]
+            if report.get("mode")=="native_publication_grid" and report.get("native_panel_backgrounds"):
+                summary["native_panel_backgrounds"]=report["native_panel_backgrounds"]
             if report.get("mode")=="native_publication_grid" and report.get("print_type_review"):
                 summary["print_type_review"]=report["print_type_review"]
             if state["metadata"]["route"]=="crystal_structure":
