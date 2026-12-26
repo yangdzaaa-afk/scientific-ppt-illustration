@@ -338,3 +338,5 @@ python scripts/origin_lens.py cu.csv cu-lens.opju --xanes --question white_line
 多样品共享 X 的 CSV（1 个 X 列 + 2–8 个样品列）走同一入口：`columns` 缺省为 `None` 表示全部列（`--columns 0 1 2` 可指定 X 列与样品列子集），选中两列以上时调用 `xanes_zoom_multi`，取样区域来自全部样品的边位移跨度（`edge_shift`）、最外侧白线 ±2 个半宽（`white_line`）、样品间变化最大的次近边特征（`feature`）、多样品差异区加 `difference_pad`（`difference`）或公共近边区（`overall`），`y_range` 覆盖窗口内所有样品（含参考箔）并留 `y_pad`（默认 10%），`mapping` 增加 `multi_sample`、`sample_names`、`edges`、`edge_shift_vs_reference`、`white_lines`、`difference_region`、`driving_pair`。只选两列（如 `columns=(0, 1)`）仍按单谱加参考箔的旧路径处理；显式给出 `region` 时不做分析、按所选列直接出图。`build(..., columns=[...])` 只把选中的 X/Y 列写入工作表并绘制 1–8 条曲线，主图与细节层克隆同样的曲线和颜色，图例条目数与曲线数一致；超过 1 个 X + 8 个 Y 列在建图前即报错。
 
 XANES 输入支持标明 eV 或 keV 的能量轴；分析和放大窗统一使用 eV，原始文件不改写。命名同表参考列（如“以 Ag foil 为参考”）须与列名唯一匹配：曲线仍可显示，但从样品差异包络排除；参考谱位移明确标注基准。EXAFS 实空间 R 的距离单位是 Å，不是 Å⁻¹。谱图 CLI 输出须使用新文件名。
+
+替换所选面板时会核对实际引用此 OLE/EMF 的对象。普通图片（含组合内图片）若与面板共用预览关系，不能直接替换，否则未选图片也会变。即使框位相同，两个实际显示的同名 Origin 框也应先各自命名；Office 对同一个框的 Choice/Fallback 并非两张图。
