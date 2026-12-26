@@ -23,6 +23,8 @@ from manuscript_semantics import (
     W,
     _cascade,
     _properties,
+    _TABLE_FRONT_REVIEW,
+    table_front_candidate,
     build_index,
     run_properties,
 )
@@ -195,7 +197,7 @@ def _verify(original, candidate, changed, created):
                 raise ValueError(f"Formatting reversal mismatch in {part}")
 
 
-def apply_styles(source, spec, destination, *, profile=None, allow_host=False, request_text=None):
+def apply_styles(source, spec, destination, *, profile=None, allow_host=False, request_text=None, explicit_front_roles=()):
     source, destination = Path(source), Path(destination)
     if destination.suffix.lower() != ".docx" or destination.exists() or destination.is_symlink():
         raise ValueError("Supply a new DOCX path")
@@ -205,6 +207,12 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
         if fields.keys() - (_PARA | _RUN.keys() | _PARA_FLAGS.keys()):
             raise ValueError(f"Unsupported formatting rule for {role}")
     index = build_index(source)
+    if explicit_front_roles:
+        rows = index["paragraphs"]
+        nested_only = ({r["role"] for r in rows if table_front_candidate(r) and r["text"].strip()}
+                       - {r["role"] for r in rows if r["container"] == "body" and r["text"].strip()})
+        if unresolved := nested_only.intersection(explicit_front_roles):
+            raise ValueError(", ".join(sorted(unresolved)) + ": " + _TABLE_FRONT_REVIEW)
     raw = source.read_bytes()
     if hashlib.sha256(raw).hexdigest() != index["source_sha256"]:
         raise ValueError("Source changed during inspection")
@@ -244,7 +252,7 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
     validated = set()
     for row, p in zip(index["paragraphs"], list(root.iter(W + "p")), strict=True):
         i, role = row["paragraph"], row["role"]
-        if not row["text"].strip() or role not in rules:
+        if not row["text"].strip() or role not in rules or table_front_candidate(row):
             continue
         matched += 1
         base = styles.get(row["style_id"]) if row["style_id"] else default
@@ -425,7 +433,8 @@ def journal_review_bundle(main, supplement, stage, request, *, local_style=None,
     if not typography or not all(checks.values()):
         raise ValueError("No authorized formatting and joint review profiles for this scope")
     output, si = stage / "main.docx", stage / "SI.docx"
-    formatted = apply_styles(main, None, output, profile=typography)
+    formatted = apply_styles(main, None, output, profile=typography,
+                             explicit_front_roles=local_style.get("roles", ()) if local_style else ())
     if style_source:
         formatted["typography_source"] = {"kind": "explicit_local_preference_not_journal_rule", **style_source}
     copyfile(supplement, si)

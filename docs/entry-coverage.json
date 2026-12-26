@@ -1873,6 +1873,7 @@
           "test_journal_formatting_e2e.py",
           "test_journal_semantics.py",
           "test_journal_submission_scope.py",
+          "test_journal_table_front_scope.py",
           "test_manuscript_format.py",
           "test_manuscript_semantics_lint.py",
           "test_native_caption_declaration.py",
@@ -1882,7 +1883,7 @@
           "test_word_scientific_objects.py",
           "test_word_table_position_scope.py"
         ],
-        "file_count": 15,
+        "file_count": 16,
         "run_request_examples": [
           {
             "test": "test_readonly_front_fields.py",

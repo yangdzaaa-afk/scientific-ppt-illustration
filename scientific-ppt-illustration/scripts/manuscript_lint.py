@@ -12,7 +12,7 @@ from pathlib import Path
 
 from caption_source_scope import TOKEN_EDGE, local_object_text
 from manuscript_constraints import accepts, by_role, paragraph_values
-from manuscript_semantics import _CAPTION, _FRONT_STRIP, build_index
+from manuscript_semantics import _CAPTION, _FRONT_STRIP, _TABLE_FRONT_REVIEW, build_index, table_front_candidate
 from manuscript_spec import load_spec
 
 _TOKEN = r"(?:[Ss]?\d{1,9}[A-Za-z]?|[A-Z])(?![A-Za-z0-9" + TOKEN_EDGE + "])"
@@ -324,11 +324,15 @@ def _check_format(index, spec):
         return findings, pending, executed
     fields = by_role(spec)
     blocks = defaultdict(list)
+    table_front = set()
     labels = {"size_pt": "font_size_mismatch", "font_candidates": "font_mismatch",
               "line_spacing": "line_spacing_mismatch", "bold": "bold_missing"}
     for row in index["paragraphs"]:
         role, content = row["role"], row["text"].strip()
         if not content:
+            continue
+        if table_front_candidate(row):
+            table_front.add(role)
             continue
         strip = _FRONT_STRIP.get(role)
         if strip:
@@ -360,7 +364,7 @@ def _check_format(index, spec):
             continue
         pattern = re.compile(r"\b(?:" + "|".join(map(re.escape, terms)) + r")\b", re.I)
         for row in index["paragraphs"]:
-            if row["role"] != "title" or not row["text"].strip():
+            if row["role"] != "title" or table_front_candidate(row) or not row["text"].strip():
                 continue
             executed.add(("title", "excluded_title_words"))
             hits = pattern.findall(row["text"])
@@ -371,7 +375,7 @@ def _check_format(index, spec):
                     strength="prohibited", source_url=policy.get("source")))
         if ("title", "excluded_title_words") not in executed:
             pending.append({"role": "title", "property": "excluded_title_words",
-                            "reason": "no recognized manuscript title"})
+                            "reason": _TABLE_FRONT_REVIEW if "title" in table_front else "no recognized manuscript title"})
     prov = spec.get("provenance", {})
     for role, rules in fields.items():
         for key, rule in rules.items():
@@ -415,8 +419,8 @@ def _check_format(index, spec):
     for role, rules in fields.items():
         for key, rule in rules.items():
             if (role, key) not in executed:
-                pending.append({"role": role, "property": key, "reason": "not evaluated: "
-                                "missing recognized text/format or unsupported/conditional rule",
+                pending.append({"role": role, "property": key, "reason": (_TABLE_FRONT_REVIEW if role in table_front and not blocks.get(role)
+                                          else "not evaluated: missing recognized text/format or unsupported/conditional rule"),
                                 "kind": rule["kind"], "value": rule["value"]})
     return findings, pending, executed
 

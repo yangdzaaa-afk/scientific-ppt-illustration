@@ -749,11 +749,21 @@ def check_readonly_docx(source):
         raise ValueError("The supplied DOCX is not a readable Word package") from exc
 
 
+_TABLE_FRONT_REVIEW = ("Front-matter-like text was found in a table cell only. "
+                       "Confirm the exact cell if this is a front-page layout table; "
+                       "table data is not manuscript-level metadata by default.")
+
+
+def table_front_candidate(row):
+    """A cell label/style identifies its contents, not their document-level ownership."""
+    return row.get("container") == "table_cell" and row["role"] in _FRONT_ROLES
+
+
 def _front_matter(paragraphs, roles):
     result = {role: [] for role in roles}
     for row in paragraphs:
         role = row["role"]
-        if role in result:
+        if role in result and not table_front_candidate(row):
             pattern = _FRONT_STRIP.get(role, r"^(?:abstract|摘要|keywords?|关键词|authors?|作者(?:信息)?)\s*[:：]\s*")
             result[role].append(re.sub(pattern, "", row["text"].strip(), flags=re.IGNORECASE))
     return result
@@ -769,7 +779,8 @@ def build_index(source, *, front_fields=(), native_refs=False, revision_prefligh
             if not isinstance(front_fields, (list, tuple)) or any(k not in _FRONT_ROLES for k in front_fields):
                 raise ValueError("Unknown front-matter field selection")
             selected = _front_matter(paragraphs, front_fields)
-            review = {}
+            review = {row["role"]: _TABLE_FRONT_REVIEW for row in paragraphs
+                      if table_front_candidate(row) and row["role"] in selected and not selected[row["role"]]}
             if "abstract" in selected:
                 # A bare "Abstract" heading may leave every remaining *unstyled*
                 # paragraph classified as abstract. Never emit a long guessed
