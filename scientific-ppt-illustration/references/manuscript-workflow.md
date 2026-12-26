@@ -118,4 +118,6 @@ python scripts/figure_revision.py request.json new_revision
 
 此入口只处理普通无宏且未签名的 DOCX，不会绕过已启用的 Word 文档编辑保护、解除保护或处理 VBA。
 
+**图片显示名重复时也不必重命名。** 例如 Word 图 1 和图 2 都叫“Picture 1”。如果题注编号、与图片的相邻关系以及唯一普通内联图都已核实，统一入口还会读取 `word/document.xml` 中该图 `wp:docPr/@id` 的数值，使用“精确显示名 + 唯一绘图 ID”绑定该次出现，而非按“图片 1/2”的列表顺序、文件名或共享媒体路径猜选。计划与执行回执的 `drawing_id` 是源文件的绘图元数据，不是论文图号。两幅图共用 PNG 时只分离选中的引用；各用不同媒体时不动邻图的媒体。仅适用于可验证的普通内联 PNG/JPEG；重复/不明 ID、图注归属不明、锁选/隐藏或域缓存管理的图均不自动换。换图不等于重新生成原生图表或刷新 REF 域；其它文档联动、按名称定位仍须满足其各自原有规则。[Microsoft 的 Word 绘图非视觉属性说明](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.drawing.wordprocessing.docproperties?view=openxml-3.0.1)。
+
 **整图与子图区分：** “把 Word 图 2 换成这张新图”不能用 `Figure 2(a).`、`Figure 2 (a)…` 或 `Fig. 2b.` 证明紧邻的图片是完整图 2。即使另有名为 Figure 2 的幻灯片、图 2 的书签或正确的 REF 缓存，也不会用整张图覆盖疑似子图。明确的整图题注如 `Figure 2. (a) 样品；(b) 对照。`、`图 2：…` 仍可使用。未分隔的整图图注与单面板标号有歧义时，请核对实际图位，不自动改写图注、拼接面板或删除交叉引用。

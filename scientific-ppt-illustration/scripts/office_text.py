@@ -338,10 +338,12 @@ def _private_images(archive, images, base, suffix, changes):
                 or entry.get("fit", "contain") != "contain"
             ):
                 raise ValueError("Select slide and name with optional fit=contain")
-        elif keys not in ({"name"}, {"bookmark"}, {"part"}) or (
+        elif keys not in ({"name"}, {"bookmark"}, {"part"}, {"name","drawing_id"}) or (
+            "drawing_id" in keys and entry.get("isolate") is not True
+        ) or (
             "part" in keys and entry.get("isolate")
         ):
-            raise ValueError("Select a Word drawing name, bookmark or private part")
+            raise ValueError("Select a Word drawing name, bookmark, private part or isolated name/ID occurrence")
         if "part" in keys:
             part = entry["part"]
             occurrence = (None, part)

@@ -12,8 +12,8 @@ import unicodedata
 
 from lxml import etree
 from native_scripts import W
-from origin_package import A, R
-from office_pictures import PIC, WP, locate
+from origin_package import R
+from office_pictures import ordinary_inline_docpr, word_drawing_id, locate
 from office_output import xml
 from manuscript_objects import _objects, _structure, _text
 from linked_figure_identity import _caption, _caption_style, _ordinary
@@ -88,26 +88,7 @@ def _candidate(p, number):
 
 
 
-def _ordinary_picture(p):
-    if p is None or p.tag!=W+"p" or p.getparent().tag!=W+"body":return None
-    # A floating anchor, text box, OLE preview, multiple pictures or a diagram
-    # embedded inside text cannot be inferred to be the caption's figure.
-    children=[n for n in p if n.tag not in (W+"pPr",W+"bookmarkStart",W+"bookmarkEnd")]
-    content=[n for r in children for n in r if n.tag!=W+"rPr" and not (n.tag==W+"t" and not (n.text or "").strip())]
-    if any(r.tag!=W+"r" for r in children) or len(content)!=1 or content[0].tag!=W+"drawing":return None
-    if any(n.tag in {W+k for k in ("vanish","webHidden","specVanish","rPrChange")} for r in children for n in r.iter()):
-        return None
-    drawing=content[0];inline=drawing.find(WP+"inline")
-    if inline is None or len(drawing)!=1:return None
-    graphic=inline.find(A+"graphic/"+A+"graphicData")
-    if graphic is None or graphic.get("uri")!=PIC[1:-1] or len(graphic)!=1 or graphic[0].tag!=PIC+"pic":
-        return None  # a chart, OLE preview or group with one picture is not an ordinary picture
-    pr=inline.find(WP+"docPr");blips=list(inline.iter(A+"blip"))
-    if pr is None or len(blips)!=1 or blips[0].getparent().tag!=PIC+"blipFill":return None
-    return pr.get("name") or None
-
-
-def _select(z,number, *, scheme=False):
+def _select(z,number, *, scheme=False, qualified=False):
     if not re.fullmatch(r"[1-9]\d*",str(number)):raise ValueError("Select one positive main Figure number")
     root=xml(z.read("word/document.xml"));body=root.find(W+"body")
     if body is None:raise ValueError("Missing DOCX main story")
@@ -136,14 +117,18 @@ def _select(z,number, *, scheme=False):
     # an unsupported floating, linked or composite drawing. Don't prefer the
     # other side merely because its image happens to be editable.
     picture_neighbors=[p for p in neighbors if any(x.tag in (W+"drawing",W+"pict",W+"object") for x in p.iter())]
-    if len(picture_neighbors)!=1 or not (name:=_ordinary_picture(picture_neighbors[0])):
+    if len(picture_neighbors)!=1 or (pr:=ordinary_inline_docpr(picture_neighbors[0])) is None:
         raise ValueError("Figure caption needs exactly one unambiguous adjacent ordinary inline raster picture")
     picture=picture_neighbors[0]
     other=picture.getprevious() if picture.getnext() is caption else picture.getnext()
     if other is not None and other.tag==W+"p" and (_caption_style(other) or
             any("seq figure" in str(v).casefold() for v in other.xpath(".//w:instrText/text()|.//w:fldSimple/@w:instr",namespaces={"w":W[1:-1]}))):
         raise ValueError("The picture is adjacent to another caption; use an explicit named-picture binding instead")
-    owner,_,_,part=locate(z,{"name":name})
+    selector={"name":pr.get("name")}
+    if qualified:
+        selector["drawing_id"]=word_drawing_id(pr.get("id"))
+        if selector["drawing_id"] is None:raise ValueError("Captioned occurrence lacks a supported main-story drawing ID")
+    owner,_,_,part=locate(z,selector)
     if owner!="word/document.xml" or not re.fullmatch(r"word/media/[^/]+\.(?:png|jpe?g)",part,re.I):
         raise ValueError("Target is not a supported embedded Word raster")
     ids={n.get(W+"name","").casefold() for n in caption.iter(W+"bookmarkStart")}
@@ -151,7 +136,8 @@ def _select(z,number, *, scheme=False):
         _,_,_,bookmarks=_structure(root)
         if not ids<=bookmarks.keys() or any(r["target"].casefold() in ids and r["status"]!="found" for r in _objects(root)["references"]):
             raise ValueError("Ambiguous caption bookmark or stale REF cache; review the source first")
-    return {"figure":number,"drawing":name,"original_part":part,"original_image_sha256":sha256(z.read(part)).hexdigest(),
+    return {"figure":number,"drawing":selector["name"],**({"drawing_id":selector["drawing_id"]} if qualified else {}),
+            "original_part":part,"original_image_sha256":sha256(z.read(part)).hexdigest(),
             "caption_body_index":body.index(caption)+1,"caption_position":"before" if caption.getnext() is picture_neighbors[0] else "after"}
 
 
@@ -197,9 +183,9 @@ def bind(doc,image,number,pins):
     if pins!={doc:dh,image:ih}:raise ValueError("Frozen manuscript or image changed")
     with ZipFile(BytesIO(docbytes)) as z:
         _check_working_copy(z)
-        who=_select(z,number)
+        who=_select(z,number,qualified=True)
     if ih==who["original_image_sha256"]:raise ValueError("Selected Word image already has these exact bytes; no image was changed")
-    spec={"name":who["drawing"],"source":str(image),"expected_sha256":who["original_image_sha256"],"isolate":True}
+    spec={"name":who["drawing"],"drawing_id":who["drawing_id"],"source":str(image),"expected_sha256":who["original_image_sha256"],"isolate":True}
     # The same low-level reader checks sharing, real image format and aspect ratio.
     edit_text(doc,{"images":[spec]})
     return dict(who,source_sha256=dh,replacement_sha256=ih)
@@ -218,12 +204,13 @@ def apply_bound(doc,image,target,number,pins,receipt):
         snap.write_bytes(doc.read_bytes());incoming.write_bytes(image.read_bytes())
         if sha256(snap.read_bytes()).hexdigest()!=now["source_sha256"] or sha256(incoming.read_bytes()).hexdigest()!=now["replacement_sha256"]:
             raise ValueError("Source changed while staging")
-        edit_text(snap,{"images":[{"name":now["drawing"],"source":str(incoming),"expected_sha256":now["original_image_sha256"],"isolate":True}]},stage)
+        selector={"name":now["drawing"],"drawing_id":now["drawing_id"]}
+        edit_text(snap,{"images":[{**selector,"source":str(incoming),"expected_sha256":now["original_image_sha256"],"isolate":True}]},stage)
         with ZipFile(snap) as old, ZipFile(stage) as out:
-            after=_select(out,number)
-            if (after["drawing"]!=now["drawing"] or after["original_image_sha256"]!=now["replacement_sha256"] or
+            after=_select(out,number,qualified=True)
+            if (after["drawing_id"]!=now["drawing_id"] or after["drawing"]!=now["drawing"] or after["original_image_sha256"]!=now["replacement_sha256"] or
                     after["caption_body_index"]!=now["caption_body_index"]):raise ValueError("Saved Figure binding mismatch")
-            _,r1,b1,_=locate(old,{"name":now["drawing"]}); _,r2,b2,_=locate(out,{"name":now["drawing"]})
+            _,r1,b1,_=locate(old,selector); _,r2,b2,_=locate(out,selector)
             b2.set(R+"embed",b1.get(R+"embed"))
             if etree.tostring(r1,method="c14n")!=etree.tostring(r2,method="c14n"):
                 raise ValueError("Text, drawing geometry or protected Word fields changed")
