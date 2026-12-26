@@ -201,6 +201,13 @@ def evaluate(config, *, root, previous=None):
     }
     missing = {key for key, value in hashes.items() if value["sha256"] is None}
     alerts, graph_cache, doc_reports = [], {}, {}
+    # Resolve only explicitly jointly bound document scopes, once per manuscript read.
+    scopes = {}
+    for item in objects.values():
+        if isinstance(item, dict) and "origin" in item and isinstance(binding := item.get("word"), dict):
+            name = binding.get("origin_bookmark", binding.get("bookmark"))
+            if isinstance(name, str) and isinstance(binding.get("document"), str):
+                scopes.setdefault(binding["document"], set()).add(name.casefold())
     for key, doc in documents.items():
         if not isinstance(doc, dict) or not {"source"} <= doc.keys() <= {
             "source",
@@ -208,7 +215,7 @@ def evaluate(config, *, root, previous=None):
         }:
             raise ValueError(f"{key}: provide source and optional review")
         path = root / doc["source"]
-        report = inspect_manuscript(path)
+        report = inspect_manuscript(path, origin_bookmarks=scopes.get(key, ()))
         report["review"] = _review(path, doc.get("review", []))
         doc_reports[key] = report
         for item in report["references"]:
@@ -268,11 +275,11 @@ def evaluate(config, *, root, previous=None):
                 status["requires_review"] = True
         if "word" in item:
             binding = item["word"]
-            if not isinstance(binding, dict) or binding.keys() != {
-                "document",
-                "bookmark",
-            }:
-                raise ValueError(f"{key}: Word binding requires document and bookmark")
+            if (not isinstance(binding, dict) or not {"document", "bookmark"} <= binding.keys()
+                    <= {"document", "bookmark", "origin_bookmark"}
+                    or not all(isinstance(v, str) and v.strip() for v in binding.values())
+                    or ("origin_bookmark" in binding and "origin" not in item)):
+                raise ValueError(f"{key}: Word binding requires document and bookmark; origin_bookmark requires a bound Origin panel")
             doc = doc_reports.get(binding["document"])
             if doc is None:
                 raise ValueError(
@@ -287,6 +294,20 @@ def evaluate(config, *, root, previous=None):
             status["word"] = dict(
                 binding, number=records[0]["number"] if len(records) == 1 else None
             )
+            if "origin" in item:
+                from word_origin_copy import compare_copy
+                scope = binding.get("origin_bookmark", binding["bookmark"])
+                fact = doc["origin_bookmarks"][scope.casefold()]
+                # A caption-only binding need not enclose any editable copy.
+                # An expressly requested (or previously observed) copy cannot disappear silently.
+                wanted = "origin_bookmark" in binding or "origin_copy" in prior.get("word", {})
+                if wanted or fact["state"] not in {"no_enclosed_origin", "unresolved_bookmark"}:
+                    comparison = compare_copy(fact if len(records) == 1 else {"state": "unproved_caption"}, row)
+                    status["word"]["origin_copy"] = dict(bookmark=scope, **comparison)
+                    if comparison["status"] != "saved_contents_match":
+                        status["requires_review"] = True
+                        alerts.append({"object": key, "document": binding["document"], "bookmark": scope,
+                                       "origin_copy": comparison["status"], "panel": item["origin"]["panel"]})
             previous_number = prior.get("word", {}).get("number")
             if len(records) == 1 and previous_number is not None and previous_number != records[0]["number"]:
                 status["requires_review"] = True

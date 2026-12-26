@@ -298,7 +298,7 @@ def _notes(archive):
     return notes
 
 
-def inspect(source):
+def inspect(source, *, origin_bookmarks=()):
     from manuscript_semantics import (
         _document_relationships,
         _fields_report,
@@ -310,8 +310,13 @@ def inspect(source):
     _, data, archive = _archive(source)
     with archive:
         root = xml(archive.read(MAIN))
+        origin = {}
+        if origin_bookmarks:
+            from word_origin_copy import bookmarked
+            origin["origin_bookmarks"] = bookmarked(archive, root, origin_bookmarks)
         return {
             "source_sha256": sha256(data).hexdigest(),
+            **origin,
             **_objects(root),
             **_markup(root, archive),
             "fields": _fields_report(root),

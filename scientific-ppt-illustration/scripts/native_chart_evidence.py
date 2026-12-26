@@ -55,16 +55,17 @@ def _workbook(blob):
             _include(h,name.encode());_include(h,sha256(z.read(name)).digest())
         return h.hexdigest()
 
-class ChartEvidence:
-    """One bounded, lazily cached relationship/part index per presentation read."""
+class PackageEvidence:
+    """Bounded internal OPC reads and relationship/content-type evidence. No external resolution."""
+    budget_reason="package_inspection_budget"
     def __init__(self,read,names,size):
         self.read,self.names,self.size=read,names,size
-        self.rels={};self.charts={};self.books={};self.budget=0;self.types=None
+        self.rels={};self.budget=0;self.types=None
 
     def _read(self,part,limit):
         if part not in self.names:raise ValueError("missing_internal_part")
         n=self.size(part)
-        if n>limit or self.budget+n>128*1024**2:raise ValueError("chart_inspection_budget")
+        if n>limit or self.budget+n>128*1024**2:raise ValueError(self.budget_reason)
         self.budget+=n
         return self.read(part)
 
@@ -105,6 +106,15 @@ class ChartEvidence:
         part=posixpath.normpath(posixpath.join(posixpath.dirname(owner),target)).lstrip("/")
         if part.startswith("../") or part not in self.names:raise ValueError("missing_internal_part")
         return part
+
+
+class ChartEvidence(PackageEvidence):
+    """One bounded, lazily cached relationship/part index per presentation read."""
+    budget_reason="chart_inspection_budget"
+
+    def __init__(self,read,names,size):
+        super().__init__(read,names,size)
+        self.charts={};self.books={}
 
     def frame(self,node,slide_part):
         if node.tag!=P+"graphicFrame":return None

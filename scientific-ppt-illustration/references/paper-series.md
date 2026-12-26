@@ -142,6 +142,8 @@ python scripts/paper_series.py step round-01/series.json 02.json round-02
 }
 ~~~
 
+**Word 里粘贴的是可编辑 Origin 对象时**，同一 `objects` 记录已明确绑定 `origin` 面板和 `word` 题注书签，且该书签完整包住一个普通 Origin OLE 时，核查会直接比对 Word 和 PPT 实际嵌入的项目 `Contents`；两边都是 EMF 时，另报预览是否逐字节相同。只包编号的书签仍可仅作编号核查。图与题注分开时，可显式写 `"word":{"document":"article","bookmark":"fig3","origin_bookmark":"editablePlot3"}` 指明同一文档里包围可编辑副本的第二个书签，不会搜索最近的图或在另一份 SI 里借用同名书签。明确指定、或上轮已看见的可编辑副本丢失、链接、冲突时均待复核；不同格式的预览不冒充视觉一致。这里核对的是保存的副本，不是测量数值等价、独立 OPJU 工程文件等价或 Windows 宿主可打开的证明；不更换图、不刷新域、不启动 Origin。
+
 这里的量值例句另有温度记录。按实稿调整上下文。核查会复查登记的引用组，文件和图稿均保持原样。
 
 ~~~powershell
