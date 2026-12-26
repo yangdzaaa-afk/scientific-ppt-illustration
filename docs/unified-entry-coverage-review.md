@@ -69,9 +69,9 @@
 | 档位 B（经执行链间接导入）能力数 | 54 |
 | 档位 C（仅直接脚本）能力数 | 10 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
-| 路由执行链传递导入闭包脚本数 | 257 |
-| scripts 目录 Python 文件数 | 319 |
-| 未被任何能力 implementation 收录的脚本数 | 98 |
+| 路由执行链传递导入闭包脚本数 | 259 |
+| scripts 目录 Python 文件数 | 322 |
+| 未被任何能力 implementation 收录的脚本数 | 100 |
 | science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->
 
@@ -94,16 +94,16 @@
 | `field_panels` | `scripts/visual_fields.py:run` | ROUTES | 原生/文件；source, destination | L499,680: micrograph_scale, panel_delivery, visual_fields, visual_micro | 3 / 1 |  |
 | `figure_contract` | `scripts/figure_task_contract.py` | ROUTES | 原生/文件；source, destination | L677: figure_task_contract | 2 / 2 | 新增（WS14）：C130 冻结图稿任务契约；路由摘要的 `contract_entry` 现在对应可执行路由 |
 | `figure_local_revision` | `scripts/figure_revision.py` | ROUTES | 原生/文件；source, destination, operations | L504: edit_native | 10 / 0 |  |
-| `figure_print` | `scripts/figure_print.py` | ROUTES | 宿主；source, destination, allow_host；可选 spec | L532: figure_print | 3 / 3 | 新增（WS12）：C075 整页导出/印刷宽度/DPI；PowerPoint 宿主 |
+| `figure_print` | `scripts/figure_print.py` | ROUTES | 宿主；source, destination, allow_host；可选 spec | L644: figure_print | 8 / 3 | 已核对的两步制图首件可只续印；新的印刷页仍需 Windows PowerPoint。 |
 | `figure_reflow` | `scripts/figure_reflow.py` | ROUTES | 原生/文件；source, destination, operations | L504: edit_native | 5 / 0 |  |
 | `graphical_abstract` | `scripts/graphical_abstract.py` | ROUTES | 原生/文件；source, destination | L834: graphical_abstract | 1 / 0 |  |
 | `iteration_preview` | `scripts/iteration_preview.py` | ROUTES | 宿主；source, destination, allow_host | L682: iteration_preview | 2 / 0 | 新增（WS14）：C129 缓存迭代预览；路由摘要的 `iteration_entry` 现在对应可执行路由 |
 | `journal_guidelines` | `scripts/journal_guidelines.py` | ROUTES | 原生/文件；source, destination | L527: journal_guidelines | 4 / 1 |  |
 | `localized_style_edit` | `scripts/edit_native.py` | ROUTES | 原生/文件；source, destination, operations | L504: edit_native | 41 / 1 |  |
-| `manuscript_format` | `scripts/manuscript_format.py` | ROUTES | 原生/文件；source, spec, destination | L622: manuscript_format | 5 / 3 |  |
-| `manuscript_lint` | `scripts/manuscript_lint.py` | ROUTES | 只读；source；可选 spec, companion | L628: manuscript_lint | 9 / 1 |  |
+| `manuscript_format` | `scripts/manuscript_format.py` | ROUTES | 原生/文件；source, spec, destination | L910,927: cli_runtime, manuscript_format | 11 / 5 | 重复格式化若无实际改动则保留 DOCX 完整字节；有明确版式变化时仍产生对应改动。 |
+| `manuscript_lint` | `scripts/manuscript_lint.py` | ROUTES | 只读；source；可选 spec, companion | L933: caption_bindings, manuscript_lint | 14 / 5 | 明确联合检查时按输入顺序绑定正文与 SI；未声明的 panel 不因父题注存在即视为已核实。 |
 | `manuscript_review` | `scripts/manuscript_review.py` | ROUTES | 只读；source；可选 previous | L1079: manuscript_review | 5 / 5 | 新增（WS14）：C126 正文/SI/PPT 跨文件审查清单（对象身份、数值、配色、图注） |
-| `manuscript_semantics` | `scripts/manuscript_semantics.py` | ROUTES | 只读；source | L618: manuscript_semantics | 5 / 0 |  |
+| `manuscript_semantics` | `scripts/manuscript_semantics.py` | ROUTES | 只读；source | L904: manuscript_semantics | 9 / 1 | 对限定摘要、关键词等字段只回对应数据，边界不明提示复核；全索引请求不截断。 |
 | `microscopy` | `scripts/visual_micro.py:run` | ROUTES | 原生/文件；source, destination；可选 spec | L499,680: micrograph_scale, panel_delivery, visual_fields, visual_micro | 6 / 5 | PPTX 源走 `micrograph_scale.run`（可选 spec；无 spec 只读清点）；配置 JSON 仍走 `visual_micro.run` |
 | `native_scene` | `scripts/visual_scenes.py:run` | ROUTES | 原生/文件；source, destination | L859: visual_scenes | 6 / 0 | primary 未被能力收录；capability_ids=C113（WS14） |
 | `organic_mechanism` | `scripts/organic_arrows.py:render_mechanism` | ROUTES | 原生/文件；source, destination（内联: smiles） | L798: check_chemdraw, chemdraw_ole, organic_biomolecules, organic_synthesis, pptx_primitives | 2 / 3 |  |
@@ -134,7 +134,7 @@
 | `word_document_revision` | `scripts/manuscript_objects.py` | ROUTES | 原生/文件；source, changes, destination | L522: manuscript_objects | 11 / 1 | primary 未被能力收录；capability_ids=C016+C126（WS14） |
 | `analysis_jobs_prepare` | `scripts/origin_analysis.py` | inline | 原生/文件；已明确的数值 jobs JSON 及工程内本地表、全新输出目录，无需 host | L1043: analysis_handoff（复用 origin_analysis.analyze） | 13 / 0 | C017+C121：分析报告、派生表和可迁移建图 request.json；不称已完成原生建图 |
 | `chemdraw_revision` | `scripts/chemdraw_update.py` | inline | 宿主；source, cdx, changes, destination, allow_host | L645: check_chemdraw, chemdraw_update | 4 / 0 |  |
-| `figure_source_inspection` | `scripts/origin_figures.py` | inline | 只读；source | L718: edit_native, origin_figures | 18 / 1 |  |
+| `figure_source_inspection` | `scripts/pptx_object_inventory.py` （其它源图意图保留 `scripts/origin_figures.py`） | inline | 只读；source | L1081: edit_native, origin_figures, pptx_object_inventory | 6 / 1 | 统一 CLI 接收只读 PPTX 盘点；仅凭包内结构不推断 Origin 分组、数据或宿主激活。其它既有源图意图仍分别派发。 |
 | `image_placement` | `scripts/graphical_abstract.py` | route_task | 原生/文件；source, destination | L834: graphical_abstract | 3 / 1 |  |
 | `origin_curve_style` | `scripts/origin_figures.py` | inline | 宿主；source, spec, destination, allow_host | L558: origin_projects | 15 / 0 |  |
 | `xanes_report` | `scripts/origin_spectra.py` | inline | 只读；有明示轴单位的能量/吸收表 | raw_xanes_report → xanes_zoom | tests/test_xanes_report_workflow.py | 不启动 Origin；局部白线 FWHM 未独立解析时不报告数值 |

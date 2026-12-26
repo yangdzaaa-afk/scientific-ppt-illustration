@@ -15,7 +15,7 @@ import re
 from collections import Counter
 from io import BytesIO
 from pathlib import Path
-from zipfile import ZipFile
+from zipfile import BadZipFile, ZipFile
 
 from lxml import etree
 
@@ -28,7 +28,7 @@ REL = "{http://schemas.openxmlformats.org/package/2006/relationships}"
 R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 
 _CAPTION = re.compile(
-    r"^\s*(Figure|Fig\.?|Table|Scheme|Equation|Eq\.?)\s+"
+    r"^\s*(Figure|Fig\.?|Table|Scheme|Equation|Eq\.?)(?:(?<=\.)\s*|\s+)"
     # A range at the start of a sentence ("Figure S1-S3 show ...") is not a
     # caption declaration. Keep a hyphen followed by an actual caption title.
     r"(S?\d+[A-Za-z]?|[A-Z])\s*(?:[.:：、|｜]|-(?!\s*S?\d)(?!(?-i:[a-z])\b))", re.IGNORECASE
@@ -622,12 +622,110 @@ def _tables(root, paragraphs):
     return result
 
 
-def build_index(source):
+_FRONT_ROLES = ("title", "running_title", "subtitle", "author", "affiliation",
+                "corresponding_author", "abstract", "keywords")
+_FRONT_NAMES = {"摘要": "abstract", "关键词": "keywords", "关键字": "keywords",
+                "论文标题": "title", "文稿标题": "title", "标题": "title", "题目": "title",
+                "副标题": "subtitle", "运行标题": "running_title", "短标题": "running_title",
+                "作者": "author", "通讯作者": "corresponding_author", "通信作者": "corresponding_author",
+                "作者单位": "affiliation", "所属单位": "affiliation"}
+_FRONT_TOKEN = "(?:" + "|".join(map(re.escape, sorted(_FRONT_NAMES, key=len, reverse=True))) + ")"
+_FRONT_SEP = r"(?:以及|还有|和|与|及|、|,|，|/)"
+_FRONT_DOC = r"(?:这份|这个|这篇|该|已保存的?)?(?:word(?:文档|稿件)?|docx(?:文档)?|论文|文稿|稿件|文档|附件)"
+_FRONT_VERB = r"(?:提取|抽取|读取|列出|识别|解析|返回|只要|仅需|只需要|只给我|只需)"
+_FRONT_PREFIX = rf"(?:请|帮我|请帮我)?(?:从{_FRONT_DOC}(?:全文|全稿|全篇)?(?:中|里)?[,，]?)?(?:(?:仅|只)(?:读)?(?:需|要)?)?{_FRONT_VERB}(?:{_FRONT_DOC}(?:(?:全文|全稿|全篇)(?=中|里|的))?(?:中|里)?的?)?"
+_FRONT_SUFFIX = r"(?:[,，;；](?:只读|不改稿|不修改(?:原稿|文件|文档|原件)|不要修改(?:原稿|文件|文档|原件)|不写文件|(?:不要|不需要|不必|无需|不用|不)(?:输出|返回|提取)?(?:全文结构|全文|正文|其他内容)))*[。.!]?"
+
+
+def requested_front_fields(request):
+    """A whole, explicitly bounded read; never narrow a full structure request."""
+    text = re.sub(r"\s+", "", request).strip()
+    match = re.fullmatch(_FRONT_PREFIX + rf"(?P<roles>{_FRONT_TOKEN}(?:{_FRONT_SEP}{_FRONT_TOKEN})*)" + _FRONT_SUFFIX,
+                         text, re.I)
+    if match:
+        return tuple(dict.fromkeys(_FRONT_NAMES[token] for token in re.findall(_FRONT_TOKEN, match["roles"])))
+    return ()
+
+
+def unbound_front_request(request):
+    """Do not turn a partly understood field selection into a full-text disclosure."""
+    text = re.sub(r"\s+", "", request)
+    # A document *mentioned* as the full source is not authority to return it;
+    # "提取全文，包括摘要" is, while "从全文中提取摘要" is a selection.
+    full = (r"(?:全文结构|文档结构|论文结构|完整结构|段落角色|完整索引|全文索引|全文内容|"
+            r"完整内容|所有内容|全部内容|全篇内容|所有段落|全部段落|"
+            r"(?:全文|全稿|全篇)(?=$|[。，,;；、.!]|包括|包含|以及|和))")
+    if re.search(r"(?:仅|只)(?:输出|返回|显示|列出|给我|需(?:要)?)" + _FRONT_TOKEN, text):
+        return True  # explicit narrow output plus an unbound extra clause
+    if re.search(full, text) and not re.search(
+            r"(?:不要|不需(?:要)?|无需|不必|不)(?:再)?(?:提取|返回|输出|读取|检查)?" + full, text):
+        return False
+    return bool(re.search(_FRONT_VERB, text, re.I) and re.search(_FRONT_TOKEN, text, re.I))
+
+
+def check_readonly_docx(source):
+    """Cheap envelope check only. Do not enumerate paragraphs or read other stories here."""
+    path = Path(source)
+    if path.suffix.lower() != ".docx":
+        raise ValueError("Attach a saved DOCX manuscript, not a PDF, PPTX or renamed input")
+    try:
+        with ZipFile(path) as archive:
+            entries = [item for item in archive.infolist() if item.filename == "word/document.xml"]
+            if len(entries) != 1 or not entries[0].file_size or entries[0].flag_bits & 1:
+                raise ValueError("The DOCX must contain one readable Word main-document part")
+            # Stop at the Word root; the executor subsequently verifies the actual document.
+            with archive.open(entries[0]) as part:
+                first = next(etree.iterparse(part, events=("start",), resolve_entities=False,
+                                             no_network=True), None)
+                if first is None or first[1].tag != W + "document":
+                    raise ValueError("The DOCX main part is not a Word document")
+    except (BadZipFile, etree.XMLSyntaxError) as exc:
+        raise ValueError("The supplied DOCX is not a readable Word package") from exc
+
+
+def _front_matter(paragraphs, roles):
+    result = {role: [] for role in roles}
+    for row in paragraphs:
+        role = row["role"]
+        if role in result:
+            pattern = _FRONT_STRIP.get(role, r"^(?:abstract|摘要|keywords?|关键词|authors?|作者(?:信息)?)\s*[:：]\s*")
+            result[role].append(re.sub(pattern, "", row["text"].strip(), flags=re.IGNORECASE))
+    return result
+
+
+def build_index(source, *, front_fields=()):
     path, data, archive = _archive(source)
     with archive:
         root = etree.fromstring(archive.read("word/document.xml"))
         styles = _styles(archive)
         paragraphs = _paragraphs(root, styles, *_cascade(archive))
+        if front_fields:
+            if not isinstance(front_fields, (list, tuple)) or any(k not in _FRONT_ROLES for k in front_fields):
+                raise ValueError("Unknown front-matter field selection")
+            selected = _front_matter(paragraphs, front_fields)
+            review = {}
+            if "abstract" in selected:
+                # A bare "Abstract" heading may leave every remaining *unstyled*
+                # paragraph classified as abstract. Never emit a long guessed
+                # tail as if the author marked its end. Explicit Abstract styles
+                # and marked endings retain their complete, untruncated contents.
+                inferred_tail = 0
+                for row in reversed(paragraphs):
+                    if row["container"] != "body" or not row["text"].strip():
+                        continue
+                    if row["basis"] != "in abstract block":
+                        break
+                    inferred_tail += 1
+                if inferred_tail > 1:
+                    selected["abstract"] = []
+                    review["abstract"] = ("Multiple unmarked paragraphs follow an abstract heading up to the "
+                                          "end of the main story. Confirm its end or use an explicit abstract "
+                                          "style; the uncertain range is not returned.")
+            return {"schema": "scientific-manuscript-front-fields-v1", "source": str(path),
+                    "source_sha256": hashlib.sha256(data).hexdigest(), "requested_fields": list(selected),
+                    "front_matter": selected, "not_identified": [k for k, v in selected.items() if not v and k not in review],
+                    **({"needs_review": review} if review else {}),
+                    "scope": "selected authored front matter; no rewriting, Word field refresh or full structural audit"}
         tables = _tables(root, paragraphs)
         fields = _fields_report(root)
         embedded = _ole_report(root)
@@ -650,22 +748,12 @@ def build_index(source):
         counts = Counter(etree.QName(n).localname for n in root.iter() if n.tag in tracked_tags)
     role_counts = Counter(row["role"] for row in paragraphs if row["text"].strip())
 
-    def front_text(role, text):
-        pattern = _FRONT_STRIP.get(
-            role, r"^(?:abstract|摘要|keywords?|关键词|authors?|作者(?:信息)?)\s*[:：]\s*"
-        )
-        return re.sub(pattern, "", text.strip(), flags=re.IGNORECASE)
-
     return {
         "schema": "scientific-manuscript-semantics-v1",
         "source": str(path),
         "source_sha256": hashlib.sha256(data).hexdigest(),
         "paragraphs": paragraphs,
-        "front_matter": {
-            role: [front_text(role, row["text"]) for row in paragraphs if row["role"] == role]
-            for role in ("title", "running_title", "subtitle", "author", "affiliation",
-                         "corresponding_author", "abstract", "keywords")
-        },
+        "front_matter": _front_matter(paragraphs, _FRONT_ROLES),
         "tables": tables,
         "fields": fields,
         "embedded_objects": embedded,

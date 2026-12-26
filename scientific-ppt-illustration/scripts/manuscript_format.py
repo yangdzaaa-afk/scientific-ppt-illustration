@@ -394,7 +394,7 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False):
     with destination.open("xb") as out:
         out.write(candidate)
     return {"applied": applied, "protected": blocked, "revisions": len(revisions),
-            "matched_paragraphs": matched, "unchanged": not revisions and not layout,
+            "matched_paragraphs": matched, "unchanged": hashlib.sha256(candidate).hexdigest() == index["source_sha256"],
             "reversal_verified": not layout, "format_reversal_verified": not refreshed, "layout": layout,
             "review_required": True, "spec": selected["name"],
             "source_sha256": index["source_sha256"], "profile": selected.get("provenance")}

@@ -8,7 +8,7 @@
 
 <!-- counts:start -->
 
-**130** 能力登记 · **94** 技法索引 · **319** Python 脚本模块
+**130** 能力登记 · **94** 技法索引 · **322** Python 脚本模块
 
 <!-- counts:end -->
 
@@ -166,6 +166,8 @@ Figure 或 Scheme → 正文、SI 与 PDF → 局部修订
 ```
 
 Native 图稿由可编辑的幻灯片对象组成。Rendered 用图像呈现高细节构型。Hybrid 将渲染图与原生标注组合。Origin 与 ChemDraw OLE 在兼容的桌面宿主中编辑。 [编辑与兼容性](docs/editability.md)
+
+对已有文件可以先做[只读 PPTX 对象盘点](scientific-ppt-illustration/references/local-editing.md)，区分原生图形和包内 Origin 对象，不启动宿主。对论文可[只提取摘要/关键词或联合核对正文与 SI 的题注引用](scientific-ppt-illustration/references/manuscript-semantics-lint.md)。如果制图已成功、印刷失败，可[核对首件后只续印](scientific-ppt-illustration/references/figure-print.md)，不用重做 PPTX。
 
 ## 快速开始
 

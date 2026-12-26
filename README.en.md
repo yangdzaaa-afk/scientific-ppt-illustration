@@ -10,7 +10,7 @@ An AI-ready toolchain for turning supplied research data and structures into pub
 
 <!-- counts:start -->
 
-**130** capability records · **94** indexed techniques · **319** Python script modules
+**130** capability records · **94** indexed techniques · **322** Python script modules
 
 <!-- counts:end -->
 
@@ -168,6 +168,8 @@ Figure or Scheme → manuscript, SI and PDF → targeted revisions
 ```
 
 Native artwork uses editable slide objects. Rendered views keep high-detail structure in an image. Hybrid plates combine rendered views with native labels. Origin and ChemDraw OLE open in their compatible desktop hosts. [Editability and compatibility](docs/editability.md)
+
+For an existing deck, [inventory native objects and embedded Origin objects](scientific-ppt-illustration/references/local-editing.md) without starting Office. For manuscripts, [extract selected front-matter fields or check citations against main/SI captions](scientific-ppt-illustration/references/manuscript-semantics-lint.md). If a figure builds but printing fails, [verify the saved PPTX and retry printing only](scientific-ppt-illustration/references/figure-print.md).
 
 ## Quick start
 

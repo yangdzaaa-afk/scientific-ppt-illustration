@@ -962,6 +962,15 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
             item = next(x for x in ROUTES if x["route"]=="word_document_revision")
             return _advice(query_text, [_route_summary(item,["scoped_word_text_revision"],8600)], constraints, matches,
                            "仅处理当前 DOCX 一处明确文字替换或一对匹配的接受/拒绝；不刷新域或处理其他修订。")
+    from pptx_object_inventory import requested as pptx_inventory_requested
+    if "figure_source_inspection" not in blocked and pptx_inventory_requested(query_text):
+        item={"route":"figure_source_inspection","primary":"scripts/pptx_object_inventory.py",
+              "documents":("references/local-editing.md","references/origin-figures.md"),
+              "secondary":("scripts/edit_native.py","scripts/audit_pptx.py","scripts/origin_figures.py"),
+              "verification":"review","required_mode":"metadata_or_manual",
+              "forbid_full_slide_picture":False,"capability_ids":("C017","C117")}
+        return _advice(query_text,[_route_summary(item,["pptx_object_inventory"],9000)],constraints,matches,
+                       "只读清点来源 PPTX，区分原生组、矢量路径、图片与嵌入对象；不激活 Origin、不拆图、不改稿。")
     # Composite document-link requests must win over isolated SI/VESTA terms.
     # This uses semantic groups so punctuation and word order do not change the
     # route, while a plain Word/PDF formatting request remains on its own path.

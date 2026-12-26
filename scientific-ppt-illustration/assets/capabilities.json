@@ -5428,6 +5428,7 @@
         "scripts/named_connected_leader.py",
         "scripts/named_group_move.py",
         "scripts/named_shape_fill.py",
+        "scripts/pptx_object_inventory.py",
         "references/optical-layers.md"
       ],
       "parameters": [

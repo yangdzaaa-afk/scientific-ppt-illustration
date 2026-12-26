@@ -574,6 +574,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         upstream = context.inputs.get("result_1")
         if not upstream or not upstream.producer or not upstream.path or not upstream.sha256:
             raise ValueError("Print needs an upstream, verified PPTX file")
+        if args.get("resumed_print_input") and Path(upstream.path).is_symlink():
+            raise ValueError("Preserved print input is no longer an ordinary file")
         source = Path(upstream.path).resolve(strict=True)
         from workflow_engine import _digest
         if source.suffix.lower() != ".pptx" or _digest(source) != upstream.sha256:
@@ -660,6 +662,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         if args.get("source_artifact"):
             record = json.loads(target.read_text("utf8"))
             pages = record.get("pages") or []
+            if args.get("resumed_print_input"):
+                from zipfile import ZipFile
+                from figure_print import _selected
+
+                with ZipFile(source) as z:
+                    selected = [n for n, _, _ in _selected(z, options.get("slides"))[0]]
+                if (record.get("source_sha256") != upstream.sha256 or _digest(source) != upstream.sha256
+                        or [row.get("slide") for row in pages] != selected):
+                    raise ValueError("Resumed print did not verify the preserved PPTX and all requested pages")
             requested = set(options.get("formats") or ["pdf"])
             if not pages or (options.get("slides") and [row["slide"] for row in pages] != options["slides"]):
                 raise ValueError("Print branch did not deliver all selected slides")
@@ -893,7 +904,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route == "manuscript_semantics":
         from manuscript_semantics import build_index
 
-        report = build_index(source)
+        report = build_index(source, front_fields=args.get("front_fields", ()))
+        if report["source_sha256"] != frozen[source]:
+            raise ValueError("The read-only manuscript changed during extraction")
     elif route == "manuscript_format" and args.get("joint_journal"):
         from cli_runtime import publish_new_directory
         from manuscript_format import journal_review_bundle
@@ -919,10 +932,22 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                               target, profile=args.get("profile"), allow_host=args.get("allow_host", False))
     elif route == "manuscript_lint":
         from manuscript_lint import lint
+        from caption_bindings import requested_roles
 
+        lint_roles=requested_roles(manifest.metadata["request_text"])
+        if lint_roles=="conflict" or (lint_roles in {"main","si"} and (args.get("companion") or len(frozen)!=1)):
+            raise ValueError("Only the requested single DOCX may be inspected")
+        if lint_roles=="joint":
+            paths=[Path(r["path"]).resolve() for r in manifest.metadata["sources"] if r.get("path") and Path(r["path"]).suffix.lower()==".docx"]
+            if (len(paths)!=2 or paths[0]==paths[1] or source!=paths[0] or not args.get("companion")
+                    or source_path("companion")!=paths[1]):
+                raise ValueError("Frozen joint review roles differ; do not substitute a single-file lint")
         report = lint(source, spec=source_path("spec") if args.get("spec") else None,
                       spec_name=args.get("profile"),
                       companion=source_path("companion") if args.get("companion") else None)
+        if lint_roles in {"main","si"}:
+            report["document_scope"]={"mode":"single_read_only","documents":[{"role":lint_roles,"file":source.name,
+                                       "source_sha256":report["source_sha256"],"profile":report["spec"]}]}
         if report["status"] == "review":
             report["review_required"] = True
     elif route == "review_response_mapping":
@@ -1058,7 +1083,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from origin_figures import inventory
 
         if source.suffix.lower() == ".pptx":
-            report = read_inventory(source)
+            from pptx_object_inventory import requested, inspect as inspect_objects
+            report = (inspect_objects(source,frozen[source]) if requested(manifest.metadata["request_text"])
+                      else read_inventory(source))
         elif source.suffix.lower() in {".opj", ".opju"}:
             report = inventory(source, objects=True)
             report["source_sha256"] = frozen[source]
