@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: MIT
+"""Check declared dash patterns and protected group edits via an independent small source."""
+from copy import deepcopy
+from pathlib import Path
+import sys
+from zipfile import ZipFile
+from lxml import etree as E
+import pytest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts'))
+from svg_import import import_svg
+from svg_conversion_request import conversion_mode
+from named_group_move import requested_move,bind_saved_group
+from scientific_ppt import run_request
+
+def doc(body):
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180">'+body+'</svg>'
+
+def wire(d='M0 10h80',attr='stroke-dasharray="8 3"',extra=''):
+    return '<path fill="none" stroke="#123456" stroke-width="2" '+attr+' '+extra+' d="'+d+'"/>'
+
+@pytest.mark.parametrize('attr',[
+    'stroke-dasharray="3 2 4 3"','stroke-dasharray="3 2 2 2 5 2"',
+    'stroke-dasharray="3 0"','stroke-dasharray="3 -1"','stroke-dasharray="0.0001 1"',
+    'stroke-dasharray="5"','stroke-dasharray="2,3,"','stroke-dasharray="3px,,5px"',
+    'stroke-dasharray="10% 10%"','stroke-dasharray="2 3" stroke-linecap="round"',
+    'stroke-dasharray="1 1" stroke-dashoffset="2"',
+])
+def test_no_substitution_for_unrepresentable_signals(attr):
+    with pytest.raises(ValueError):import_svg(doc(wire(attr=attr)))
+
+@pytest.mark.parametrize('d',['M3 3H55Z','M1 2h0','M10 10h40M30 30h50','M0 0L100000 0'])
+def test_unsupported_shape_and_paint_budget(d):
+    with pytest.raises(ValueError):import_svg(doc(wire(d)))
+
+def test_inherited_pattern_and_local_solid_reset():
+    src=doc('<g stroke-dasharray="8px, 3px, 2px, 3px" transform="scale(1.5)">'
+        +wire('M10 10Q40 50 70 15',attr='')+wire('M10 60h55',attr='style="stroke-dasharray:none"')+'</g>')
+    a,b=import_svg(src)['objects'][0]['children'][0]['children']
+    assert a['style']['line_dash']==[400000,150000,100000,150000] and a['style']['line_width']==3
+    assert 'line_dash' not in b['style']
+    with pytest.raises(ValueError):import_svg(doc('<g transform="scale(1.5 2)">'+wire()+'</g>'),affine_strokes='outline')
+
+def test_bounded_language_rejects_extra_actions():
+    yes='请把这份电极流程图 SVG 忠实转成一页原生可编辑 PowerPoint：保留线型、文字和原来分组，不加高光'
+    assert conversion_mode(yes)=='strict'
+    for no in [yes+'，再反转箭头',yes.replace('保留','改变'),yes.replace('这份电极','未审查请先动电极'),yes+'？']:
+        assert conversion_mode(no) is None
+    assert requested_move('请在已保存的 PPTX 副本中，只把第 1 页的 ProbeUnit 组向左移动 3 mm，其他对象保持不变。')['group']=='ProbeUnit'
+    assert requested_move('只把第1页的 ProbeUnit 组向左移动3mm，再换颜色') is None
+
+def test_two_exact_source_bindings_not_merged(tmp_path):
+    src=tmp_path/'ph.svg';src.write_text(doc('<defs><g id="Electrode"><path d="M0 0h30v20Z" fill="#987"/></g></defs>'
+       '<use href="#Electrode" x="20" y="30"/><use href="#Electrode" x="150" y="30"/>'))
+    dest=tmp_path/'ph.pptx'
+    assert run_request('按参考图重建可编辑PPT',sources=[src],destination=dest)['status']=='succeeded'
+    for name in ('Electrode','svg:Electrode','electrode','missing'):
+        with pytest.raises(ValueError,match='unique'):
+            bind_saved_group(dest,{'slide':1,'group':name,'move_mm':[0,1]})
+
+def test_copy_preserves_source_dash_law_scoped_edit(tmp_path):
+    src=tmp_path/'route.svg'
+    src.write_text(doc('<g id="Reference"><path d="M1 1h12v6Z"/></g><g id="ProbeUnit">'+
+        wire('M10 20Q40 65 100 100','id="a" stroke-dasharray="6 4 2 4"')+
+        '<path d="M92 96L103 100L98 90Z" fill="#123456"/></g>'))
+    dest=tmp_path/'native.pptx';edit=tmp_path/'moved.pptx'
+    p=run_request('请把这份示意图 SVG 原样转换为原生可编辑 PPT，保留箭头方向以及原有分组',sources=[src],destination=dest)
+    assert p['status']=='succeeded';rep=p['artifacts']['result_1']['metadata']['report']['svg_dashed_strokes']
+    assert rep['count']==1 and rep['source_examples']==['a']
+    assert run_request('只把第1页的 ProbeUnit 组整体向下移动3毫米，其他对象保持不变',sources=[dest],destination=edit)['status']=='succeeded'
+    with ZipFile(dest) as a,ZipFile(edit) as b:
+        assert [n for n in a.namelist() if a.read(n)!=b.read(n)]==['ppt/slides/slide1.xml']
+        x,y=[E.fromstring(z.read('ppt/slides/slide1.xml')) for z in (a,b)]
+        for root in (x,y):
+            assert [(k.get('d'),k.get('sp')) for k in root.xpath('.//a:custDash/a:ds',namespaces=root.nsmap)]==[('300000','200000'),('100000','200000')]
+            assert len(root.xpath('.//a:quadBezTo',namespaces=root.nsmap))==1
+        offsets=lambda r:r.xpath('.//p:grpSpPr/a:xfrm/a:off',namespaces=r.nsmap)
+        changed=[(i,j) for i,j in zip(offsets(x),offsets(y)) if i.attrib!=j.attrib]
+        assert len(changed)==1;i,j=changed[0];assert int(j.get('y'))-int(i.get('y'))==108000
+        j.set('y',i.get('y'));assert E.tostring(x,method='c14n')==E.tostring(y,method='c14n')

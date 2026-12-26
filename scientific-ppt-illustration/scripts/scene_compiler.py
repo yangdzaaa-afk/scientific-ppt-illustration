@@ -19,7 +19,7 @@ from types import MappingProxyType,SimpleNamespace
 from lxml import etree
 from pptx.oxml.xmlchemy import OxmlElement
 from pptx_primitives import Canvas,U,paint,native3d,page_linear_field,page_linear_gradient
-from advanced_drawingml import _checked_fill
+from advanced_drawingml import _checked_fill, _custom_dash_values, _custom_dash_fill
 from edit_native import set_semantic_metadata
 from native_connections import connect_shapes,preset_connection_sites
 from advanced_drawingml import ENDS, END_SIZES
@@ -501,7 +501,7 @@ class SceneCompiler:
         base={'fill':'A8BBC6','stroke':None,'line_width':1,'font_size':14,'text_color':'333333',
               'font_name':None,'font_bold':None,'font_italic':None,'text_alpha':100,
               'text_rotation':0,'text_alignment':None,
-              'line_cap':None,'line_join':None,'miter_limit':None}
+              'line_cap':None,'line_join':None,'miter_limit':None,'line_dash':None}
         def style_for(raw,inherited):
             _keys(raw,base,'style')
             result={**inherited,**raw}
@@ -528,6 +528,8 @@ class SceneCompiler:
                 raise ValueError('scene line_cap must be flat, round or square')
             if result['line_join'] is not None and result['line_join'] not in ('miter','round','bevel'):
                 raise ValueError('scene line_join must be miter, round or bevel')
+            if result['line_dash'] is not None:
+                result['line_dash']=_custom_dash_values(result['line_dash'])
             if result['miter_limit'] is not None:
                 result['miter_limit']=parameters.numeric(result['miter_limit'])
                 if not 1<=result['miter_limit']<=1000:raise ValueError('scene miter_limit must be in [1,1000]')
@@ -535,6 +537,8 @@ class SceneCompiler:
         # Keep inherited styles in JSON syntax; materialize after inheritance.
         _keys(scene.get('style',{}),base,'scene style')
         root_style={**base,**scene.get('style',{})}
+        if root_style['line_dash'] is not None:
+            _custom_dash_values(root_style['line_dash'])
         def walk(raw,parent_transform,inherited,depth):
             nonlocal path_count,shape_count
             if depth>self.max_depth:raise ValueError('scene nesting depth exceeds budget')
@@ -564,7 +568,7 @@ class SceneCompiler:
             if not isinstance(metadata,dict) or len(json.dumps(metadata,ensure_ascii=False).encode())>15000:
                 raise ValueError('object metadata must be a small JSON object')
             if kind=='oblique_tube' and (raw.get('style') or raw.get('native3d') or any(
-                    inherited[key]!=base[key] for key in ('fill','stroke','line_width','line_cap','line_join','miter_limit'))):
+                    inherited[key]!=base[key] for key in ('fill','stroke','line_width','line_cap','line_join','miter_limit','line_dash'))):
                 raise ValueError('Oblique tube requires appearance in its reviewed geometry, not style/native3d overrides')
             if kind=='optical_vessel' and (raw.get('style') or raw.get('native3d') or
                     set(metadata)&{'optical_source_sha256','optical_plan_sha256','anchors','cost','evidence','source_liquid_level'}):
@@ -588,10 +592,34 @@ class SceneCompiler:
             if (any(style[key] is not None for key in ('line_cap','line_join','miter_limit'))
                     and kind not in ('rect','ellipse','path','region','svg_path')):
                 raise ValueError('explicit native line styles require a built-in geometric shape')
+            if style['line_dash'] is not None:
+                if kind not in ('path','svg_path') or raw.get('native3d'):
+                    raise ValueError('scene line_dash requires a native 2D path or svg_path')
+                if kind=='path' and isinstance(raw.get('geometry'),dict) and raw['geometry'].get('ribbon') is not None:
+                    raise ValueError('scene line_dash cannot style expanded ribbon geometry')
+                _custom_dash_fill(style['stroke'],round(style['line_width']*U))
             geometry=adapter.prepare(raw.get('geometry',{}),PreparationContext(
                 parameters,current[:2],current[2],MappingProxyType(dict(style)),
                 self.max_shapes,self.max_path_commands))
             if not isinstance(geometry,PreparedGeometry):raise ValueError('adapter must return PreparedGeometry')
+            if style['line_dash'] is not None:
+                # Distinct moveTo positions alone are not a stroked segment.
+                # Check actual quantized native paths, not just viewport extent.
+                points=[row[i:i+2] for row in geometry.payload for i in range(1,len(row),2)]
+                x0,y0=min(p[0] for p in points),min(p[1] for p in points)
+                def local(point):return (round((point[0]-x0)*1000),round((point[1]-y0)*1000))
+                current=start=None;drawable=False
+                for op,*coords in geometry.payload:
+                    if op=='M':
+                        current=start=local(coords)
+                    elif op=='Z':
+                        drawable=drawable or current!=start
+                        current=start
+                    else:
+                        vertices=[local(coords[i:i+2]) for i in range(0,len(coords),2)]
+                        drawable=drawable or any(vertex!=current for vertex in vertices)
+                        current=vertices[-1]
+                if not drawable:raise ValueError('scene line_dash requires a drawable path segment at native path precision')
             if geometry.end_marker is not None and (kind!='path' or raw.get('native3d')):
                 raise ValueError('native arrow end requires an ordinary 2D open path')
             if not isinstance(geometry.bounds,(tuple,list)) or len(geometry.bounds)!=4:raise ValueError('adapter bounds invalid')
@@ -772,12 +800,12 @@ class SceneCompiler:
                     (node.kind not in rendered_kinds and shape._element.xpath('.//p:pic'))):
                     raise ValueError('scene adapters must emit native shapes, paths, text or groups')
                 if node.native:native3d(shape,**node.native)
-                if node.geometry.end_marker is not None or any(node.style[key] is not None for key in ('line_cap','line_join','miter_limit')):
+                if node.geometry.end_marker is not None or any(node.style[key] is not None for key in ('line_cap','line_join','miter_limit','line_dash')):
                     from advanced_drawingml import set_stroke
                     end,wide,long=node.geometry.end_marker or ('none','med','med')
                     set_stroke(shape,node.style['stroke'],width=node.style['line_width']*U/12700,
                         cap=node.style['line_cap'] or 'flat',join=node.style['line_join'] or 'miter',
-                        tail=end,tail_width=wide,tail_length=long)
+                        dash=node.style['line_dash'] or 'solid',tail=end,tail_width=wide,tail_length=long)
                     if node.style['miter_limit'] is not None:
                         for item in shape._element.xpath('.//a:ln/a:miter'):
                             item.set('lim',str(round(node.style['miter_limit']*100000)))

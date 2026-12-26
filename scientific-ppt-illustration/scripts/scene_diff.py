@@ -188,7 +188,10 @@ def _scene_snapshot(value, compiler=None):
         raw_nodes[identity] = raw
         payload = node.geometry.payload
         comparison = mesh_comparison.snapshot(raw['geometry'], node, parameters, compiler) if mesh_comparison else None
-        effective_style = node.style
+        # The opt-in dash field must not perturb legacy component snapshots,
+        # whose style uses the prepared mapping rather than a field allowlist.
+        effective_style = {key: value for key, value in node.style.items()
+                           if key != 'line_dash' or value is not None}
         if comparison is not None:
             payload, effective_style = comparison['geometry'], comparison['style']
         elif component:
@@ -208,6 +211,8 @@ def _scene_snapshot(value, compiler=None):
         else:
             effective_style = {k: node.style[k] for k in
                                ('fill', 'stroke', 'line_width', 'line_cap', 'line_join', 'miter_limit')}
+            if kind in ('path', 'svg_path') and node.style.get('line_dash') is not None:
+                effective_style['line_dash'] = node.style['line_dash']
             if node.geometry.end_marker is not None:effective_style['end_marker']=node.geometry.end_marker
         nodes[identity] = {
             'type': kind, 'geometry': json.loads(_json(payload)),

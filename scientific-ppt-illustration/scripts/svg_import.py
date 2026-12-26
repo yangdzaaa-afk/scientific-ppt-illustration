@@ -16,6 +16,7 @@ import re
 from lxml import etree
 
 from svg_paths import parse_svg_path,_Scanner
+from svg_dash_pattern import lengths as dash_lengths, native as native_dash
 from svg_transforms import multiply,parse_transform,viewport_transform,similarity_scale
 from svg_paint import (GradientRegistry,GRADIENT_TAGS,COMMON as _GRADIENT_COMMON,
     STOP_ATTRS,parse_color,paint_reference,solid_paint,compile_gradient,validate_gradient_mode)
@@ -162,7 +163,9 @@ def _properties(node,inherited,*,text=False):
             parse_color(result[key],result['color'])
     for key in ('fill-opacity','stroke-opacity'):_alpha(result[key],key)
     if _number(result['stroke-width'],'stroke-width',unit=True)<0:raise ValueError('SVG stroke-width must be nonnegative')
-    if result['stroke-dasharray'] != 'none':raise ValueError('SVG non-solid stroke-dasharray is unsupported')
+    if dash_lengths(result['stroke-dasharray']) is not None:
+        if text or _tag(node)=='clipPath' or any(_tag(a)=='clipPath' for a in node.iterancestors()):
+            raise ValueError('SVG stroke-dasharray is not supported on text or clipping contours')
     if result['stroke-linecap'] not in ('butt','round','square'):raise ValueError('SVG unsupported stroke-linecap')
     if result['stroke-linejoin'] not in ('miter','round','bevel'):raise ValueError('SVG unsupported stroke-linejoin')
     if _number(result['stroke-miterlimit'],'stroke-miterlimit')<1:raise ValueError('SVG stroke-miterlimit must be at least one')
@@ -599,7 +602,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if state==0:pending.append((child,0))
 
     compound_work=0;resolved_fills=0;unbound_fills=0;affine_count=0
-    opacity_groups=[];object_alpha_count=0;point_caps=0
+    opacity_groups=[];object_alpha_count=0;point_caps=0;dash_ids=[]
     ledger=ClipEngine(clips,clip_options,max_depth=max_depth,max_commands=max_path_commands)
     sequence=1;expanded_nodes=1
     contexts={'svg_root':{'matrix':matrix,'clip':clip_reference(root_properties['clip-path'])}}
@@ -686,6 +689,12 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             style,paint_evidence,affine=_scene_style(properties,current,gradient_registry=gradients,
                 commands=parsed,viewport=viewbox,gradient_mode=gradient_mode,stroke_outline=clipped,
                 affine_strokes=affine_strokes)
+            if properties['stroke-dasharray']!='none':
+                ratio=native_dash(properties,style,parsed,clipped=clipped,affine=affine,
+                                  width=_number(properties['stroke-width'],'stroke-width',unit=True),tag=tag)
+                style['line_dash']=ratio;dash_ids.append(node.get('id'))
+                result['metadata']['svg_dash']={'source_pattern':properties['stroke-dasharray'],
+                    'source_width':properties['stroke-width'],'native_width_percent_1000':ratio}
             # An explicit open zero-length line segment has no fill area, but a
             # round SVG cap paints a disc. Do not confuse a move-only path, tiny
             # real segment, curve, closed subpath or multiple subpaths with it.
@@ -782,6 +791,10 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             'clipped_members':sum(v['clipped_visible_members'] for v in opacity_groups),
             'hidden_members':sum(len(v['fully_hidden_members']) for v in opacity_groups),
             'editable_source_id_examples':edit_examples(scene),'boundary':BOUNDARY}
+    if dash_ids:
+        scene['metadata']['svg_dashed_strokes']={'count':len(dash_ids),
+            'source_examples':[k for k in dash_ids if k][:4],
+            'representation':'Live native custom-dash centerlines; dash/gap scale with stroke width. No inferred signal direction.'}
     if point_caps:
         scene['metadata']['svg_point_caps']={'count':point_caps,
             'boundary':'Round zero-length strokes are editable ellipses: edit the fill and diameter, not a live SVG pen width.'}

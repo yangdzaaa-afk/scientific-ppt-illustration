@@ -25,6 +25,30 @@ DASHES = frozenset(('solid', 'dot', 'dash', 'lgDash', 'dashDot', 'lgDashDot',
 COMPOUNDS = frozenset(('sng', 'dbl', 'thickThin', 'thinThick', 'tri'))
 ENDS = frozenset(('none', 'triangle', 'stealth', 'diamond', 'oval', 'arrow'))
 END_SIZES = frozenset(('sm', 'med', 'lg'))
+# Thousandths of a percent of native stroke width. Bound the sequence and
+# individual values to avoid an unbounded/visually useless dash declaration.
+MAX_CUSTOM_DASH = 10_000_000  # 100 times the stroke width.
+
+
+def _custom_dash_values(value):
+    if (not isinstance(value, (list, tuple)) or len(value) not in (2, 4)
+            or any(type(item) is not int or not 1 <= item <= MAX_CUSTOM_DASH
+                   for item in value)):
+        raise ValueError('custom line dash requires one or two positive integer dash/space pairs in [1,10000000]')
+    # Rendering review: some Office-compatible renderers discard the third
+    # dash and per-pair gaps. Accept the verified subset, rather than quietly
+    # writing an XML-valid pattern that displays a different scientific mark.
+    if len(value) == 4 and value[1] != value[3]:
+        raise ValueError('custom line dash requires equal spaces in two-pair patterns')
+    return tuple(value)
+
+
+def _custom_dash_fill(color, line_width):
+    fill = _checked_fill(color)
+    if (line_width <= 0 or fill.tag != '{' + A + '}solidFill' or
+            any(int(alpha.get('val')) <= 0 for alpha in fill.iter('{' + A + '}alpha'))):
+        raise ValueError('custom line dash requires an explicit visible solid stroke and positive native line width')
+    return fill
 
 
 def _enum(value, allowed, label):
@@ -176,7 +200,12 @@ def set_stroke(shape, color='526976', *, width=1.0, cap='flat', join='round',
     width uses pt. Color accepts Canvas/paint fill syntax, including transparent
     and gradient lines; None means no line fill. cap accepts flat/round/square
     (or DrawingML rnd/sq); dash, compound, end types and end sizes use the
-    DrawingML enum strings listed in this module. Apply after paint(), since
+    DrawingML enum strings listed in this module. Alternatively dash accepts
+    one or two pairs of positive integers (dash, space), equal spaces for two pairs,
+    each at most 10000000,
+    in thousandths of a percent of stroke width (100000 = 1 stroke width).
+    Custom dashes require a visible solid stroke on native path geometry.
+    Apply after paint(), since
     paint() intentionally replaces the entire line on its next call.
 
     Example: set_stroke(s, '526976', width=1.3, cap='round', tail='triangle')
@@ -185,16 +214,33 @@ def set_stroke(shape, color='526976', *, width=1.0, cap='flat', join='round',
     if line_width > 20116800:
         raise ValueError('Stroke width exceeds the DrawingML line-width range')
     _enum(cap, CAPS, 'line cap'); _enum(join, JOINS, 'line join')
-    _enum(dash, DASHES, 'line dash'); _enum(compound, COMPOUNDS, 'compound line')
+    custom = _custom_dash_values(dash) if isinstance(dash, (list, tuple)) else None
+    if custom is None:
+        _enum(dash, DASHES, 'line dash')
+    _enum(compound, COMPOUNDS, 'compound line')
     _enum(head, ENDS, 'head end'); _enum(tail, ENDS, 'tail end')
     for option in (head_width, head_length, tail_width, tail_length):
         _enum(option, END_SIZES, 'arrow size')
     line = el('ln', w=line_width, cap=CAPS[cap], cmpd=compound)
-    line.append(_checked_fill(color)); line.append(el('prstDash', val=dash))
+    properties = _properties(shape)
+    if custom is not None:
+        # Never silently style preset shapes, connectors or un-stroked path
+        # outlines. Validate the complete custom stroke before touching spPr.
+        paths = properties.findall('./{' + A + '}custGeom/{' + A + '}pathLst/{' + A + '}path')
+        if (not paths or any(path.get('stroke') in ('0','false') for path in paths)
+                or not any(item.tag.rsplit('}', 1)[-1] in ('lnTo','quadBezTo','cubicBezTo','arcTo','close')
+                           for path in paths for item in path)):
+            raise ValueError('custom line dash requires a stroked native path geometry')
+        line.append(_custom_dash_fill(color, line_width))
+        custom_node = el('custDash')
+        for d, sp in zip(custom[::2], custom[1::2]):
+            custom_node.append(el('ds', d=d, sp=sp))
+        line.append(custom_node)
+    else:
+        line.append(_checked_fill(color)); line.append(el('prstDash', val=dash))
     line.append(el(join, **({'lim': 800000} if join == 'miter' else {})))
     line.append(el('headEnd', type=head, w=head_width, len=head_length))
     line.append(el('tailEnd', type=tail, w=tail_width, len=tail_length))
-    properties = _properties(shape)
     previous = properties.find('{' + A + '}ln')
     if previous is not None:
         properties.replace(previous, line)

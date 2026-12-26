@@ -12,7 +12,15 @@ def requested_move(text):
         r'(?:向|往)([左右上下])(?:平移|移动)\s*(\d{1,4}(?:\.\d{1,5})?)\s*(?:mm|毫米)\s*[。.]?\s*',
         text, re.I)
     if not match:
-        return None
+        # A common saved-copy form: a single exact source group (including the
+        # author's bare SVG ID), one translation and an unchanged-other-objects
+        # guard. Do not partially execute read-only or compound requests.
+        match=re.fullmatch(
+            r'\s*(?:请)?(?:在(?:已保存的?)?\s*(?:PPTX?|PowerPoint)\s*副本中[，,]\s*)?(?:只)?(?:把|将)\s*'
+            r'第\s*([1-9]\d{0,3})\s*页(?:的)?\s*([A-Za-z_][A-Za-z0-9_.:-]{0,127})\s*(?:组|组合)\s*'
+            r'(?:整体)?(?:向|往)([左右上下])(?:平移|移动)\s*(\d{1,4}(?:\.\d{1,5})?)\s*(?:mm|毫米)'
+            r'(?:[，,]\s*(?:其他|其余)(?:对象|内容)(?:保持)?不变)?\s*[。.]?\s*',text,re.I)
+        if not match:return None
     page, name, direction, raw = match.groups()
     axis = {'左': (-1, 0), '右': (1, 0), '上': (0, -1), '下': (0, 1)}[direction]
     return {'slide': int(page) if page else None, 'group': name,
@@ -38,6 +46,12 @@ def bind_saved_group(source, edit):
         else:
             hits = {node: row for key in ('name', 'semantic_id')
                     for row, node in index.candidates({key: edit['group']})}
+            # Native SVG imports already expose exact source IDs as "svg:<id>".
+            # Users usually quote the actual author-supplied group ID, not our
+            # prefix. Union candidates (never precedence or substring matching).
+            if not edit['group'].startswith('svg:'):
+                for svgrow,svgnode in index.candidates({'semantic_id':'svg:'+edit['group']}):
+                    if svgrow['group']:hits[svgnode]=svgrow
     except TypeError as err:
         # A missing ID or position in a supplied file is not a CLI crash.
         raise ValueError('Invalid native group identity or coordinate transform') from err

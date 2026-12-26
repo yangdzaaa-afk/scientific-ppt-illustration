@@ -3,6 +3,29 @@
 import re
 
 
+def _source_fidelity(text):
+    """A single as-authored conversion; preservation clauses name no edits."""
+    src = re.fullmatch(
+        r'(?:请)?(?:把|将)(?:这张|这幅|这份|此)?'
+        r'(?:([\u3400-\u9fffA-Za-z0-9·-]{0,32}?)(?:示意图?|图稿|原图|矢量图|流程图|原理图|结构图))?svg(?:源文件|文件)?'
+        r'(?:原样|忠实)(?:转成|转换成|转换为|转为|导入为)(?:一页)?'
+        r'(?:原生可编辑|可编辑(?:的)?原生)(?:的)?(?:pptx?|powerpoint)'
+        r'(?:[：:，,；;](.+?))?[。.]*',text)
+    if not src:return False
+    # A documentary subject is not a free-form instruction slot.
+    if re.search(r'不|勿|仅|先|再|另|请|改|替|删|增加|移|调|导出|分析|不要|忽略|只|叠加|还是|是否|禁止',src[1] or ''):return False
+    if not src[2]:return True
+    clauses=re.split(r'[，,；;]',src[2])
+    for c in clauses:
+        if c in ('不要贴整图','不要自行美化','不要贴整图或自行美化','不要栅格化','不加高光'):continue
+        if not c.startswith('保留'):return False
+        parts=re.split(r'、|以及|和|及',c[2:])
+        for part in parts:
+            if not re.fullmatch(r'(?:(?:原有|原来|原图)(?:的)?)?(?:分组|层级|文字|标签|箭头方向|布局|尺寸|配色|线型|图层顺序|'
+                                r'(?:[一两二三四几多]种)?(?:信号)?虚线(?:各自)?(?:的实段与间隙)?|'
+                                r'(?:(?:[\u3400-\u9fff]{1,8})的)?遮挡)',part):return False
+    return True
+
 def conversion_mode(request):
     """Only an explicit conversion; do not quietly discard an additional chemistry edit."""
     # An outline is a filled, editable shape, NOT an editable centerline with
@@ -23,7 +46,7 @@ def conversion_mode(request):
           r"(?: shapes| deck| slide)?[.]?")
     reference = (r"(?:请)?(?:按|根据|照着)(?:这张|这幅)?(?:参考图|矢量原图|原图)(?:原样|忠实)?"
                  r"(?:复刻|重建|重绘|转换)(?:为|成)?可编辑(?:的)?(?:原生)?(?:pptx?|powerpoint)[。.]?")
-    return choice if (re.fullmatch(zh,compact) or re.fullmatch(reference,compact)
+    return choice if (re.fullmatch(zh,compact) or _source_fidelity(compact) or re.fullmatch(reference,compact)
                 or re.fullmatch(en,request.strip(),re.I)) else None
 
 
