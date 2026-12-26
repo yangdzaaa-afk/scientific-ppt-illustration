@@ -107,17 +107,27 @@ def _ordinary_picture(p):
     return pr.get("name") or None
 
 
-def _select(z,number):
+def _select(z,number, *, scheme=False):
     if not re.fullmatch(r"[1-9]\d*",str(number)):raise ValueError("Select one positive main Figure number")
     root=xml(z.read("word/document.xml"));body=root.find(W+"body")
     if body is None:raise ValueError("Missing DOCX main story")
-    candidates=[p for p in body.iter(W+"p") if _candidate(p,number)]
-    if len(candidates)!=1 or _number(candidates[0])!=number:
+    if scheme:
+        # Only a plain, styled Scheme caption. Never reinterpret a Figure SEQ.
+        prefix = re.compile(r"^\s*Scheme\s*" + re.escape(number) + r"(?=[.:：。|、]|$)", re.I)
+        candidates = [p for p in body.iter(W+"p") if prefix.match(_text(p))]
+        if len(candidates) != 1 or not _caption_style(candidates[0]) or candidates[0].getparent() is not body:
+            raise ValueError("Expected one unambiguous styled Scheme caption")
+        runs = [n for n in candidates[0] if n.tag not in (W+"pPr", W+"bookmarkStart", W+"bookmarkEnd")]
+        if any(_ordinary(n) is None for n in runs):
+            raise ValueError("Only plain Scheme caption runs supported")
+    else:
+        candidates=[p for p in body.iter(W+"p") if _candidate(p,number)]
+    if len(candidates)!=1 or (not scheme and _number(candidates[0])!=number):
         raise ValueError("No unique ordinary Caption or SEQ Figure label with the requested number")
     caption=candidates[0]
     ambiguous_label=re.compile(r"^\s*(?:figure|fig\.?|图)\s*"+re.escape(number)+r"(?=\s*(?:[.。:：|、]|$))", re.I)
     for p in body.iter(W+"p"):
-        if p is caption or not ambiguous_label.match(_text(p)):continue
+        if p is caption or not (prefix if scheme else ambiguous_label).match(_text(p)):continue
         if any(side is not None and any(n.tag in (W+"drawing",W+"object",W+"pict") for n in side.iter())
                for side in (p.getprevious(),p.getnext())):
             raise ValueError("Another figure-like label beside artwork claims this number; no replacement")

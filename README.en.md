@@ -12,7 +12,7 @@ Optional discovery shortcuts for [Word manuscripts and SI](word-manuscript-si-cr
 
 <!-- counts:start -->
 
-**130** capability records · **94** indexed techniques · **347** Python script modules
+**130** capability records · **94** indexed techniques · **349** Python script modules
 
 <!-- counts:end -->
 
