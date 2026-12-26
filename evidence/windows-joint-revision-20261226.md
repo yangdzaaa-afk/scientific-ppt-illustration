@@ -48,3 +48,14 @@ The intentionally unresolved REF remained unresolved. Candidate SHA-256
 924fba76bf821240027705067505844614c69637d59ac91e6af65c564f90e7e7.
 No Word field repair, general visual classifier, or new implicit Desktop discovery trial for the staged helpers.
 46 focused tests passed across test_origin_peer_style, test_figure_sync, test_powerpoint_visual_review and test_word_figure_image_entry.
+
+## Delivered file distinguished from the direct route output
+
+After the unified route succeeded, the Desktop agent also refined the slide. The delivered file
+a93a26ed1305cc4ad3df277e003d0891a18e6606707a51daf8dce7255051e2e5
+contains an itemized reference table, three observation series and a fourth constant 0.5 guide.
+The final source hashes, all four main/SI mapping rows, five crossings, chart caches and embedded
+worksheet ranges were independently compared against the supplied inputs and audits.
+A second private PowerPoint test on this specific file retained changed title, both table cells and
+second-series color through save, close and reopen. The four series remained native.
+The 30 commands include these agent refinements. Only the initial bundle is a one-call result.
