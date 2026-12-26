@@ -172,6 +172,9 @@ def _boundary(node):
 
 def _word(path):
     with ZipFile(path) as archive:
+        names = archive.namelist()
+        if len(names) != len(set(names)):
+            raise ValueError("Duplicate Word package members cannot establish quantity or label identity")
         root = xml(archive.read(MAIN))
         visibility = WordQuantityVisibility(archive)
     ordinals={p:i for i,p in enumerate(root.iter(W+"p"),1)}
@@ -365,7 +368,7 @@ def _table_value(row, root, groups):
     if visibility or script:
         return visibility or script
     value, header = texts
-    return _read_value(dict(row), value, _header_unit(header))
+    return _read_value(dict(row, table_header=header, evidence_scope="declared_coordinates_only"), value, _header_unit(header))
 
 
 def _header_unit(header):
@@ -378,10 +381,15 @@ def _header_unit(header):
 def _reference(row, root, sources, books, stack):
     required = {"source", "sheet", "cell"}
     unit_keys = {"unit", "unit_cell"}
+    identity = row.get("identity") if isinstance(row, dict) else None
+    if isinstance(row, dict) and "identity" in row:
+        from quantity_table_identity import validate
+        validate(identity)
+        if "unit_cell" not in row:raise ValueError("An object/metric identity needs a source unit_cell heading")
     if (
-        not _fields(row, required, unit_keys)
+        not _fields(row, required, unit_keys | {"identity"})
         or any(
-            not isinstance(value, str) or not value.strip() for value in row.values()
+            not isinstance(value, str) or not value.strip() for k, value in row.items() if k != "identity"
         )
         or len(unit_keys & row.keys()) != 1
         or row["source"] not in sources
@@ -411,20 +419,32 @@ def _reference(row, root, sources, books, stack):
     if cell.data_type == "e":
         return dict(row, status="excel_error")
     unit = row.get("unit")
+    evidence = {}
     if "unit_cell" in row:
-        unit = _header_unit(sheet[row["unit_cell"].upper()].value)
-    record = _read_value(dict(row), cell.value, unit)
+        header_cell = sheet[row["unit_cell"].upper()]
+        heading = header_cell.value
+        unit = _header_unit(heading)
+        if (isinstance(heading,str) and HEADER_UNIT.search(heading.strip()) and header_cell.data_type=="s"
+                and header_cell.column==cell.column and header_cell.row<cell.row):
+            evidence["source_header"] = heading
+    if identity is not None:
+        from quantity_table_identity import source_binding
+        evidence["source_identity"] = source_binding(sheet,row)
+        if evidence["source_identity"]["status"] != "verified_saved_labels":
+            return dict(row, **evidence, status="unverified_source_identity")
+    record = _read_value(dict(row, **evidence), cell.value, unit)
     if record["status"] == "read":
         from workbook_percent import read_percent
         return read_percent(record, cell, _unit(unit))
     return record
 
 
-def _observation(row, root, documents, cache):
+def _observation(row, root, documents, cache, *, binding=None):
     text = _fields(row, {"document", "prefix"}, {"suffix"})
     table = _fields(row, {"document", "table", "row", "column", "unit_row"})
+    named = _fields(row, {"document","table","unit_row","match"}) and row["match"] == "source_labels"
     if (
-        not (text or table)
+        not (text or table or named)
         or not isinstance(row["document"], str)
         or row["document"] not in documents
         or text
@@ -432,9 +452,9 @@ def _observation(row, root, documents, cache):
             not isinstance(row[k], str) or not row[k].strip()
             for k in row.keys() & {"prefix", "suffix"}
         )
-        or table
+        or (named or table)
         and any(
-            type(row[k]) is not int or row[k] < 1 for k in row.keys() - {"document"}
+            type(row[k]) is not int or row[k] < 1 for k in row.keys() - {"document","match"}
         )
     ):
         raise ValueError(
@@ -444,7 +464,14 @@ def _observation(row, root, documents, cache):
     if path not in cache:
         cache[path] = _word(path)
     word, groups = cache[path]
-    return _text_value(row, groups) if text else _table_value(row, word, groups)
+    if named:
+        from quantity_table_identity import named_value
+        return named_value(row,word,groups,binding,cache)
+    if text:
+        item = _text_value(row,groups)
+        if binding is not None:item["evidence_scope"]="author_declared_literal_text_anchor"
+        return item
+    return _table_value(row,word,groups)
 
 
 def _compare(reference, observation, tolerance):
@@ -463,9 +490,22 @@ def _compare(reference, observation, tolerance):
         - Decimal(offset)
     ) / Decimal(factor)
     difference = converted - original
+    status = "found" if abs(difference) <= tolerance else "different"
+    detail = {}
+    # Two explicitly named percentage headings can contradict a purely positional match.
+    # Do not translate or infer equivalence, or silently jump to a different column.
+    if (observation.get("evidence_scope") == "declared_coordinates_only" and dim == "fraction"
+            and reference.get("source_header") and observation.get("table_header")):
+        def title(h):
+            m=HEADER_UNIT.search(h.strip())
+            return h.strip()[:m.start()].strip() if m else ""
+        a,b=map(title,(reference["source_header"],observation["table_header"]))
+        if a and b and a!=b:
+            detail={"coordinate_comparison":status,"reason":"Different saved percentage headings; numeric agreement at these coordinates does not prove metric identity."}
+            status="unverified_table_metric_heading"
     return dict(
-        observation,
-        status="found" if abs(difference) <= tolerance else "different",
+        observation, **detail,
+        status=status,
         reference_unit=reference["unit"],
         converted=str(converted),
         difference=str(difference),
@@ -568,7 +608,7 @@ def check_quantities(checks, *, root, sources, documents):
             reference = reader(spec, root, sources, books, stack)
             observations = [
                 _compare(
-                    reference, _observation(item, root, documents, cache), tolerance
+                    reference, _observation(item, root, documents, cache, binding=reference.get("source_identity")), tolerance
                 )
                 for item in row["observations"]
             ]

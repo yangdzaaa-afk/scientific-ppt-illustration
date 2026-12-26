@@ -1276,9 +1276,11 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
     if (not comparing and not pdf
             and not re.search(r"审稿意见|reviewer|审稿人", compact)
             and (re.search(r"联合审查|跨文件审查|原稿审查|稿件审查|论文级审查|全文审查|综合审查|跨文件核对|manuscript\s*review|cross[- ]file", compact)
+                 or ("稿件清单" in compact and "跨文件核查" in compact and re.search(r"百分比|量值|数值", compact)
+                     and not re.search(r"(?<!不)(?<!勿)(?<!别)修改|写回|替换", compact))
                  or (re.search(r"审查", compact) and re.search(r"正文|si|word|ppt|文稿|稿件", compact)
                      and re.search(r"联合|一起|跨|论文级|综合|全稿|整体", compact)))
-            and not re.search(r"(?:不要|别|禁止|无需|不)(?:再)?(?:审查|核对)", compact)):
+            and not re.search(r"(?:不要|别|禁止|无需|不)(?:再)?(?:跨文件)?(?:审查|核对|核查)", compact)):
         item = next(row for row in ROUTES if row["route"] == "manuscript_review")
         hits = ["manuscript_review"]
         if re.search(r"跨文件|联合|一起", compact):
