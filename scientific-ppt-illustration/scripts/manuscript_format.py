@@ -419,7 +419,10 @@ def journal_review_bundle(main, supplement, stage, request):
     output, si = stage / "main.docx", stage / "SI.docx"
     formatted = apply_styles(main, None, output, profile=typography)
     copyfile(supplement, si)
-    joint = lint(output, spec=checks["main"], companion=si, companion_spec=checks["si"])
+    from caption_bindings import journal_ref_roles
+    native = journal_ref_roles(request)
+    joint = lint(output, spec=checks["main"], companion=si, companion_spec=checks["si"],
+                 native_refs="main" in native, companion_native_refs="si" in native)
     joint["source"], joint["companion"]["source"] = output.name, si.name
     report = {
         "schema": "scientific-journal-review-bundle-v1",

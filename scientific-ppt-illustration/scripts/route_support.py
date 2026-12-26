@@ -962,6 +962,15 @@ def actionable_text(text: str) -> str:
     return _NEGATED_ACTION.sub("", compact)
 
 
+def _journal_no_write_clause(text):
+    """A complete protective clause, never a matching prefix of another action."""
+    compact = "".join(unicodedata.normalize("NFKC", text).lower().split())
+    return bool(re.fullmatch(
+        r"(?:但)?(?:不要|别|不)(?:再)?(?:"
+        r"(?:修改|改动|改|动)(?:si|补充材料|补充信息|原件|原稿)|"
+        r"(?:刷新|更新)(?:这些|上述|所有|全部)?(?:的)?(?:word)?(?:原生)?(?:pageref|ref|seq)?域)", compact))
+
+
 def joint_journal_scope(request, parameters):
     """A joint check does not authorize editing SI, or an explicitly protected main."""
     si = r"(?:(?<![a-z])si(?![a-z])|supporting information|supplementary (?:information|materials?)|补充(?:材料|信息))"
@@ -973,13 +982,13 @@ def joint_journal_scope(request, parameters):
         return "the request protects the main manuscript from changes"
     # Only bind SI as an untouched companion when it is in a check-only clause.
     # Ambiguous/new actions in its clause must not be reported as completed.
-    clauses = re.split(r"[，,；;。.!！]|(?:并|然后|再|and then)\s*(?=检查|核对|核查|check|lint|review)",
+    clauses = re.split(r"[，,；;。.!！]|(?:(?<!一)并|然后|再|and then)\s*(?=检查|核对|核查|check|lint|review)",
                        request, flags=re.I)
     scoped = [clause for clause in clauses if re.search(si, clause, re.I)]
     checks = r"检查|核对|核查|审查|校对|check|lint|review"
     edit = r"排版|整理|修改|重排|统一|重写|格式化|改写|format(?:ting)?|restyle|rewrite"
     for clause in scoped:
-        if re.search(edit, actionable_text(clause), re.I):
+        if not _journal_no_write_clause(clause.strip("。.!！")) and re.search(edit, actionable_text(clause), re.I):
             return "SI rewriting is not authorized by a main-text profile; specify a separate SI scope"
     if not any(re.search(checks, clause, re.I) for clause in scoped):
         return "specify that the SI is to be preserved and checked jointly"
@@ -2345,3 +2354,67 @@ def xrd_chart_source_table(scan, *, native=False):
     if not 0 < min(x) < max(x) < 180:
         raise ValueError("2theta must be within (0, 180) degrees")
     return table
+
+
+def unquoted_text(request):
+    """Mask literal quoted payloads without changing character offsets."""
+    pairs = {"“": "”", "‘": "’", "「": "」", "『": "』", '"': '"', "'": "'"}
+    out = list(request)
+    closing = None
+    escaped = False
+    for i, char in enumerate(request):
+        if closing is not None:
+            out[i] = "\x00"
+            if char == closing and not escaped:
+                closing = None
+            escaped = char == "\\" and not escaped
+        elif char in pairs and not (char == "'" and i > 0 and request[i-1].isalnum()):
+            closing = pairs[char]
+            out[i] = "\x00"
+            escaped = False
+    return "".join(out)
+
+
+def bound_journal_review_tail(parts, stages, routed):
+    """Only collapse the two stages already executed by journal_review_bundle."""
+    if (len(stages) != 2 or stages[0] != "manuscript_format" or routed["route"] != "manuscript_format"
+            or stages[1] not in {"manuscript_lint", "word_document_revision"}):
+        return False
+    from journal_library import _catalog, _normal, _STAGES, _TYPES
+    journal = routed.get("parameters", {}).get("journal")
+    first = journal_scope(parts[0])
+    if (not journal or not first or first["id"] != journal["id"]
+            or request_documents(parts[0]) != ["main"]):
+        return False
+    # Consume the whole producer too: journal names and resolved type/stage
+    # are not permission to delete a figure, translate text or impose a new layout.
+    _, _, names = _catalog()
+    producer = names.sub("@", _normal(parts[0]))
+    for token in (_TYPES.get(first["article_type"]), _STAGES.get(first["stage"])):
+        if token:
+            producer = re.sub(r"(?<![a-z])(?:" + token + r")(?![a-z])", "@", producer)
+    producer = "".join(producer.split())
+    allowed = (r"@|请|帮我|先|把|将|按照|根据|按|依照|遵照|这篇|这份|论文|稿件|文档|主稿|主文|正文|"
+               r"的|期刊|投稿要求|投稿规范|投稿指南|排版要求|格式要求|原生样式|排版|格式化|格式|"
+               r"整理好|整理|套用|应用|样式|进行|重新|一下|好")
+    if not re.search(r"整理|排版|格式化|套用|应用",producer) or not re.fullmatch(rf"(?:{allowed})+",producer):
+        return False
+    second = "".join(unicodedata.normalize("NFKC",parts[1]).lower().split()).strip("。.!！")
+    # Only peel entire, trailing protective clauses. Positive, mixed or
+    # unrecognized clauses remain in the input for the full grammar to reject.
+    clauses = re.split(r"[,;]", second)
+    while len(clauses) > 1 and _journal_no_write_clause(clauses[-1]):
+        clauses.pop()
+    second = ",".join(clauses)
+    docs = set(request_documents(second))
+    together = docs == {"si"} and re.search(r"(?:与|同|和|连同)(?:si|补充材料|补充信息)(?:一起|一并|联合)",second)
+    if docs != {"main","si"} and not together:
+        return False
+    check = r"核查|核对|检查|审查|校对|复核"
+    if not re.search(check,second):
+        return False
+    # Bound the complete review, not just a matching prefix. A new export,
+    # refresh, rewrite or scientific interpretation is not implemented here.
+    topics = r"图表|图号|表号|编号|题注|图注|表注|面板|交叉引用|引用|书签|(?:page)?ref|seq|域|格式|字体|单位|排版"
+    terms = rf"{check}|{topics}|正文|主文|主稿|si|补充材料|补充信息|word|原生|文档|两份|一起|联合|一并|只读|缓存|目标|是否|一致|失效|完整|对应|有效|及|与|和|的|同|连同|、"
+    return bool(re.search(topics,second) and re.fullmatch(rf"(?:{terms})+",second))
