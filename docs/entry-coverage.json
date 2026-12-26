@@ -85,7 +85,6 @@
       "native_cube_surface",
       "native_scene",
       "organic_synthesis_route",
-      "origin_curve_style",
       "origin_decks",
       "origin_pie",
       "rendered_3d_scene",
@@ -250,7 +249,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1117
+          1148
         ],
         "modules": [
           "check_chemdraw",
@@ -326,7 +325,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1230
+          1261
         ],
         "modules": [
           "crystal_scene",
@@ -401,7 +400,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1386
+          1417
         ],
         "modules": [
           "document_audit"
@@ -464,7 +463,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1402
+          1433
         ],
         "modules": [
           "manuscript_objects",
@@ -600,7 +599,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1183
+          1214
         ],
         "modules": [
           "scene_delivery",
@@ -676,7 +675,7 @@
         "present": true,
         "lines": [
           597,
-          940
+          971
         ],
         "modules": [
           "micrograph_scale",
@@ -1025,7 +1024,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1153
+          1184
         ],
         "modules": [
           "graphical_abstract",
@@ -1367,8 +1366,8 @@
       "dispatch": {
         "present": true,
         "lines": [
-          854,
-          871
+          885,
+          902
         ],
         "modules": [
           "cli_runtime",
@@ -1459,7 +1458,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          877
+          908
         ],
         "modules": [
           "manuscript_lint"
@@ -1549,7 +1548,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1390
+          1421
         ],
         "modules": [
           "manuscript_review"
@@ -1629,7 +1628,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          850
+          881
         ],
         "modules": [
           "manuscript_semantics"
@@ -1697,7 +1696,7 @@
         "present": true,
         "lines": [
           597,
-          940
+          971
         ],
         "modules": [
           "micrograph_scale",
@@ -1810,7 +1809,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1183
+          1214
         ],
         "modules": [
           "scene_delivery",
@@ -1877,7 +1876,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1117
+          1148
         ],
         "modules": [
           "check_chemdraw",
@@ -1953,7 +1952,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1117
+          1148
         ],
         "modules": [
           "check_chemdraw",
@@ -2108,7 +2107,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1091
+          1122
         ],
         "modules": [
           "origin_analysis",
@@ -2133,6 +2132,7 @@
           "test_origin_figures.py",
           "test_origin_grouped_ole_delivery.py",
           "test_origin_native_group.py",
+          "test_origin_saved_group_request.py",
           "test_panel_delivery.py",
           "test_panel_flow.py",
           "test_publication_styles.py",
@@ -2147,7 +2147,7 @@
           "test_vector_palette.py",
           "test_xrd_declared_cards.py"
         ],
-        "file_count": 24,
+        "file_count": 25,
         "run_request_examples": [
           {
             "test": "test_entry_gaps_wired.py",
@@ -2264,7 +2264,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1396
+          1427
         ],
         "modules": [
           "origin_delivery"
@@ -2337,7 +2337,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          787
+          818
         ],
         "modules": [
           "origin_spectra",
@@ -2424,7 +2424,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          902
+          933
         ],
         "modules": [
           "paper_series",
@@ -2510,7 +2510,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1374
+          1405
         ],
         "modules": [
           "paper_visual"
@@ -2594,7 +2594,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1331
+          1362
         ],
         "modules": [
           "palette_apply",
@@ -2685,7 +2685,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1326
+          1357
         ],
         "modules": [
           "path_text"
@@ -2821,7 +2821,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1411
+          1442
         ],
         "modules": [
           "paper_pdf_review",
@@ -2892,8 +2892,8 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1276,
-          1282
+          1307,
+          1313
         ],
         "modules": [
           "figure_reconstruction",
@@ -3057,7 +3057,7 @@
         "present": true,
         "lines": [
           597,
-          1358
+          1389
         ],
         "modules": [
           "panel_delivery",
@@ -3180,7 +3180,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          885
+          916
         ],
         "modules": [
           "manuscript_objects"
@@ -3253,7 +3253,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1213
+          1244
         ],
         "modules": [
           "scene_delivery",
@@ -3444,7 +3444,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1264
+          1295
         ],
         "modules": [
           "scene_workflow"
@@ -3609,7 +3609,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1091
+          1122
         ],
         "modules": [
           "origin_analysis",
@@ -3635,6 +3635,7 @@
           "test_origin_figures.py",
           "test_origin_grouped_ole_delivery.py",
           "test_origin_native_group.py",
+          "test_origin_saved_group_request.py",
           "test_panel_delivery.py",
           "test_panel_flow.py",
           "test_publication_styles.py",
@@ -3649,7 +3650,7 @@
           "test_vector_palette.py",
           "test_xrd_declared_cards.py"
         ],
-        "file_count": 25,
+        "file_count": 26,
         "run_request_examples": []
       }
     },
@@ -3774,7 +3775,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1424
+          1455
         ],
         "modules": [
           "edit_native",
@@ -3967,7 +3968,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          985
+          1016
         ],
         "modules": [
           "vesta_si"
@@ -4118,7 +4119,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          894
+          925
         ],
         "modules": [
           "check_chemdraw",
@@ -4183,7 +4184,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1008
+          1039
         ],
         "modules": [
           "edit_native",
@@ -4208,6 +4209,7 @@
           "test_origin_figures.py",
           "test_origin_grouped_ole_delivery.py",
           "test_origin_native_group.py",
+          "test_origin_saved_group_request.py",
           "test_panel_delivery.py",
           "test_panel_flow.py",
           "test_publication_styles.py",
@@ -4221,7 +4223,7 @@
           "test_xrd_declared_cards.py",
           "test_xrd_library.py"
         ],
-        "file_count": 24,
+        "file_count": 25,
         "run_request_examples": [
           {
             "test": "test_figure_source.py",
@@ -4266,7 +4268,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1153
+          1184
         ],
         "modules": [
           "graphical_abstract",
@@ -4332,7 +4334,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1348
+          1379
         ],
         "modules": [
           "native_cube_surface"
@@ -4400,11 +4402,13 @@
           771
         ],
         "modules": [
+          "origin_changes",
           "origin_figures",
           "origin_projects",
-          "origin_series"
+          "origin_series",
+          "route_support"
         ],
-        "closure_size": 146
+        "closure_size": 151
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4422,6 +4426,7 @@
           "test_origin_figures.py",
           "test_origin_grouped_ole_delivery.py",
           "test_origin_native_group.py",
+          "test_origin_saved_group_request.py",
           "test_panel_delivery.py",
           "test_panel_flow.py",
           "test_publication_styles.py",
@@ -4433,8 +4438,13 @@
           "test_vector_palette.py",
           "test_xrd_declared_cards.py"
         ],
-        "file_count": 21,
-        "run_request_examples": []
+        "file_count": 22,
+        "run_request_examples": [
+          {
+            "test": "test_origin_saved_group_request.py",
+            "request": "调整 Origin 工程中曲线的坐标范围"
+          }
+        ]
       }
     },
     {
@@ -4476,7 +4486,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1021
+          1052
         ],
         "modules": [
           "origin_lens",
@@ -4570,7 +4580,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1086
+          1117
         ],
         "modules": [
           "origin_pie"
@@ -4695,7 +4705,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1000
+          1031
         ],
         "modules": [
           "origin_spectra",
@@ -4768,7 +4778,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          992
+          1023
         ],
         "modules": [
           "route_support",
@@ -7934,13 +7944,15 @@
         "origin_curve_style"
       ],
       "modules": [
+        "origin_changes",
         "origin_figures",
         "origin_projects",
-        "origin_series"
+        "origin_series",
+        "route_support"
       ]
     },
     {
-      "line": 787,
+      "line": 818,
       "routes": [
         "origin_spectra"
       ],
@@ -7951,7 +7963,7 @@
       ]
     },
     {
-      "line": 850,
+      "line": 881,
       "routes": [
         "manuscript_semantics"
       ],
@@ -7960,7 +7972,7 @@
       ]
     },
     {
-      "line": 854,
+      "line": 885,
       "routes": [
         "manuscript_format"
       ],
@@ -7970,7 +7982,7 @@
       ]
     },
     {
-      "line": 871,
+      "line": 902,
       "routes": [
         "manuscript_format"
       ],
@@ -7979,7 +7991,7 @@
       ]
     },
     {
-      "line": 877,
+      "line": 908,
       "routes": [
         "manuscript_lint"
       ],
@@ -7988,7 +8000,7 @@
       ]
     },
     {
-      "line": 885,
+      "line": 916,
       "routes": [
         "review_response_mapping"
       ],
@@ -7997,7 +8009,7 @@
       ]
     },
     {
-      "line": 894,
+      "line": 925,
       "routes": [
         "chemdraw_revision"
       ],
@@ -8007,7 +8019,7 @@
       ]
     },
     {
-      "line": 902,
+      "line": 933,
       "routes": [
         "paper_linked_revision"
       ],
@@ -8017,7 +8029,7 @@
       ]
     },
     {
-      "line": 940,
+      "line": 971,
       "routes": [
         "field_panels",
         "microscopy"
@@ -8030,7 +8042,7 @@
       ]
     },
     {
-      "line": 985,
+      "line": 1016,
       "routes": [
         "vesta_batch_si"
       ],
@@ -8039,7 +8051,7 @@
       ]
     },
     {
-      "line": 992,
+      "line": 1023,
       "routes": [
         "xrd_peak_figure"
       ],
@@ -8049,7 +8061,7 @@
       ]
     },
     {
-      "line": 1000,
+      "line": 1031,
       "routes": [
         "xanes_report"
       ],
@@ -8059,7 +8071,7 @@
       ]
     },
     {
-      "line": 1008,
+      "line": 1039,
       "routes": [
         "figure_source_inspection"
       ],
@@ -8069,7 +8081,7 @@
       ]
     },
     {
-      "line": 1021,
+      "line": 1052,
       "routes": [
         "origin_lens"
       ],
@@ -8079,7 +8091,7 @@
       ]
     },
     {
-      "line": 1086,
+      "line": 1117,
       "routes": [
         "origin_pie"
       ],
@@ -8088,7 +8100,7 @@
       ]
     },
     {
-      "line": 1091,
+      "line": 1122,
       "routes": [
         "origin_curve_analysis",
         "scientific_data_plot"
@@ -8100,7 +8112,7 @@
       ]
     },
     {
-      "line": 1117,
+      "line": 1148,
       "routes": [
         "coordination_diagram",
         "organic_mechanism",
@@ -8115,7 +8127,7 @@
       ]
     },
     {
-      "line": 1153,
+      "line": 1184,
       "routes": [
         "graphical_abstract",
         "image_placement"
@@ -8126,7 +8138,7 @@
       ]
     },
     {
-      "line": 1183,
+      "line": 1214,
       "routes": [
         "experimental_device_scene",
         "native_scene"
@@ -8137,7 +8149,7 @@
       ]
     },
     {
-      "line": 1213,
+      "line": 1244,
       "routes": [
         "scene_compile"
       ],
@@ -8147,7 +8159,7 @@
       ]
     },
     {
-      "line": 1230,
+      "line": 1261,
       "routes": [
         "crystal_structure"
       ],
@@ -8158,7 +8170,7 @@
       ]
     },
     {
-      "line": 1264,
+      "line": 1295,
       "routes": [
         "scene_workflow"
       ],
@@ -8167,7 +8179,7 @@
       ]
     },
     {
-      "line": 1276,
+      "line": 1307,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -8176,7 +8188,7 @@
       ]
     },
     {
-      "line": 1282,
+      "line": 1313,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -8187,7 +8199,7 @@
       ]
     },
     {
-      "line": 1326,
+      "line": 1357,
       "routes": [
         "path_text_edit"
       ],
@@ -8196,7 +8208,7 @@
       ]
     },
     {
-      "line": 1331,
+      "line": 1362,
       "routes": [
         "paper_visual_consistency"
       ],
@@ -8206,7 +8218,7 @@
       ]
     },
     {
-      "line": 1348,
+      "line": 1379,
       "routes": [
         "native_cube_surface"
       ],
@@ -8215,7 +8227,7 @@
       ]
     },
     {
-      "line": 1358,
+      "line": 1389,
       "routes": [
         "rendered_3d_scene"
       ],
@@ -8224,7 +8236,7 @@
       ]
     },
     {
-      "line": 1374,
+      "line": 1405,
       "routes": [
         "paper_visual"
       ],
@@ -8233,7 +8245,7 @@
       ]
     },
     {
-      "line": 1386,
+      "line": 1417,
       "routes": [
         "document_audit"
       ],
@@ -8242,7 +8254,7 @@
       ]
     },
     {
-      "line": 1390,
+      "line": 1421,
       "routes": [
         "manuscript_review"
       ],
@@ -8251,7 +8263,7 @@
       ]
     },
     {
-      "line": 1396,
+      "line": 1427,
       "routes": [
         "origin_delivery"
       ],
@@ -8260,7 +8272,7 @@
       ]
     },
     {
-      "line": 1402,
+      "line": 1433,
       "routes": [
         "document_comparison"
       ],
@@ -8270,7 +8282,7 @@
       ]
     },
     {
-      "line": 1411,
+      "line": 1442,
       "routes": [
         "publication_pdf_review"
       ],
@@ -8280,7 +8292,7 @@
       ]
     },
     {
-      "line": 1424,
+      "line": 1455,
       "routes": [
         "style_audit"
       ],

@@ -56,6 +56,25 @@ def split(config, *, embedded=False):
     return result
 
 
+def agree_group_palette(config, colors, source_sha256):
+    """An attached style patch is a selector, never permission to override the requested edit."""
+    if not isinstance(config, dict):
+        raise ValueError("A requested group palette requires an Origin patch object")
+    config = dict(config)
+    if "source_sha256" in config and config.pop("source_sha256") != source_sha256:
+        raise ValueError("The supplied group-palette patch belongs to a different Origin project")
+    items = split(config)
+    if (len(items) != 1 or "group_palette" not in items[0]
+            or items[0].keys() - {"graph", "layer", "linked", "group_palette"}):
+        raise ValueError("The supplied patch must contain only the requested single native group palette")
+    # Validate dataset names, shape, member count, unlinked layer and RGB syntax
+    # using the same contract as the executor before normalising case.
+    by_layer(items)
+    if [c.upper() for c in items[0]["group_palette"]["colors"]] != list(colors):
+        raise ValueError("The patch palette does not match the requested colors in order")
+    return items[0] | {"source_sha256": source_sha256}
+
+
 def expand(item):
     plots = list(item.get("plots", []))
     for group in item.get("groups", []):
