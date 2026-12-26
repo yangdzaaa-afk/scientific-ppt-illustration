@@ -13,7 +13,7 @@ from math import cos, hypot, isfinite, pi, sin, sqrt
 
 from ball_stick_scene import AtomDisplay, BallStickCamera
 from bond_layout import bond_offsets
-from native_color_field import ColorRamp, compile_field, native_frame
+from native_color_field import ColorRamp, compile_field, native_frame, rgb
 from sphere_material import SphereFrame, SphereMaterial, emit_sphere, prepare_sphere
 
 
@@ -247,11 +247,20 @@ def _fill(surface,commands,options):
     light=tuple(_dot(options.light,axis) for axis in surface.camera.basis)
     e=surface.e;n=surface.n;h=surface.h;k=surface.k
     radial=(-h*e[0],-h*e[1],k);transverse=(n[0],n[1],0.)
-    knots=[]
-    for i in range(25):
-        theta=-pi/2+pi*i/24;q=sin(theta)
+    def station(theta):
+        q=sin(theta)
         normal=_add(_mul(transverse,q),_mul(radial,max(0.,cos(theta))))
-        knots.append((q,_shade(normal,light,options.color,options.roughness)))
+        return q,_shade(normal,light,options.color,options.roughness)
+    knots=[station(-pi/2+pi*i/24) for i in range(25)]
+    # Preserve the established sampling unless a sharp lighting feature is
+    # under-resolved. Midpoints are tested in their actual transverse field,
+    # not in the gradient bounding box. Final native stop budgets still apply.
+    initial=ColorRamp(tuple(knots))
+    for i in range(24):
+        q,color=station(-pi/2+pi*(i+.5)/24)
+        if max(abs(x-y) for x,y in zip(initial.color(q),rgb(color)))>7:
+            knots.append((q,color))
+    knots.sort()
     a=surface.projected_start;r=surface.radius_px
     field=(n[0]/r,n[1]/r,-(n[0]*a[0]+n[1]*a[1])/r)
     return compile_field(field,ColorRamp(tuple(knots)),native_frame(commands))
@@ -374,6 +383,19 @@ def _components(geometry):
     return (geometry,) if geometry.geom_type=='Polygon' else tuple(geometry.geoms)
 
 
+def _subtract_visible_part(visible, occluder, overlap, part):
+    """Clip once against the original front footprint when the overlap is one polygon.
+
+    The visible region is a subset of the back footprint; subtracting the
+    full front mask or its intersection with the back is equivalent.
+    Subtracting a newly intersected polygon re-nodes its shared edges, which
+    can leave line remnants or artificial islands in a filled polygon. With a
+    disconnected overlap the depth ordering is *local*; never apply the full
+    mask to a component where the other solid may be in front.
+    """
+    return visible.difference(occluder if overlap.geom_type == 'Polygon' else part)
+
+
 def prepare_cylinder_bonds(structure,camera,displays,*,options=CylinderBondOptions(),budget=CylinderBondBudget(),chemistry='none'):
     from structure_data import StructureData
     if type(structure) is not StructureData or type(camera) is not BallStickCamera or type(options) is not CylinderBondOptions or type(budget) is not CylinderBondBudget:
@@ -442,7 +464,7 @@ def prepare_cylinder_bonds(structure,camera,displays,*,options=CylinderBondOptio
                 if hit is None:raise ValueError('polygon/ray disagreement in sphere overlap')
                 x,y,z=atom.projected;depth=z+sqrt(max(0.,(atom.radius_world*camera.scale)**2-(p.x-x)**2-(p.y-y)**2))
                 if abs(depth-hit[0])<1e-7:raise ValueError('ambiguous sphere/cylinder order')
-                if depth>hit[0]:visible[i]=visible[i].difference(part)
+                if depth>hit[0]:visible[i]=_subtract_visible_part(visible[i],disks[atom.identity],overlap,part)
     for i,row in enumerate(rows):
         for j,other in enumerate(rows[i+1:],i+1):
             overlap=row[5].intersection(other[5])
@@ -452,7 +474,8 @@ def prepare_cylinder_bonds(structure,camera,displays,*,options=CylinderBondOptio
                 if a is None or b is None:raise ValueError('polygon/ray disagreement in cylinder overlap')
                 if abs(a[0]-b[0])<1e-7:raise ValueError('ambiguous cylinder order')
                 loser=j if a[0]>b[0] else i
-                visible[loser]=visible[loser].difference(part)
+                front = row[5] if loser==j else other[5]
+                visible[loser]=_subtract_visible_part(visible[loser],front,overlap,part)
     cylinders=[]
     for row,region in zip(rows,visible):
         bond,strand,shift,surface,trimmed,raw=row

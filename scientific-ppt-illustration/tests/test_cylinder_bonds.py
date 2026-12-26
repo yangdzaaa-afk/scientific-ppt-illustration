@@ -96,6 +96,60 @@ class CylinderTests(unittest.TestCase):
         self.assertTrue(ink.covers(Point(300,192)));self.assertFalse(ink.covers(Point(300,208)))
         self.assertEqual(final_xml_oracle(canvas.slide._element.xml.encode(),p,step=1.)['errors'],[])
 
+    def test_disconnected_overlap_only_removes_the_front_component(self):
+        from shapely.geometry import box
+        from cylinder_bonds import _subtract_visible_part
+        # A U-shaped back footprint meets the front strip in two disjoint
+        # components: removing one cannot erase the other based on its depth.
+        back = box(0, 0, 5, 5).difference(box(1, 1, 4, 6))
+        front = box(-1, 2, 6, 4)
+        overlap = back.intersection(front)
+        left, right = sorted(overlap.geoms, key=lambda p: p.bounds)
+        actual = _subtract_visible_part(back, front, overlap, left)
+        self.assertTrue(actual.equals(back.difference(left)))
+        self.assertTrue(actual.covers(right))
+        # The fix avoids overlay line remnants; it does not accept arbitrary
+        # mixed-dimensional geometry or discard non-area authored objects.
+        from shapely.geometry import GeometryCollection, LineString
+        from cylinder_bonds import _parts
+        with self.assertRaisesRegex(ValueError, 'non-area'):
+            _parts(GeometryCollection([box(0, 0, 1, 1), LineString([(2, 0), (3, 0)])]))
+        # The native island-loss guard remains strict for a true area feature
+        # that cannot be represented on the existing grid.
+        from cylinder_bonds import _native
+        islands = box(0, 0, 1, 1).union(box(2, 0, 2.0004, 1))
+        with self.assertRaisesRegex(ValueError, 'loses an island'):
+            _native(islands, CylinderBondBudget())
+
+    def test_default_periodic_shell_through_entry_saved_ray_and_color_oracle(self):
+        from zipfile import ZipFile
+        import json
+        from scientific_ppt import run_request
+        from scene_compiler import default_registry, Parameters, PreparationContext
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root/'POSCAR'
+            source.write_text('Synthetic shifted rocksalt\n1\n0 2.82 2.82\n2.82 0 2.82\n2.82 2.82 0\n'
+                              'Na Cl\n1 1\nDirect\n.30 .30 .30\n.80 .80 .80\n')
+            original = source.read_bytes()
+            result = run_request('把 POSCAR 画成原生球棍图，Na–Cl 2.80–2.82 Å，包含跨晶胞近邻',
+                                 sources=[source], destination=root/'native')
+            self.assertEqual(result['status'], 'succeeded')
+            info = result['artifacts']['result_1']['metadata']['report']['display_contacts']
+            self.assertEqual((info['camera']['azimuth'], info['camera']['elevation']), (35., 25.))
+            self.assertEqual((info['counts']['display_atoms'], info['counts']['display_rods']), (14, 12))
+            self.assertEqual(original, source.read_bytes())
+            scene = json.loads((root/'native/scene.record.json').read_text())
+            geom = scene['source_scene']['objects'][0]['geometry']
+            plan = default_registry().get('ball_stick').prepare(
+                geom, PreparationContext(Parameters({}), (0, 0), 1)).payload
+            with ZipFile(root/'native/scenes.pptx') as archive:
+                self.assertFalse(any(n.startswith('ppt/media/') for n in archive.namelist()))
+                check = final_xml_oracle(archive.read('ppt/slides/slide1.xml'), plan)
+            self.assertEqual(check['errors'], [])
+            self.assertEqual(check['native_cylinder_count'], 12)
+            self.assertGreater(check['checked_samples'], 10000)
+
     def test_crossed_disjoint_cylinders_actual_local_depth(self):
         from pptx_primitives import Canvas
         from shapely.geometry import Point
