@@ -10,7 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-from origin_native import table
+from origin_native import check_workbook_readings, table
 from origin_package import digest
 
 
@@ -703,9 +703,10 @@ def read_source(path, job):
                 max_col=max(mapping.values()),
                 values_only=True,
             )
-            values = np.array(
-                [[row[i - 1] for i in mapping.values()] for row in rows], dtype=float
-            )
+            columns = list(mapping.values())
+            selected = [[row[i - 1] for i in columns] for row in rows]
+            check_workbook_readings(selected, job["sheet"], start, columns)
+            values = np.asarray(selected, dtype=float)
         finally:
             book.close()
         if len(values) != stop - start + 1 or not np.isfinite(values).all():

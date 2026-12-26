@@ -18,6 +18,17 @@ def origin_text(value):
                    for part, level in scientific_segments(value))
 
 
+def check_workbook_readings(rows, sheet, first_row, columns=None):
+    """A native Excel logical is not a measured 0/1; inspect before NumPy coercion."""
+    for num, row in enumerate(rows, first_row):
+        for i, value in enumerate(row):
+            if type(value) is bool:
+                from openpyxl.utils import get_column_letter
+                col = get_column_letter(i+1 if columns is None else columns[i])
+                raise ValueError(f"{sheet}!{col}{num}: Excel logical {str(value).upper()} is not a numeric reading. "
+                                 "Select numeric data; do not substitute, drop or impute this observation.")
+
+
 def table(path, item):
     """Read explicit XY or matrix inputs. Never infer physical coordinates."""
     if "curves" in item:
@@ -34,7 +45,8 @@ def table(path, item):
         try:
             if "sheet" not in item and len(book.sheetnames) != 1:
                 raise ValueError("Select a worksheet")
-            rows = list(book[item.get("sheet", book.sheetnames[0])].values)
+            sheet = item.get("sheet", book.sheetnames[0])
+            rows = list(book[sheet].values)
         finally:
             book.close()
     else:
@@ -68,6 +80,8 @@ def table(path, item):
             raise ValueError("原生曲线组需要明确命名的 X 列和系列表头；不能把首个实测点当作表头或图例。请在副本首行添加来自采集记录的列名并保留所有数据行。")
         if any(not name.strip() for name in headers):
             raise ValueError("原生曲线组的每一列都需要非空表头；不猜测原始系列名。")
+    if path.suffix.lower() == ".xlsx":
+        check_workbook_readings(rows, sheet, h if matrix else h+1)
     data = np.asarray(rows, dtype=np.float64)
     columns = 1 if item.get("kind") in ("box", "violin", "raincloud") else 2
     if data.ndim != 2 or len(data) < 2 or data.shape[1] < columns or not np.isfinite(data).all():

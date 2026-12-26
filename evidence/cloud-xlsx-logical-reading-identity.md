@@ -1,0 +1,15 @@
+# Numeric Origin inputs: a native Excel boolean is not a recorded 1/0
+
+Base `049591c1d77ea5327bc3dcae56fb79a9aff8b7d4`. Synthetic five-time-point, three-replicate voltage measurements in XLSX. At 4 s the controls are 12, 14, 16 mV. Alternate frozen inputs have a native Excel TRUE/FALSE in the middle, or a deliberately recorded numeric 1/0. In the XML the TRUE and actual 1 both store numeric characters `1` in `<v>`, but the selected cell type is `b` versus `n`.
+
+```sh
+python scripts/scientific_ppt.py --brief --request '按这份任务配置只做数据分析，输出报告和派生表，不启动 Origin' --source inputs/range-flag.json --output audit --execute
+```
+
+Previously both the ordinary full numeric worksheet and explicitly mapped XLSX range silently coerced TRUE. The portable result was a mean of **9.6666667 mV** with a Student-t 95% pointwise half-width **19.2954241 mV** for 12, TRUE, 16 – identical to a genuine middle reading of 1 mV. FALSE likewise gave 9.3333333 with a 20.6845801 mV half-width. The native shared-X grouped-line plan also bound an apparently numeric dataset digest identical to the logical cell replaced with a real 1, before any Origin host action. There is no scientifically determined mean/interval for the missing measurement in this control; no data should be dropped, recoded or interpolated automatically.
+
+The fixed raw numeric worksheet / matrix and positional projection paths now reject just such selected logical data with the sheet and original cell address (`Readings!C4`); this agrees with the existing explicit-curve reader’s refusal of boolean observations. Already numeric 0/1 retain exactly the author’s value. A selected numeric-only block may omit a separate checkbox/QC column. Headers are not confused with data rows. The valid 12, 14, 16 mV case retains mean 14 and half-width 4.9682754; this and the genuine 1 case retained every output byte, including the typed y-error relationship in the plotting request.
+
+Evidence: 7 legacy and 13 patched real Chinese CLI calls (10 patched analyses and 3 grouped-line plans), then a fresh 13-case replay. The independent stdlib checker reads cell types/caches from the real worksheet ZIP and derives all five means and error bars from the exact df=2 quantile formula rather than trusting SciPy output. It verifies X/mean/Y-error bindings, native group source names and numeric hash when valid, rejection before a group or output is claimed, and no partial bundle after a late invalid job. 77 tests from the new native type controls, raw grouped headers, explicit projections, advanced analysis, numeric input and curve/handoff suites pass. No actual Origin/OLE/PowerPoint interaction or experimental correctness beyond the stated controls is claimed.
+
+Independent integration on `15e1615`: replayed all 13 CLI cases against the staged change, confirmed the original XML cell types and source hashes, the closed-form df=2 error bars, unchanged byte-level outputs for valid controls, and absent output for five invalid analyses. The focused new measurement tests and advanced analysis suite independently passed 15 tests. Host-native Origin editing remains unverified.
