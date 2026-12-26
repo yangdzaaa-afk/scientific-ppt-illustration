@@ -268,7 +268,7 @@ def eis(job, col, graph, *, source_headers=None):
     from scipy.optimize import least_squares
 
     from eis_units import si_columns
-    f, z, contract = si_columns(job, col, source_headers)
+    f, z, contract, components = si_columns(job, col, source_headers, with_components=True)
     if (len(f) < 5 or min(f) <= 0
             or not (np.all(np.diff(f) > 0) or np.all(np.diff(f) < 0))):
         raise ValueError("Require at least five ordered positive EIS frequencies")
@@ -306,7 +306,7 @@ def eis(job, col, graph, *, source_headers=None):
         "",
         job.get("axes", ["Z′ (Ω)", "−Z″ (Ω)"]),
         z.real,
-        {"Observed": -z.imag, "Fit": -fit.imag},
+        {"Observed": components["nyquist_factor"]*z.imag, "Fit": components["nyquist_factor"]*fit.imag},
         ["scatter", "line"],
         reference=fit.real,
     )
@@ -318,7 +318,7 @@ def eis(job, col, graph, *, source_headers=None):
         x_scale="log10",
     )
     return dict(
-        source_units=contract,
+        source_units=contract, impedance_components=components,
         parameters=dict(zip(keys, np.exp(res.x).tolist(), strict=True)),
         parameter_units={k: {"Rs": "Ω", "Rct": "Ω", "C": "F", "Q": "S s^α", "alpha": "1"}[k] for k in keys},
         inductive_rows=np.flatnonzero(z.imag > 0).tolist(),

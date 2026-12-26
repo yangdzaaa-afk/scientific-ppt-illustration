@@ -239,6 +239,9 @@ def prepare(config, destination, frozen, *, request=""):
             if job["mode"] in ("dos","pdos"):
                 d=report[job["id"].lower()]["results"]["dos_coordinates"]
                 job["dos_coordinates"]={k:d[k] for k in ("source_unit","plot_unit","plot_reference","fermi_supplied","fermi_in_source_units","explicit_conversion")}
+            if job["mode"] in ("eis_fit","drt"):
+                c=report[job["id"].lower()]["results"]["impedance_components"]
+                job["eis_components"]={k:c[k] for k in ("source_imaginary","independent_source_sign","nyquist_ordinate","residual_imaginary")}
             if job["mode"]=="mott":
                 r=report[job["id"].lower()]["results"];m=r["mott_coordinates"]
                 job["mott"]={"x_intercept":r["x_intercept"],"x_intercept_unit":r["x_intercept_unit"],"reference":m["plot_reference"],

@@ -17,7 +17,7 @@ def drt(job, col, graph, *, source_headers=None):
     from scipy.optimize import nnls
 
     from eis_units import si_columns
-    f, z, contract = si_columns(job, col, source_headers)
+    f, z, contract, components = si_columns(job, col, source_headers, with_components=True)
     if (
         not 12 <= len(f) <= 20000
         or np.any(f <= 0)
@@ -100,7 +100,7 @@ def drt(job, col, graph, *, source_headers=None):
         x_scale="log10",
     )
     return {
-        "source_units": contract,
+        "source_units": contract, "impedance_components": components,
         "rs_ohm": float(solution[points]),
         "rp_ohm": rp,
         "series_inductance_H": float(solution[-1] / max(omega)) if inductance else None,
