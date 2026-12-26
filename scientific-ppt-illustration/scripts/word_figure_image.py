@@ -16,18 +16,26 @@ from origin_package import R
 from office_pictures import ordinary_inline_docpr, word_drawing_id, locate
 from office_output import xml
 from manuscript_objects import _objects, _structure, _text
-from linked_figure_identity import _caption, _caption_style, _ordinary
+from linked_figure_identity import _S_PREFIX, _caption, _caption_style, _ordinary
 
-_DOC = r"(?:word(?:文档|稿件)?|docx(?:文档)?|正文|主文稿?)"
-_LABEL = r"(?:figure|fig\.?|图)\s*([1-9]\d*)"
+_SI=r"(?:si|补充材料|补充信息|supportinginformation|supplementaryinformation)"
+_MAIN=r"(?:正文|主文稿?|主稿)"
+_DOC=rf"(?:(?:word|docx)(?:文档|稿件)?(?:{_SI}|{_MAIN})?|{_SI}|{_MAIN})"
+_LABEL=r"(?:figure|fig\.?|图)\s*(?P<number>s?[1-9][0-9]*)"
 _PICTURE = r"(?:这张|这幅|提供的|给定的|所附的?|附件(?:中的?|的)?|新的?)?(?:新图(?:片)?|图片|图像|图|(?:新)?png(?:图像|图片)?|(?:新)?jpe?g(?:图像|图片)?)"
-_KEEP = r"(?:现有|已有|原有|原来的?|原始|原)?(?:图注|题注|图号|交叉引用|交叉参考|引用|正文|其他图片|其他图|其余图片|其余内容|其他内容|域|格式|图框尺寸|图片位置)"
+_KEEP = r"(?:现有|已有|原有|原来的?|原始|原)?(?:图注|题注|图号|交叉引用|交叉参考|引用|正文|主文|si|补充材料|其他图片|其他图|其余图片|其余内容|其他内容|域|格式|图框尺寸|图片位置)"
 _SEP = r"(?:、|和|与|及|以及|,)"
 
 
 def intent(request, *, doc_context=False):
-    s = "".join(unicodedata.normalize("NFKC", request).casefold().split())
-    if not ((doc_context or re.search(r"word|docx",s)) and re.search(r"图|fig",s)
+    # Reuse the manuscript workflow's exact, case-sensitive pair declaration.
+    # Only peel it here; bind_pair below must verify both actual source names.
+    declarations=None
+    split=re.match(r"^\s*((?:正文|主文|主稿|SI|补充材料|补充信息)\s*[:：=][^；;\n]{1,520})[；;]\s*",request,re.I)
+    if split:declarations,request=split[1],request[split.end():]
+    normalized=unicodedata.normalize("NFKC",request)
+    s="".join(normalized.casefold().split())
+    if not ((doc_context or re.search(r"word|docx",s) or re.search(rf"(?:{_SI}|{_MAIN})(?:中|里)?的?(?:figure|fig|图)",s)) and re.search(r"图|fig",s)
             and re.search(r"替换|更换|换成|换为|换图",s)
             and re.search(r"新图|这张|这幅|图片|图像|png|jpe?g|附件",s)):
         return None
@@ -37,11 +45,43 @@ def intent(request, *, doc_context=False):
     items=rf"{_KEEP}(?:{_SEP}{_KEEP})*"
     preserve=rf"(?:(?:保留|保持|不改(?:动)?|不修改|不要修改|勿改动|不动){items}(?:不变)?|{items}(?:保持不变|维持不变|保持原样|不变|不动))"
     keep=rf"(?:[,;](?:(?:并|同时))?{preserve})*"
-    scope=rf"(?:(?:这份|该)?{_DOC}(?:中|里)?的?)"
+    scope=rf"(?:(?:这份|该)?(?P<doc>{_DOC})(?:中|里)?的?)"
     if doc_context:scope+=r"?"
-    m=re.fullmatch(rf"(?:请(?:帮我)?|帮我)?(?:把|将)?{scope}{_LABEL}(?:(?:的)?(?:图片|图像))?(?:替换为|替换成|更换为|换成|换为){_PICTURE}{keep}[。.!]?",s,re.I)
-    if m:return {"figure":m[1]}
-    return {"issue":"选定一个 Word 主文图片编号及一张替换图；不猜多个编号、子图或未明确的修改，不写回文件。"}
+    m=re.fullmatch(rf"(?:请(?:帮我)?|帮我)?(?:只|仅)?(?:把|将)?{scope}{_LABEL}(?:(?:的)?(?:图片|图像))?(?:替换为|替换成|更换为|换成|换为){_PICTURE}{keep}[。.!]?",s,re.I)
+    if m:
+        label=m["number"].upper();doc=m["doc"] or ""
+        role="si" if re.search(_SI,doc) else "main" if re.search(_MAIN,doc) else None
+        if label.startswith("S") and not re.search(_S_PREFIX+re.escape(label)+r"(?![A-Za-z0-9])",normalized,re.I):
+            return {"issue":"须明确写出 Figure S2、Fig. S2 或图 S2；不把复数 Figures 2 猜成 SI 编号。"}
+        if role=="si" and not label.startswith("S"):
+            return {"issue":"请明确 SI 的完整 S 编号；不会将普通 Figure 2 自动改作 Figure S2。"}
+        return {"figure":label,**({"document_role":role} if role else {}),
+                **({"declared_names":declarations} if declarations else {})}
+    return {"issue":"请指定一份 Word 稿件的唯一整图编号（如 Figure 2 或 Figure S2）及一张替换图；不猜多图或子图。"}
+
+
+def image_sources(paths,edit):
+    """Choose one document; a second attachment needs distinct, verified filename roles."""
+    from journal_document_roles import _hint,bind_pair
+    paths=[Path(p).resolve(strict=True) for p in paths]
+    docs=[p for p in paths if p.suffix.lower()==".docx"]
+    ims=[p for p in paths if p.suffix.lower() in {".png",".jpg",".jpeg"}]
+    role=edit.get("document_role")
+    if role not in {None,"main","si"} or len(set(paths))!=len(paths) or len(ims)!=1 or len(paths)!=len(docs)+1:
+        raise ValueError("Supply one replacement PNG/JPEG and one target DOCX; no unrelated or duplicate inputs")
+    if edit.get("declared_names"):
+        if len(docs)!=2 or not role:raise ValueError("声明两份文稿时请提供两份文件，并在修改指令中只点名正文或 SI。")
+        main,si,remaining=bind_pair(edit["declared_names"]+"；@target",docs)
+        if remaining!="@target":raise ValueError("正文/SI 声明须与实际两个附件的文件名逐字一致。")
+        return (si,ims[0],main) if role=="si" else (main,ims[0],si)
+    if len(docs)==1:
+        if role and _hint(docs[0]) not in (None,role):raise ValueError("请求的正文/SI 角色与唯一附件名称矛盾，不换图。")
+        return docs[0],ims[0],None
+    if len(docs)==2 and role:
+        named={_hint(p):p for p in docs}
+        if set(named)=={"main","si"} and not named["main"].samefile(named["si"]):
+            return named[role],ims[0],named["main" if role=="si" else "si"]
+    raise ValueError("两份文稿须明确指定只改正文或 SI，且两份文件名须能确认不同角色（如 main.docx、SI.docx）；也可只提供目标稿。")
 
 
 def _one_run_child(run):
@@ -53,10 +93,10 @@ def _one_run_child(run):
     return children[0] if len(children)==1 else None
 
 
-def _number(p):
+def _number(p, *, supplemental=False):
     """Bound visible ordinary number, a simple SEQ, or its limited complex equivalent."""
     if p.getparent().tag!=W+"body": return None
-    direct=_caption(p)
+    direct=_caption(p,supplemental=supplemental)
     complex_fields=list(p.iter(W+"fldChar"))
     if not complex_fields:return direct
     # Never refresh or rewrite a field in the real manuscript. Adapt only this
@@ -76,7 +116,7 @@ def _number(p):
     body=etree.Element(W+"body");copy=deepcopy(p);body.append(copy)
     for item in list(copy)[a:c+1]:copy.remove(item)
     copy.insert(a,seq)
-    return _caption(copy)
+    return _caption(copy,supplemental=supplemental)
 
 
 def _candidate(p, number):
@@ -89,7 +129,9 @@ def _candidate(p, number):
 
 
 def _select(z,number, *, scheme=False, qualified=False):
-    if not re.fullmatch(r"[1-9]\d*",str(number)):raise ValueError("Select one positive main Figure number")
+    supplemental=isinstance(number,str) and number.startswith("S")
+    if not re.fullmatch(r"S?[1-9][0-9]*",str(number)) or supplemental and (not qualified or scheme):
+        raise ValueError("Select one ordinary main figure, or an explicitly bound whole Figure S number")
     root=xml(z.read("word/document.xml"));body=root.find(W+"body")
     if body is None:raise ValueError("Missing DOCX main story")
     if scheme:
@@ -103,7 +145,7 @@ def _select(z,number, *, scheme=False, qualified=False):
             raise ValueError("Only plain Scheme caption runs supported")
     else:
         candidates=[p for p in body.iter(W+"p") if _candidate(p,number)]
-    if len(candidates)!=1 or (not scheme and _number(candidates[0])!=number):
+    if len(candidates)!=1 or (not scheme and _number(candidates[0],supplemental=supplemental)!=number):
         raise ValueError("Need one verified whole-Figure caption or SEQ Figure label; a subpanel or ambiguous label cannot authorize replacing the entire artwork")
     caption=candidates[0]
     from word_figure_label_style import require_label_style
@@ -136,7 +178,14 @@ def _select(z,number, *, scheme=False, qualified=False):
     ids={n.get(W+"name","").casefold() for n in caption.iter(W+"bookmarkStart")}
     if ids:
         _,_,_,bookmarks=_structure(root)
-        if not ids<=bookmarks.keys() or any(r["target"].casefold() in ids and r["status"]!="found" for r in _objects(root)["references"]):
+        if supplemental:
+            from word_ref_audit import inspect_local_refs
+            for ref in inspect_local_refs(root)["fields"]:
+                if ref.get("bookmark","").casefold() not in ids:continue
+                allowed=ref["status"]=="saved_text_matches" or ref["field"]=="PAGEREF" and ref["status"]=="local_target_cache_unverified"
+                if not allowed or ref.get("cache_review"):
+                    raise ValueError("SI 题注的关联 REF/书签缓存不一致或范围未证；不刷新、不换图。")
+        if not ids<=bookmarks.keys() or not supplemental and any(r["target"].casefold() in ids and r["status"]!="found" for r in _objects(root)["references"]):
             raise ValueError("Ambiguous caption bookmark or stale REF cache; review the source first")
     return {"figure":number,"drawing":selector["name"],**({"drawing_id":selector["drawing_id"]} if qualified else {}),
             "original_part":part,"original_image_sha256":sha256(z.read(part)).hexdigest(),
@@ -175,14 +224,25 @@ def _check_working_copy(z):
             raise ValueError("Word document protection is enforced or unrecognized; no image replacement")
 
 
-def bind(doc,image,number,pins):
+def bind(doc,image,number,pins,*,edit=None):
     from office_text import edit_text
     doc,image=Path(doc).resolve(),Path(image).resolve()
     if doc.suffix.lower()!=".docx" or image.suffix.lower() not in {".png",".jpg",".jpeg"}:
         raise ValueError("Supply exactly one saved DOCX and one PNG or JPEG")
     docbytes,new=doc.read_bytes(),image.read_bytes()
     dh,ih=sha256(docbytes).hexdigest(),sha256(new).hexdigest()
-    if pins!={doc:dh,image:ih}:raise ValueError("Frozen manuscript or image changed")
+    if edit is None:edit={"figure":number}
+    if not isinstance(edit,dict) or edit.keys()-{"figure","document_role","declared_names"} or edit.get("figure")!=number:
+        raise ValueError("Inconsistent bound Word figure scope or label")
+    role=edit.get("document_role")
+    if role=="si" and not str(number).startswith("S"):raise ValueError("SI edits require an explicitly named S-series Figure")
+    bound_doc,bound_image,companion=image_sources(pins,edit)
+    if (bound_doc,bound_image)!=(doc,image):raise ValueError("Frozen target document does not match the requested role")
+    expected={doc:dh,image:ih}
+    if companion:
+        expected[companion]=sha256(companion.read_bytes()).hexdigest()
+        if expected[companion]==dh:raise ValueError("Same DOCX bytes cannot establish different main/SI identities")
+    if pins!=expected:raise ValueError("Frozen manuscript, companion or image changed")
     with ZipFile(BytesIO(docbytes)) as z:
         _check_working_copy(z)
         who=_select(z,number,qualified=True)
@@ -190,15 +250,16 @@ def bind(doc,image,number,pins):
     spec={"name":who["drawing"],"drawing_id":who["drawing_id"],"source":str(image),"expected_sha256":who["original_image_sha256"],"isolate":True}
     # The same low-level reader checks sharing, real image format and aspect ratio.
     edit_text(doc,{"images":[spec]})
-    return dict(who,source_sha256=dh,replacement_sha256=ih)
+    return dict(who,source_sha256=dh,replacement_sha256=ih,target_document=doc.name,document_scope=role or "provided",
+                **({"unchanged_companion":{"file":companion.name,"sha256":expected[companion]}} if companion else {}))
 
 
-def apply_bound(doc,image,target,number,pins,receipt):
+def apply_bound(doc,image,target,number,pins,receipt,*,edit=None):
     from office_text import edit_text
     doc,image,target=map(Path,(doc,image,target))
-    if target.suffix.lower()!=".docx" or target.exists() or target.is_symlink() or target.resolve() in (doc.resolve(),image.resolve()):
+    if target.suffix.lower()!=".docx" or target.exists() or target.is_symlink() or target.resolve() in pins:
         raise ValueError("Supply a new DOCX output; never overwrite the source or an earlier edit")
-    now=bind(doc,image,number,pins)
+    now=bind(doc,image,number,pins,edit=edit)
     if now!=receipt:raise ValueError("Word Figure/image binding changed")
     target.parent.mkdir(parents=True,exist_ok=True)
     with TemporaryDirectory(dir=target.parent)as temp:
@@ -220,7 +281,7 @@ def apply_bound(doc,image,target,number,pins,receipt):
             changed=sorted(n for n in names if n not in old.namelist()or n not in out.namelist()or old.read(n)!=out.read(n))
             allowed={"word/document.xml","word/_rels/document.xml.rels","docProps/core.xml","[Content_Types].xml","_rels/.rels",after["original_part"]}
             if not set(changed)<=allowed:raise ValueError("Unexpected non-target DOCX part changed")
-        if sha256(doc.read_bytes()).hexdigest()!=now["source_sha256"] or sha256(image.read_bytes()).hexdigest()!=now["replacement_sha256"]:
+        if any(sha256(p.read_bytes()).hexdigest()!=h for p,h in pins.items()):
             raise ValueError("Frozen source changed before publication")
         os.link(stage,target)
     return {**now,"new_part":after["original_part"],"changed_parts":changed,"image_occurrence_only":True,

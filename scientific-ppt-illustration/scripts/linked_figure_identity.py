@@ -13,6 +13,8 @@ from origin_package import digest
 # The whole artwork needs its own label boundary. An adjacent (a) can be
 # the identity of a single subfigure, not punctuation for the whole Figure.
 _LABEL = re.compile(r"^\s*(?:Figure\s*|Fig\.?\s*|图\s*)([1-9][0-9]*)(?=\s*(?:[。:：|、]|\.(?!\d)|$))", re.I)
+_S_PREFIX=r"(?:Figure\s+|Fig(?:\.\s*|\s+)|图\s*)"
+_S_LABEL=re.compile(r"^\s*"+_S_PREFIX+r"(S[1-9][0-9]*)(?=\s*(?:[。:：|、]|\.(?!\d)|$))",re.I)
 _NUMBER = re.compile(r"[1-9][0-9]*")
 
 
@@ -26,10 +28,12 @@ def _ordinary(run):
     return "".join(t.text or "" for t in run.findall(W + "t"))
 
 
-def _caption(paragraph):
+def _caption(paragraph, *, supplemental=False):
     """Only an ordinary leading caption label or ordinary numeric SEQ; not prose mentioning a figure."""
     if paragraph is None or paragraph.tag != W + "p" or paragraph.getparent().tag != W + "body":
         return None
+    label=_S_LABEL if supplemental else _LABEL
+    prefix=r"\s*"+_S_PREFIX+"S" if supplemental else r"\s*(?:Figure|Fig\.?|图)\s*"
     text = ""
     for n in paragraph:
         if n.tag in (W + "bookmarkStart", W + "bookmarkEnd", W + "pPr"):
@@ -38,7 +42,7 @@ def _caption(paragraph):
             seq = re.fullmatch(r"SEQ\s+Figure(?:\s+\\r\s+([1-9][0-9]*))?(?:\s+\\\*\s+ARABIC)?",
                                n.get(W + "instr", "").strip(), re.I)
             if (not seq or set(n.attrib) != {W + "instr"} or len(n) != 1
-                    or not re.fullmatch(r"\s*(?:Figure|Fig\.?|图)\s*", text, re.I)):
+                    or not re.fullmatch(prefix, text, re.I)):
                 return None
             value = _ordinary(n[0])
             if not value or not _NUMBER.fullmatch(value) or (seq[1] and value != seq[1]):
@@ -49,11 +53,11 @@ def _caption(paragraph):
                 return None
         text += value
         # Need a real separator, not a prefix of a split number (e.g. 1 + 2).
-        match = _LABEL.match(text)
+        match = label.match(text)
         if match and text[match.end():].strip() and not text.endswith("."):
-            return match[1]
-    match = _LABEL.match(text)
-    return match[1] if match else None
+            return match[1].upper()
+    match = label.match(text)
+    return match[1].upper() if match else None
 
 
 def _caption_style(p):

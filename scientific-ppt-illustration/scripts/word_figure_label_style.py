@@ -52,6 +52,7 @@ def require_label_style(archive,root,selected,number,*,scheme=False):
     Uncertain alternate claims can block an edit, never qualify an extra target.
     """
     if len(number)>64:raise ValueError("caption_label_style: unsupported identifier length")
+    supplemental=number.startswith("S");digits=number[1:] if supplemental else number
     tables=None
     for p in _caption_slots(root.find(W+"body"),selected):
         text="".join(t for t,_ in _parts(p));m=_LABEL.match(text)
@@ -63,7 +64,7 @@ def require_label_style(archive,root,selected,number,*,scheme=False):
         if not target:
             # A mandatory input digit cannot be fabricated from absent glyphs.
             it=iter(raw)
-            if not all(d in it for d in number):continue
+            if (supplemental and not m[2]) or not all(d in it for d in digits):continue
         if len(raw)>512:raise ValueError("caption_label_style: numeric caption exceeds the style-identity check bound")
         if tables is None:
             try:tables=_style_tables(archive)
@@ -87,7 +88,7 @@ def require_label_style(archive,root,selected,number,*,scheme=False):
                 first=fragment[max(0,m.end()-start)]
                 if first in "0123456789":uncertain_prefix=True;check_dot=False
                 elif ordinary:check_dot=False
-        if target and (raw!=number or m[2] or uncertain_prefix):
+        if target and (raw!=digits or bool(m[2])!=supplemental or uncertain_prefix):
             raise ValueError("caption_label_style: 图号含隐藏、上下标、基线偏移或未能确认的字符样式，不能据此换图")
-        if not target and uncertain_prefix and (not m[2] or series_uncertain) and _possible(chunks,number):
+        if not target and uncertain_prefix and (bool(m[2])==supplemental or series_uncertain and not supplemental) and _possible(chunks,digits):
             raise ValueError("caption_label_style: 另一个题注因隐藏/上下标或未证样式也可能指此图号；不选择图片")

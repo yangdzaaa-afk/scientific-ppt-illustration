@@ -979,13 +979,13 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                   "forbid_full_slide_picture":True,"capability_ids":("C017",)}
             return _advice(query_text,[_route_summary(item,["saved_origin_ole_pair"],8600)],constraints,matches,
                            "仅按明确的两份 PPTX、页码和对象名交换已有 OLE/EMF 对；不是原生工程内部编辑。")
-    if ("word_document_revision" not in blocked and re.search(r"word|docx",query_text,re.I)
+    if ("word_document_revision" not in blocked and re.search(r"word|docx|(?:SI|补充材料|补充信息|正文|主文)\s*(?:中|里)?的?\s*(?:图|Fig)",query_text,re.I)
             and re.search(r"换图|替换|换成|换为|更换", query_text)):
         from word_figure_image import intent as word_picture_intent
         if word_picture_intent(query_text):
             item = next(x for x in ROUTES if x["route"] == "word_document_revision")
             return _advice(query_text, [_route_summary(item, ["scoped_word_figure_image"], 8600)], constraints, matches,
-                           "只替换一份 Word 稿件中题注身份和图位都唯一的内嵌图，不改图注、REF 域或其他图。")
+                           "只替换明确指定的一份 Word 稿件中题注身份和图位都唯一的内嵌图，不改图注、REF 域或其他图。")
     if "organic_mechanism" not in blocked and re.search(r"对齐|重连|重新连接|重新锚定|relink|realign|re-anchor",query_text,re.I):
         from organic_overlay_request import intent as relink_intent
         if relink_intent(query_text):

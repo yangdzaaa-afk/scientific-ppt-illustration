@@ -105,7 +105,7 @@ _DESCRIPTIONS = {
     "manuscript_semantics": ("manuscript_semantics.build_index", None, ["one saved DOCX manuscript"]),
     "manuscript_lint": ("manuscript_lint.lint", None, ["saved DOCX; optional companion/spec for a separate joint check"]),
     "entity_candidate_scan": ("entity_source_scanner.scan_sources", None, ["one or more source files for a read-only candidate scan"]),
-    "word_figure_image": ("word_figure_image.apply_bound", "new .docx", ["one saved DOCX", "one replacement PNG/JPEG", "one verified Arabic Figure caption adjacent to one inline picture"]),
+    "word_figure_image": ("word_figure_image.apply_bound", "new .docx", ["one target DOCX; an optional distinct named main/SI companion requires an explicit target role", "one replacement PNG/JPEG", "one verified whole Figure 2 or Figure S2 adjacent to one inline picture"]),
     "saved_electron_relink": ("organic_links.relink", "new .pptx", ["one saved chemical PPTX", "one explicit slide with existing atom/bond bindings and translated frames"]),
     "named_organic_events": ("organic_synthesis.build", "new .pptx", ["one authored mechanism JSON", "matching explicit HAT/SET/PCET event(s) with complete reactants and products"]),
     "native_shape_fill": ("edit_native.patch_pptx","new .pptx",

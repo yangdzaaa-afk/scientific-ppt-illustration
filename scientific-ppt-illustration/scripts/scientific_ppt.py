@@ -241,6 +241,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if type(limit) is not int or limit < 1:
         raise ValueError("limit must be positive")
     source_paths = _normalise_sources(sources)
+    repeated_attachments=isinstance(sources,(list,tuple)) and len(sources)!=len(source_paths)
     if len(source_paths) == 1 and "半高交点" in request:
         # File names are context only when bound to the single supplied spectrum.
         from route_support import xanes_report_parameters
@@ -397,14 +398,17 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     has_raster = any(p.suffix.lower() in raster_types for p in source_paths)
     from periodic_display_contacts import coordinate_source, wants_contacts
     has_structure = any(coordinate_source(p) for p in source_paths)
-    if (not chain and not pending_chain and len(source_paths)==2 and has_raster
-            and any(p.suffix.lower()==".docx" for p in source_paths)
+    if (not chain and not pending_chain and has_raster and any(p.suffix.lower()==".docx" for p in source_paths)
+            and all(p.suffix.lower() in raster_types|{".docx"} for p in source_paths)
             and "scoped_word_figure_image" not in routed.get("matched_triggers", ())):
         from word_figure_image import intent as word_image_intent
         if word_image_intent(request, doc_context=True):
-            # Only this source pair can disambiguate "图 2" as a Word figure.
+            # A Word+raster edit; two manuscripts additionally require proven file roles.
             routed=route("把 Word 图1换成这张新图")
             routed.update(query=request,source_context="word_figure_raster_pair")
+
+    if repeated_attachments and "scoped_word_figure_image" in routed.get("matched_triggers",()):
+        source_role_issue="重复提供的源不能声明两个文稿角色或多个独立供图；请只提供每份所需附件一次。"
 
     # A CIF/POSCAR is a coordinate source, not a reconstruction JSON.
     # Lattice edges are not chemical bonds. Never call atom markers and
@@ -842,23 +846,20 @@ def _source_args(plan):
                 args["source_role_issue"] = str(exc)
             return args
     if "scoped_word_figure_image" in plan["route"].get("matched_triggers", []):
-        from word_figure_image import bind, intent
+        from word_figure_image import bind, image_sources, intent
         from zipfile import BadZipFile
         edit = intent(request, doc_context=True) or {}
         args = {"word_figure_image": edit}
-        docs = [p for p in paths if Path(p).suffix.lower() == ".docx"]
-        images = [p for p in paths if Path(p).suffix.lower() in {".png", ".jpg", ".jpeg"}]
-        if edit.get("issue"):
-            args["source_role_issue"] = edit["issue"]
-        elif len(paths) != 2 or len(docs) != 1 or len(images) != 1:
-            args["source_role_issue"] = "Supply one saved DOCX manuscript and one replacement PNG/JPEG, with no other attachments"
+        if issue:=edit.get("issue") or plan.get("source_role_issue"):
+            args["source_role_issue"]=issue
         else:
-            args.update(source=docs[0], replacement_image=images[0])
             pins = {Path(v["path"]).resolve(): v["sha256"] for v in plan["workflow"]["artifacts"].values() if v.get("path")}
             try:
-                args["word_image_binding"] = bind(docs[0], images[0], edit["figure"], pins)
-            except (KeyError, OSError, ValueError, BadZipFile) as error:
-                args["source_role_issue"] = str(error)
+                doc,image,_=image_sources(paths,edit)
+                args.update(source=str(doc),replacement_image=str(image))
+                args["word_image_binding"]=bind(doc,image,edit["figure"],pins,edit=edit)
+            except (KeyError,OSError,ValueError,BadZipFile) as error:
+                args["source_role_issue"]=str(error)
         return args
     if "saved_electron_relink" in plan["route"].get("matched_triggers", ()):
         from organic_overlay_request import preflight, intent
@@ -1416,7 +1417,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if "declared_method_flow" in plan["route"].get("matched_triggers", ()) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="流程图不包含其他改写、组装、渲染器覆盖或主机执行。"
         operations, assemble, renderer, allow_host = None, False, None, False
-    if (plan.get("local_journal") or route_id in {"word_figure_sync", "origin_peer_style"}) and (operations is not None or assemble or renderer):
+    if (plan.get("local_journal") or "word_figure_image" in args or route_id in {"word_figure_sync", "origin_peer_style"}) and (operations is not None or assemble or renderer):
         args["source_role_issue"] = "Unsupported extra operations, assembly or renderer override; no staged work will run"
         operations, assemble, renderer = None, False, None
     if {"authored_native_scene","native_material_swatch"}.intersection(plan["route"].get("matched_triggers",())) and (operations is not None or assemble or renderer):
