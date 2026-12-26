@@ -31,6 +31,7 @@ _REGISTRARS = (
     ("material", "scene_material", "register_material_scene", False),
     ("projected_surface", "scene_projected_surface", "register_projected_surface_scene", False),
     ("sphere_material", "scene_sphere_material", "register_sphere_material_scene", False),
+    ("oblique_tube", "scene_oblique_tube", "register_oblique_tube", False),
     ("curved_sweep", "scene_curved_sweep", "register_curved_sweep_scene", False),
     ("hollow_revolution", "scene_hollow_revolution", "register_hollow_revolution", False),
     ("hollow_surface", "scene_hollow_surface", "register_hollow_surface", False),

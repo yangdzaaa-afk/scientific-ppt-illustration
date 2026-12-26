@@ -4,7 +4,7 @@
 circular frustum whose radius changes linearly along its axis. It derives the
 front-side tangent generators from the orthographic camera and emits editable
 Bezier paths, end-face ellipses, semantic groups, and bounded native DrawingML
-linear gradients. It does not register itself with `SceneCompiler` or change
+linear gradients. The opt-in extended Scene registry also exposes this kernel as `oblique_tube`; it does not change
 the existing side-on `smooth_surface` behavior.
 
 ## Geometry contract
@@ -83,3 +83,17 @@ OFFICE="${OFFICE_PYTHON:-python}"
 The resulting `benchmark-manifest.json` records each PPTX hash, native object
 and command counts, dense pre-quantized plan support error, separate native
 control displacement, audit and readback results.
+
+## 审定 PNG / Scene IR 入口
+
+对**封闭、实心、直轴、正半径**的圆柱或线性变径圆台，可在 PNG 的已审定参考计划 `scene_ir.objects` 中加入下面的对象，再把原 PNG 和计划一起交给统一入口。中心、两端半径、长度、相机必须来自给定模型或经作者审定；单张 PNG 不提供隐藏半径、真实光源或物理材质。每个部件是固定视角原生路径组，不是可旋转的 Office 实体，不解不同实体之间的相交深度。明确空心、开孔、透明及曲轴对象不属于此入口。
+
+```json
+{"id":"电极","type":"oblique_tube","geometry":{
+  "tube":{"length":100,"radius_start":18,"radius_end":9,"center":[0,0,0]},
+  "camera":{"projection":"orthographic","azimuth":32,"elevation":22,"origin":[160,110],"scale":1.5},
+  "appearance":{"mode":"shaded","base":"638999","light":[-0.3,0.55,1],"ambient":0.39}
+}}
+```
+
+`light` 是世界光方向；只有明确选择 shaded 才生成明暗，没有默认高光或轮廓笔。`"color_field":"shared-grid"` 是有预算的既有共享颜色场；也可显式选用 `"shared-grid-cover"`，在已核实的内部接缝做有限覆盖，不扩大外轮廓。没有一个选择保证消除所有像素亮缝。超限会拒绝，不换用粗糙近似。普通平涂用 `"appearance":{"mode":"flat","base":"638999","near_cap_rgb":"687F7E"}`，只发侧轮廓和可见端面两个独立实色路径；可省略端面色而与侧面同色。只改端面可在保存后点名“电极 / near-end-face”改填充；回到源方案修改世界长度/半径并重建才会重新投影。组的平移、缩放只改变页面上的相机映射；源几何半径和观察方位不动。与参考图的渲染再对照，不能凭模型能运行就断言图已还原。

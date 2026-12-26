@@ -534,6 +534,12 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             or re.search(redraw_verb+r"\s*"+typed_picture, x)
             or re.search(r"(?:把|将)\s*"+typed_picture+r"\s*(?:原样|忠实|整体)?\s*"+redraw_verb,x)
             for x in positive)
+        # PNG + reviewed dimensions/colour is still a whole rebuild, not an edit of a missing PPTX.
+        if visual_sources and not depicted_redraw and route_id=="localized_style_edit":
+            from scene_oblique_tube import request_guide
+            model=request_guide(q)
+            if model and model["parameter_model_requested"]:
+                depicted_redraw=any(re.search(redraw_verb+r"|reconstruct|recreate|redraw",x,re.I) for x in positive)
         model_requested = any(re.search(
             r"SMILES|ChemDraw|\bCDX(?:ML)?\b|(?:补全|推断|推测|反推|猜测|猜出).{0,12}(?:机理|中间体|分子(?:结构|身份)|键级|立体化学)"
             r"|(?:修改|改变|更改|替换).{0,5}(?:化学键|键级|取代基|立体化学)", x, re.I)
@@ -1219,6 +1225,9 @@ def _source_args(plan):
         if args.get("require_portable_reference"):
             args["reference_plan_required"]=True
             reference_inspection["automatic_limit"]=reference_inspection["portable_sphere_request"]
+        elif (reference_inspection.get("reviewed_oblique_frustum") or {}).get("parameter_model_requested"):
+            args["reference_plan_required"] = True
+            reference_inspection["automatic_limit"] = "A flat outline is not the requested finite frustum model; supply reviewed endpoint radii, camera, dimensions and appearance."
         elif reference_inspection.get("review_enhancement_request"):
             args["reference_plan_required"] = True
             reference_inspection["automatic_limit"] = "Exact flat recovery would ignore the requested change of finish; prepare a reviewed enhancement plan."

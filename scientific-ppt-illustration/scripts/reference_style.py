@@ -304,6 +304,8 @@ def check_reviewed_scene_look(node,policy):
     if not flat and look!='light_shading' and policy['source_look']!='light_shading':return
     kind=node['type']
     geometry=node.get('geometry') or {}
+    if flat and kind=='oblique_tube' and (not isinstance(geometry,dict) or not isinstance(geometry.get('appearance'),dict) or geometry['appearance'].get('mode')!='flat'):
+        raise ValueError('Preserve reference style: flat frustum requires explicit flat appearance; do not add shaded strips')
     if (flat and kind=='mesh_scene' and isinstance(geometry,dict) and 'porous_shell' in geometry
             and (type(geometry.get('ambient')) not in (int,float) or geometry['ambient']!=1)):
         raise ValueError('Preserve reference style: flat profiled shells require literal ambient=1 (no facet shading)')

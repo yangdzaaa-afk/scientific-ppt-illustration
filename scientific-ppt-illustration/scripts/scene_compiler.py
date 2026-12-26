@@ -560,6 +560,9 @@ class SceneCompiler:
             metadata=raw.get('metadata',{})
             if not isinstance(metadata,dict) or len(json.dumps(metadata,ensure_ascii=False).encode())>15000:
                 raise ValueError('object metadata must be a small JSON object')
+            if kind=='oblique_tube' and (raw.get('style') or raw.get('native3d') or any(
+                    inherited[key]!=base[key] for key in ('fill','stroke','line_width','line_cap','line_join','miter_limit'))):
+                raise ValueError('Oblique tube requires appearance in its reviewed geometry, not style/native3d overrides')
             if kind=='optical_vessel' and (raw.get('style') or raw.get('native3d') or
                     set(metadata)&{'optical_source_sha256','optical_plan_sha256','anchors','cost','evidence','source_liquid_level'}):
                 raise ValueError('Optical vessel appearance and provenance belong to the declared optical recipe, not style/native3d/metadata overrides')

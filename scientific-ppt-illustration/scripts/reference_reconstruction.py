@@ -266,6 +266,9 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
     if path.suffix.lower()=='.png' and re.search(r'球面|凸面|凹面|球形颗粒|微球|径向明暗|中心.{0,7}边缘.{0,5}明暗|radial (?:tone|shading)|shaded (?:disk|bead)',request,re.I):
         packet['visible_radial_tone_guide']={'disk_only':'White-page circular marks only: disk-layers produces numbered candidates for human review; hidden arcs and ordering remain hypotheses.',
             'mixed_scene':'For mixed shapes, review actual page-space ellipses/rectangles/convex faces and their order. Native face_paint:visible_opaque_faces can match an opaque centered tone from visible evidence. Not a light-source or 3D reconstruction.'}
+    from scene_oblique_tube import request_guide
+    guide=request_guide(request)
+    if guide:packet['reviewed_oblique_frustum']=guide
     return packet
 
 
