@@ -150,17 +150,16 @@ def read_xy(path, *, columns=(0, 1), delimiter=None, sheet=None, axis_kind=None)
 
         book = openpyxl.load_workbook(path, read_only=True, data_only=True)
         try:
-            names = book.sheetnames
-            name = names[0] if sheet is None else sheet
-            if name not in names:
-                raise ValueError(f"Unknown worksheet {sheet!r}")
-            for row in book[name].iter_rows(values_only=True):
+            from spectral_inputs import scan_worksheet
+            for row in scan_worksheet(book, sheet).iter_rows(values_only=True):
                 if row is None or all(v is None or v == "" for v in row):
                     continue
                 rows.append(list(row))
         finally:
             book.close()
     else:
+        if sheet is not None:
+            raise ValueError("A worksheet selector requires an XLSX input")
         text = path.read_text(encoding="utf-8-sig")
         lines = [ln for ln in text.splitlines() if ln.strip()]
         if lines and lines[0].lstrip().startswith("#"):
@@ -4159,6 +4158,7 @@ def main(argv=None):
     idp = sub.add_parser("identify", help="Find XRD peaks in a raw XY scan and screen candidate phases")
     idp.add_argument("scan", type=Path)
     idp.add_argument("--spec", type=Path)
+    idp.add_argument("--sheet", help="exact worksheet name when identifying an XLSX scan")
     idp.add_argument("--phases", nargs="*")
     idp.add_argument("--composition")
     idp.add_argument("--substrate", nargs="*")
@@ -4185,7 +4185,12 @@ def main(argv=None):
         new_output(args.output, args.scan, args.spec, getattr(args, "reference", None))
     axis_kind = "2theta" if args.command == "identify" else "energy"
     if args.command == "identify":
-        x, y = read_xy(args.scan, axis_kind=axis_kind)
+        sheet = args.sheet
+        if "sheet" in spec:
+            if not isinstance(spec["sheet"], str) or not spec["sheet"] or (sheet is not None and sheet != spec["sheet"]):
+                raise ValueError("Specify one exact worksheet; the CLI and spec must agree")
+            sheet = spec.pop("sheet")
+        x, y = read_xy(args.scan, sheet=sheet, axis_kind=axis_kind)
         for key in ("phases", "composition", "radiation", "tolerance", "shift", "top", "resolve"):
             value = getattr(args, key)
             if value is not None:
@@ -4195,6 +4200,8 @@ def main(argv=None):
         if args.zero_shift is not None:
             spec["zero_shift"] = args.zero_shift
         result = identify_scan(x, y, spec, args.scan.parent)
+        if sheet is not None:
+            result["source_sheet"] = sheet
     else:
         if args.question is not None:
             spec["question"] = args.question

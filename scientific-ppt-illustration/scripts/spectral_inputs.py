@@ -4,6 +4,20 @@ import unicodedata
 from pathlib import Path
 
 
+def scan_worksheet(book, name=None):
+    """A workbook's tab order and active view are not specimen identifiers."""
+    if name is None:
+        if len(book.sheetnames) != 1:
+            raise ValueError("多工作表不能默认选择当前或首个工作表；请指定精确工作表，或提供只含目标扫描的单表副本。")
+        name = book.sheetnames[0]
+    if not isinstance(name, str) or not name or name not in book.sheetnames:
+        raise ValueError(f"Unknown worksheet {name!r}")
+    sheet = book[name]
+    if not hasattr(sheet, "iter_rows"):
+        raise ValueError(f"{name!r} is not a numeric worksheet")
+    return sheet
+
+
 def _axis_key(header):
     return re.sub(r"[\s_()\[\]/-]", "", unicodedata.normalize("NFKC", str(header)).casefold())
 

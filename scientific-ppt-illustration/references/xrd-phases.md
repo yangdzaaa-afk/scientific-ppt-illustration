@@ -82,7 +82,7 @@ python scripts/xrd_pipeline.py scan.xy out.opju --composition "Cu&Ag-TiO2/Ti" --
 
 - 组成/物相可用 `--composition`、`--phases`；自动筛选只取证据为 `supported` 的物相绘图标注，未得到支持物相时仅以最高分候选绘图并在报告里标 `plotted_phase_fallback: true`；`substrate` 物相单独灰色标注并在底部独立一行棒图。
 - 未给 `tolerance` 时标签匹配用 `nearest`（平顶峰有两个局部极大），备选写入 `pending`；给 `tolerance` 时用 `unique`。`--resolve` 与 `--no-co-label` 在筛相和标注两步均生效。
-- 已接受 `.xy/.csv/.tsv/.txt/.dat/.xlsx` 的 2θ（度）数值表作为原始扫描；Q、d-spacing、弧度横轴必须先显式转换。OPJU 是工程而非原始数值表，应使用既有工程编辑入口或先导出 X/Y；报告含 `peaks`、`candidates`、`selected_phases`、`plotted_phases`、`labels_added` 与中间文件路径。
+- 已接受 `.xy/.csv/.tsv/.txt/.dat/.xlsx` 的 2θ（度）数值表作为原始扫描。Excel 当前标签和第一张表都不是样品身份。多表工作簿的只读候选筛查可用 `origin_spectra.py identify samples.xlsx --sheet "样品A" --phases LaB6 --radiation CuKa-doublet`；统一原始谱建图入口请提供仅含目标表的副本或该表导出的原始 XY，不会猜样品。Q、d-spacing、弧度横轴必须先显式转换。OPJU 是工程而非原始数值表，应使用既有工程编辑入口或先导出 X/Y；报告含 `peaks`、`candidates`、`selected_phases`、`plotted_phases`、`labels_added` 与中间文件路径。
 - 统一入口：请求写成“读取原始 XRD 数据，自动识别物相并生成带晶面标注和参考棒图的 Origin 工程”会路由到 `origin_spectra` 并带 `parameters.xrd.steps`；执行时传入 `--source` 一个 JSON 规格（`{"screening": true, "scan": "scan.xy", "composition": "...", "substrate": ["Ti"], "max_peaks": 8}`）与 `--output x.opju --allow-host`，会通过 `xrd_pipeline.run` 串联完成。扫描文件与规格同目录时允许相对路径，其他路径须作为冻结源传入。
 - 重叠峰（如 Ag (311) 与 Ti (20-21) 相差 0.028°）的联合归属见 `match_peaks` 的 `assign` 与 `shared` 结果；测试见 `tests/test_xrd_overlap.py`。
 
