@@ -10,6 +10,7 @@ def source_mode(plan):
     if plan.get("saved_panel_order"):return "saved_panel_order"
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
+    if "scoped_word_text_revision" in plan["route"].get("matched_triggers",[]):return "scoped_word_text_revision"
     if route == "origin_curve_style":
         from route_support import origin_group_palette_intent
         if origin_group_palette_intent(plan.get("source_request", plan["request"])):
@@ -55,6 +56,7 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
+    "scoped_word_text_revision": ("manuscript_objects.apply","new .docx",["one current DOCX", "a unique quoted replacement or exact adjacent paired decision"]),
     "origin_xrd_candidate_cards": ("xrd_pipeline.run", "new .opju",
                                   ["one measured 2theta/intensity table", "explicit candidate cards and radiation", "private Windows OriginPro"]),
     "origin_grouped_raw": ("origin_figures.build","new OPJU or new output directory",["one raw shared-X numeric table","declared X/Y column roles and common ordinate title","private registered Windows OriginPro; PowerPoint additionally for an embedded PPT"]),
@@ -109,7 +111,14 @@ def describe_binding(mode, plan, args, *, inspect_content):
     # These existing source validators are also used by the actual builders.
     # Do not run the solver/mesh extractor, compile scenes, or open a desktop.
     try:
-        if mode == "origin_xrd_candidate_cards":
+        if mode == "scoped_word_text_revision":
+            receipt["delivery_boundary"]="New DOCX copy; native inline tracked text only. Keep other fields, formats and prior revisions. No desktop activation or refresh."
+            bound=args.get("word_revision_binding")
+            if bound:
+                receipt["source_sha256"]=bound["source_sha256"]
+                parameters={**args["word_literal_revision"],"paragraph":bound["paragraph"]}
+                if "revisions" in bound["operations"]:parameters["pair"]=bound["operations"]["revisions"]
+        elif mode == "origin_xrd_candidate_cards":
             receipt["delivery_boundary"] = "Specified COD calculations are candidates only. No elemental expansion, ICDD cards, phase confirmation, PPT, or OLE. Windows OriginPro is needed for a new OPJU."
             if args.get("raw") and args.get("sample_source") == "candidate_cards":
                 from xrd_library import select, radiation, card_receipts

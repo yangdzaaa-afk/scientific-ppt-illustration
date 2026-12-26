@@ -956,6 +956,12 @@ _TEMPLATE_REFUSED = re.compile(
 def _local_route(query_text, matches, aliases, blocked, constraints):
     source, compact = _normalise(query_text)
     candidates = []
+    if "修订" in query_text and "word_document_revision" not in blocked and re.search(r'[“"]',query_text):
+        from word_literal_revision import intent
+        if intent(query_text):
+            item = next(x for x in ROUTES if x["route"]=="word_document_revision")
+            return _advice(query_text, [_route_summary(item,["scoped_word_text_revision"],8600)], constraints, matches,
+                           "仅处理当前 DOCX 一处明确文字替换或一对匹配的接受/拒绝；不刷新域或处理其他修订。")
     # Composite document-link requests must win over isolated SI/VESTA terms.
     # This uses semantic groups so punctuation and word order do not change the
     # route, while a plain Word/PDF formatting request remains on its own path.

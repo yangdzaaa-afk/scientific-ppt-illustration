@@ -163,6 +163,8 @@ def _missing_parameters(action, execution):
     fields = ["source", *source_fields(route, args.get("source"))]
     if route == "reference_figure_reconstruction" and args.get("reference_spec") and not args.get("reference_plan"):
         fields = ["source"]
+    if route == "word_document_revision" and args.get("word_literal_revision"):
+        fields=["source"] if args.get("word_revision_binding") else ["unique source-bound text or revision pair"]
     if route == "origin_curve_style" and args.get("ordered_group_palette") and not args.get("spec"):
         fields = ["source"]
     if route == "origin_spectra" and _spec_is_pipeline(args):
@@ -621,7 +623,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from manuscript_objects import apply
 
         target = Path(args["destination"])
-        report = apply(source, json.loads(source_path("changes").read_text("utf-8-sig")), target)
+        from word_literal_revision import intent, apply_bound
+        request = manifest.metadata.get("request_text","")
+        literal = intent(request) if route=="word_document_revision" else None
+        if literal or args.get("word_literal_revision"):
+            if literal is None or literal!=args.get("word_literal_revision") or set(frozen)!={source} or literal.get("issue"):
+                raise ValueError("Unbound Word text revision or unexpected companion")
+            report=apply_bound(source,target,literal,frozen[source],args.get("word_revision_binding"))
+        else:
+            report = apply(source, json.loads(source_path("changes").read_text("utf-8-sig")), target)
     elif route == "journal_guidelines":
         from journal_guidelines import generate
 

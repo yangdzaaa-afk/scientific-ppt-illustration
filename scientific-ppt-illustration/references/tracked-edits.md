@@ -33,3 +33,7 @@ python scripts/manuscript_objects.py apply tracked.docx decisions.json reviewed.
 ~~~
 
 需要撤销时，两项的 `action` 均改为 `reject`。未列出的修订保留。批注与审稿回复关联见[科研表格、独立公式和审稿意见](word-revisions.md)。
+
+**从统一入口继续改一份 DOCX。** 当前副本里若只有一处对应的普通正文文字，可直接写：“在 Word 正文中，用修订模式把“旧文”改为“新文”，其余不动。” 命令中的引号请使用双引号（例如 `把“arrival time”改为“arrival interval”`）。以新文件为输入再写：“只接受 Word 中把“arrival time”改为“arrival interval”的这处文字修订。”或将“接受”改为“拒绝”。每次用 `--source <当前版本.docx> --output <另一个新文件.docx> --execute`；`--brief` 可先看绑定到的段落、源版本和当前两条修订 ID。一次仅改一处，不同时选择主文和 SI，不按旧文件的修订编号猜测。正文中有同文、正文外的内容、域缓存、多个修订对、受保护文档及附加动作均不写入。
+
+期刊排版可能在含 Zotero/REF 的混合段落留下独立的字体字号修订。接受/拒绝仅移动或移除选中的相邻文字插入、删除；仅当两边记录同一组简单格式历史且作者/时间对应时才允许这种组合。保留分支的历史不接受、不重写，其他段落、域、图、表、OMML 与已有文字修订不变。复杂/不对称格式历史留给 Word 人工决定。保留原文件始终是完整回退路径。
