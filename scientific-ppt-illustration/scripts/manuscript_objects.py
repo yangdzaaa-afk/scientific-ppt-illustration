@@ -46,6 +46,8 @@ class Field:
     node: object
     code: str
     value: str
+    separator: object = None
+    end: object = None
 
     def parsed(self):
         return _instruction(self.code)
@@ -91,17 +93,17 @@ def _structure(root):
         elif tag == W + "fldChar":
             action = node.get(W + "fldCharType")
             if action == "begin":
-                stack.append([node, [], [], False])
+                stack.append([node, [], [], None])
             elif stack and action == "separate":
-                stack[-1][3] = True
+                stack[-1][3] = node
             elif stack and action == "end":
-                start, code, value, _ = stack.pop()
-                fields.append(Field(start, "".join(code), "".join(value)))
-                if stack and stack[-1][3]:
+                start, code, value, separator = stack.pop()
+                fields.append(Field(start, "".join(code), "".join(value), separator, node))
+                if stack and stack[-1][3] is not None:
                     stack[-1][2].extend(value)
-        elif stack and tag == W + "instrText" and not stack[-1][3]:
+        elif stack and tag == W + "instrText" and stack[-1][3] is None:
             stack[-1][1].append(node.text or "")
-        elif stack and tag == W + "t" and stack[-1][3]:
+        elif stack and tag == W + "t" and stack[-1][3] is not None:
             stack[-1][2].append(node.text or "")
     names = Counter((node.get(W + "name") or "").casefold() for node in starts)
     ids = Counter(node.get(W + "id") for node in starts)

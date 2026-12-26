@@ -693,7 +693,7 @@ def _front_matter(paragraphs, roles):
     return result
 
 
-def build_index(source, *, front_fields=()):
+def build_index(source, *, front_fields=(), native_refs=False):
     path, data, archive = _archive(source)
     with archive:
         root = etree.fromstring(archive.read("word/document.xml"))
@@ -728,6 +728,10 @@ def build_index(source, *, front_fields=()):
                     "scope": "selected authored front matter; no rewriting, Word field refresh or full structural audit"}
         tables = _tables(root, paragraphs)
         fields = _fields_report(root)
+        refs = {}
+        if native_refs:
+            from word_ref_audit import inspect_local_refs
+            refs["native_word_references"] = inspect_local_refs(root)
         embedded = _ole_report(root)
         hyperlinks = _hyperlinks(root, _document_relationships(archive))
         text_boxes = _text_boxes_report(root)
@@ -755,7 +759,7 @@ def build_index(source, *, front_fields=()):
         "paragraphs": paragraphs,
         "front_matter": _front_matter(paragraphs, _FRONT_ROLES),
         "tables": tables,
-        "fields": fields,
+        "fields": fields, **refs,
         "embedded_objects": embedded,
         "hyperlinks": hyperlinks,
         "text_boxes": text_boxes,
