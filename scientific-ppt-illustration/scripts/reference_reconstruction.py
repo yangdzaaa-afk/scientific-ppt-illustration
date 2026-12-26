@@ -152,6 +152,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
             {"visual_feature": "native projected 2.5D solids, hollow pipes, periodic cells, editable paths and grouped structures",
              "entry": "scripts/reference_reconstruction.py build reviewed-plan.json OUTPUT (scene_ir; extended registry)", "parameters": ["sphere_material", "hollow_revolution", "hollow_surface", "spatial_sweep", "periodic_structure", "ball_stick", "visual_region"],
              "doc": "references/scene-compiler.md",
+             "reviewed_polygon_paint":"For an opaque projected assembly made of unoutlined convex M/L/Z faces, face_paint=visible_opaque_faces samples only their visible interiors; see references/reference-reproduction.md. Explicit geometry and stacking order are still required.",
              "visible_paint_vs_material":{
                  "known_3d":"sphere_material.material.base_rgb is an input to its particular native lighting recipe, not the RGB measured in a rendered bead. Display samples do not determine physical pigment, roughness or an unknown light.",
                  "authored_2d":"If the author's actual 2D stops and focus are known, use a native ellipse with style.fill.stops ([position %, RGB, opacity %]), path=circle and shape-relative focus. A nonuniform/offset SVG radius or another renderer's interpolation is not automatically equivalent. Plain or weakly linear paint should stay plain or measured linear.",
@@ -270,6 +271,8 @@ def _normalise_request(data) -> dict:
             "Use the image-placement workflow for a Rendered-only delivery."
         )
     data["delivery_mode"] = mode
+    if 'face_paint' in data and (not isinstance(data.get('scene_ir'),dict) or 'objects' in data or 'chart_figure' in data):
+        raise ValueError('face_paint requires an explicit reviewed native polygon scene_ir')
     if "portable_spheres" in data:
         if type(data["portable_spheres"]) is not bool:
             raise ValueError("portable_spheres must be boolean")
