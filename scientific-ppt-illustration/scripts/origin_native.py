@@ -55,6 +55,19 @@ def table(path, item):
     if not rows:
         raise ValueError("Empty data")
     headers = [] if matrix else rows.pop(0)
+    if not matrix and item.get("group_curves") == "require" and headers:
+        # A raw shared-X group promises the author's series names AND all
+        # readings. A numeric first X cell cannot establish a header row.
+        # Numeric Y labels (e.g. temperatures) next to a named X are valid.
+        headers = ["" if value is None else str(value) for value in headers]
+        try:
+            float(headers[0])
+        except ValueError:
+            pass
+        else:
+            raise ValueError("原生曲线组需要明确命名的 X 列和系列表头；不能把首个实测点当作表头或图例。请在副本首行添加来自采集记录的列名并保留所有数据行。")
+        if any(not name.strip() for name in headers):
+            raise ValueError("原生曲线组的每一列都需要非空表头；不猜测原始系列名。")
     data = np.asarray(rows, dtype=np.float64)
     columns = 1 if item.get("kind") in ("box", "violin", "raincloud") else 2
     if data.ndim != 2 or len(data) < 2 or data.shape[1] < columns or not np.isfinite(data).all():

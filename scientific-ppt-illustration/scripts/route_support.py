@@ -1099,7 +1099,8 @@ def _read_raw_table(path: str | Path) -> dict[str, Any]:
             raise ValueError(f"{path.name}: 读取 Excel 原始数据需要 openpyxl") from None
         workbook = load_workbook(path, read_only=True, data_only=True)
         try:
-            rows = [list(row) for row in workbook.active.iter_rows(values_only=True)]
+            from spectral_inputs import scan_worksheet
+            rows = [list(row) for row in scan_worksheet(workbook).iter_rows(values_only=True)]
         finally:
             workbook.close()
         return _table_from_rows(path, rows)
@@ -2288,7 +2289,7 @@ def grouped_raw_request(request, source):
         return {"missing": "分组之外还有未绑定的要求；请拆开，或提供包含全部操作的绘图规格。" + guidance}
     from origin_native import table
     try:
-        headers, values = table(Path(source), {})
+        headers, values = table(Path(source), {"group_curves":"require"})
     except (OSError, ValueError, TypeError) as exc:
         return {"missing": "原始表无法作为共享 X 数值表读取：" + str(exc)}
     if values.shape[1] < 3 or len(set(headers)) != len(headers):
