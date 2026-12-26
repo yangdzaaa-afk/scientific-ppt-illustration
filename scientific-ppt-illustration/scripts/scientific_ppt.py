@@ -1358,11 +1358,15 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         # decide XANES vs XRD and the request text supplies the phases,
         # substrate, radiation, question or energy window.  JSON specs and
         # OPJU projects are left on their existing paths (plan is None).
-        from route_support import raw_spectra_plan
+        from route_support import ExplicitLensWindowError, raw_spectra_plan
 
-        raw = raw_spectra_plan(request, paths, route_id)
-        if raw:
-            args.update(raw)
+        try:
+            raw = raw_spectra_plan(request, paths, route_id)
+        except ExplicitLensWindowError as error:
+            args["source_role_issue"] = str(error)
+        else:
+            if raw:
+                args.update(raw)
     if plan.get("joint_journal"):
         from journal_library import profile
         from route_support import joint_journal_scope

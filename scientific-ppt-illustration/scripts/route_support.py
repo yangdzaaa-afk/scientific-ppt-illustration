@@ -1599,6 +1599,45 @@ def _xrd_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
 # ---- XANES raw CSV -> origin_lens magnifier --------------------------------
 
 
+class ExplicitLensWindowError(ValueError):
+    """The supplied abscissa interval cannot yield a data-bound native lens."""
+
+
+def _sampled_lens_region(xs, y_columns, lo, hi):
+    # Use measured coordinate positions, never a count of ordinates pooled across samples.
+    first, multiple = None, False
+    v_lo, v_hi = math.inf, -math.inf
+    for i, x in enumerate(xs):
+        if lo <= x <= hi:
+            if first is None:
+                first = x
+            elif x != first:
+                multiple = True
+            for column in y_columns:
+                v = column[i]
+                if v < v_lo: v_lo = v
+                if v > v_hi: v_hi = v
+    if not multiple:
+        raise ExplicitLensWindowError(f"能量范围 {lo:g}–{hi:g} eV 内不足两个不同的实测横坐标；"
+                                      "请扩大取样范围，不插值或补点。")
+    if v_lo != v_hi:
+        pad = .06 * (v_hi - v_lo)
+    else:
+        # Flat *local* data: keep the established relative padding, without a
+        # unit-dependent absolute floor. At zero use the selected source's span.
+        a, b = min(min(col) for col in y_columns), max(max(col) for col in y_columns)
+        if a == b:
+            raise ExplicitLensWindowError("已选实测曲线纵轴无跨度；无法自动定位放大窗，请明确纵轴范围及窗口。")
+        pad = .05 * (abs(v_lo) if v_lo else b-a)
+    bottom, top = v_lo-pad, v_hi+pad
+    if bottom == v_lo: bottom = math.nextafter(v_lo, -math.inf)
+    if top == v_hi: top = math.nextafter(v_hi, math.inf)
+    if not (math.isfinite(bottom) and math.isfinite(top) and bottom < top and math.isfinite(top-bottom)):
+        raise ExplicitLensWindowError("取样区间的纵轴范围无法用有限坐标表示；请核对数值和单位。")
+    # These values drive native plot geometry; rounding belongs to display labels only.
+    return [lo, hi, bottom, top]
+
+
 def _lens_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
     if len(paths) > 2:
         raise ValueError("origin_lens 原始数据直读最多接受样品 CSV 和一份参考谱 CSV（sources=[样品, 参考]）")
@@ -1683,12 +1722,7 @@ def _lens_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
         if not hi_sel > lo_sel:
             raise ValueError(f"请求的能量范围 {span[0]:g}–{span[1]:g} eV 不在数据范围 {low:g}–{high:g} eV 内")
         y_columns = [table["columns"][columns[1]]] if columns else table["columns"][1:]
-        values = [v for column in y_columns for xv, v in zip(xs, column) if lo_sel <= xv <= hi_sel]
-        if len(values) < 2:
-            raise ValueError(f"能量范围 {lo_sel:g}–{hi_sel:g} eV 内不足两个数据点，无法放大")
-        v_lo, v_hi = min(values), max(values)
-        pad = 0.06 * (v_hi - v_lo) if v_hi > v_lo else max(abs(v_lo) * 0.05, 1e-9)
-        region = [round(lo_sel, 4), round(hi_sel, 4), round(v_lo - pad, 6), round(v_hi + pad, 6)]
+        region = _sampled_lens_region(xs, y_columns, lo_sel, hi_sel)
         question = None  # the explicit energy window supersedes automatic region choice
     if region is None:
         technique = technique or "XANES"
