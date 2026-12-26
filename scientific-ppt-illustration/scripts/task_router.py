@@ -718,6 +718,13 @@ def _present(pattern: str, source: str, compact: str) -> bool:
     return pattern in source or (packed and packed in compact)
 
 
+_PROJECT_STYLE_ROUTE = {"route": "origin_curve_style", "primary": "scripts/origin_figures.py",
+                "documents": ("references/origin-research.md", "references/origin-figures.md"),
+                "secondary": ("scripts/origin_projects.py",), "verification": "scientific",
+                "required_mode": "native_or_hybrid", "forbid_full_slide_picture": True,
+                "capability_ids": ("C017",)}
+
+
 def _route_summary(item, hits, score):
     return {
         "route": item["route"],
@@ -1013,6 +1020,14 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
               "forbid_full_slide_picture":False,"capability_ids":("C017","C117")}
         return _advice(query_text,[_route_summary(item,["pptx_object_inventory"],9000)],constraints,matches,
                        "只读清点来源 PPTX，区分原生组、矢量路径、图片与嵌入对象；不激活 Origin、不拆图、不改稿。")
+    # An explicit width action (including an unresolved compound request) is
+    # not permission to execute a generic deck, axis or palette configuration.
+    from origin_group_width import requested as group_width_request
+    saved_width = group_width_request(query_text)
+    if saved_width and "origin_curve_style" not in blocked:
+        hit = "saved_group_width" if "line_pt" in saved_width else "group_width_needs_review"
+        return _advice(query_text, [_route_summary(_PROJECT_STYLE_ROUTE, [hit], 8700)], constraints, matches,
+                       "只将原工程中已核实的一个原生曲线组改为指定 pt 线宽；不采用无关坐标补丁，需许可后在 Windows Origin 重开验收。")
     # Composite document-link requests must win over isolated SI/VESTA terms.
     # This uses semantic groups so punctuation and word order do not change the
     # route, while a plain Word/PDF formatting request remains on its own path.
@@ -1193,11 +1208,7 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
             and not re.search(r"xrd|xps|xanes|exafs|晶面|谱图|放大|饼图", compact)
             and not re.search(r"画出|绘制|画一张|画张|生成|作图|build|新建", compact)
             and not re.search(r"(?:不要|别|禁止|不)(?:改|动|用)", compact)))):
-        item = {"route": "origin_curve_style", "primary": "scripts/origin_figures.py",
-                "documents": ("references/origin-research.md", "references/origin-figures.md"),
-                "secondary": ("scripts/origin_projects.py",), "verification": "scientific",
-                "required_mode": "native_or_hybrid", "forbid_full_slide_picture": True,
-                "capability_ids": ("C017",)}
+        item = _PROJECT_STYLE_ROUTE
         hits = ["origin_native_style"]
         if saved_group:
             hits.append("ordered_group_palette" if saved_group.get("colors") else "group_palette_needs_review")

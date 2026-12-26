@@ -23,6 +23,9 @@ def source_mode(plan):
     if route == "microscopy" and "per_repeat_particle_frequencies" in plan["route"].get("matched_triggers", []):
         return "particle_repeat_frequencies"
     if route == "origin_curve_style":
+        from origin_group_width import requested as width_request
+        if width_request(plan.get("source_request", plan["request"])):
+            return "origin_saved_group_width"
         from route_support import origin_group_palette_intent
         if origin_group_palette_intent(plan.get("source_request", plan["request"])):
             return "origin_saved_group_palette"
@@ -88,6 +91,8 @@ _DESCRIPTIONS = {
     "origin_grouped_raw": ("origin_figures.build","new OPJU or new output directory",["one raw shared-X numeric table","declared X/Y column roles and common ordinate title","private registered Windows OriginPro; PowerPoint additionally for an embedded PPT"]),
     "particle_repeat_frequencies": ("visual_micro.run", "new directory",
                                    ["one repeats JSON with distinct particle tables, common unit and bins"]),
+    "origin_saved_group_width": ("origin_projects.edit", "new .opju",
+                                 ["saved OPJU", "one uniform width in pt on one existing line group", "private Windows OriginPro"]),
     "origin_saved_group_palette": ("origin_projects.edit", "new .opju",
                                    ["saved OPJ/OPJU", "ordered #RRGGBB group palette", "private Windows OriginPro"]),
     "pdf_type_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive point-size threshold"]),
@@ -198,6 +203,14 @@ def describe_binding(mode, plan, args, *, inspect_content):
             if args.get("source_role_issue"):
                 receipt["input_issue"] = args["source_role_issue"]
             receipt["delivery_boundary"] = "Separate bin frequencies, measurements.json, Repeats.csv and request.json only. No pooling, uncertainty estimates, PPTX, OPJU, or desktop validation."
+        elif mode == "origin_saved_group_width":
+            from origin_group_width import BOUNDARY
+            width = args.get("saved_group_width") or {}
+            parameters = {"line_pt": width.get("line_pt"), "selection": width.get("selection") or "unique native group; live inventory required",
+                          "selection_basis": "source-pinned and subject to native confirmation" if width.get("source_pinned") else "must match unique live group"}
+            if digest: receipt["source_sha256"] = digest
+            if args.get("source_role_issue"): receipt["input_issue"] = args["source_role_issue"]
+            receipt["delivery_boundary"] = BOUNDARY
         elif mode == "origin_saved_group_palette":
             parameters = {"ordered_colors": args.get("ordered_group_palette"),
                           "selection": args.get("declared_group_selector") or "one complete native line group; inventory required"}

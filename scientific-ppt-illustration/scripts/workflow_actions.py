@@ -194,7 +194,7 @@ def _missing_parameters(action, execution):
         fields = ["source", "replacement_image"] if args.get("word_image_binding") else ["verified Word Figure image binding"]
     if route == "word_document_revision" and args.get("word_literal_revision"):
         fields=["source"] if args.get("word_revision_binding") else ["unique source-bound text or revision pair"]
-    if route == "origin_curve_style" and args.get("ordered_group_palette") and not args.get("spec"):
+    if route == "origin_curve_style" and (args.get("ordered_group_palette") or args.get("saved_group_width")) and not args.get("spec"):
         fields = ["source"]
     if route == "origin_spectra" and _spec_is_pipeline(args):
         # A pipeline spec is the frozen source itself; only destination and host are needed.
@@ -865,12 +865,20 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         report = preview(source, destination, cache_dir=destination.parent / ".preview-cache")
         target = destination / "preview.json"
+    elif route == "origin_curve_style" and "saved_group_width" in args:
+        from origin_group_width import execute as execute_width
+        target = destination
+        spec = source_path("spec") if args.get("spec") else None
+        report = execute_width(manifest.metadata["request_text"], source, spec, target, frozen, args["saved_group_width"])
     elif route == "origin_curve_style":
         from origin_projects import edit as origin_edit
 
         target = destination
         config_file = source_path("spec") if args.get("spec") else None
         from route_support import origin_group_palette_intent
+        from origin_group_width import requested as width_request
+        if width_request(manifest.metadata["request_text"]):
+            raise ValueError("Missing or conflicting group-width binding; no manual JSON edit will run")
 
         intent = origin_group_palette_intent(manifest.metadata["request_text"]) or {}
         if intent.get("issue"):

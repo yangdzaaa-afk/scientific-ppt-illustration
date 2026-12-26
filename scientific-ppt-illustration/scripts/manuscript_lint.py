@@ -10,12 +10,13 @@ from collections import defaultdict
 from itertools import pairwise
 from pathlib import Path
 
+from caption_source_scope import TOKEN_EDGE, local_object_text
 from manuscript_constraints import accepts, by_role, paragraph_values
 from manuscript_semantics import _CAPTION, _FRONT_STRIP, build_index
 from manuscript_spec import load_spec
 
-_TOKEN = r"(?:[Ss]?\d{1,9}[A-Za-z]?|[A-Z])(?![A-Za-z0-9])"
-_LABEL = re.compile(r"\b((?i:Figures?|Figs?\.?|Tables?|Schemes?|Equations?|Eqs?\.?))(?:(?<=\.)\s*|\s+)(" + _TOKEN + r")")
+_TOKEN = r"(?:[Ss]?\d{1,9}[A-Za-z]?|[A-Z])(?![A-Za-z0-9" + TOKEN_EDGE + "])"
+_LABEL = re.compile("(?<!" + TOKEN_EDGE + r")\b((?i:Figures?|Figs?\.?|Tables?|Schemes?|Equations?|Eqs?\.?))(?:(?<=\.)\s*|\s+)(" + _TOKEN + r")")
 _NEXT = re.compile(r"\s*(?P<sep>,(?:\s*(?i:and))?|(?i:and)\b|[–—-])\s*(?P<label>" + _TOKEN + r")")
 _UNIT = re.compile(r"(?<![A-Za-z])\d(?:[\d,.]*\d)?(°C|°F|K|mV|V|A|mA|μA|uA|nA|nm|μm|um|mm|cm|mL|μL|uL|L|mg|g|kg|mol|mmol|μmol|%)\b")
 _FULLWIDTH = re.compile(r"[，。；：！？]" )
@@ -36,11 +37,11 @@ def _finding(code, severity, message, **extra):
     return {"code": code, "severity": severity, "message": message, **extra}
 
 
-def _declaration(row):
-    match=_CAPTION.match(row["text"])
+def _declaration(row, text):
+    match=_CAPTION.match(text)
     if match:return _kind(match[1]),match[2],match.end()
     native=row.get("native_caption")
-    if native:return native["kind"],native["label"],native["prefix_end"]
+    if native and text[:native["prefix_end"]] == row["text"][:native["prefix_end"]]:return native["kind"],native["label"],native["prefix_end"]
     return None
 
 
@@ -49,11 +50,12 @@ def _captions(index):
     for row in index["paragraphs"]:
         if row.get("role") == "text_box" or row.get("container") == "text_box":
             continue
-        declaration=_declaration(row)
+        text=local_object_text(row)
+        declaration=_declaration(row, text)
         if declaration:
             kind,label,end=declaration
             result[kind].append({"label":label,"paragraph":row["paragraph"],"title_start":end,
-                                 "text": row["text"], "role": row["role"],
+                                 "text": text, "role": row["role"],
                                  **({"declaration_basis":row["native_caption"]["basis"]} if row.get("native_caption") else {})})
     return result
 
@@ -86,7 +88,7 @@ def _check_numbers(captions):
 
 
 _PAREN_PANELS = re.compile(r"\s*\(\s*([a-zA-Z](?:\s*(?:[,、]|and\b|[–—-])\s*[a-zA-Z])*)\s*\)",re.I)
-_SHORT_PANEL = re.compile(r"\s*(?P<sep>,(?:\s*and)?|and\b|[–—-])\s*(?P<letter>[a-z])(?![A-Za-z0-9])")
+_SHORT_PANEL = re.compile(r"\s*(?P<sep>,(?:\s*and)?|and\b|[–—-])\s*(?P<letter>[a-z])(?![A-Za-z0-9" + TOKEN_EDGE + "])")
 _SPLIT_PANEL = re.compile(r"([–—-]|[,、]|and\b)",re.I)
 
 
@@ -145,17 +147,19 @@ def _check_references(index, captions, require=True, companions=(), role="provid
     other_role = "si" if role == "main" else "main" if role == "si" else "companion"
     records = catalog([(role,index,captions)] + [(other_role,c,_captions(c)) for c in companions], _CAPTION)
     findings, first_seen, evidence = [], {}, []
+    open_scope = any(row.get("unclosed_citation_field") for doc in (index,*companions) for row in doc["paragraphs"])
     rows_by_doc = ((doc, row) for doc in (index, *companions) for row in doc["paragraphs"])
     for doc, row in rows_by_doc:
-        text = row["text"].strip()
-        if not text or row["role"] == "text_box" or row.get("container") == "text_box":
+        text = local_object_text(row)
+        if not text.strip() or row["role"] == "text_box" or row.get("container") == "text_box":
             continue
         # A caption's own number is a declaration, not a citation. Subsequent
         # references in its prose (e.g. "see Fig. S4") still need real targets.
-        declaration = _declaration(row)
-        caption = bool(declaration or row["role"] in {"Figure", "Table", "Scheme", "Equation"})
+        declaration = _declaration(row, text)
+        caption = bool(declaration or not row.get("managed_citation_ranges") and
+                       row["role"] in {"Figure", "Table", "Scheme", "Equation"})
         if declaration:
-            text = row["text"][declaration[2]:]
+            text = text[declaration[2]:]
         for kind, label in _citation_labels(text):
             if kind == "pending_range":
                 if doc is index:
@@ -163,11 +167,16 @@ def _check_references(index, captions, require=True, companions=(), role="provid
                         f"Range cannot be expanded unambiguously within bounds: {label}", paragraph=row["paragraph"]))
                 continue
             status,targets,key = resolve(records,kind,label)
+            if open_scope and status != "ambiguous":
+                status = "unverified_caption_scope"
             if doc is index:
                 observation={"document_role":role, "paragraph":row["paragraph"], "kind":kind, "label":label,
                              "context":"caption" if caption else "body", "status":status, "targets":targets}
                 evidence.append(observation)
-                if status=="ambiguous":
+                if status=="unverified_caption_scope":
+                    findings.append(_finding("caption_target_scope_unverified","warning",
+                        f"{kind} {label}: target absence or uniqueness cannot be proved across an unclosed literature field", **observation))
+                elif status=="ambiguous":
                     findings.append(_finding("ambiguous_caption_target","warning",
                         f"{kind} {label}: more than one caption location; no target selected", **observation))
                 elif status=="parent_only_unverified" and targets[0]["declared_panels"]:
@@ -181,7 +190,14 @@ def _check_references(index, captions, require=True, companions=(), role="provid
                 findings.append(_finding("missing_caption", "error",
                     f"{kind} {label} has no matching caption", paragraph=row["paragraph"],
                     kind=key[0], label=label, **({"context": "caption"} if caption else {})))
-    if require:
+    uncertain = [row["paragraph"] for row in index["paragraphs"] if row.get("unclosed_citation_field")]
+    if uncertain:
+        findings.append(_finding("citation_field_scope_unverified", "warning",
+            "An identified citation or bibliography field is unclosed. Its tail is not evidence of authored object references.",
+            paragraphs=uncertain))
+    # If local prose might resume beyond an undelimited field in either
+    # document, absence of a citation is not proved.
+    if require and not open_scope:
         for kind, rows in captions.items():
             for row in rows:
                 key = (kind, row["label"].casefold())
@@ -446,6 +462,10 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
         **({"native_word_references": dict(native, document_role=document_role)} if native is not None else {}),
         **({"submission_markup": markup} if markup else {}),
         "citation_bindings": refs, "cross_document_duplicate_captions":duplicates,
+        **({"excluded_literature_evidence": {
+            "bibliographic_paragraphs":sum(bool(r.get("bibliography_entry")) for r in index["paragraphs"]),
+            "paragraphs_with_managed_result_boundaries":sum(bool(r.get("managed_citation_ranges")) for r in index["paragraphs"])
+        }} if any(r.get("bibliography_entry") or r.get("managed_citation_ranges") for r in index["paragraphs"]) else {}),
         "citation_boundary": "Caption text only. Parent lookup does not prove a subpanel, image content, Word REF target or scientific claim.",
         "findings": findings,
         "rule_coverage": {"evaluated": [list(pair) for pair in sorted(executed)],

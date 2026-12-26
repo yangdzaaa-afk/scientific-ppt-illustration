@@ -73,7 +73,7 @@ def _text(node):
     )
 
 
-def _structure(root):
+def _structure(root, *, unfinished=None):
     # A complex field can span paragraphs and contain other fields. Collect
     # instruction and cached text by depth, keeping begin-element order.
     body = root.find(W + "body")
@@ -105,6 +105,9 @@ def _structure(root):
             stack[-1][1].append(node.text or "")
         elif stack and tag == W + "t" and stack[-1][3] is not None:
             stack[-1][2].append(node.text or "")
+    if unfinished is not None:
+        unfinished.extend(Field(start, "".join(code), "".join(value), separator)
+                          for start,code,value,separator in stack)
     names = Counter((node.get(W + "name") or "").casefold() for node in starts)
     ids = Counter(node.get(W + "id") for node in starts)
     bookmarks = {}

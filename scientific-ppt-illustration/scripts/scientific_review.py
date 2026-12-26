@@ -6,6 +6,7 @@ import re
 from collections import Counter, defaultdict
 from hashlib import sha256
 
+from caption_source_scope import MANAGED
 from math_argument_visibility import visibility_issues
 from manuscript_objects import _structure
 from manuscript_quantities import _word
@@ -154,12 +155,6 @@ def _samples(doc, root, paragraphs, rules):
             "locations": locations,
             "status": status,
         }
-
-
-MANAGED = re.compile(
-    r"^\s*ADDIN\s+(ZOTERO_ITEM|ZOTERO_BIBL|CSL_CITATION|CSL_BIBLIOGRAPHY|EN\.CITE|EN\.REFLIST)\b",
-    re.IGNORECASE,
-)
 
 
 def _zotero(code, row, metadata):

@@ -86,12 +86,14 @@ def _nested_textbox(node, container):
     return False
 
 
-def _visible_text(node, *, scripts=False):
+def _visible_text(node, *, scripts=False, excluded=(), ranges=None):
     """Return visible text, excluding deleted and moved-from revisions."""
     blocked = {W + "del", W + "moveFrom"}
     result = []
+    offset = 0
     for child in node.iter():
-        if child.tag not in {W + "t", W + "tab", W + "br", W + "cr", M + "t"}:
+        marker = ranges is not None and child.tag in {W+"fldSimple", W+"fldChar"} and child in excluded
+        if not marker and child.tag not in {W + "t", W + "tab", W + "br", W + "cr", M + "t"}:
             continue
         if any(parent.tag in blocked for parent in child.iterancestors()):
             continue
@@ -99,10 +101,12 @@ def _visible_text(node, *, scripts=False):
             continue
         if _nested_textbox(child, node):
             continue
-        if child.tag == W + "tab":
-            result.append("\t")
+        if marker:
+            text = ""
+        elif child.tag == W + "tab":
+            text = "\t"
         elif child.tag in {W + "br", W + "cr"}:
-            result.append("\n")
+            text = "\n"
         else:
             text = child.text or ""
             if scripts and child.tag == W + "t":
@@ -111,7 +115,14 @@ def _visible_text(node, *, scripts=False):
                 align = run.find(W + "rPr/" + W + "vertAlign") if run is not None else None
                 if align is not None:
                     text = script_chars(text, align.get(W + "val"))
-            result.append(text)
+        result.append(text)
+        if ranges is not None:
+            if child in excluded:
+                if ranges and ranges[-1][1] == offset:
+                    ranges[-1][1] += len(text)
+                else:
+                    ranges.append([offset,offset+len(text)])
+            offset += len(text)
     return "".join(result)
 
 
@@ -475,13 +486,16 @@ def _hyperlinks(root, relationships=None):
     return rows
 
 
-def _paragraphs(root, styles, cascade, default):
+def _paragraphs(root, styles, cascade, default, *, citation_scope=True):
     rows = []
+    from caption_source_scope import managed_nodes, local_object_text
+    excluded, unclosed = managed_nodes(root) if citation_scope else (set(), set())
     native_prefixes = None
     bibliography = False
     abstract_block = False
     for number, paragraph in enumerate(root.iter(W + "p"), 1):
-        text = _visible_text(paragraph)
+        ranges = []
+        text = _visible_text(paragraph, excluded=excluded, ranges=ranges if excluded else None)
         props = paragraph.find(W + "pPr")
         style_id = _attr(props, "pStyle")
         style = dict(styles.get(style_id, {"id": style_id}))
@@ -538,6 +552,21 @@ def _paragraphs(root, styles, cascade, default):
             bibliography = False
         elif bibliography and role == "body" and (_REF_ITEM.match(text.strip()) or _attr(props, "numPr/numId")):
             role, confidence, basis = "reference_item", 0.95, "numbered bibliography"
+        # Strong evidence only: a bibliography paragraph style or a numbered
+        # reference in the recognized references section, never just a year or DOI.
+        bib_entry = ((semantic_style.get("name") or "").casefold() in
+                     {"reference", "references", "bibliography", "参考文献"}
+                     or bibliography and role == "reference_item" and
+                     (_REF_ITEM.match(text.strip()) or _attr(props, "numPr/numId")))
+        if bib_entry and container!="text_box" and role!="references_heading":
+            role,confidence,basis="reference_item",0.95,"bibliography style or numbered reference-section entry"
+            native_caption=None
+        elif ranges and role in {"Figure","Table","Scheme","Equation"}:
+            # Formatting must not apply caption typography to a literature
+            # title merely because its field cache begins with "Figure 7.".
+            local=local_object_text({"text":text,"managed_citation_ranges":ranges})
+            if not _CAPTION.match(local) and not native_caption:
+                role,confidence,basis=_role(local, semantic_style, has_math, has_picture, outline_level=outline)
         if container == "body" and text.strip():
             if role == "abstract_heading":
                 abstract_block = True
@@ -560,6 +589,9 @@ def _paragraphs(root, styles, cascade, default):
         rows.append({
             "paragraph": number, "text": text, "style_id": style_id,
             **({"native_caption":native_caption} if native_caption else {}),
+            **({"managed_citation_ranges":ranges} if ranges else {}),
+            **({"bibliography_entry":True} if bib_entry else {}),
+            **({"unclosed_citation_field":True} if paragraph in unclosed else {}),
             **({"identity_text": _visible_text(paragraph, scripts=True)}
                if paragraph.find(".//" + W + "vertAlign") is not None else {}),
             "style_name": style.get("name"), "role": role,
@@ -716,7 +748,7 @@ def build_index(source, *, front_fields=(), native_refs=False, revision_prefligh
     with archive:
         root = etree.fromstring(archive.read("word/document.xml"))
         styles = _styles(archive)
-        paragraphs = _paragraphs(root, styles, *_cascade(archive))
+        paragraphs = _paragraphs(root, styles, *_cascade(archive), citation_scope=not front_fields)
         if front_fields:
             if not isinstance(front_fields, (list, tuple)) or any(k not in _FRONT_ROLES for k in front_fields):
                 raise ValueError("Unknown front-matter field selection")

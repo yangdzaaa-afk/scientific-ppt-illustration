@@ -435,7 +435,7 @@ def transaction(op, graphs, plan, verify):
             op.lt_exec("doc -uw;")
 
 
-def edit(source, config, output, *, base=None):
+def edit(source, config, output, *, base=None, guard_group_width=False):
     from origin_changes import by_layer, split
     from origin_native import reopen
 
@@ -462,6 +462,9 @@ def edit(source, config, output, *, base=None):
         plan = {key: by_layer(parts) for key, parts in by_graph.items()}
         before = fingerprint(op)
         protected = graph_guards(op, graphs, plan)
+        if guard_group_width:
+            from origin_group_width import extra_state
+            saved_line_state = extra_state(op, graphs, config)
         transaction(op, graphs, plan, False)
         result = d / "edited.opju"
         if not op.save(str(result)):
@@ -473,6 +476,8 @@ def edit(source, config, output, *, base=None):
                 "Data, worksheet formula, matrix map, layer link or plot group changed"
             )
         transaction(op, pages, plan, True)
+        if guard_group_width and extra_state(op, pages, config) != saved_line_state:
+            raise ValueError("Native line worksheet bindings, row ranges or group color increments changed")
         after = graph_guards(op, pages, plan)
         changed = [
             k
@@ -495,6 +500,13 @@ def edit(source, config, output, *, base=None):
             "protected_sha256": digest(json.dumps(protected, sort_keys=True).encode()),
             "request_sha256": digest(json.dumps(config, sort_keys=True).encode()),
         }
+        if guard_group_width:
+            group = config["groups"][0]
+            record["native_group_width"] = {
+                "graph": name, "layer": config["layer"], "index": group["index"],
+                "datasets": list(group["datasets"]), "line_pt": group["members"][0]["line_pt"],
+                "verification": "stored member widths read back after reopen; no visual rendering or PPT/OLE write-back",
+            }
         with journal.open("x", encoding="utf-8") as f:
             json.dump(record, f, indent=2)
         try:

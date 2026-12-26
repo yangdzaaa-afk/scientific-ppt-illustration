@@ -1051,6 +1051,14 @@ def _source_args(plan):
     if route_id == "origin_curve_style":
         from route_support import origin_group_palette_intent
 
+        from origin_group_width import bind as bind_width, requested as width_request
+        width = width_request(request)
+        if width:
+            try:
+                args["saved_group_width"] = bind_width(width, paths[0] if paths else None,
+                    args.get("spec"), plan["workflow"]["artifacts"]["source_1"]["sha256"] if paths else None)
+            except (OSError, ValueError, TypeError) as exc:
+                args["source_role_issue"] = str(exc)
         intent = origin_group_palette_intent(request) or {}
         if intent.get("issue"):
             args["source_role_issue"] = intent["issue"]
@@ -1263,7 +1271,7 @@ def _describe_source(plan, args=None):
                 routed["parameters"] = binding.get("parameters", {})
                 routed["documents"] = ["references/xrd-phases.md"]
                 support["host_boundary"] = binding["delivery_boundary"]
-            if mode in {"origin_grouped_raw", "origin_saved_group_palette"}:
+            if mode in {"origin_grouped_raw", "origin_saved_group_palette", "origin_saved_group_width"}:
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/origin-curves.md","references/origin-changes.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
