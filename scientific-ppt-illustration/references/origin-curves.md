@@ -90,3 +90,19 @@ python scripts/origin_figures.py build work/series/request.json work/series/seri
 **分析结果交回 Origin 时也要保留分组意图。** 在分析 jobs JSON 的相应 job 上写 `"group_curves":"require"`，只指定该任务的主图；`"residual_group_curves":"require"` 只指定实际生成的 `_residual` 图层请求。后缀名来自该任务实际输出，不能把指令放在整个配置上或指定不存在的面板。例：原位谱主图可把同一层的多条普通谱线留作一个 Origin 原生组，热图、面积和峰位面板保持原样；EIS 也可仅请求将实部/虚部残差成组，不把 Nyquist 的点和拟合线绑起来。显式有序颜色沿用主图 `colors` 或对应的 `residual_colors`，不重排曲线。
 
 `require` 对不满足条件的图（单条线、误差棒、矩阵、独立装饰或尚未绑定的逐线样式等）整包停下，不假装已分组；`auto` 可回退为独立图线，`off` 或不指定不自动组合。`handoff.json` 的对应 job 记录请求的面板和状态；`request.json` 交由现有原生绘图/重开检查流程消费。仅做云端数值分析时，不会启动 Origin，也不表示 OPJU 中已生成或验证了 GroupPlot。
+
+### 对比同一结合能轴上的实测 XPS 峰位（便携分析）
+
+单谱“实测＋来源包络”仍走上面的原生叠绘路线，不自动校准。两条及以上实测谱可复用 `peak_track`：提供一份 jobs JSON 和源表，告诉统一入口“请只执行这份 XPS 实测峰位对比配置，输出报告和派生表，不启动 Origin”。要严格保持来源数值也可加“不平移结合能”；这会拒绝配置中的任何非零偏移。
+
+~~~json
+{"jobs":[{"id":"Compare","mode":"peak_track","technique":"XPS","source":"run.csv",
+  "x":"Binding energy (eV)","series":["Before","After"],"conditions":[0,1],
+  "axes":["Sample index","Reported binding energy (eV)"],"window":[284,288],
+  "xps_energy":{"source_reference_eV":284.8,"compare_to":"Before",
+    "include_spectra":true,"intensity_axis":"Intensity (counts)"}}]}
+~~~
+
+默认按输入的实测结合能比较；`source_reference_eV` 只是来源声明，不会把峰吸到该数值。若研究者明确提供加性修正，在该 job 的 `xps_energy` 内加入例如 `"offsets_eV":{"Before":0,"After":-0.4},"window_basis":"source"`。所有谱同一偏移可改用 `offset_eV`，不可混用。公式为 **报告坐标 = 源坐标 + 有符号偏移**。source 按原始窗口筛选；reported 按各谱平移后的窗口筛选，二者可能选中不同峰。按选中谱全名绑定各偏移；不通过 C 1s、包络、最大点或默认基准猜测荷电修正。不明能量原列需明确其实际物理量；generic Energy(eV) 仅可在查证后声明 `"source_quantity":"binding_energy_eV"`，不能覆盖动能或 keV 冲突。XLSX 位置映射另给实际 header_row。
+
+源行、原始值、报告值、相对指定比较谱的有符号差值都在 analysis.json。并列最高、窗口边缘最高、覆盖不全不替选。主图横轴是条件（不反转），不是能量；可选光谱图的 `reverse_display` 只控制显示，原行顺序和强度不变。各偏移若不同，每条谱绑定自己的报告 X，不能共用错误的 X 列；需要时可用已有的 `spectra_group_curves:"require"` 传递原生组请求。取到的是采样最高点，不是拟合中心、化学态鉴定或桌面校准认证。

@@ -304,6 +304,10 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
             {"Observed - fit": y - fit_y},
         )
         return dict(r, rmse=np.sqrt(np.mean((y - fit_y) ** 2)))
+    if m == "peak_track":
+        from xps_peak_track import candidate, track
+        if candidate(job):
+            return track(job,col,graph,graphs)
     if m in ("peak_track", "xanes_edge"):
         x = get("x")
         lo, hi = job["window"]

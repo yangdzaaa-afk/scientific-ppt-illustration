@@ -776,6 +776,8 @@ def analyze(config, folder):
                 raise ValueError("cdl_units belongs only to a Cdl job")
             if "correlation_axis_order" in job and job["mode"] != "correlation_2d":
                 raise ValueError("Specify correlation_axis_order only on a correlation_2d job")
+            if "xps_energy" in cfg or "xps_energy" in job and job["mode"] != "peak_track":
+                raise ValueError("xps_energy is only supported on an individual XPS peak_track job")
             if job["mode"] == "wt_exafs":
                 from wt_exafs_contract import location
                 location(cfg)
@@ -820,6 +822,14 @@ def analyze(config, folder):
                     if UNIT_KEYS.intersection(cfg):
                         raise ValueError("Specify EIS input units on the particular EIS or DRT job, not globally")
                     graphs, info = derive(job, names, data, eis_headers=positional_headers(job, path))
+                elif job["mode"] == "peak_track":
+                    from xps_peak_track import AMBIGUOUS, candidate, check_workbook, source_job
+                    selected = source_job(job,path)
+                    if candidate(selected):
+                        if (AMBIGUOUS|{"xps_energy","source_reference_eV"}).intersection(cfg):
+                            raise ValueError("Declare XPS energy options on their particular comparison job")
+                        check_workbook(job,path,names,data)
+                    graphs, info = derive(selected,names,data)
                 elif job["mode"] == "cdl":
                     from eis_units import positional_headers
                     graphs, info = derive(job, names, data, cdl_headers=positional_headers(job, path, technique="Cdl"))

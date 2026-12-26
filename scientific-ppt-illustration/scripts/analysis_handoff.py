@@ -23,13 +23,23 @@ _WT_FIELD = r'(?:报告|派生矩阵|幅值矩阵|派生表|数值报告)'
 _PCA_FIELD = r'(?:得分|主轴系数|载荷|方差解释率|解释方差比)'
 
 
+_XPS_HEADER = r"(?:请)?(?:先)?(?:只|仅)(?:执行|运行|核查)(?:提供的|这份|已有的)?xps(?:实测)?峰位(?:对比|比较)(?:任务)?配置"
+_XPS_FIELD = r"(?:实测峰位|峰位对比表|报告|派生表|绘图请求)"
+_XPS_NO_SHIFT = r"(?:不平移(?:结合能|能量)|保持原始结合能不变)"
+
 def requested_mode(text):
     compact=''.join(unicodedata.normalize('NFKC',text).lower().split())
+    if re.match(_XPS_HEADER,compact):return 'xps_peak_track'
     if re.match(_WT_HEADER,compact):return 'wt_exafs'
     return 'pca' if re.match(_PCA_HEADER,compact) else None
 
 
 def check_modes(text, jobs):
+    if requested_mode(text)=="xps_peak_track":
+        if not jobs or any(not j.get("xps_peak_track") for j in jobs):
+            raise ValueError("XPS 峰位对比仅执行匹配的实测结合能 peak_track 任务，不能混入其他任务")
+        if re.search(_XPS_NO_SHIFT,''.join(unicodedata.normalize("NFKC",text).split())) and any(j["xps_peak_track"]["nonzero_offsets"] for j in jobs):
+            raise ValueError("请求明确不平移结合能，但配置有非零偏移；未执行")
     if requested_mode(text)=='wt_exafs' and (not jobs or any(j['mode']!='wt_exafs' for j in jobs)):
         raise ValueError('WT-EXAFS-only request needs a matching configuration; other analysis jobs will not be mixed in')
     if requested_mode(text)=='pca' and (not jobs or any(j['mode']!='pca' for j in jobs)):
@@ -39,12 +49,14 @@ def intent(text):
     """None = another task; False = scope needs review; True = bound operation."""
     t = ''.join(unicodedata.normalize('NFKC', text).lower().split()).strip('。.!')
     if requested_mode(t):
-        header,field=(_WT_HEADER,_WT_FIELD) if requested_mode(t)=="wt_exafs" else (_PCA_HEADER,_PCA_FIELD)
+        mode=requested_mode(t)
+        header,field={"wt_exafs":(_WT_HEADER,_WT_FIELD),"pca":(_PCA_HEADER,_PCA_FIELD),
+                      "xps_peak_track":(_XPS_HEADER,_XPS_FIELD)}[mode]
         tail=re.sub('^'+header,'',t,count=1)
         clauses=[v for v in re.split(r'[,;。]',tail) if v]
         report=rf'(?:保留|输出|保存|导出)(?:派生的)?{field}(?:(?:、|及|和|与){field})*'
         return bool(clauses and any(re.fullmatch(_BOUNDARY,v) for v in clauses)
-                    and all(re.fullmatch(_BOUNDARY,v) or re.fullmatch(report,v) for v in clauses))
+                    and all(re.fullmatch(_BOUNDARY,v) or re.fullmatch(report,v) or mode=="xps_peak_track" and re.fullmatch(_XPS_NO_SHIFT,v) for v in clauses))
     if not (re.search(_CONFIG, t) and '分析' in t and
             (re.search(_BOUNDARY, t) or re.search(r'(?:只|仅)(?:做|进行|运行|执行)?(?:数值|数据)?分析', t)
              or re.search(r'(?:只|仅)(?:输出|导出|保存)(?:分析报告|派生)', t))):
@@ -76,6 +88,7 @@ def inputs(config, supplied=(), *, bind_wt=False):
         raise ValueError('Analysis jobs require unique short IDs')
     rels = []
     wt = {}
+    xps = {}
     for job in cfg['jobs']:
         if not isinstance(job, dict) or not isinstance(job.get('mode'), str):
             raise ValueError('Each analysis job needs an explicit numerical mode')
@@ -115,6 +128,16 @@ def inputs(config, supplied=(), *, bind_wt=False):
                 rels.append(rel)
             if len(rels)>256:
                 raise ValueError('Analysis exceeds 256 different source tables')
+        if "xps_energy" in cfg or "xps_energy" in job and job["mode"]!="peak_track":
+            raise ValueError("xps_energy belongs only to the individual XPS peak_track job")
+        if job["mode"]=="peak_track":
+            from xps_peak_track import AMBIGUOUS, candidate, source_job, settings
+            selected=source_job(job,config.parent/job['source'])
+            if candidate(selected):
+                if (AMBIGUOUS|{"source_reference_eV"}).intersection(cfg):
+                    raise ValueError("Bind the source reference and energy operations on the individual XPS job")
+                c=settings(selected)
+                xps[job["id"]]={"window_basis":c["window_basis"],"nonzero_offsets":any(c["offsets_eV"].values())}
         if job["mode"] == "xanes_lcf":
             from xanes_lcf_contract import check_location, settings
             check_location(cfg)
@@ -134,7 +157,7 @@ def inputs(config, supplied=(), *, bind_wt=False):
     declared = [config.parent/p for p in rels]
     if any(Path(x).resolve() not in {f.resolve() for f in declared} for x in supplied):
         raise ValueError('An attached file is not used by the declared analysis jobs')
-    return declared, [{'id':j['id'],'mode':j['mode'], **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {})} for j in cfg['jobs']]
+    return declared, [{'id':j['id'],'mode':j['mode'], **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {})} for j in cfg['jobs']]
 
 
 def peak_fit_summary(jobs, report):
@@ -259,6 +282,12 @@ def prepare(config, destination, frozen, *, request=""):
                               "pressure_model":fit["monolayer_pressure"], "pressure_read":read["pressure_read"]}
                 if "area_m2_g" in fit:
                     job["bet"]["area_m2_g"] = fit["area_m2_g"]
+            if job.pop("xps_peak_track",None):
+                result=report[job["id"].lower()]["results"]["xps_comparison"]
+                job["xps_comparison"]={"series_count":len(result["series"]), "compare_to":result["compare_to"],
+                    "window_basis":result["window_basis"], "nonzero_offsets":any(result["offsets_eV"].values()),
+                    "source_reference_eV":result["source_reference_eV"],
+                    "spectral_panel":job["id"]+"_spectra" if result["overlay"] else None}
             if job["mode"] == "calibration":
                 fit = report[job["id"].lower()]["results"]
                 if "inverse" in fit:
