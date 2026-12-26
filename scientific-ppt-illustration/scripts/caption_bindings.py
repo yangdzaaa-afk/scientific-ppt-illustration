@@ -55,3 +55,11 @@ def requested_roles(request):
         if re.search(r"(?:只|仅)"+check+r"\s*"+n+r"(?=\s*[,，。；;]|$|里|中)",request,re.I):
             excluded.add("si" if k=="main" else "main")
     return ("conflict" if len(excluded)==2 else "si" if "main" in excluded else "main" if "si" in excluded else "joint")
+
+
+_NATIVE_REF_TERMS = r"(?:(?<![a-z0-9_])(?:pageref|ref)(?![a-z0-9_])|书签|bookmarks?\b|交叉引用|cross[- ]references?\b)"
+_EXCLUDED_NATIVE_REFS = re.compile(r"(?:不必|不用|无需|不要|别|不|skip|ignore|do not|without)\s*(?:(?:检查|核查|核对|查看|校验|验证|查|看|check(?:ing)?|inspect(?:ing)?)\s*)?(?:Word\s*)?" + _NATIVE_REF_TERMS, re.I)
+
+
+def native_refs_requested(text):
+    return bool(re.search(_NATIVE_REF_TERMS, text, re.I) and not _EXCLUDED_NATIVE_REFS.search(text))

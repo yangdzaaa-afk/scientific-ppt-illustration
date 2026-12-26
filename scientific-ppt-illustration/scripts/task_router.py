@@ -1209,6 +1209,12 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         journal = journal_scope(query_text)
         if journal:
             actions = actionable_text(query_text)
+            # A bare “不修改文档” is a read-only constraint, not the formatting
+            # verb “修改”. Keep genuine positive formatting in a separate
+            # clause (e.g. format a copy but leave the original unchanged).
+            actions = re.sub(r"(?:^|[,;。])不(?:再)?(?:修改|改动|改写|编辑)"
+                             r"(?:任何|两份|这两份|当前|原始|现有|原有)?(?:文档|稿件|文件|原稿)"
+                             r"(?:本身)?(?=$|[,;。.!！])", "", actions)
             wants_check = bool(re.search(r"检查|核对|核查|校对|check|lint", actions))
             # A bare “格式” is the object of the request (“检查…格式”), not an
             # instruction to restyle the manuscript.  Only an explicit formatting

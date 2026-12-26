@@ -955,7 +955,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                               target, profile=args.get("profile"), allow_host=args.get("allow_host", False))
     elif route == "manuscript_lint":
         from manuscript_lint import lint
-        from caption_bindings import requested_roles
+        from caption_bindings import requested_roles, native_refs_requested
 
         lint_roles=requested_roles(manifest.metadata["request_text"])
         if lint_roles=="conflict" or (lint_roles in {"main","si"} and (args.get("companion") or len(frozen)!=1)):
@@ -965,7 +965,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             if (len(paths)!=2 or paths[0]==paths[1] or source!=paths[0] or not args.get("companion")
                     or source_path("companion")!=paths[1]):
                 raise ValueError("Frozen joint review roles differ; do not substitute a single-file lint")
-        report = lint(source, spec=source_path("spec") if args.get("spec") else None,
+        report = lint(source, native_refs=(lint_roles == "joint" and native_refs_requested(manifest.metadata["request_text"])),
+                      spec=source_path("spec") if args.get("spec") else None,
                       spec_name=args.get("profile"),
                       companion=source_path("companion") if args.get("companion") else None)
         if lint_roles in {"main","si"}:

@@ -306,14 +306,14 @@ def _check_format(index, spec):
     return findings, pending, executed
 
 
-def lint(source, *, spec=None, spec_name=None, companion=None, companion_spec=None):
-    index = build_index(source)
+def lint(source, *, spec=None, spec_name=None, companion=None, companion_spec=None, native_refs=False):
+    index = build_index(source, native_refs=native_refs)
     selected = load_spec(spec, name=spec_name) if spec is not None or spec_name else None
     if companion is None:
         return lint_index(index, selected)
     if Path(source).resolve()==Path(companion).resolve():
         raise ValueError("A joint review needs distinct main manuscript and SI sources")
-    other = build_index(companion)
+    other = build_index(companion, native_refs=native_refs)
     result = lint_index(index, selected, companions=[other], document_role="main")
     companion_spec = companion_spec or (selected or {}).get("supplement_spec")
     linked_spec = (load_spec(name=companion_spec) if isinstance(companion_spec, str)
@@ -338,6 +338,17 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
     ref_findings, refs, duplicates = _check_references(index,captions,require=lint_options.get("require_caption_references",True),
                                            companions=companions,role=document_role)
     findings.extend(ref_findings)
+    native = index.get("native_word_references")
+    if native is not None:
+        for item in native["fields"]:
+            if item["status"] != "saved_text_matches":
+                findings.append(_finding("word_ref_" + item["status"], "warning",
+                    f"{item['field']} {item.get('bookmark', '')}: {item['status']}",
+                    paragraph=item["paragraph"], document_role=document_role))
+        if native["unbalanced_fields"]:
+            findings.append(_finding("word_ref_incomplete_field_structure", "warning",
+                "Unbalanced field markers in this document; the native field inventory may be incomplete.",
+                document_role=document_role))
     findings.extend(_check_text(index, lint_options.get("check_units", True)))
     format_findings, pending, executed = _check_format(index, selected)
     findings.extend(format_findings)
@@ -352,6 +363,7 @@ def lint_index(index, selected=None, *, companions=(), document_role="provided")
         "source": index["source"], "source_sha256": index["source_sha256"],
         "spec": selected.get("name") if selected else None,
         "status": "review" if findings or manual_review or duplicates or any(r["status"]=="parent_only_unverified" for r in refs) else "found",
+        **({"native_word_references": dict(native, document_role=document_role)} if native is not None else {}),
         "citation_bindings": refs, "cross_document_duplicate_captions":duplicates,
         "citation_boundary": "Caption text only. Parent lookup does not prove a subpanel, image content, Word REF target or scientific claim.",
         "findings": findings,

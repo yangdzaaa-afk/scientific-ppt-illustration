@@ -282,7 +282,10 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 parameters["calibrated_nm_per_px"]=micro["calibration"]["step_nm"]
             receipt["delivery_boundary"]="Hybrid preserves original photograph; annotations only, not particle counts"
         elif mode=="explicit_joint_lint":
+            from caption_bindings import native_refs_requested
             receipt["delivery_boundary"]="Read-only; declared order is main then SI. No figure, Word field refresh or journal compliance is certified."
+            if native_refs_requested(plan["request"]):
+                receipt["delivery_boundary"] += " Inspect saved local main-story REF/PAGEREF bookmarks separately in each DOCX; never resolve across files."
             if args.get("companion") and not args.get("source_role_issue"):
                 roles=[]
                 for i,role in enumerate(("main","si"),1):
