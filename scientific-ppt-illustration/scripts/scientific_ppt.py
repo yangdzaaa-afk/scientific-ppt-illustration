@@ -613,7 +613,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                 tables, jobs = inputs(source_paths[0], source_paths[1:], bind_wt=True)
                 check_modes(request,jobs)
                 source_paths = [source_paths[0], *tables]
-                analysis_jobs = {"jobs":jobs, "tables":[str(f.relative_to(source_paths[0].parent)) for f in tables]}
+                analysis_jobs = {"jobs":jobs, "tables":[f.relative_to(source_paths[0].parent).as_posix() for f in tables]}
             except (OSError, ValueError, TypeError) as error:
                 source_role_issue = str(error)
     if routed["route"]=="figure_source_inspection" and "pptx_object_inventory" in routed.get("matched_triggers",[]):

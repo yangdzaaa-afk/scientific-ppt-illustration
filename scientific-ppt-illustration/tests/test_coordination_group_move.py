@@ -22,11 +22,11 @@ def digest(p):return sha256(p.read_bytes()).hexdigest()
 @pytest.fixture(scope='module')
 def examples(tmp_path_factory):
     root=tmp_path_factory.mktemp('coord-src')
-    g=json.loads((K/'examples/coordination-bridges.json').read_text())
+    g=json.loads((K/'examples/coordination-bridges.json').read_text(encoding="utf-8"))
     d={'pages':[{'kind':'biomolecules','view':'coordination','title':'Two authored groups','entries':[
         {'geometry':'square_planar','centre':'Pd','ligands':[b,b,'NH_{3}','H_{3}N'],'charge':0,'stereochemistry':'cis'} for b in ('Br','Cl')]}]}
     for k,spec in [('gallery',g),('different',d)]:
-        (root/(k+'.json')).write_text(json.dumps(spec,ensure_ascii=False));build(spec,root/(k+'.pptx'))
+        (root/(k+'.json')).write_text(json.dumps(spec,ensure_ascii=False),encoding="utf-8");build(spec,root/(k+'.pptx'))
     return root
 
 @pytest.mark.parametrize('q,kind,centre,ligand',[(Q,'cis','Pt',None),(L,'cis','Pd','Br'),
@@ -51,7 +51,7 @@ def test_real_target_only(examples,tmp_path,q,input,slide,shape,delta):
     assert b['state']=='bound_not_executed' and b['source_sha256']==before and target['shape_id']==shape
     result=run_request(q,sources=[src],destination=out)
     assert result['status']=='succeeded' and result['artifacts']['result_1']['metadata']['report']['coordination_target']==target
-    spec=json.loads((examples/(input+'.json')).read_text())
+    spec=json.loads((examples/(input+'.json')).read_text(encoding="utf-8"))
     assert verify_coordination(out,spec['pages'])==verify_coordination(src,spec['pages'])
     with ZipFile(src) as a,ZipFile(out) as c:
         k=f'ppt/slides/slide{slide}.xml'

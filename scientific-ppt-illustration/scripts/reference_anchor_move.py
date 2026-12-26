@@ -147,11 +147,21 @@ def bind(paths,edit,frozen):
         raise ValueError('Malformed or incomplete anchor report/native package') from err
 
 
+def output_path(destination):
+    """Use extended Windows paths for staging without changing the public receipt."""
+    path = Path(destination)
+    if path.drive and len(str(path)) >= 220 and not str(path).startswith("\\\\?\\"):
+        full = str(path.resolve())
+        return Path("\\\\?\\UNC\\" + full[2:] if full.startswith("\\\\") else "\\\\?\\" + full)
+    return path
+
+
 def execute(paths,edit,frozen,destination,*,expected_binding):
     from lxml import etree as E
     from edit_native import N,_shapes,_patch_input,META_NS
     from reference_update import refresh
-    destination=Path(destination)
+    display=Path(destination)
+    destination=output_path(display)
     if destination.exists() or destination.is_symlink() or destination.suffix:raise ValueError('Supply a new bundle directory, not a file or existing location')
     info,original,ppt,before=bind(paths,edit,frozen)
     if info!=expected_binding:raise ValueError('Anchor source binding changed before execution')
@@ -190,4 +200,4 @@ def execute(paths,edit,frozen,destination,*,expected_binding):
         out.rename(destination)
     return {'workflow':'reference_anchor_move','delivery_mode':'Native','review_required':True,'source_sha256':info['source_sha256'],
             'original_raster_checked':info['original_raster_checked'],'target':target,'delta_source_px':delta,'refresh':detail,
-            'updated_pptx':str(destination/'figure.pptx'),'updated_report':str(destination/'reconstruction.json'),'updated_figure_sha256':digest}
+            'updated_pptx':str(display/'figure.pptx'),'updated_report':str(display/'reconstruction.json'),'updated_figure_sha256':digest}

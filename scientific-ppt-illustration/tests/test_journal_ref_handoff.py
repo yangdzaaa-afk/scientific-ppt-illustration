@@ -58,7 +58,7 @@ def test_native_check_runs_on_two_delivered_parts(tmp_path,q):
     assert state["status"]=="succeeded",state["nodes"]
     assert {p.name for p in out.iterdir()}=={"main.docx","SI.docx","journal-review.json"}
     assert all(p["status"]=="succeeded" for p in state["requested_deliverables"])
-    r=json.loads((out/"journal-review.json").read_text());m=r["lint"];s=m["companion"]
+    r=json.loads((out/"journal-review.json").read_text(encoding="utf-8"));m=r["lint"];s=m["companion"]
     assert r["format"]["revisions"]>0 and r["format"]["format_reversal_verified"]
     assert m["source_sha256"]==H(out/"main.docx")!=H(ps[0])
     assert s["source_sha256"]==H(out/"SI.docx")==H(ps[1])
@@ -83,7 +83,7 @@ def test_native_check_runs_on_two_delivered_parts(tmp_path,q):
 def test_protection_is_not_inspection_and_role_selection_does_not_spread(tmp_path,suffix,roles):
     state,_,out=run(tmp_path,BASE+"，"+suffix)
     assert state['status']=='succeeded',state['nodes']
-    r=json.loads((out/'journal-review.json').read_text())['lint']
+    r=json.loads((out/'journal-review.json').read_text(encoding="utf-8"))['lint']
     assert {role for role,p in [('main',r),('si',r['companion'])] if 'native_word_references' in p}==roles
 
 @pytest.mark.parametrize("q",[
@@ -129,7 +129,7 @@ def test_second_stage_only_peels_complete_readonly_protections(tmp_path,suffix,o
     state,ps,out=run(tmp_path,q)
     assert out.is_dir() == ok and state["status"] == ("succeeded" if ok else "needs_input")
     if ok:
-        lint=json.loads((out/"journal-review.json").read_text())["lint"]
+        lint=json.loads((out/"journal-review.json").read_text(encoding="utf-8"))["lint"]
         assert lint["native_word_references"]["counts"]=={"stale_cache":1}
         assert lint["companion"]["native_word_references"]["counts"]=={"not_found_in_main_story":1}
         assert H(out/"SI.docx")==H(ps[1])
