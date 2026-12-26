@@ -70,3 +70,10 @@ python scripts/origin_figures.py build work/series/request.json work/series/seri
 助手可在 panel 设置 `"group_curves":"require"` 强制以上条件（不满足则报错），或 `"off"` 保留独立曲线。未指定时默认 `"off"`，沿用原有普通绘图。主动选 `"auto"` 时也不把不同轴、不同图型、误差棒、模板、逐条指定线型或含独立绘图装饰的对象硬凑一组；不会重排既有 OPJU 或更改可拖动放大圈逻辑。来源：[OriginLab 原生组控制](https://docs.originlab.com/python/examples/graphing/)及[组的递增样式与配色](https://docs.originlab.com/originc/examples/accessing-group-plots-format/)。
 
 自然语言入口：给出一个共享 X 的表，直接说“用 Origin 在同一图框绘制原生分组折线，第一列为 X，其余列为 Y，纵轴为‘归一化吸收’，组内批量换色”。助手将列角色、原横轴表头和指定纵轴写入执行计划，使用 `group_curves=require`，纵轴名不明确或输入只有一条曲线时会说明缺项。传入新 `.opju` 路径得到独立可编辑图，传新目录走已有 PPT 嵌入图构建流程。此宿主选项须用 Windows Origin 验收；未明确要求分组时不改变既有输出。
+
+
+明确要**新建可编辑的 Origin 嵌入 PPT**时，可在上述指令后写“并作为可编辑 Origin 对象嵌入新建 PPT，保留原始数据和图例”。给一个表；横轴单位应写在第一列列名中，纵轴名要有依据。只读简报列出行数、表头、原始系列顺序与指纹。真正执行须在已注册的 Windows OriginPro + PowerPoint 上，明确 `--allow-host` 并指定**新目录**，该路径将含 `figures.pptx`、`index.json` 和源项目，而不是往已有 PPT 插页或把图贴成图片。桌面执行要使用剪贴板。
+
+此明确嵌入模式在公布新目录前，从实际保存的 PPTX 提取原生 OLE 内容并以私有 Origin 会话重开，检查原始 `PanelData` 表的列名、每个数值、组序和原生颜色递增表，以及可见图例的系列链接。如果只有独立线条、缺工作表/组或图例断开，就不公布。结果索引的 `embedded_group_check` 是这个重开检查；**不是** PowerPoint 双击、修改并回写的实机证明。已有 PPT 的编辑另用已绑定的面板修订入口；独立 OPJU 的整组换色见[工程修订](origin-changes.md)。未明确嵌入的原有 OPJU 构建、普通多线、放大圈和外部工程恢复路径不变。
+
+仅对这条明确的原生分组 PPT 请求，复制页时在私有 Origin 会话里临时启用完整工作表（[OriginLab FAQ‑843，@SOW](https://docs.originlab.com/quick-help/how-to-save-column-label-with-graph/)），再恢复原值；不更改用户偏好。手动验收时请在装有注册 Origin 的 Windows PowerPoint 中双击图，或选择“Origin Graph 对象 → 打开/编辑”，在 Origin 中修改组调色板、更新文档并重新打开 PPT。Office 原位编辑可隐藏工作表窗口，不能替代完整 Origin 打开（[OriginLab OLE 编辑说明](https://docs.originlab.com/origin-help/paste-embed-ole/)）。

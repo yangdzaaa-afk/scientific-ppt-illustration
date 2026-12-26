@@ -170,6 +170,9 @@ def _missing_parameters(action, execution):
         fields = []
     if route == "scientific_data_plot" and (args.get("native_grouped_raw") or {}).get("missing"):
         fields.append(args["native_grouped_raw"]["missing"])
+    if (route=="scientific_data_plot" and (args.get("native_grouped_raw") or {}).get("delivery")=="embedded_origin_bundle"
+            and args.get("destination") and Path(args["destination"]).suffix):
+        return ["An embedded Origin PPT build needs a new bundle directory (figures.pptx and index.json), not a standalone file"]
     if route == "scientific_data_plot" and args.get("raw_overlay_needs_spec"):
         fields.append("Origin overlay plot specification JSON (columns, axes and output mapping)")
     if route == "figure_print" and args.get("source_artifact") == "result_1":
@@ -1075,8 +1078,21 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         destination = Path(args["destination"]).absolute()
         if not _is_origin_analysis(source):
             group_panel = (args.get("native_grouped_raw") or {}).get("panel")
-            target = _origin_build(source, destination, group_panel=group_panel) if group_panel else _origin_build(source, destination)
-            report = {"edit_writeback": "not tested", "visual_validation": "not_run"}
+            grouped=args.get("native_grouped_raw") or {}
+            from route_support import _group_ppt_delivery, grouped_raw_request, origin_group_build_intent
+            text=manifest.metadata.get("request_text","")
+            if (grouped.get("delivery")=="embedded_origin_bundle"
+                    or (origin_group_build_intent(text) and _group_ppt_delivery(text)[1])):
+                if (grouped.get("delivery")!="embedded_origin_bundle" or set(frozen)!={source}
+                        or grouped_raw_request(text,source)!=grouped):
+                    raise ValueError("Unbound grouped Origin table or PPT delivery")
+                target=_origin_build(source,destination,group_panel=group_panel,
+                                     required_group={"table":grouped["table"],"source_sha256":frozen[source]})
+                checked=json.loads((target.parent/"index.json").read_text(encoding="utf-8-sig"))["embedded_group_check"]
+                report={"embedded_group_check":checked,"activation":"not tested","edit_writeback":"not tested"}
+            else:
+                target = _origin_build(source, destination, group_panel=group_panel) if group_panel else _origin_build(source, destination)
+                report = {"edit_writeback": "not tested", "visual_validation": "not_run"}
         else:
             # Analysis jobs JSON: analyze() computes the peak fit / DRT / DOS ...
             # analysis and derives a figures request, then Origin builds it.
@@ -1536,22 +1552,43 @@ def _origin_analysis_build(source, destination, analyze, build):
     return destination / "figures.pptx", report
 
 
-def _origin_build(source, destination, *, group_panel=None):
+def _origin_build(source, destination, *, group_panel=None, required_group=None):
     """Keep a failed desktop build out of the requested output path."""
     from origin_figures import build
 
     explicit = {"group_panel": group_panel} if group_panel is not None else {}
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
+    if required_group is not None:
+        from hashlib import sha256
+        explicit["preserve_group_sheet"] = True
+        if destination.suffix or group_panel is None or sha256(source.read_bytes()).hexdigest()!=required_group["source_sha256"]:
+            raise ValueError("Supply the original unchanged source and a new directory for the grouped Origin OLE bundle")
     if destination.suffix.lower() == ".opju":
         build(source, destination, **explicit)
         return destination
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as tmp:
         stage = Path(tmp) / "figures"
-        build(source, stage, **explicit)
+        try:
+            build(source, stage, **explicit)
+        except ModuleNotFoundError as exc:
+            if required_group is not None and exc.name in {"originpro","win32api","win32event","win32process","win32com","pythoncom"}:
+                raise RuntimeError("Creating and reopening editable Origin OLE requires Windows OriginPro and PowerPoint; no fallback image") from exc
+            raise
         index = stage / "index.json"
         data = json.loads(index.read_text("utf-8-sig"))
+        if required_group is not None:
+            from origin_figures import recover
+            verify=Path(tmp)/"readback"
+            recover(stage,verify,required_group=required_group)
+            actual=json.loads((verify/"verification.json").read_text("utf-8-sig"))["1/panel1"]
+            table=required_group["table"]
+            if (actual.get("equal") is not True or actual.get("compared")!=table["rows"]*len(table["columns"])
+                    or (actual.get("group") or {}).get("source_series")!=table["columns"][1:]
+                    or sha256(source.read_bytes()).hexdigest()!=required_group["source_sha256"]):
+                raise ValueError("Embedded Origin group did not pass source, data and legend readback")
+            data["embedded_group_check"]=actual
         data["source_base"] = (os.path.relpath(source.parent, destination)
                                if source.drive == destination.drive else str(source.parent))
         index.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")

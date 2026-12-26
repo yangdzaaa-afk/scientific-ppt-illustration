@@ -10,6 +10,7 @@ def source_mode(plan):
     if plan.get("saved_panel_order"):return "saved_panel_order"
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
+    if route=="scientific_data_plot" and "native_grouped_raw_lines" in plan["route"].get("matched_triggers",[]):return "origin_grouped_raw"
     if route == "scene_workflow" and plan["sources"] and Path(plan["sources"][0]).suffix.lower() == ".json":
         return "scene_request"
     if plan.get("portable_sphere_edit"):return "portable_sphere_edit"
@@ -45,6 +46,7 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
+    "origin_grouped_raw": ("origin_figures.build","new OPJU or new output directory",["one raw shared-X numeric table","declared X/Y column roles and common ordinate title","private registered Windows OriginPro; PowerPoint additionally for an embedded PPT"]),
     "pdf_type_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive point-size threshold"]),
     "saved_panel_order": ("edit_native.patch_pptx","new .pptx",["one saved native PPTX","explicit slide, complete ordered panel identities and companion labels","one existing row or column; retain current sizes"]),
     "reference_anchor_move": ("reference_update.refresh","new directory",["exact saved flat native PPTX and its matching reconstruction.json","page, unique label, physical displacement and explicit logical-anchor intent; original reference raster optional"]),
@@ -94,7 +96,20 @@ def describe_binding(mode, plan, args, *, inspect_content):
     # These existing source validators are also used by the actual builders.
     # Do not run the solver/mesh extractor, compile scenes, or open a desktop.
     try:
-        if mode=="pdf_type_review":
+        if mode=="origin_grouped_raw":
+            group=args.get("native_grouped_raw",{})
+            if group.get("panel"):
+                from hashlib import sha256
+                if inspect_content and (path is None or sha256(path.read_bytes()).hexdigest()!=digest):
+                    raise ValueError("The grouped Origin table changed during inspection")
+                receipt.update(source_sha256=digest,table=group["table"])
+                parameters={"panel":group["panel"],"series_in_source_order":group["table"]["columns"][1:]}
+                if group.get("delivery"):
+                    parameters["delivery"]=group["delivery"]
+                    receipt["run_output"]="--output <new directory containing figures.pptx and index.json>"
+            receipt["delivery_boundary"]=("A new editable Origin OLE PPT bundle requires private Windows OriginPro and PowerPoint, including clipboard use; verification reopens the embedded project. Desktop double-click and write-back are separate, untested."
+                if group.get("delivery") else "A native project requires Windows OriginPro; a PPT bundle additionally requires PowerPoint and the clipboard. No native host was started by discovery.")
+        elif mode=="pdf_type_review":
             parameters=plan['pdf_type_review']
             receipt.update(args.get('pdf_type_binding',{}))
             if args.get('source_role_issue') and (plan['sources'] or parameters.get('issue')):receipt['input_issue']=args['source_role_issue']
