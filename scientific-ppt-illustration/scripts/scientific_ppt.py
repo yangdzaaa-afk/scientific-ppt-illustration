@@ -1669,6 +1669,10 @@ def _brief_result(state):
                     for role, item in (("main",report["lint"]), ("si",report["lint"]["companion"]))}
             if state["metadata"]["route"] == "analysis_jobs_prepare" and "wt_condition_summary" in report:
                 summary["wt_condition_summary"] = report["wt_condition_summary"]
+            if state["metadata"]["route"] == "analysis_jobs_prepare" and "peak_fit_summary" in report:
+                from analysis_handoff import brief_peak_fit
+                summary.update({k: report[k] for k in ("analysis", "figure_request", "host_started", "figure_created")})
+                summary["peak_fit_summary"] = brief_peak_fit(report["peak_fit_summary"])
             if state["metadata"]["route"] == "scientific_data_plot" and report.get("xps"):
                 xps = report["xps"]
                 maxima = xps["maxima_eV"]

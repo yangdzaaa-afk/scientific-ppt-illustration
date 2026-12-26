@@ -137,6 +137,36 @@ def inputs(config, supplied=(), *, bind_wt=False):
     return declared, [{'id':j['id'],'mode':j['mode'], **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {})} for j in cfg['jobs']]
 
 
+def peak_fit_summary(jobs, report):
+    """Propagate measured rank and existing warnings, never infer experimental resolution."""
+    rows = []
+    for job in jobs:
+        if job['mode'] != 'peaks':
+            continue
+        result = report[job['id'].lower()]['results']
+        area = result['area_identifiability']
+        row = {'job': job['id'], 'sampled_area_rank': area['sampled_area_rank'],
+               'free_area_directions': area['free_area_directions'],
+               'optimizer_rank': result['rank'], 'optimizer_free': result['free']}
+        if result.get('warning'):
+            row['warning'] = result['warning']
+        rows.append(row)
+    if rows:
+        return {'practical_separation': 'not_assessed', 'jobs': rows, 'job_count': len(rows),
+                'warning_count': sum('warning' in row for row in rows)}
+
+
+def brief_peak_fit(summary):
+    """The full handoff lists all fits. Prioritize actual warnings in bounded examples."""
+    rows = summary['jobs']
+    if len(rows) <= 4:
+        return summary
+    examples = sorted(rows, key=lambda row: 'warning' not in row)[:4]
+    return {**summary, 'jobs': examples, 'additional_jobs': len(rows)-len(examples),
+            'additional_warnings': summary['warning_count']-sum('warning' in row for row in examples),
+            'details': 'handoff.json lists every job; analysis.json contains detailed fit diagnostics.'}
+
+
 def prepare(config, destination, frozen, *, request=""):
     """Analyze immutable copies, retaining all derived CSVs and build handoff."""
     from origin_analysis import analyze
@@ -191,6 +221,8 @@ def prepare(config, destination, frozen, *, request=""):
                  'source_sha256':{p.relative_to(config.parent).as_posix():frozen[p.resolve()] for p in paths},
                  'derived_sha256':{f.name:_digest(f) for f in sorted(out.iterdir())},
                  'host_started':False,'figure_created':False,'scientific_scope':'Results follow the supplied jobs, not an independent confirmation of the model or mechanism.'}
+        if peak_fits := peak_fit_summary(jobs, report):
+            receipt["peak_fit_summary"] = peak_fits
         if wt_checks:
             from collections import Counter
             receipt["wt_condition_summary"] = {"counts":dict(Counter(c["status"] for c in wt_checks)),
