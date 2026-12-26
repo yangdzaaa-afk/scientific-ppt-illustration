@@ -758,6 +758,7 @@ def analyze(config, folder):
     folder.parent.mkdir(exist_ok=True, parents=True)
     report = {}
     panels = []
+    panel_owners = {}  # Whole portable output namespace, independent of the staging filesystem.
     with TemporaryDirectory(dir=folder.parent) as tmp:
         root = Path(tmp)
         last_table = None
@@ -837,6 +838,12 @@ def analyze(config, folder):
             for suffix, headers, values, panel in graphs:
                 stem = key + suffix
                 filename = stem + ".csv"
+                folded = stem.casefold()  # The next Origin batch also requires case-insensitively distinct panel IDs.
+                if folded in panel_owners:
+                    previous_job, previous_file = panel_owners[folded]
+                    raise ValueError(f"Portable panel/CSV name collision: {previous_job!r} generated {previous_file!r}; "
+                                     f"{key!r} generated {filename!r}. Choose distinct job IDs; no automatic renaming.")
+                panel_owners[folded] = (key, filename)
                 with (root / filename).open("x", encoding="utf-8", newline="") as f:
                     writer = csv.writer(f)
                     if headers:
