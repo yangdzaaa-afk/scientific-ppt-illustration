@@ -1,6 +1,6 @@
 # 统一入口覆盖审计（review P1）
 
-> **复审说明：** 52 是登记并可派发的业务入口数，不是任意复合指令的完成率。64/64 为旧环境的人工判据。现在的探针分别记录运行结果、产物、实际算法调用和产物断言，缺少主机不能算通过。读源码不能替代原生 Office/Origin 验收。
+> **复审说明：** 当前 56 是登记并可派发的业务入口数，不是任意复合指令的完成率。64/64 为旧环境的人工判据。现在的探针分别记录运行结果、产物、实际算法调用和产物断言，缺少主机不能算通过。读源码不能替代原生 Office/Origin 验收。
 >
 > 显式两步例：给校准的 TEM PPTX 加 100 nm 比例尺，然后按 90 mm 宽导出 PDF。提供原 PPTX、校准 JSON 和一个新输出路径，启用宿主后，第二步仅消费第一步产生且哈希已核对的 PPTX。指定 `figure.pptx` 时导出在同级 `figure.print/`；指定新目录时生成 `candidate.pptx` 和 `print/`。缺输入在写文件前报告；后端失败保留逐项结果，不将已有 PPTX 当成 PDF 已交付。这个串联不代表支持任意跨路由链。对未支持的后续请求请拆分并核对所需交付物。
 
@@ -52,16 +52,16 @@
 | 规划中（planned）能力数 | 9 |
 | 实现文件缺失数（能力 implementation 列表） | 0 |
 | 声明路由数（task_router.ROUTES） | 46 |
-| 内联路由数（_local_route/_route_uncached） | 8 |
+| 内联路由数（_local_route/_route_uncached） | 9 |
 | route_task 顶层路由数 | 1 |
 | 仅建议回退（不可执行）路由数 | 1 |
-| 可执行路由总数 | 55 |
-| run_request 可接受的路由数 | 55 |
+| 可执行路由总数 | 56 |
+| run_request 可接受的路由数 | 56 |
 | 有派发分支但不可执行的路由数 | 0 |
 | 可执行但缺派发分支的路由数 | 0 |
 | primary 脚本缺失的路由数 | 0 |
 | primary 不在执行链迁移闭包内的路由数 | 0 |
-| primary 未被任何能力 implementation 收录的路由数 | 11 |
+| primary 未被任何能力 implementation 收录的路由数 | 12 |
 | 被声明路由 capability_ids 引用的能力数 | 30 |
 | 被任意路由（含内联/建议）引用的能力数 | 32 |
 | 未被声明路由引用的能力数 | 100 |
@@ -69,15 +69,15 @@
 | 档位 B（经执行链间接导入）能力数 | 54 |
 | 档位 C（仅直接脚本）能力数 | 10 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
-| 路由执行链传递导入闭包脚本数 | 255 |
-| scripts 目录 Python 文件数 | 318 |
-| 未被任何能力 implementation 收录的脚本数 | 97 |
+| 路由执行链传递导入闭包脚本数 | 257 |
+| scripts 目录 Python 文件数 | 319 |
+| 未被任何能力 implementation 收录的脚本数 | 98 |
 | science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->
 
 （本表由 `tools/entry_coverage_audit.py` 生成；`tests/test_entry_coverage_report.py::test_report_snapshot_matches_recomputed_audit` 逐行复算比对。）
 
-读法：52 = 46 声明 + 5 内联 + 1 `route_task`；另有 1 条仅建议回退 `scientific_ppt_illustration`，不计入可执行。可执行 / 接受 / 有派发分支都是 52（无缺口）。A 档 31 = 30 条声明引用 + `C121`（origin_curve_analysis 的内联建议）；WS16 新增 `scene_compile`（C077+C109）、`crystal_structure`（C070）与 `scene_workflow`（C047+C077+C079，C047 升为 A 档）。B 档 55 是"模块可被导入"的粗粒度间接，不等于功能被执行：`docs/indirect-capability-verification.md`（快照 4934008 的 63 条）逐条构造 `run_request` 任务实测。WS16 把 Scene IR 编译路由 `scene_compile`/`crystal_structure` 与场景工作流路由 `scene_workflow`（C047+C077+C079）接入后按新场景复跑（64 条，含新进入闭包的 C053 可变宽度路径）：executed 64 / imported_only 0 / not_reached 0，功能证据 yes 64 / partial 0 / no 0——较 WS13 的 yes 17 明显提升；原 8 条 partial 的未执行部分（contact_shadow/native_metal_sphere、主题 API、scene_update/versions/baseline/resolution、path_algorithms/path_geometry、world 渐变）均已接进统一入口并由探针任务实测执行。
+读法：当前 56 = 46 声明 + 9 内联 + 1 `route_task`；另有 1 条仅建议回退 `scientific_ppt_illustration`，不计入可执行。可执行 / 接受 / 有派发分支都是 56（无缺口）。当前 A 档 32、B 档 54；后文 WS16 的 52 路及 A31/B55 是历史快照，不等于当前逐路实际功能通过。WS16 新增 `scene_compile`（C077+C109）、`crystal_structure`（C070）与 `scene_workflow`（C047+C077+C079，C047 升为 A 档）。B 档 55 是"模块可被导入"的粗粒度间接，不等于功能被执行：`docs/indirect-capability-verification.md`（快照 4934008 的 63 条）逐条构造 `run_request` 任务实测。WS16 把 Scene IR 编译路由 `scene_compile`/`crystal_structure` 与场景工作流路由 `scene_workflow`（C047+C077+C079）接入后按新场景复跑（64 条，含新进入闭包的 C053 可变宽度路径）：executed 64 / imported_only 0 / not_reached 0，功能证据 yes 64 / partial 0 / no 0——较 WS13 的 yes 17 明显提升；原 8 条 partial 的未执行部分（contact_shadow/native_metal_sphere、主题 API、scene_update/versions/baseline/resolution、path_algorithms/path_geometry、world 渐变）均已接进统一入口并由探针任务实测执行。
 
 ## 3. 路由覆盖总表
 
@@ -132,6 +132,7 @@
 | `template_style` | `scripts/template_profile.py` | ROUTES | 原生/文件；source, roles JSON or profile JSON, destination（按源后缀绑定 learn/apply/check/learn-apply；reuse-master 另需 allow_host） | L584: template_profile | 2 / 15 | 新增（WS14）：C102 从参考 PPT/POTX 学习统一字段并套用；冲突需 overrides，不写文件 |
 | `vesta_batch_si` | `scripts/vesta_si.py` | ROUTES | 宿主；source, destination, allow_host | L840: vesta_si | 8 / 1 | WS14：primary 改为实际执行的 vesta_si；vesta_plan（生成 job）列 secondary |
 | `word_document_revision` | `scripts/manuscript_objects.py` | ROUTES | 原生/文件；source, changes, destination | L522: manuscript_objects | 11 / 1 | primary 未被能力收录；capability_ids=C016+C126（WS14） |
+| `analysis_jobs_prepare` | `scripts/origin_analysis.py` | inline | 原生/文件；已明确的数值 jobs JSON 及工程内本地表、全新输出目录，无需 host | L1043: analysis_handoff（复用 origin_analysis.analyze） | 13 / 0 | C017+C121：分析报告、派生表和可迁移建图 request.json；不称已完成原生建图 |
 | `chemdraw_revision` | `scripts/chemdraw_update.py` | inline | 宿主；source, cdx, changes, destination, allow_host | L645: check_chemdraw, chemdraw_update | 4 / 0 |  |
 | `figure_source_inspection` | `scripts/origin_figures.py` | inline | 只读；source | L718: edit_native, origin_figures | 18 / 1 |  |
 | `image_placement` | `scripts/graphical_abstract.py` | route_task | 原生/文件；source, destination | L834: graphical_abstract | 3 / 1 |  |
@@ -173,7 +174,7 @@
 
 | 能力 | 名称 | 类别 | 状态 | 档位 | 路由 | 核实说明 |
 | --- | --- | --- | --- | --- | --- | --- |
-| C017 | Origin 科研曲线、坐标轴与图例 | science | partial | A_route | figure_source_inspection, origin_curve_analysis, origin_curve_style, origin_lens, origin_pie, origin_spectra, scientific_data_plot | `origin_figures` 是 3 条路由的主脚本；分析派生链已接入（WS12，P0-1） |
+| C017 | Origin 科研曲线、坐标轴与图例 | science | partial | A_route | analysis_jobs_prepare, figure_source_inspection, origin_curve_analysis, origin_curve_style, origin_lens, origin_pie, origin_spectra, scientific_data_plot | `origin_figures` 是 3 条路由的主脚本；分析派生链已接入（WS12，P0-1） |
 | C019 | 科研参数化对象 | science | partial | B_indirect | — | `experimental_device_scene` 主脚本收录；无独立路由 |
 | C030 | 科学场可视化 | science | partial | A_route | field_panels | `field_panels`；`neb`/`neb_projection`/`free_energy`/`bands`/`dos`/`pdos` 经 `visual_fields` 间接到 `origin_analysis.derive` |
 | C031 | 等值面与体数据 | science | partial | A_route | native_cube_surface | 明示原生交付走 Cube→可编辑 mesh；渲染仍走既有路径 |
@@ -199,7 +200,7 @@
 | C116 | 多面板 Figure 智能组图与已有图稿重排 | publication | implemented | A_route | figure_reflow | `figure_reflow`；`scientific_data_plot`/`origin_curve_analysis` 亦可组图 |
 | C119 | 显微图排版、局部放大与比例尺 | science | implemented | A_route | microscopy | `microscopy`：配置 JSON 走 `visual_micro`，PPTX 源走 `micrograph_scale.run`（WS12，P0-3） |
 | C120 | 从科研图稿编排学术汇报 | publication | implemented | A_route | research_talk | 路由 `research_talk` 主脚本即 `research_talk.py`，已声明 C120（WS14）；WS13 实测 `academic_talk.build`/`research_talk.build` 执行 |
-| C121 | 科研数据筛选与模型结果图 | science | partial | A_route | origin_curve_analysis（内联建议） | `origin_screening`/`origin_publication` 经 `origin_analysis.analyze` 可达（WS12，P0-1）；未写入声明 `capability_ids` |
+| C121 | 科研数据筛选与模型结果图 | science | partial | A_route | analysis_jobs_prepare, origin_curve_analysis（内联建议） | `origin_screening`/`origin_publication` 经 `origin_analysis.analyze` 可达（WS12，P0-1）；未写入声明 `capability_ids` |
 | C122 | Graphical Abstract 与已有科研面板组合 | publication | partial | A_route | graphical_abstract, image_placement | `graphical_abstract` + `image_placement` |
 | C125 | 科研实体统一身份与别名注册 | workflow | implemented | A_route | paper_visual_consistency, style_audit | `paper_visual_consistency` / `style_audit` |
 | C126 | 正文、图注、SI 与 PPT 联合语义分析 | workflow | implemented | A_route | journal_guidelines, manuscript_format, manuscript_lint, manuscript_semantics, paper_visual_consistency, style_audit | 期刊 / 文稿 / 语义 / 配色多条路由 |

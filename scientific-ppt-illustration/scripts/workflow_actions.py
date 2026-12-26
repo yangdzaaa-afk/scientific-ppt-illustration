@@ -60,7 +60,7 @@ _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
     "word_document_revision", "scientific_text_formatting", "chemdraw_revision", "manuscript_format",
     "journal_guidelines", "template_style", "figure_contract", "scene_compile", "crystal_structure",
-    "scene_workflow", "native_cube_surface", "xrd_peak_figure",
+    "scene_workflow", "native_cube_surface", "xrd_peak_figure", "analysis_jobs_prepare",
 }
 
 
@@ -113,6 +113,8 @@ def _missing_parameters(action, execution):
         return [k for k in ("source","anchor_receipt","destination") if not args.get(k)]
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
         return ["explicit action or direct script required"]
+    if route == "analysis_jobs_prepare" and not args.get("analysis_jobs"):
+        return ["Use an explicitly bound numerical jobs JSON and its existing local tables"]
     if route == "xrd_peak_figure" and (args.get("xrd_chart") or {}).get("missing"):
         return [args["xrd_chart"]["missing"]]
     if route == "reference_figure_reconstruction" and args.get("reference_plan_required"):
@@ -1038,6 +1040,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             raise ValueError(spec["missing"])
         report = portable_peak_figure(source, destination, spec, frozen[source])
         target = destination / "figure.pptx"
+    elif route == "analysis_jobs_prepare":
+        from analysis_handoff import intent, prepare
+        if intent(manifest.metadata["request_text"]) is not True:
+            raise ValueError("Cannot collapse an additional operation into an analysis-only handoff")
+        target,report=prepare(source,destination,frozen,request=manifest.metadata["request_text"])
     elif route == "xanes_report":
         from origin_spectra import raw_xanes_report
         from route_support import xanes_report_parameters
@@ -1523,6 +1530,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         # A single new deck with transplanted native motion timelines, not a bundle.
         metadata.update(bundle=False, review_required=True,
                         completion_claim="candidate_written_review_pending")
+    if route == "analysis_jobs_prepare":
+        metadata.update(bundle=True, status="prepared", host_started=False, review_required=True,
+                        completion_claim="numerical_results_and_plot_inputs_only")
     if route == "figure_print":
         metadata.update(bundle=True, review_required=True)
     if route == "template_style":

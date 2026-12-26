@@ -42,7 +42,7 @@ def source_mode(plan):
         return "raw_micrograph"
     if plan.get("bound_scale_edit"):
         return "bound_micrograph_edit"
-    if route in {"native_cube_surface","xrd_peak_figure","xanes_report"}:
+    if route in {"analysis_jobs_prepare","native_cube_surface","xrd_peak_figure","xanes_report"}:
         return route
     if route == "reference_figure_reconstruction" and plan.get("reference_inspection"):
         return route
@@ -85,6 +85,7 @@ _DESCRIPTIONS = {
                        ["original single-frame image", "explicit Hybrid/keep-photo request", "calibrated pixel size for a physical bar or reviewed source-pixel ROI"]),
     "bound_micrograph_edit": ("raw_micrograph.revise_bar","new .pptx",
                              ["existing source-bound microscopy PPTX", "panel and new physical bar length"]),
+    "analysis_jobs_prepare": ("origin_analysis.analyze","new directory",["one supplied jobs JSON and its local numerical tables"]),
     "native_cube_surface": ("native_cube_surface.build","new .pptx or output directory",
                             ["scalar .cube/.cub", "explicit isovalue or source-bound options JSON"]),
     "xrd_peak_figure": ("xrd_pipeline.portable_peak_figure","new output directory",
@@ -140,6 +141,9 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 receipt["input_issue"] = args["source_role_issue"]
             receipt["delivery_boundary"] = ("Group membership and the saved worksheet/legend are not verified by discovery. "
                 "Private Windows OriginPro must inspect the selected group and reopen the new OPJU; no PPT or OLE write-back.")
+        elif mode=="analysis_jobs_prepare":
+            parameters = args.get("analysis_jobs",{})
+            receipt.update(source_sha256=digest,delivery_boundary="Only numerical results, derived tables and reusable request.json; no Origin project, native Office graphic or manuscript has been created.")
         elif mode=="origin_grouped_raw":
             group=args.get("native_grouped_raw",{})
             if group.get("panel"):
