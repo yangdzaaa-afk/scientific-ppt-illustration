@@ -4,6 +4,7 @@
 from contextlib import ExitStack
 from decimal import Decimal
 from pathlib import Path
+from typing import NamedTuple
 import re
 from zipfile import ZipFile
 
@@ -113,24 +114,86 @@ def _run_text(run):
     return text
 
 
+class _WordGroup(NamedTuple):
+    paragraph: object
+    raw: str
+    text: str
+    ordinal: int
+    before: str | None
+    after: str | None
+
+
+_ANCHORS={W+k for k in ("bookmarkStart","bookmarkEnd","proofErr","commentRangeStart","commentRangeEnd")}
+
+
+def _anchor(node):
+    return node.tag in _ANCHORS and not len(node)
+
+
+def _next_content(node, *, preceding=False):
+    """Skip only non-displaying Word anchors/empty runs, not fields or revisions."""
+    for sibling in node.itersiblings(preceding=preceding):
+        if _anchor(sibling):
+            continue
+        if sibling.tag==W+"pPr" and sibling.getprevious() is None:
+            continue
+        if sibling.tag==W+"r" and all(c.tag==W+"rPr" or (c.tag==W+"t" and not c.text) for c in sibling):
+            continue
+        return sibling
+    return None
+
+
+def _boundary(node):
+    if node is None:return None
+    if node.tag==W+"r":
+        child=next((c for c in node if c.tag!=W+"rPr" and not (c.tag==W+"t" and not c.text)),None)
+        if child is not None:return "w:r/"+_boundary(child)
+    if not isinstance(node.tag,str):return "other_markup"
+    return "w:"+node.tag[len(W):] if node.tag.startswith(W) else node.tag
+
+
 def _word(path):
     with ZipFile(path) as archive:
         root = xml(archive.read(MAIN))
-    return root, [
-        (
-            paragraph,
-            "".join(run.findtext(W + "t") for run in runs),
-            "".join(_run_text(run) for run in runs),
-        )
-        for paragraph, runs in _editable_groups(root, W)
-    ]
+    ordinals={p:i for i,p in enumerate(root.iter(W+"p"),1)}
+    groups=[]
+    def finish(p,runs):
+        after=_boundary(_next_content(runs[-1]))
+        if after is None:
+            # A tracked paragraph mark can join/separate this text from the
+            # next paragraph. Never silently choose a revision display state.
+            mark=p.find(W+"pPr/"+W+"rPr")
+            if mark is not None:
+                after=next(("w:pPr/w:rPr/w:"+k for k in ("del","ins","moveFrom","moveTo")
+                            if mark.find(W+k) is not None),None)
+        groups.append(_WordGroup(p,"".join(r.findtext(W+"t") for r in runs),
+            "".join(_run_text(r) for r in runs),ordinals[p],
+            _boundary(_next_content(runs[0],preceding=True)),after))
+    owner=None;pending=[]
+    for p,runs in _editable_groups(root,W):
+        # Bookmarks/proofing markers annotate text without truncating the unit or
+        # the digits. A field, insertion, drawing, tab, break, etc. is NOT empty.
+        if owner is p and _next_content(pending[-1]) is runs[0]:
+            pending.extend(runs)
+        else:
+            if pending:finish(owner,pending)
+            owner,pending=p,list(runs)
+    if pending:finish(owner,pending)
+    return root,groups
+
+
+def _unverified(row,group,side,kind,**location):
+    return dict(row,status="unverified_word_quantity_boundary",paragraph=group.ordinal,
+                unresolved_boundary={"side":side,"node":kind},
+                reason="The ordinary saved text is not the complete selected value/unit. No conversion or difference was inferred.",**location)
 
 
 def _text_value(row, groups):
     values = []
     suffix = row.get("suffix")
     prefix = re.escape(row["prefix"])
-    for _, _, text in groups:
+    for group in groups:
+        text=group.text
         for match in re.finditer(prefix, text):
             tail = text[match.end() :]
             if suffix is None:
@@ -148,7 +211,12 @@ def _text_value(row, groups):
             ]
             if len(parsed) == 1:
                 match = parsed[0]
-                values.append(_read_value(dict(row), match["number"], match["unit"]))
+                if suffix is None and group.after is not None:
+                    # The ordinary-run boundary is not an authored quantity
+                    # delimiter. Do not compare a possibly incomplete unit.
+                    values.append(_unverified(row,group,"after",group.after))
+                else:
+                    values.append(_read_value(dict(row), match["number"], match["unit"]))
             elif len(parsed) > 1:
                 values.append(
                     dict(row, status="missing_or_ambiguous_text", matches=len(parsed))
@@ -182,13 +250,19 @@ def _table_value(row, root, groups):
         if row["column"] > len(cells):
             return dict(row, status="missing_table_column")
         cell = cells[row["column"] - 1]
-        selected = [(p, raw, text) for p, raw, text in groups if p.getparent() is cell]
+        if any(c.tag not in {W+"tcPr",W+"p"} and not _anchor(c) for c in cell):
+            return dict(row,status="not_plain_table_cell",cell_role="value" if not texts else "unit",cell_row=number)
+        selected = [g for g in groups if g.paragraph.getparent() is cell]
         if len(selected) != 1 or len(cell.findall(W + "p")) != 1:
             return dict(row, status="not_plain_table_cell")
-        paragraph, raw, text = selected[0]
-        if raw != _text(paragraph):
+        group=selected[0]
+        if group.before or group.after:
+            side="before" if group.before else "after"
+            return _unverified(row,group,side,group.before or group.after,
+                               cell_role="value" if not texts else "unit",cell_row=number)
+        if group.raw != _text(group.paragraph):
             return dict(row, status="not_plain_table_cell")
-        texts.append(text.strip())
+        texts.append(group.text.strip())
     value, header = texts
     return _read_value(dict(row), value, _header_unit(header))
 
