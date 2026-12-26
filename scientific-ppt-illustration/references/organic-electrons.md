@@ -95,3 +95,5 @@ python scripts/origin_figures.py relink ../work/moved.pptx ../work/linked.pptx -
 
 
 明确要求“按提供的事件 JSON 画 PCET 机理图”时，统一入口将要求作者在完整反应步骤的 `events` 中声明 PCET；仅在标题写 PCET、给一个 SMILES 或两支普通箭头不足以证明该机制。HAT、SET 同理。声明匹配不是化学可行性验证，科学结构/电荷和电子锚点仍由原机制编译器核验。请求“只画”指定事件时，如原计划还有其他页/事件，必须给出已选择的完整步骤，不擅自删掉其他反应。未点名这些事件的已有普通显式箭头和多步路线仍可按原计划绘制。
+
+**Saved deck, after a translation.** For example, “第 2 页分子已平移，请把电子箭头重新对齐到原来的原子和键，保留分子结构和其他页面”. Supply the saved PPTX, that single slide number, and a new destination. The brief checks slide-local authored anchors against the actual embedded ChemDraw structure/preview and reports affected bindings and shapes. This repositions only the existing electronic layer: it does not establish new atom identities, change electron count or infer a reaction. Rotations, mirrored/resized frames, missing or changed anchors, or manually reshaped affected arrows require the author to review the source instead. If no linked frame moved, no output is created by the unified entry.

@@ -108,6 +108,12 @@ def node_overlay(canvas, item, drawing, box, scheme, name):
     attach(canvas, [record(shape, item, drawing)], item, bounds, [], scheme, name)
 
 
+def _geometry_key(shape):
+    return tuple(None if elem is None else tuple((c.tag, tuple(sorted(c.attrib.items()))) for c in elem.iter())
+                 for tag in ("a:xfrm", "a:custGeom", "a:prstGeom")
+                 for elem in [shape._element.spPr.find(qn(tag))])
+
+
 def _geometry(target, source):
     """Update position/curve only. Preserve paint, identifiers, bylines and text."""
     changed = False
@@ -128,22 +134,46 @@ def _geometry(target, source):
     return changed
 
 
-def relink(source, output, slide=None):
-    """After moving ungrouped molecule frames, patch only their electronic layer."""
+def relink(source, output=None, slide=None, *, expected_sha=None):
+    """A missing output performs only the same frame/anchor checks in memory."""
+
     from organic_arrows import paint_step
 
-    source, output = Path(source), Path(output)
-    if output.suffix.lower() != ".pptx" or output.exists():
+    source = Path(source)
+    output = Path(output) if output is not None else None
+    if output is not None and (output.suffix.lower() != ".pptx" or output.exists() or output.is_symlink()):
         raise ValueError("Supply a new PPTX destination")
     raw = source.read_bytes()
+    digest = sha256(raw).hexdigest()
+    if expected_sha is not None and digest != expected_sha:
+        raise ValueError("The selected mechanism PPTX has changed; bind the current source")
+    with ZipFile(BytesIO(raw)) as pkg:
+        names = pkg.namelist()
+        if source.suffix.lower() != ".pptx" or len(names) != len(set(names)) or any(
+                n.lower().startswith("_xmlsignatures/") or n.lower().endswith("vbaproject.bin") for n in names):
+            raise ValueError("A regular unsigned, macro-free PPTX without duplicate parts is required")
+        parser = ET.XMLParser(resolve_entities=False, no_network=True)
+        types = ET.fromstring(pkg.read("[Content_Types].xml"), parser)
+        main = types.xpath("//*[local-name()='Override' and @PartName='/ppt/presentation.xml']/@ContentType")
+        if main != ["application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"] or any(
+                "vbaproject" in str(v).lower() or "macroenabled" in str(v).lower() or "digital-signature" in str(v).lower()
+                for v in types.xpath("//@ContentType")):
+            raise ValueError("A regular unsigned, macro-free PPTX is required")
+        if ET.fromstring(pkg.read("ppt/presentation.xml"), parser).find(qn("p:modifyVerifier")) is not None:
+            raise ValueError("The presentation is write-protected; no change will be made")
     prs = Presentation(BytesIO(raw))
+    if slide is not None and (type(slide) is not int or not 1 <= slide <= len(prs.slides)):
+        raise ValueError(f"Select one existing slide (1–{len(prs.slides)})")
     parts = {}
-    report = {"linked": 0, "updated": 0, "shapes": 0}
+    report = {"source_sha256": digest, "slide": slide, "linked": 0, "updated": 0, "shapes": 0}
     for i, pg in enumerate(prs.slides, 1):
         if slide is not None and i != slide:
             continue
         shapes = {s.shape_id: s for s in pg.shapes}
+        if len(shapes) != len(pg.shapes):
+            raise ValueError("Duplicate slide shape IDs prevent unambiguous binding")
         touched = False
+        seen_marks = set()
         for parent in shapes.values():
             if not parent._element.xpath("./*/p:cNvPr"):
                 continue
@@ -155,19 +185,23 @@ def relink(source, output, slide=None):
                 continue
             data = meta[KEY]
             report["linked"] += 1
-            if data["marks"][0] != parent.shape_id or any(
-                k not in shapes for k in data["marks"]
-            ):
+            ids = data["marks"]
+            frames = [r["shape"] for r in data["records"]]
+            if (not ids or ids[0] != parent.shape_id or len(ids) != len(set(ids)) or
+                    seen_marks.intersection(ids) or len(frames) != len(set(frames)) or
+                    any(k not in shapes or shapes[k]._element.tag != qn("p:sp") for k in ids)):
                 raise ValueError(
                     "Linked electron annotations were removed, duplicated or grouped"
                 )
+            seen_marks.update(ids)
             original = deepcopy(data)
             moved = False
             for rec in data["records"]:
                 frame = shapes.get(rec["shape"])
                 if (
                     frame is None
-                    or not frame._element.xpath(".//p:oleObj")
+                    or frame._element.tag != qn("p:graphicFrame")
+                    or len(frame._element.xpath(".//p:oleObj[p:embed and @progId='ChemDraw.Document.6.0']")) != 1
                     or _digest(frame) != rec["digest"]
                 ):
                     raise ValueError(
@@ -175,10 +209,12 @@ def relink(source, output, slide=None):
                     )
                 new = _box(frame)
                 old = rec["box"]
-                if (
-                    any(abs(a - b) > 0.05 for a, b in zip(new[2:], old[2:]))
-                    or frame.rotation
-                ):
+                transforms = frame._element.xpath("./p:xfrm|.//p:pic/p:spPr/a:xfrm")
+                crops = frame._element.xpath(".//p:pic/p:blipFill/a:srcRect|.//p:pic/p:blipFill/a:stretch/a:fillRect")
+                if (any(abs(a - b) > 0.05 for a, b in zip(new[2:], old[2:]))
+                        or any(int(n.get("rot", 0)) or any(n.get(k, "0").lower() not in ("0", "false")
+                               for k in ("flipH", "flipV")) for n in transforms)
+                        or any(int(n.get(k, 0)) for n in crops for k in ("l", "t", "r", "b"))):
                     raise ValueError(
                         "Reflow supports translation at the existing bond scale"
                     )
@@ -194,8 +230,11 @@ def relink(source, output, slide=None):
             for k, shape, before in zip(
                 data["marks"], scratch.slide.shapes, prior.slide.shapes, strict=True
             ):
-                if not _geometry(before, shape):
-                    continue
+                old_key, new_key = _geometry_key(before), _geometry_key(shape)
+                if old_key == new_key:
+                    continue  # an unrelated mark can have its own hand-edited position
+                if _geometry_key(shapes[k]) not in (old_key, new_key):
+                    raise ValueError("A linked annotation was reshaped or moved manually; confirm its new anchors before relinking")
                 if (
                     min(shape.left, shape.top) < 0
                     or shape.left + shape.width > prs.slide_width
@@ -212,11 +251,16 @@ def relink(source, output, slide=None):
             )
     if not report["linked"]:
         raise ValueError("No linked electron overlays on the selected slides")
+    if source.read_bytes() != raw:
+        raise RuntimeError("The source changed during reflow")
+    if output is None:
+        return report
     buf = BytesIO()
     with ZipFile(BytesIO(raw)) as z, ZipFile(buf, "w") as new:
         for info in z.infolist():
             new.writestr(info, parts.get(info.filename, z.read(info)))
     if source.read_bytes() != raw:
         raise RuntimeError("The source changed during reflow")
-    write(buf.getvalue(), output, source=source)
+    # Part-local geometry edit: do not reserialize unrelated slides or document metadata.
+    write(buf.getvalue(), output, source=source, edited=False)
     return report

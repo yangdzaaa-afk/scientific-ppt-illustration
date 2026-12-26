@@ -1199,6 +1199,13 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             from origin_figures import build
 
             target, report = _origin_analysis_build(source, destination, analyze, build)
+    elif route == "organic_mechanism" and "saved_electron_relink" in args:
+        from organic_overlay_request import apply, intent
+        edit = intent(manifest.metadata.get("request_text", ""))
+        if not edit or edit.get("issue") or edit != args.get("saved_electron_relink") or set(frozen) != {source}:
+            raise ValueError("Unbound saved electron-overlay request")
+        target = Path(args["destination"])
+        report = apply(source, target, frozen[source], edit, args.get("electron_overlay_binding"))
     elif route in _ORGANIC:
         from organic_synthesis import build
         from check_chemdraw import inspect_presentation
