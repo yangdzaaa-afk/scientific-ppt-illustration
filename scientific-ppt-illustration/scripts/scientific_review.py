@@ -6,6 +6,7 @@ import re
 from collections import Counter, defaultdict
 from hashlib import sha256
 
+from math_argument_visibility import visibility_issues
 from manuscript_objects import _structure
 from manuscript_quantities import _word
 from native_scripts import M, W, scientific_segments, script_char
@@ -62,11 +63,12 @@ def check_equation(spec, root, documents, cache):
     if len(math) != 1:
         return dict(spec, status="missing_or_ambiguous_equation", matches=len(math))
     observed = _signature(math[0])
-    return dict(
-        spec,
-        status="found" if observed == expected else "different_equation",
-        observed=observed,
-    )
+    issues = visibility_issues(math[0])
+    status = "found" if observed == expected and not issues else "different_equation"
+    if any(row["state"] == "unverified_setting" for row in issues):
+        status = "unverified_equation_visibility"
+    return dict(spec, status=status, observed=observed,
+                **({"argument_visibility": issues} if issues else {}))
 
 
 def _selection(keys, documents):

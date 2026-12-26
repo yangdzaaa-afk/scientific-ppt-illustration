@@ -71,3 +71,5 @@ python scripts/manuscript_review.py checks.json --previous first.json --output s
 逐个量值比较以已保存的单元格为证据。Excel 原生百分比格式把存储的分数显示为百分数：原值 `0.42`、格式 `0.00%`、单位栏 `Selectivity (%)` 对应 **42%**，不是 0.42%。普通数值 `42`、格式 General、声明单位 % 同样对应 42%；引用单位若明确为 `fraction`，原生百分比单元格仍按存储分数比较。引号或反斜杠转义的字面 % 不是乘 100 的运算符。审查记录保留原值、静态格式及用来比较的值，不根据数值是否小于 1 推测，也不把格式显示小数位数当作测量舍入；容差始终在声明的参考单位中。参见[微软的百分比格式说明](https://support.microsoft.com/en-us/excel/format-numbers-as-percentages-in-excel)。
 
 按正/负/零选取常见数字格式节；不确定的自定义遮盖/缩放、条件格式节、可能改变该单元格数字格式的标准条件规则、未能核实的行列继承或与声明量纲的冲突，返回需复核，不自动改写 Excel、正文或 SI。仅检查存储值或已有数值缓存，不刷新域、不重算公式，也不认证完整 Excel 渲染。
+
+核对带书签的原生 OMML 公式时，保存有数字并不等于读者能看见它。根指数（`degHide`）及积分、求和等大运算符的上下限（`subHide/supHide`）若被隐藏且参数非空，会按显示的公式不符提示复核；未知、冲突的开关值单列为无法核实。正常省略空上下限、字体或上下限排在侧边/正上下方，不等于参数被改写。报告分别保留工作簿—正文/SI 的数字结论和公式的显示属性；此核查不自动展开、重写、重算公式或证明整份文档的排版。[Microsoft：根指数可见性](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.math.hidedegree?view=openxml-3.0.1)
