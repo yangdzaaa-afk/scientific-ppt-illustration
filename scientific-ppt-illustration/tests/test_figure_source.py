@@ -117,10 +117,36 @@ def test_origin_preservation_rejects_flattening_and_stale_preview(monkeypatch):
             origin_figures.compare(src, changed, preserve=True)
         with pytest.raises(ValueError):
             origin_figures.compare(src, changed, edited=["1/chart"])
-    changed = {"1/chart": dict(item, contents_sha256="d", emf_sha256="e"), "1/other": item}
-    origin_figures.compare(src, changed, edited=["1/chart"])
     with pytest.raises(ValueError):
         origin_figures.compare({}, {}, preserve=True)
+
+
+def test_origin_preservation_requires_fresh_private_real_package(tmp_path):
+    # A synthetic inventory cannot establish ownership of the preview part.
+    # Exercise the positive contract and both one-sided stale cases using actual
+    # saved Origin project streams and their real EMFs, without launching Office.
+    from zipfile import ZipFile
+    from copy import deepcopy
+    from origin_package import scan, replace, digest
+
+    source = Path(__file__).resolve().parents[2] / "docs/gallery/output/xas/figure.pptx"
+    inventory = scan(source)
+    old, fresh = inventory["1/xanes"], inventory["1/edge"]
+    original = digest(source.read_bytes())
+    for role in ("ole", "emf"):
+        partial = tmp_path / f"stale-{role}.pptx"
+        with ZipFile(source) as src, ZipFile(partial, "w") as dst:
+            for info in src.infolist():
+                data = src.read(fresh[role] if info.filename == old[role] else info.filename)
+                dst.writestr(deepcopy(info), data)
+        with pytest.raises(ValueError, match="Expected both Origin project and preview to change"):
+            origin_figures.compare(source, partial, edited=["1/xanes"])
+    result = tmp_path / "fresh.pptx"
+    replace(source, source, {"1/xanes": "1/edge"}, result)
+    changes = origin_figures.compare(source, result, edited=["1/xanes"])
+    assert {"contents_sha256", "emf_sha256"}.issubset(changes["1/xanes"])
+    assert all(not v for key, v in changes.items() if key != "1/xanes")
+    assert digest(source.read_bytes()) == original
 
 
 def test_plot_summary_uses_only_simple_dataset_names():
