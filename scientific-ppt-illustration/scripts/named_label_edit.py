@@ -6,7 +6,26 @@ from pathlib import Path
 import re
 
 
+def group_literal(text):
+    """Explicit parent + descendant object names, never a caption search or a page-wide first match."""
+    if not isinstance(text,str) or len(text)>4096 or '组' not in text or '标签' not in text:return None
+    from named_native_grouping import PAGE,PREFIX,Q
+    # Mask quoted content before recognizing an edit verb; labels can contain instructions.
+    masked=re.sub(r'“[^“”\r\n]*”|"[^"\r\n]*"','~',text)
+    noun=r'(?:原生)?(?:组合|组)'
+    inside=r'\s*(?:里|内|中)(?:的)?\s*(?:原生)?标签\s*'
+    if not re.search(noun+r'\s*(?:~\s*)?'+inside,masked) or not re.search(r'(?:文字|文本)\s*(?:改为|改成|设为|换成)',masked):return None
+    quoted=r'(?:“[^“”"\r\n]{1,256}”|"[^"\r\n]{1,256}")'
+    tail=r'\s*(?:的)?(?:文字|文本)\s*(?:改为|改成|设为|换成)\s*('+quoted+r')(?:[，,]\s*(?:保留原格式|保持原格式不变|其余不变|其他不变))?[。.]?\s*'
+    for owner in (r'('+Q+r')\s*'+noun,noun+r'\s*('+Q+r')'):
+        m=re.fullmatch(PREFIX+PAGE+owner+inside+'('+Q+')'+tail,text)
+        if m:return dict(slide=int(m[1]),within_group=m[2][1:-1],label=m[3][1:-1],text=m[4][1:-1])
+    return {'within_group':None,'issue':'只指定一页、一组和组内一个带引号原名的标签，以及一次完整的文字替换。'}
+
+
 def requested_edit(text):
+    scoped=group_literal(text)
+    if scoped:return scoped
     # Consume the entire instruction. A literal label needs quoted new text;
     # native scripts require their own explicit intent and finite braced input.
     prefix=r'\s*(?:请)?(?:只)?(?:把|将)?\s*(?:第([1-9]\d{0,3})页(?:的)?)?\s*'
@@ -181,11 +200,18 @@ def bind_saved_label(source,edit):
         raise ValueError('Specify one explicit slide and one quoted native label name or semantic ID')
     page=edit['slide'];name=edit['text_equals'] if by_text else edit['label'];data=Path(source).read_bytes()
     parts,pages=_patch_input(data,[{'slide':page}]);_,_,root=pages[0]
+    group_scope=None
     hits={}
     try:
         idx=_SlideIndex(root)
-        for key in (('text_equals',) if by_text else ('name','semantic_id')):
-            for row,node in idx.candidates({key:name}):hits[node]=row
+        if 'within_group' in edit:
+            if set(edit)!={'slide','within_group','label','text'}:raise ValueError('One literal group-member edit required')
+            from scoped_shape_fill import resolve
+            row,node,group_scope=resolve(idx,root,edit['within_group'],name)
+            hits[node]=row
+        else:
+            for key in (('text_equals',) if by_text else ('name','semantic_id')):
+                for row,node in idx.candidates({key:name}):hits[node]=row
     except TypeError as err:
         raise ValueError('Invalid shape identity or missing native coordinates') from err
     if len(hits)!=1:
@@ -213,7 +239,7 @@ def bind_saved_label(source,edit):
         return {'operations':[op],'source_sha256':sha256(data).hexdigest(),'parameters':dict(edit),
                 'target_count':1,'targets':[target]}
     field='formula' if 'formula' in edit else 'text'
-    if by_text:
+    if by_text or group_scope:
         # No authority to change a source-bound identity/description by visible
         # text alone. Keep the authored name and every other semantic binding.
         from edit_native import _metadata
@@ -224,12 +250,14 @@ def bind_saved_label(source,edit):
                                './p:nvSpPr/p:cNvSpPr/a:spLocks/@noSelect | '
                                './p:nvGrpSpPr/p:cNvGrpSpPr/a:grpSpLocks/@noSelect',namespaces=N))):
             raise ValueError('Locked or source-described label: inspect the actual named source object')
-        if name==edit['text']:raise ValueError('The requested text is already present')
-        op={'slide':page,'shape_id':row['shape_id'],'text_equals':name,'text':edit['text']}
+        current=row['text']
+        if current==edit['text']:raise ValueError('The requested text is already present')
+        op={'slide':page,'shape_id':row['shape_id'],'text_equals':current,'text':edit['text']}
     else:
         op={'slide':page,key:name,field:edit[field]}
     old,preview,previous_runs=_preflight(node,op,field)
     return {'operations':[op],'source_sha256':sha256(data).hexdigest(),'parameters':dict(edit),'target_count':1,
             'targets':[{'shape_id':row['shape_id'],'name':row['name'],'semantic_id':row.get('semantic_id'),
+                        **({'scope':group_scope} if group_scope else {}),
                         'format':'authored native scripts' if field=='formula' else 'literal single run',
                         'previous_text':old,'previous_runs':previous_runs,'proposed_runs':preview}]}

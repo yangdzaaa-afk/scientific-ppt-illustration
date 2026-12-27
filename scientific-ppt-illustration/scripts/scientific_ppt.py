@@ -694,7 +694,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     from named_label_edit import requested_edit as requested_label_edit
     label_request=(edits.get('label') if one_deck else requested_label_edit(request)) if not chain and not pending_chain else None
     label_edit=label_request if saved_scope else None
-    if label_request and 'text_equals' in label_request and (not saved_scope or repeated_attachments):
+    if label_request and {'text_equals','within_group'}.intersection(label_request) and (not saved_scope or repeated_attachments):
         label_edit=label_request
         source_role_issue='Attach exactly one saved native PPTX once for this whole-text label edit'
     if digit_edit:
@@ -1210,7 +1210,7 @@ def _source_args(plan):
             from named_arrow_edit import bind_saved_arrow as bind
             edit=plan["native_arrow_edit"]; key="native_arrow_binding"
         if "script_digit" in edit and edit.get("issue"):return {**args,"source_role_issue":edit["issue"]}
-        if (edit.get("coordination") or "text_equals" in edit) and plan.get("source_role_issue"):
+        if (edit.get("coordination") or "text_equals" in edit or plan.get("native_label_edit") and "within_group" in edit) and plan.get("source_role_issue"):
             args["source_role_issue"] = plan["source_role_issue"]
             return args
         try:
@@ -1636,6 +1636,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_shape_fill") or {}).get("gradient_stop") and (assemble or renderer or allow_host):
         args["source_role_issue"]="A single native gradient stop edit cannot include assembly, a renderer or a host action"
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if "within_group" in (plan.get("native_label_edit") or {}) and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="One group-member label edit cannot include external operations, assembly, renderer or host options"
         operations,assemble,renderer,allow_host=None,False,None,False
     if "script_digit" in (plan.get("native_label_edit") or {}) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A one-run digit edit cannot include external operations, assembly, renderer or host options"
