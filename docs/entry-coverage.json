@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 438,
-    "handler_closure_scripts": 395,
-    "uncatalogued_scripts": 212,
+    "script_files": 439,
+    "handler_closure_scripts": 396,
+    "uncatalogued_scripts": 213,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -289,6 +289,7 @@
       "spatial_sweep_surface",
       "spectral_inputs",
       "surface_shading",
+      "svg_class_palette",
       "svg_compound_fill",
       "svg_conversion_request",
       "svg_dash_pattern",
@@ -450,7 +451,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1636
+          1637
         ],
         "modules": [
           "crystal_scene",
@@ -538,7 +539,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1816
+          1817
         ],
         "modules": [
           "document_audit"
@@ -604,7 +605,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1842
+          1843
         ],
         "modules": [
           "manuscript_objects",
@@ -981,7 +982,7 @@
           "named_shape_fill",
           "scoped_shape_fill"
         ],
-        "closure_size": 395
+        "closure_size": 396
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1145,7 +1146,7 @@
           "named_shape_fill",
           "scoped_shape_fill"
         ],
-        "closure_size": 395
+        "closure_size": 396
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1405,7 +1406,7 @@
           "named_shape_fill",
           "scoped_shape_fill"
         ],
-        "closure_size": 395
+        "closure_size": 396
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1520,6 +1521,7 @@
           "test_single_sdfile.py",
           "test_source_gradient_permission.py",
           "test_svg_affine_stroke_outlines.py",
+          "test_svg_class_palette.py",
           "test_svg_literal_labels.py",
           "test_svg_nested_curves.py",
           "test_svg_physical_viewport.py",
@@ -1531,7 +1533,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 118,
+        "file_count": 119,
         "run_request_examples": [
           {
             "test": "test_coordination_bond_geometry.py",
@@ -1600,6 +1602,10 @@
           {
             "test": "test_shared_chart_series_edit.py",
             "request": "将全部面板及共用图例中的系列“Blue”的颜色设为#345678。"
+          },
+          {
+            "test": "test_svg_class_palette.py",
+            "request": "把第1页形状“svg:lens”的填充色改为#AB6543。"
           },
           {
             "test": "test_svg_compound_fill.py",
@@ -1857,7 +1863,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1820
+          1821
         ],
         "modules": [
           "manuscript_review",
@@ -2635,7 +2641,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1836
+          1837
         ],
         "modules": [
           "origin_delivery"
@@ -2888,7 +2894,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1804
+          1805
         ],
         "modules": [
           "paper_visual"
@@ -2972,7 +2978,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1761
+          1762
         ],
         "modules": [
           "palette_apply",
@@ -3063,7 +3069,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1756
+          1757
         ],
         "modules": [
           "path_text"
@@ -3199,7 +3205,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1854
+          1855
         ],
         "modules": [
           "paper_pdf_review",
@@ -3275,9 +3281,9 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1693,
-          1700,
-          1706
+          1694,
+          1701,
+          1707
         ],
         "modules": [
           "chart_source_columns",
@@ -3289,7 +3295,7 @@
           "reference_visible_disks",
           "shared_chart_series_edit"
         ],
-        "closure_size": 395
+        "closure_size": 396
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3529,7 +3535,7 @@
         "present": true,
         "lines": [
           641,
-          1788
+          1789
         ],
         "modules": [
           "panel_delivery",
@@ -3745,7 +3751,7 @@
           "svg_conversion_request",
           "svg_import"
         ],
-        "closure_size": 261
+        "closure_size": 262
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -3973,7 +3979,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1681
+          1682
         ],
         "modules": [
           "scene_workflow"
@@ -4332,7 +4338,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1885
+          1886
         ],
         "modules": [
           "edit_native",
@@ -4981,7 +4987,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1778
+          1779
         ],
         "modules": [
           "native_cube_surface"
@@ -9262,7 +9268,7 @@
       ]
     },
     {
-      "line": 1636,
+      "line": 1637,
       "routes": [
         "crystal_structure"
       ],
@@ -9273,7 +9279,7 @@
       ]
     },
     {
-      "line": 1681,
+      "line": 1682,
       "routes": [
         "scene_workflow"
       ],
@@ -9282,7 +9288,7 @@
       ]
     },
     {
-      "line": 1693,
+      "line": 1694,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -9292,7 +9298,7 @@
       ]
     },
     {
-      "line": 1700,
+      "line": 1701,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -9301,7 +9307,7 @@
       ]
     },
     {
-      "line": 1706,
+      "line": 1707,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -9315,7 +9321,7 @@
       ]
     },
     {
-      "line": 1756,
+      "line": 1757,
       "routes": [
         "path_text_edit"
       ],
@@ -9324,7 +9330,7 @@
       ]
     },
     {
-      "line": 1761,
+      "line": 1762,
       "routes": [
         "paper_visual_consistency"
       ],
@@ -9334,7 +9340,7 @@
       ]
     },
     {
-      "line": 1778,
+      "line": 1779,
       "routes": [
         "native_cube_surface"
       ],
@@ -9343,7 +9349,7 @@
       ]
     },
     {
-      "line": 1788,
+      "line": 1789,
       "routes": [
         "rendered_3d_scene"
       ],
@@ -9352,7 +9358,7 @@
       ]
     },
     {
-      "line": 1804,
+      "line": 1805,
       "routes": [
         "paper_visual"
       ],
@@ -9361,7 +9367,7 @@
       ]
     },
     {
-      "line": 1816,
+      "line": 1817,
       "routes": [
         "document_audit"
       ],
@@ -9370,7 +9376,7 @@
       ]
     },
     {
-      "line": 1820,
+      "line": 1821,
       "routes": [
         "manuscript_review"
       ],
@@ -9381,7 +9387,7 @@
       ]
     },
     {
-      "line": 1836,
+      "line": 1837,
       "routes": [
         "origin_delivery"
       ],
@@ -9390,7 +9396,7 @@
       ]
     },
     {
-      "line": 1842,
+      "line": 1843,
       "routes": [
         "document_comparison"
       ],
@@ -9400,7 +9406,7 @@
       ]
     },
     {
-      "line": 1854,
+      "line": 1855,
       "routes": [
         "publication_pdf_review"
       ],
@@ -9412,7 +9418,7 @@
       ]
     },
     {
-      "line": 1885,
+      "line": 1886,
       "routes": [
         "style_audit"
       ],

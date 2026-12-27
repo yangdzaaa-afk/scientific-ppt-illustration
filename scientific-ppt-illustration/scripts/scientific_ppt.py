@@ -2017,7 +2017,7 @@ def _brief_result(state):
         if isinstance(report,dict) and "material_swatch" in report:
             report={k:report[k] for k in ("mode","object_count","material_swatch") if k in report}
             meta["report"]=report;artifact=dict(artifact,metadata=meta)
-        svg_features=("compound_fills","affine_stroke_outlines","svg_opacity","svg_point_caps","svg_dashed_strokes","source_gradient_approximation")
+        svg_features=("compound_fills","affine_stroke_outlines","svg_opacity","svg_point_caps","svg_dashed_strokes","source_gradient_approximation","svg_static_classes")
         if (isinstance(report,dict) and state["metadata"]["route"]=="scene_compile"
                 and any(k in report for k in svg_features)):
             report={k:report[k] for k in ("mode","object_count","source_svg_sha256",*svg_features,

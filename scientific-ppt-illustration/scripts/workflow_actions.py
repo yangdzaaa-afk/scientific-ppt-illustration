@@ -1589,7 +1589,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             if mode=="native-approximation" and (len(manifest.metadata["sources"])!=1 or
                     (destination.suffix and destination.suffix.lower()!=".pptx")):
                 raise ValueError("Use one authored SVG and a new PPTX or extensionless directory for native gradient approximation")
-            loaded = import_svg(svg_source_bytes,affine_strokes="outline" if mode=="outline" else "strict",
+            loaded = import_svg(svg_source_bytes,static_classes=mode=="strict" and len(manifest.metadata["sources"])==1 and len(frozen)==1,
+                                affine_strokes="outline" if mode=="outline" else "strict",
                                 gradient_mode="native-approximation" if mode=="native-approximation" else "strict")
             if loaded['metadata']['source_sha256'] != frozen[source]:
                 raise ValueError('Supplied SVG differs from the frozen source')
@@ -1628,7 +1629,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 report["source_gradient_approximation"]=gradient_receipt(loaded)
             report.update(source_svg_sha256=loaded["metadata"]["source_sha256"],
                           source_boundary="Editable authored vector geometry and text, not an inferred chemical structure")
-            report.update({k:loaded["metadata"][k] for k in ("svg_opacity","svg_point_caps","svg_dashed_strokes") if k in loaded["metadata"]})
+            report.update({k:loaded["metadata"][k] for k in ("svg_opacity","svg_point_caps","svg_dashed_strokes","svg_static_classes") if k in loaded["metadata"]})
             if "affine_stroke_outlines" in loaded["metadata"]:
                 report["affine_stroke_outlines"] = loaded["metadata"]["affine_stroke_outlines"]
             if "compound_fills" in loaded["metadata"]:

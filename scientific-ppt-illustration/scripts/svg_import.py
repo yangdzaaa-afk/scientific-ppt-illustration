@@ -332,7 +332,7 @@ def _geometry(node,tag):
 
 
 def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000,
-               gradient_mode='strict',clip_options=None,affine_strokes='strict'):
+               gradient_mode='strict',clip_options=None,affine_strokes='strict',static_classes=False):
     """Return a validated Scene IR from SVG XML content, without I/O.
 
     Missing viewport dimensions use the corresponding viewBox size, or 300x150
@@ -388,6 +388,11 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             seen.add(identity);ids[identity]=node
         if not text_tail and node.tail and node.tail.strip():raise ValueError('SVG nonwhitespace text is unsupported')
     check(root,'svg',allowed_root)
+    if type(static_classes) is not bool:raise ValueError('SVG static_classes must be a boolean')
+    class_members={};palette=None
+    if static_classes:
+        from svg_class_palette import prepare
+        class_members,palette=prepare(root,_tag,check,max_elements)
     if any(_number(root.get(key,'0'),'root '+key,unit=True)!=0 for key in ('x','y')):
         raise ValueError('SVG nonzero root x/y are unsupported')
     if root.get('version','1.1') not in ('1.0','1.1','2.0'):raise ValueError('SVG unsupported version')
@@ -625,6 +630,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
 
     def source_metadata(node,tag,instance_path=(),**extra):
         result={'source_tag':tag,'source_id':node.get('id')}
+        if node in class_members:result['source_class']=class_members[node]
         result.update(extra)
         if instance_path:result['instance_path']=list(instance_path)
         return result
@@ -812,6 +818,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         scene['metadata']['svg_dashed_strokes']={'count':len(dash_ids),
             'source_examples':[k for k in dash_ids if k][:4],
             'representation':'Live native custom-dash centerlines; dash/gap scale with stroke width. No inferred signal direction.'}
+    if palette:scene['metadata']['svg_static_classes']=palette
     if point_caps:
         scene['metadata']['svg_point_caps']={'count':point_caps,
             'boundary':'Round zero-length strokes are editable ellipses: edit the fill and diameter, not a live SVG pen width.'}
