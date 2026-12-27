@@ -404,6 +404,12 @@ def operando_sources(job, base):
                 "sha256": sha[name],
             }
         )
+    # Panel.trace assigns each independent line its own color slot.  With
+    # explicit native grouping the group palette owns those same slots;
+    # do not let this internal identity map masquerade as an authored drawing.
+    if (job.get("group_curves") in ("require", "auto")
+            and raw.options.get("drawing") == {"groups": list(range(len(names)))}):
+        del raw.options["drawing"]
     raw.options.update(
         legend="auto",
         reverse_x=job.get("reverse_x", bool(rows[0][0][0] > rows[0][0][-1])),

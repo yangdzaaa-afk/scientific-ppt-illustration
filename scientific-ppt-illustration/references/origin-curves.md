@@ -99,6 +99,8 @@ python scripts/origin_figures.py build work/series/request.json work/series/seri
 
 `require` 对不满足条件的图（单条线、误差棒、矩阵、独立装饰或尚未绑定的逐线样式等）整包停下，不假装已分组；`auto` 可回退为独立图线，`off` 或不指定不自动组合。`handoff.json` 的对应 job 记录请求的面板和状态；`request.json` 交由现有原生绘图/重开检查流程消费。仅做云端数值分析时，不会启动 Origin，也不表示 OPJU 中已生成或验证了 GroupPlot。
 
+独立原位光谱文件也可在同一个 `operando` job 写 `"group_curves":"require"`：按 `sources`、`series`、`conditions` 的原有配对，为普通实测线请求一个原生组。各谱使用自己的 X/Y 工作表列，不为成组改采样、补点或合并横轴。该声明只及主图，面积图的 `yerr`、峰位及其他面板仍按原配置；没有请求则保持独立曲线。便携执行的 `requested_not_created` 不是 Origin 已经建组的实机证据。
+
 ### 对比同一结合能轴上的实测 XPS 峰位（便携分析）
 
 单谱“实测＋来源包络”仍走上面的原生叠绘路线，不自动校准。两条及以上实测谱可复用 `peak_track`：提供一份 jobs JSON 和源表，告诉统一入口“请只执行这份 XPS 实测峰位对比配置，输出报告和派生表，不启动 Origin”。要严格保持来源数值也可加“不平移结合能”；这会拒绝配置中的任何非零偏移。
