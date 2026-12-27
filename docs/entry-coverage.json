@@ -453,13 +453,14 @@
           "test_crystal_indexed_view.py",
           "test_miller_section_entry.py",
           "test_native_cube_surface.py",
+          "test_periodic_contact_paint.py",
           "test_periodic_display_contacts.py",
           "test_raster_crystal_route.py",
           "test_scene_compiler_entry.py",
           "test_scene_delivery_controls.py",
           "test_scene_workflow.py"
         ],
-        "file_count": 9,
+        "file_count": 10,
         "run_request_examples": [
           {
             "test": "test_cif_display_contacts.py",
@@ -521,7 +522,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1746
+          1747
         ],
         "modules": [
           "document_audit"
@@ -586,7 +587,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1772
+          1773
         ],
         "modules": [
           "manuscript_objects",
@@ -1413,6 +1414,7 @@
           "test_panel_flow.py",
           "test_panel_refresh.py",
           "test_paper_series.py",
+          "test_periodic_contact_paint.py",
           "test_periodic_solid.py",
           "test_portable_sphere_paint.py",
           "test_powerpoint_motion.py",
@@ -1472,7 +1474,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 99,
+        "file_count": 100,
         "run_request_examples": [
           {
             "test": "test_coordination_bond_geometry.py",
@@ -1501,6 +1503,10 @@
           {
             "test": "test_native_panel_backdrops.py",
             "request": "只把面板 a 的背景颜色改为 #789A8C"
+          },
+          {
+            "test": "test_periodic_contact_paint.py",
+            "request": "只把第1页“distance-contacts”内的第2号原子的基色改为 #704694。"
           },
           {
             "test": "test_periodic_display_contacts.py",
@@ -1781,7 +1787,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1750
+          1751
         ],
         "modules": [
           "manuscript_review",
@@ -2550,7 +2556,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1766
+          1767
         ],
         "modules": [
           "origin_delivery"
@@ -2802,7 +2808,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1734
+          1735
         ],
         "modules": [
           "paper_visual"
@@ -2886,7 +2892,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1691
+          1692
         ],
         "modules": [
           "palette_apply",
@@ -2977,7 +2983,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1686
+          1687
         ],
         "modules": [
           "path_text"
@@ -3113,7 +3119,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1784
+          1785
         ],
         "modules": [
           "paper_pdf_review",
@@ -3188,9 +3194,9 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1624,
-          1631,
-          1637
+          1625,
+          1632,
+          1638
         ],
         "modules": [
           "figure_reconstruction",
@@ -3428,7 +3434,7 @@
         "present": true,
         "lines": [
           638,
-          1718
+          1719
         ],
         "modules": [
           "panel_delivery",
@@ -3855,7 +3861,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1612
+          1613
         ],
         "modules": [
           "scene_workflow"
@@ -4207,7 +4213,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1811
+          1812
         ],
         "modules": [
           "edit_native",
@@ -4847,7 +4853,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1708
+          1709
         ],
         "modules": [
           "native_cube_surface"
@@ -9101,7 +9107,7 @@
       ]
     },
     {
-      "line": 1612,
+      "line": 1613,
       "routes": [
         "scene_workflow"
       ],
@@ -9110,7 +9116,7 @@
       ]
     },
     {
-      "line": 1624,
+      "line": 1625,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -9120,7 +9126,7 @@
       ]
     },
     {
-      "line": 1631,
+      "line": 1632,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -9129,7 +9135,7 @@
       ]
     },
     {
-      "line": 1637,
+      "line": 1638,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -9142,7 +9148,7 @@
       ]
     },
     {
-      "line": 1686,
+      "line": 1687,
       "routes": [
         "path_text_edit"
       ],
@@ -9151,7 +9157,7 @@
       ]
     },
     {
-      "line": 1691,
+      "line": 1692,
       "routes": [
         "paper_visual_consistency"
       ],
@@ -9161,7 +9167,7 @@
       ]
     },
     {
-      "line": 1708,
+      "line": 1709,
       "routes": [
         "native_cube_surface"
       ],
@@ -9170,7 +9176,7 @@
       ]
     },
     {
-      "line": 1718,
+      "line": 1719,
       "routes": [
         "rendered_3d_scene"
       ],
@@ -9179,7 +9185,7 @@
       ]
     },
     {
-      "line": 1734,
+      "line": 1735,
       "routes": [
         "paper_visual"
       ],
@@ -9188,7 +9194,7 @@
       ]
     },
     {
-      "line": 1746,
+      "line": 1747,
       "routes": [
         "document_audit"
       ],
@@ -9197,7 +9203,7 @@
       ]
     },
     {
-      "line": 1750,
+      "line": 1751,
       "routes": [
         "manuscript_review"
       ],
@@ -9208,7 +9214,7 @@
       ]
     },
     {
-      "line": 1766,
+      "line": 1767,
       "routes": [
         "origin_delivery"
       ],
@@ -9217,7 +9223,7 @@
       ]
     },
     {
-      "line": 1772,
+      "line": 1773,
       "routes": [
         "document_comparison"
       ],
@@ -9227,7 +9233,7 @@
       ]
     },
     {
-      "line": 1784,
+      "line": 1785,
       "routes": [
         "publication_pdf_review"
       ],
@@ -9239,7 +9245,7 @@
       ]
     },
     {
-      "line": 1811,
+      "line": 1812,
       "routes": [
         "style_audit"
       ],

@@ -26,6 +26,36 @@ def wants_contacts(text):
     q=re.sub(r"(?:no|without|not|do not (?:draw|make|create))\s+(?:an?\s+)?ball.and.stick",'',q,flags=re.I)
     return bool(re.search(r'球棍|ball.and.stick',q,re.I))
 
+def _appearance(text):
+    """Palette-only and display-index paint declarations, not a general style parser."""
+    appearance = {}
+    for part in re.split(r'[，,；;。!！?？]|(?<!\d)\.(?!\d)', text):
+        clause = part.strip()
+        if not re.search(r'配色|调色板|元素色|颜色|基色|着色|上色|改色|[红橙黄绿青蓝紫棕灰白黑铜粉银金]色|'
+                         r'#[0-9a-f]{3,8}\b|\bRGB\s*\(|palette|colou?r|'
+                         r'(?:Jmol|CPK|(?:不要|不用|禁止|别|without|not)\s*VESTA)\s*(?:风格|样式|style)',clause,re.I):
+            continue
+        palette = re.fullmatch(r'(?:请)?(?:使用|采用|用|按)\s*(Jmol|CPK|VESTA)\s*(?:元素)?配色'
+                               r'|(?:use|using)\s+(Jmol|CPK|VESTA)\s+(?:element\s+)?palette', clause, re.I)
+        if palette:
+            key, value = 'element_palette', (palette[1] or palette[2]).lower()
+        elif clause in ('保持默认配色', '不要改颜色', '不要改变原子颜色'):
+            key, value = 'keep_default', True
+        elif clause in ('保留按显示编号单独改原子基色', '支持按显示编号单独改原子基色'):
+            key, value = 'portable_display_atom_paint', True
+        else:
+            raise ValueError('Specify one affirmative element palette in a separate clause, e.g. 使用 Jmol 元素配色 '
+                             '(Jmol, CPK or VESTA; base colors only). For later edits say 保留按显示编号单独改原子基色; '
+                             'a CIF site number is not a displayed atom number.')
+        if key in appearance:
+            raise ValueError('Duplicate or conflicting crystal contact appearance declarations')
+        appearance[key] = value
+    if appearance and re.search(r'是否|要不要|还是|或者|若|如果|除非|不确定|备选|[?？]|\b(?:if|unless|whether|either)\b', text, re.I):
+        raise ValueError('An alternative, question or condition is not an affirmative palette/edit choice')
+    if appearance.pop('keep_default', False) and 'element_palette' in appearance:
+        raise ValueError('Default colors and a named replacement palette conflict')
+    return appearance
+
 def request_policy(text):
     # Projected native contacts cannot fulfill a request for an actual raster, live 3-D or bond analysis.
     # An explicitly named plane *normal* is a camera direction, not an extra plane to draw.
@@ -79,7 +109,8 @@ def request_policy(text):
         raise ValueError('Contact adapter draws one cell of atoms and rods; supercells/cell outlines/axes/Miller planes/polyhedra/transparency need a separate explicit scene.')
     return {'pairs':[[*p,*ranges] for p,ranges in sorted(pairs.items())], 'factor':factor,
             'boundary':'include_endpoints' if outside else 'within_cell',
-            'boundary_source':'stated' if outside or inside else 'default: no image outside the displayed cell'}
+            'boundary_source':'stated' if outside or inside else 'default: no image outside the displayed cell',
+            **_appearance(text)}
 
 def _contact_length(left, right, shift, vectors):
     """Use a relative vector, not the difference of absolute world positions.
@@ -176,6 +207,10 @@ def build_scene(structure,policy,*,camera=None):
     from ball_stick_scene import BallStickCamera
     from structure_styles import atom_displays
     model,md=finite_contacts(structure,policy)
+    if policy.get('portable_display_atom_paint') is True:
+        from sphere_portable import MAX_SPHERES
+        if len(model.atoms)>MAX_SPHERES:
+            raise ValueError(f'Portable paint supports at most {MAX_SPHERES} display atoms, including periodic images.')
     displays=atom_displays(model,'vesta')
     from crystal_scene import unpack_indexed_camera
     camera,indexed_view=unpack_indexed_camera(structure,camera)
@@ -198,6 +233,21 @@ def build_scene(structure,policy,*,camera=None):
     scene={'schema_version':1,'page':{'width':720,'height':500},'metadata':{'display_contact_plan':md},
            'objects':[{'id':'distance-contacts','type':'ball_stick','geometry':{'structure':model.record(),'style':'vesta','chemistry':'none','camera':c},
                        'metadata':{k:v for k,v in md.items() if k not in ('contacts_angstrom','distance_rules_angstrom','source_sites')}}]}
+    if 'element_palette' in policy:
+        # Retain the established VESTA display envelope, rod settings and light.
+        # Do not call atom_displays(model, requested_palette): it would resize the atoms.
+        from dataclasses import asdict
+        from structure_styles import atom_color, _ase_elements
+        palette=policy['element_palette']
+        elements=sorted({a.element for a in model.atoms})
+        if palette not in ('jmol','cpk','vesta'):
+            raise ValueError('Unknown contact palette')
+        if palette != 'vesta' and not set(elements)<=_ase_elements().keys():
+            raise ValueError('Selected element palette does not cover this structure; no implicit color fallback.')
+        colors={e:atom_color(e,palette) for e in elements}
+        scene['objects'][0]['geometry']['displays']=[{**asdict(d),'color':colors[a.element]}
+                                                    for a,d in zip(model.atoms,displays)]
+        md['element_base_rgb']=colors
     if structure.source_format.startswith("cif"):
         # The XYZ passed to the display adapter is deliberately finite. Keep the
         # unreduced CIF, symmetry operations, expanded sites and alias provenance
