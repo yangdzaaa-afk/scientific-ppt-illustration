@@ -112,7 +112,33 @@ def test_catalog_generation_does_not_pair_old_records_with_newer_digest(tmp_path
         return rows
     # Even if every stat is indistinguishable, hash the bytes that were
     # actually parsed. The next request must observe the new content.
-    monkeypatch.setattr(qc, '_fingerprint', lambda _: (1,))
+    monkeypatch.setattr(qc, '_stat_stamp', lambda _: (1,))
     monkeypatch.setattr(qc, '_read_catalog_uncached', change_after_read)
     assert qc.read_catalog(tmp_path)[0]['name'] == 'H cell'
     assert qc.read_catalog(tmp_path)[0]['name'] == 'B cell'
+
+
+@pytest.mark.parametrize("operation", ["replace", "remove"])
+@pytest.mark.parametrize("name", ["capabilities", "techniques"])
+def test_evidence_changed_before_snapshot_never_caches_an_old_pass(tmp_path, monkeypatch, operation, name):
+    _, proof = package(tmp_path)
+    reader = qc.read_catalog
+    if name == "techniques":
+        row = json.loads((tmp_path / "assets/capabilities.json").read_text())["capabilities"][0]
+        (tmp_path / "assets/techniques.json").write_text(json.dumps({"techniques": [row]}))
+        reader = qc.read_techniques
+    original = qc._record_paths
+    def resource_paths(records, root):
+        if operation == "remove":
+            proof.unlink()
+        else:
+            updated = tmp_path / "updated.json"
+            updated.write_text(proof.read_text().replace('"pass"', '"pending"', 1))
+            updated.replace(proof)
+        return original(records, root)
+    with monkeypatch.context() as m:
+        m.setattr(qc, "_record_paths", resource_paths)
+        with pytest.raises(ValueError, match="evidence changed"):
+            reader(tmp_path)
+    with pytest.raises(ValueError, match="evidence"):
+        reader(tmp_path)

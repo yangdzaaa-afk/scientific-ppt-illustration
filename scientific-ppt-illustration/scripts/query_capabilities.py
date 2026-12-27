@@ -152,11 +152,15 @@ def _validate_powerpoint_evidence(record, root, proofs):
                 not candidate.is_relative_to(root) or not candidate.is_file()):
             raise ValueError('Missing or out-of-package PowerPoint evidence JSON: '+identity)
         try:
-            proof = json.loads(candidate.read_text(encoding='utf-8'))
+            with candidate.open(encoding='utf-8') as stream:
+                stamp = _stat_stamp(os.fstat(stream.fileno()))
+                proof = json.load(stream)
+                if _stat_stamp(os.fstat(stream.fileno())) != stamp:
+                    raise ValueError('PowerPoint evidence changed during validation; retry: ' + relative)
         except (OSError, UnicodeError, json.JSONDecodeError) as error:
             raise ValueError('Invalid PowerPoint evidence JSON: '+identity) from error
-        proofs[relative] = proof.get('cases') if isinstance(proof, dict) else None
-    cases = proofs[relative]
+        proofs[relative] = (proof.get('cases') if isinstance(proof, dict) else None, stamp)
+    cases, _stamp = proofs[relative]
     if not isinstance(cases, dict):
         raise ValueError('PowerPoint evidence must contain a cases mapping: '+identity)
     for case_id in selected:
@@ -240,7 +244,7 @@ def _read_catalog_uncached(root, catalog_bytes):
             if relative not in checked:
                 _check_reference(root, relative, listings)
                 checked.add(relative)
-    return records
+    return records, {root / key: stamp for key, (_, stamp) in proofs.items()}
 
 
 # Catalog validation checks source/document references and parses cited evidence.
@@ -260,9 +264,24 @@ _VALIDATION_CACHE: dict[str, _Snapshot] = {}
 _CACHE_LIMIT = 8
 
 
-def _fingerprint(path):
-    info = os.stat(path)
+def _stat_stamp(info):
     return (info.st_mtime_ns, info.st_size, info.st_ctime_ns, info.st_ino)
+
+
+def _fingerprint(path):
+    return _stat_stamp(os.stat(path))
+
+
+def _resource_stamp(path, observed):
+    if path not in observed:
+        return _fingerprint(path)
+    try:
+        current = _fingerprint(path)
+    except OSError as exc:
+        raise ValueError('PowerPoint evidence changed during validation; retry: ' + str(path)) from exc
+    if current != observed[path]:
+        raise ValueError('PowerPoint evidence changed during validation; retry: ' + str(path))
+    return current
 
 
 def _catalog_digest(catalog):
@@ -325,9 +344,9 @@ def _validated_snapshot(root, name, loader):
     import hashlib
     stamp = _fingerprint(catalog)
     catalog_bytes = catalog.read_bytes()
-    records = loader(root, catalog_bytes)
+    records, observed = loader(root, catalog_bytes)
     try:
-        files = tuple((p, _fingerprint(p)) for p in _record_paths(records, root))
+        files = tuple((p, _resource_stamp(p, observed)) for p in _record_paths(records, root))
         if _fingerprint(catalog) != stamp:
             return _Snapshot((), (), records, "", object())
         entry = _Snapshot(stamp, files, records, hashlib.sha256(catalog_bytes).hexdigest(), object())
@@ -369,7 +388,7 @@ def _read_techniques_uncached(root, catalog_bytes):
                 raise ValueError('Invalid technique documentation: '+record['id'])
         if record.get('validation') == 'powerpoint-case-passed':
             _validate_powerpoint_evidence(record, root, proofs)
-    return records
+    return records, {root / key: stamp for key, (_, stamp) in proofs.items()}
 
 
 def _term_in(term, value):
