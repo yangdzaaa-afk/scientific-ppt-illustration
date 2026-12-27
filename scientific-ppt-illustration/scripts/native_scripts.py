@@ -40,6 +40,96 @@ _REFERENCE_ELECTRODE = re.compile(r"(?<![\w./])V_(RHE|SHE|NHE|SCE|Ag/AgCl)(?![\w
 _IDENTIFIER = re.compile(r"https?://|10\.\d{4,9}/|\S+\.(?:docx|pptx|csv|txt|xlsx|opju|tiff?|png)\b", re.IGNORECASE)
 
 
+# An identifier is literal text, not a formatting language. Recognize its whole
+# visible token even when Word divided a URL/DOI/file name between styled runs.
+_FILE_EXT = r"(?:docx|pptx|csv|txt|xlsx|opju|tiff?|png)"
+_FILE_MARK = re.compile(rf"\.{_FILE_EXT}\b", re.I)
+_FILE_END = re.compile(rf"\.{_FILE_EXT}\Z", re.I)
+_WEB_MARK = re.compile(r"https?://|10\.\d{4,9}/", re.I)
+_QUOTED = re.compile(r"""(?:"[^"\n]*"|'[^'\n]*'|“[^“”\n]*”|‘[^‘’\n]*’)""")
+
+
+def _literal_ranges(text):
+    # Scan each non-space token once: a long unbroken acquisition identifier
+    # without an extension must not trigger a quadratic regexp search.
+    spans = [m.span() for m in _QUOTED.finditer(text) if _FILE_END.search(m[0][1:-1])]
+    for token in re.finditer(r"\S+", text):
+        word = token[0]
+        web = _WEB_MARK.search(word)
+        if web:
+            spans.append((token.start() + web.start(), token.end()))
+        elif _FILE_MARK.search(word):
+            spans.append(token.span())
+    end = -1
+    for start, stop in sorted(spans):
+        if start > end:
+            if end >= 0:
+                yield begin, end
+            begin = start
+        end = max(end, stop)
+    if end >= 0:
+        yield begin, end
+
+
+_ZERO_WIDTH = {W+n for n in ("pPr","proofErr","bookmarkStart","bookmarkEnd","commentRangeStart","commentRangeEnd")}
+
+
+def _word_literal_spans(root, blocked):
+    """Map paragraph-local lexical spans back to their exact original w:t nodes."""
+    found = {}
+    def collect(leaves):
+        if not leaves: return
+        text = "".join(n.text or "" for n in leaves)
+        if "/" not in text and "." not in text: return
+        matches = iter(_literal_ranges(text))
+        match, offset = next(matches,None), 0
+        for node in leaves:
+            end = offset+len(node.text or "")
+            while match is not None and match[0]<end:
+                if match[1]>offset:
+                    found.setdefault(node,[]).append((max(offset,match[0])-offset, min(end,match[1])-offset))
+                if match[1]>end: break
+                match=next(matches,None)
+            offset=end
+            if match is None: break
+    def tokens(p):
+        for node in p:
+            if node.tag in _ZERO_WIDTH: continue
+            if node.tag == W+"r":
+                if node in blocked:
+                    yield None
+                    continue
+                for leaf in node:
+                    if leaf.tag != W+"rPr": yield leaf if leaf.tag==W+"t" else None
+            elif node.tag in (W+"hyperlink",W+"smartTag",W+"customXml"):
+                yield from tokens(node)
+            else:
+                # Do not join across a control, equation, break or unrelated
+                # story. Inspect an unfamiliar wrapper only within its own
+                # scope so a literal inside it cannot be accidentally rewritten.
+                yield None
+                if node.tag not in (W+"p", M+"oMath", M+"oMathPara"):
+                    yield from tokens(node)
+                yield None
+    for para in root.iter(W+"p"):
+        leaves=[]
+        for node in tokens(para):
+            if node is None:
+                collect(leaves);leaves=[]
+            else: leaves.append(node)
+        collect(leaves)
+    return found
+
+
+def _word_segments(text, spans, braced):
+    pos=0
+    for start,end in spans:
+        yield from _scientific_runs(text[pos:start],braced)
+        yield text[start:end],None
+        pos=end
+    yield from _scientific_runs(text[pos:],braced)
+
+
 def _scientific_runs(text, braced):
     split = scientific_segments if braced else segments
     start = 0
@@ -134,11 +224,12 @@ def normalize_runs(root, *, braced=False, excluded=(), literal_shapes=()):
     changed = 0
     blocked = protected_runs(root)
     blocked.update(excluded)
+    word_literals = _word_literal_spans(root,blocked)
     for run in list(root.iter(A+'r', W+'r')):
         ns = A if run.tag == A+'r' else W
         # Authored SVG text is display text, not a formula language.
         literal = literal_shapes and any(parent in literal_shapes for parent in run.iterancestors())
-        if run in blocked or (not literal and any(_IDENTIFIER.search(t.text or "") for t in run.findall(ns + 't'))):
+        if run in blocked or (ns==A and not literal and any(_IDENTIFIER.search(t.text or "") for t in run.findall(ns + 't'))):
             continue
         if not any(has_scripts(t.text) or (not literal and (_REFERENCE_ELECTRODE.search(t.text or "") or
                    (braced and t.text and ('_{' in t.text or '^{' in t.text)))) for t in run.findall(ns+'t')):
@@ -150,16 +241,25 @@ def normalize_runs(root, *, braced=False, excluded=(), literal_shapes=()):
         if props is not None and props.find(W+'rPrChange') is not None:
             continue
         replacements = []
+        converted = False
         for child in run:
             if child is props:
                 continue
             is_text = child.tag == ns+'t' and child.text
-            pieces = (segments(child.text) if literal else _scientific_runs(child.text, braced)) if is_text else [(None, None)]
+            if not is_text: pieces = [(None,None)]
+            elif literal: pieces = segments(child.text)
+            elif ns==W:
+                protected=word_literals.get(child)
+                if protected is None and not any(p.tag==W+"p" for p in child.iterancestors()):
+                    protected=list(_literal_ranges(child.text))
+                pieces = _word_segments(child.text,protected or (),braced)
+            else: pieces = _scientific_runs(child.text,braced)
             for value, level in pieces:
                 new = ET.Element(run.tag, attrib=run.attrib)
                 if props is not None:
                     new.append(deepcopy(props))
                 if level:
+                    converted = True
                     _align(new[0] if len(new) else ET.SubElement(new, ns+'rPr'), ns, level)
                 leaf = deepcopy(child)
                 if is_text:
@@ -168,6 +268,8 @@ def normalize_runs(root, *, braced=False, excluded=(), literal_shapes=()):
                         leaf.set(SPACE, 'preserve')
                 new.append(leaf)
                 replacements.append(new)
+        if not converted:
+            continue  # all apparent candidates were literal; preserve the entire original run
         replacements[-1].tail = run.tail
         parent = run.getparent()
         pos = parent.index(run)
