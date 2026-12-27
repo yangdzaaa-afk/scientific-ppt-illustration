@@ -155,3 +155,67 @@ def test_explicit_sample_sd_bars_bind_native_workbook_and_cache(tmp_path,excel):
         ref=err.find(C+side+'/'+C+'numRef')
         assert ref.findtext(C+'f')=='Sheet1!$C$2:$C$3'
         assert [float(p.findtext(C+'v')) for p in ref.findall('.//'+C+'pt')]==pytest.approx(expected)
+
+@pytest.mark.parametrize("shifted_across_groups", [False, True])
+def test_distinct_source_readings_cannot_collapse_to_flat_sd_or_equal_means(tmp_path, shifted_across_groups):
+    # Nanosecond-resolved readings against an absolute epoch: different
+    # instants collapse to one binary64. Splitting into groups must not hide it.
+    left = ["1700000000.000000001", "1700000000.000000003"]
+    right = ["1700000000.000000006", "1700000000.000000008"]
+    if shifted_across_groups:
+        left[1] = left[0]
+        right[1] = right[0]
+    p = tmp_path / "source.csv"
+    out = tmp_path / "summary.pptx"
+    q = Q.replace("Potential (V)", "Arrival (s)").replace("不画误差棒", "添加样本标准差误差棒")
+    p.write_text("Batch,Arrival (s)\n"+"".join(f"{label},{v}\n" for label,vs in (("01",left),("1",right)) for v in vs))
+    before = h(p)
+    result = cli(q, "--source",p,"--output",out,"--execute")
+    assert result["status"] == "failed" and "distinct" in str(result["errors"])
+    assert not out.exists() and h(p) == before
+
+def test_equal_decimal_spellings_and_unselected_collisions_remain_valid(tmp_path):
+    p = tmp_path / "source.csv"
+    p.write_text("Batch,Potential (V)\n01,0.2\n01,0.20\n1,-0.4\n1,-4e-1\n"
+                 "other,1700000000.000000001\nother,1700000000.000000003\n")
+    out = tmp_path / "summary.pptx"
+    r = cli(Q, "--source",p,"--output",out,"--execute")
+    assert r["status"] == "succeeded"
+    _, _, table = extract(out)
+    assert [row[3] for row in table[1:]] == ["0","0"]
+
+@pytest.mark.parametrize(('first','second','field'), [
+    (('10000000000000000','10000000000000002'), ('10000000000000000','10000000000000000'), 'mean'),
+    (('0','10000000000000000'), ('3','10000000000000002'), 'sample SD'),
+])
+def test_distinct_derived_summaries_cannot_merge_even_when_inputs_are_representable(tmp_path,first,second,field):
+    p = tmp_path/'source.csv'
+    p.write_text('Batch,Potential (V)\n'+''.join(f'{key},{v}\n' for key,seq in (('01',first),('1',second)) for v in seq))
+    out = tmp_path/'summary.pptx'
+    r = cli(Q.replace('不画误差棒','添加样本标准差误差棒'),'--source',p,'--output',out,'--execute')
+    assert r['status']=='failed' and ('distinct '+field) in str(r['errors']) and not out.exists()
+
+def test_sd_binding_cannot_lose_a_distinction_when_serialized(tmp_path):
+    # These two nonzero SDs differ even after conversion to float; a workbook
+    # serializer can map both to 1.414213562373095 despite separate chart caches.
+    p=tmp_path/'values.csv'
+    p.write_text('Batch,Potential (V)\n01,-1\n01,1\n1,-1.0000000000000002\n1,1.0000000000000002\n')
+    out=tmp_path/'summary.pptx'
+    r=cli(Q.replace('不画误差棒','添加样本标准差误差棒'),'--source',p,'--output',out,'--execute')
+    if r['status']=='succeeded':  # A future serializer may preserve the distinction.
+        with ZipFile(out) as z:
+            w=load_workbook(BytesIO(z.read(next(n for n in z.namelist() if n.startswith('ppt/embeddings/')))))
+            assert w.active['C2'].value != w.active['C3'].value
+            w.close()
+    else:
+        assert r['status']=='failed' and 'distinct' in str(r['errors']) and not out.exists()
+
+def test_native_summary_table_does_not_turn_distinct_means_into_identical_text(tmp_path):
+    p=tmp_path/'values.csv'
+    p.write_text('Batch,Potential (V)\n01,1\n01,1\n1,1.000000000001\n1,1.000000000001\n')
+    out=tmp_path/'summary.pptx'
+    r=cli(Q,'--source',p,'--output',out,'--execute')
+    assert r['status']=='succeeded'
+    _,_,table=extract(out)
+    assert [Decimal(row[2]) for row in table[1:]] == [Decimal('1'),Decimal('1.000000000001')]
+    assert r['result']['metadata']['report']['verification']['table_display_significant_digits']==13

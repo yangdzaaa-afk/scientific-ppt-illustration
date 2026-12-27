@@ -131,8 +131,11 @@ def validate(path, spec):
         fields(it,excel,spec)
 
 
-def selected(path, data, spec, wanted):
+def selected(path, data, spec, wanted, *, originals=None):
+    from reference_chart_figure import _preserve_distinctions
+
     groups = {k:([],[]) for k in wanted}
+    seen = {} if originals is None else originals  # Shared across selected groups in one measured column.
     with rows(path,data,spec["sheet"]) as (it,excel):
         width,ci,mi = fields(it,excel,spec)
         for i,row in enumerate(it,2):
@@ -160,12 +163,26 @@ def selected(path, data, spec, wanted):
             elif not DECIMAL.fullmatch(v.strip()):
                 raise ValueError(f"Source row {i}: invalid selected measurement; no rows dropped")
             value = float(v)
-            if (not value and not excel and Decimal(v.strip())!=0):raise ValueError(f"Source row {i}: measurement below supported numeric precision")
+            original = Decimal(v)  # Exact CSV decimal or the numeric value exposed by the workbook reader.
+            if (not value and not original.is_zero()):raise ValueError(f"Source row {i}: measurement below supported numeric precision")
             if not math.isfinite(value):raise ValueError(f"Source row {i}: selected measurement is not finite")
+            _preserve_distinctions(seen, value, original, f"Source row {i}, {spec['measurement_column']!r}")
             vals.append(value)
             if len(examples)<8:examples.append(i)
     return groups
 
+
+def _verify_summary_ties(summaries, groups, originals):
+    """Recheck ties only. Rational variances avoid taking an approximate square root."""
+    from fractions import Fraction
+
+    for key, label, exact in (("mean","mean",statistics.mean),("sample_sd","sample SD",statistics.variance)):
+        if summaries[0][key] != summaries[1][key]:
+            continue
+        left,right = (exact(Fraction(originals[v]) for v in vals) for vals,_ in groups.values())
+        if left != right:
+            raise ValueError(f"Source groups have distinct {label} values that collapse to one native number. "
+                             "Supply a reviewed representation; no automatic change of origin or units.")
 
 def run(path, expected_sha, text, output=None):
     spec = requested(text)
@@ -174,13 +191,15 @@ def run(path, expected_sha, text, output=None):
     data = _source(path)
     if hashlib.sha256(data).hexdigest()!=expected_sha:raise ValueError("Source table changed since binding")
     wanted = spec["conditions"] if spec["delivery"]=="pptx" else [spec["condition_value"]]
-    groups = selected(path,data,spec,wanted)
+    originals = {}
+    groups = selected(path,data,spec,wanted,originals=originals)
     if spec["delivery"]=="pptx":
         if any(len(vals)<2 for vals,_ in groups.values()):
             raise ValueError("Sample SD (n−1) requires at least two measured rows in each named group; no slide produced")
         summaries=[dict(condition=k,n=len(vals),mean=statistics.mean(vals),sample_sd=statistics.stdev(vals),first_matching_rows=ex)
                    for k,(vals,ex) in groups.items()]
         if not all(math.isfinite(g["sample_sd"]) for g in summaries):raise ValueError("Sample SD is not finite")
+        _verify_summary_ties(summaries,groups,originals)
         from condition_mean_slide import build
         target,verification=build(path,expected_sha,Path(output),spec,summaries)
         return target,{**spec,"group_summaries":summaries,"verification":verification,"source_sha256":expected_sha,

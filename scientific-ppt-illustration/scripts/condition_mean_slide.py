@@ -67,6 +67,11 @@ def _verify_sample_sd(chart, header, values):
         if bar.xpath(f"c:{name}/@val",namespaces=ns)!=[expect]:
             raise ValueError("Native SD error-bar definition changed")
     def same(numbers):
+        from reference_chart_figure import _preserve_distinctions
+        seen = {}
+        for n,v in zip(numbers,values):
+            if n is not None:
+                _preserve_distinctions(seen,float(n),v,"Saved native sample SD")
         return len(numbers)==len(values) and all(
             math.isclose(float(n),v,rel_tol=2e-14,abs_tol=0.) for n,v in zip(numbers,values))
     for side in ("plus","minus"):
@@ -100,8 +105,13 @@ def build(source, digest, destination, spec, summaries):
     x, y = spec["condition_column"], spec["measurement_column"]
     header = [x, "Mean: "+y]
     data = [[g["condition"],g["mean"]] for g in summaries]
+    # Keep the normal concise layout unless its displayed rounding would make
+    # distinct group summaries read as identical. At 17 digits float roundtrips.
+    digits=next(d for d in range(12,18) if all(
+        len({format(g[key],f".{d}g") for g in summaries})>=len({g[key] for g in summaries})
+        for key in ("mean","sample_sd")))
     table_data = [[x,"n","Mean: "+y,"Sample SD (n−1): "+y],
-                  *[[g["condition"],str(g["n"]),format(g["mean"],".12g"),format(g["sample_sd"],".12g")] for g in summaries]]
+                  *[[g["condition"],str(g["n"]),format(g["mean"],f".{digits}g"),format(g["sample_sd"],f".{digits}g")] for g in summaries]]
     panel = dict(id="Group means",kind="column",axes=[x,header[1]])
     canvas = Canvas(1200,675,portable=True)
     shape = _chart(canvas,panel,header,np.array(data,dtype=object),1080,440)
@@ -181,5 +191,5 @@ def build(source, digest, destination, spec, summaries):
             raise ValueError("Chart type, axes or per-group n/mean/sample SD changed during native readback")
         if hashlib.sha256(source.read_bytes()).hexdigest()!=digest:raise ValueError("Source changed during chart generation")
         os.link(staged,destination)
-    return destination,dict(chart=receipt,editable_table_rows=2,table_display_significant_digits=12,
+    return destination,dict(chart=receipt,editable_table_rows=2,table_display_significant_digits=digits,
                             sd_denominator="n-1",error_bars=bars,negative_fill_inversion=False,zero_baseline=True)
