@@ -63,6 +63,25 @@ def test_discovery_and_linux_permission_boundary(tmp_path,monkeypatch):
     assert st["status"]=="failed" and "Windows OriginPro" in str(st["nodes"]) and not out.exists()
 
 
+def test_no_source_unified_brief_agrees_with_real_width_gate(tmp_path):
+    import subprocess
+    prompt="把已有的 OPJU 工程中的整组曲线的线宽统一设为 1.75 pt，保持原始数据和原生图例不变"
+    def cli(q,*more):
+        r=subprocess.run([sys.executable,str(PKG/"scripts"/"scientific_ppt.py"),"--brief","--request",q,*more],
+                         cwd=tmp_path,capture_output=True)
+        return json.loads(r.stdout)
+    plan=cli(prompt)
+    assert plan["route"]=="origin_curve_style" and plan["parameters"]["line_pt"]==1.75
+    assert set(plan["missing_inputs"])=={"source","allow_host"} and "patch" not in str(plan["required_inputs"]).lower()
+    assert plan["source_binding"]["run_output"]=="--output <new .opju>"
+    denied=cli(prompt,"--execute","--output",str(tmp_path/"out.opju"))
+    assert denied["status"]=="needs_input" and set(next(iter(denied["missing"].values())))==set(plan["missing_inputs"])
+    invalid=cli(prompt.replace("1.75 pt","thick"));assert "Specify one existing" in str(invalid["missing_inputs"])
+    control=cli("修改已有 Origin 工程的横轴范围")
+    assert "origin_saved_group_width" not in str(control)
+    assert not list(tmp_path.iterdir())
+
+
 def test_palette_and_axis_context_remain_nonwidth_actions():
     assert width.requested("把这份 Origin 工程中这组曲线的配色改为 #AA11AA、#003355，保持线宽不变") is None
     assert width.requested("只调整 Origin 工程中曲线的坐标范围；这组曲线当前的线宽为 2 pt") is None

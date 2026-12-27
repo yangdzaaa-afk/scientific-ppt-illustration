@@ -11,6 +11,7 @@ def source_mode(plan):
     if plan.get("pdf_image_review"):return "pdf_image_review"
     if plan.get("pdf_type_review"):return "pdf_type_review"
     if plan.get("saved_panel_order"):return "saved_panel_order"
+    if plan.get("chart_source_refresh"):return "chart_source_refresh"
     if plan.get("shared_chart_series_edit"):return "shared_chart_series_edit"
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
@@ -109,6 +110,7 @@ _DESCRIPTIONS = {
     "pdf_image_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive effective-PPI threshold"]),
     "pdf_type_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive point-size threshold"]),
     "saved_panel_order": ("edit_native.patch_pptx","new .pptx",["one saved native PPTX","explicit slide, complete ordered panel identities and companion labels","one existing row or column; retain current sizes"]),
+    "chart_source_refresh": ("chart_source_refresh.execute","new directory",["issued native chart PPTX + matching reconstruction.json","original and revised full CSVs; one panel ID and Y header"]),
     "shared_chart_series_edit": ("shared_chart_series_edit.execute","new directory",["issued native chart figure.pptx and matching reconstruction.json","all panels and shared legend; one exact series; explicit RGB or stroke preset"]),
     "reference_anchor_move": ("reference_update.refresh","new directory",["exact saved flat native PPTX and its matching reconstruction.json","page, unique label, physical displacement and explicit logical-anchor intent; original reference raster optional"]),
     "scene_request": ("scene_workflow.run","new directory",["original Scene IR JSON", "finite edit or explicit lifecycle instruction"]),
@@ -326,8 +328,9 @@ def describe_binding(mode, plan, args, *, inspect_content):
             receipt.update({k:v for k,v in bound.items() if k!='parameters'})
             if args.get('source_role_issue') and not bound:receipt['input_issue']=args['source_role_issue']
             receipt['delivery_boundary']="Only named charts, illustration groups and named companions translate into existing body slots. Other objects, chart/workbook/cache, group geometry and type stay unchanged; rectangular clearance only."
-        elif mode=="shared_chart_series_edit":
-            from shared_chart_series_edit import BOUNDARY
+        elif mode in ("shared_chart_series_edit","chart_source_refresh"):
+            if mode=="chart_source_refresh":from chart_source_refresh import BOUNDARY
+            else:from shared_chart_series_edit import BOUNDARY
             parameters=plan[mode];receipt.update(args.get("shared_series_binding",{}))
             if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
             receipt["delivery_boundary"]=BOUNDARY

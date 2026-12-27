@@ -129,7 +129,7 @@ def _missing_parameters(action, execution):
         if args.get("allow_host") and not args.get("ppt_review"):
             required.append("explicit private PowerPoint review request")
         return required
-    if route=="reference_figure_reconstruction" and args.get("shared_chart_series_edit"):
+    if route=="reference_figure_reconstruction" and (args.get("shared_chart_series_edit") or args.get("chart_source_refresh")):
         return [k for k in ("source","shared_series_binding","destination") if not args.get(k)]
     if route=="reference_figure_reconstruction" and args.get("reference_anchor_move"):
         return [k for k in ("source","anchor_receipt","destination") if not args.get(k)]
@@ -1707,11 +1707,16 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             result_path, report = run_scene_workflow(source, destination, spec_override=loaded,
                                                      preview_only=preview_only_request(request_text), **decks)
         target = result_path
-    elif route=="reference_figure_reconstruction" and args.get("shared_chart_series_edit"):
-        from shared_chart_series_edit import requested,execute
+    elif route=="reference_figure_reconstruction" and (args.get("shared_chart_series_edit") or args.get("chart_source_refresh")):
+        if args.get("chart_source_refresh"):
+            from chart_source_refresh import requested,execute
+            mode="chart_source_refresh"
+        else:
+            from shared_chart_series_edit import requested,execute
+            mode="shared_chart_series_edit"
         from reference_anchor_move import output_path
         edit=requested(manifest.metadata["request_text"])
-        if not edit or edit.get("issue") or edit!=args["shared_chart_series_edit"] or args.get("allow_host") or args.get("operations"):
+        if not edit or edit.get("issue") or edit!=args[mode] or args.get("allow_host") or args.get("operations"):
             raise ValueError("Unbound shared chart series edit or extra operation")
         report=execute(list(frozen),edit,frozen,destination,args["shared_series_binding"]);target=output_path(destination)/"figure.pptx"
     elif route=="reference_figure_reconstruction" and args.get("reference_anchor_move"):
@@ -1920,7 +1925,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route == "figure_source_inspection":
         metadata.update(host_started="graphs" in report, completion_claim="source_inventory_only")
     elif route == "reference_figure_reconstruction":
-        metadata.update(bundle=True, host_started=False if (args.get("reference_anchor_move") or args.get("shared_chart_series_edit")) else bool(spec.get("visual_review")))
+        metadata.update(bundle=True, host_started=False if (args.get("reference_anchor_move") or args.get("shared_chart_series_edit") or args.get("chart_source_refresh")) else bool(spec.get("visual_review")))
     elif route in {"chemdraw_revision", "origin_pie", "origin_lens", "origin_spectra", "origin_curve_style",
                    "figure_print", "powerpoint_motion", "origin_decks", "origin_batch", "iteration_preview"}:
         metadata.update(host_started=True, review_required=True)

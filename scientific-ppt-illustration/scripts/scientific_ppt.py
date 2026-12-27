@@ -694,9 +694,12 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         source_role_issue=None;reference_inspection=None
     from shared_chart_series_edit import requested as requested_series_edit
     chart_edit=requested_series_edit(request) if not chain and not pending_chain else None
-    if chart_edit:
+    from chart_source_refresh import requested as requested_chart_refresh
+    refresh_edit=requested_chart_refresh(request) if not chain and not pending_chain else None
+    if refresh_edit and repeated_attachments:refresh_edit={"issue":"Attach each of the four distinct chart sources exactly once"}
+    if chart_edit or refresh_edit:
         routed=route("按参考图重建可编辑 PPT")
-        routed.update(query=request,source_context="saved_shared_chart_series_edit")
+        routed.update(query=request,source_context="saved_chart_source_refresh" if refresh_edit else "saved_shared_chart_series_edit")
         source_role_issue=None;reference_inspection=None
     if mesh_edge:
         routed=route('局部样式修改');routed.update(query=request,source_context='saved_visible_mesh_edge')
@@ -865,6 +868,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
         **({"tabular_slide":tabular} if tabular else {}),
         **({"contact_policy":contact_policy} if contact_policy else {}),
+        **({"chart_source_refresh":refresh_edit} if refresh_edit else {}),
         **({"shared_chart_series_edit":chart_edit} if chart_edit else {}),
         **({"reference_anchor_move":anchor_edit} if anchor_edit else {}),
         **({"saved_panel_order":panel_order} if panel_order else {}),
@@ -1202,9 +1206,14 @@ def _source_args(plan):
             if not args["operations"]:args["source_role_issue"]="Already in the requested order; no new candidate or data change needed."
         except (OSError,ValueError) as err:args["source_role_issue"]=str(err)
         return args
-    if plan.get('shared_chart_series_edit'):
-        from shared_chart_series_edit import bind
-        edit=plan['shared_chart_series_edit'];args={'shared_chart_series_edit':edit}
+    if plan.get('shared_chart_series_edit') or plan.get('chart_source_refresh'):
+        if plan.get('chart_source_refresh'):
+            from chart_source_refresh import bind
+            mode='chart_source_refresh'
+        else:
+            from shared_chart_series_edit import bind
+            mode='shared_chart_series_edit'
+        edit=plan[mode];args={mode:edit}
         frozen={Path(v['path']).resolve():v['sha256'] for v in plan['workflow']['artifacts'].values() if v.get('path') and v.get('sha256')}
         try:
             receipt=bind(paths,edit,frozen)
@@ -1588,7 +1597,7 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
-            if mode in ("reference_anchor_move","shared_chart_series_edit"):
+            if mode in ("reference_anchor_move","shared_chart_series_edit","chart_source_refresh"):
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
@@ -1775,6 +1784,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         operations,assemble,renderer,allow_host=None,False,None,False
     if "script_digit" in (plan.get("native_label_edit") or {}) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A one-run digit edit cannot include external operations, assembly, renderer or host options"
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if plan.get("chart_source_refresh") and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="A source-table revision cannot include external operations, assembly, renderer or host options"
         operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_grouping") or plan.get("native_layer_order") or plan.get("native_mesh_edge")) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A named layer edit cannot include other operations, assembly, renderer or host authorization"
@@ -2177,6 +2189,8 @@ def _brief_result(state):
                 c=report["display_contacts"]
                 summary["display_contacts"]={k:c[k] for k in ("counts","coordinate_unit","source_sha256","policy","meaning")}
                 summary["structure"]=report["structure"]
+            if report.get("workflow")=="chart_source_refresh":
+                summary["chart_source_refresh"]=report["chart_source_refresh"]
             if report.get("workflow")=="shared_chart_series_edit":
                 summary["shared_series_edit"]=report["shared_series_edit"]
             if report.get("workflow")=="reference_anchor_move":
@@ -2282,17 +2296,18 @@ def main(argv=None):
         from named_native_grouping import requested as native_grouping_request
         from named_layer_order import requested as layer_order_request
         from named_script_digit import requested as digit_request
+        from chart_source_refresh import requested as refresh_edit
         from shared_chart_series_edit import requested as shared_edit
         from reference_anchor_move import requested as anchor_request
         from route_support import pdf_source_threshold
         from quantity_ref_review import requested as manifest_pair_request
-        routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
+        routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or refresh_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         source_plan = None
         from named_mesh_edge import requested as mesh_edge_request
         if routed is None or mesh_edge_request(args.request) or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "xrd_candidate_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
             routed = {**source_plan["route"], "matches": source_plan["capabilities"]}
-        elif {"declared_method_flow", "ordered_group_palette"}.intersection(routed.get("matched_triggers", ())):
+        elif {"declared_method_flow", "ordered_group_palette", "saved_group_width", "group_width_needs_review"}.intersection(routed.get("matched_triggers", ())):
             # No attachments: the established binders consume only this complete
             # request. Keep the accepted route, not a second catalog/file search.
             source_plan = {"request":args.request, "sources":[], "route":routed,
