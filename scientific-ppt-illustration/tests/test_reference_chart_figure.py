@@ -356,3 +356,83 @@ def test_category_table_rejects_ambiguous_labels_or_empty_series(bad):
     if bad=="nonfinite":raw=raw.replace(",4\n",",NaN\n")
     if bad=="label_formula":raw=raw.replace("01,1","=1+1,1")
     with pytest.raises(ValueError):_read_category_table({"csv":raw,"sha256":hashlib.sha256(raw.encode()).hexdigest(),"provenance":"synthetic"})
+
+
+def _marker_mixture(root):
+    ref,cfg,s=fixture(root);p=s["chart_figure"]["panels"][0]
+    def table(text):
+        return {"csv":text,"sha256":hashlib.sha256(text.encode()).hexdigest(),"provenance":"synthetic"}
+    del p["table"];p.update(box=[.01,.01,.98,.98],axes=["Density (m⁻³)","Response"],xy_tables=[
+        table("n,Prediction\n1e17,3\n1e18,7\n1e19,2\n"),table("n,Measured\n3e18,6\n")],
+        xy_marker_only={"Measured":{"symbol":"diamond","legend":False}},log_axes={"x":[1e17,1e19]})
+    s["chart_figure"]={"panels":[p],"native_legend":"top_right"}
+    cfg.write_text(json.dumps(s));return ref,cfg,s,p
+
+
+def test_model_and_single_observation_remain_distinct_native_series(tmp_path):
+    from reference_chart_figure import chart_plan,_panel_tables
+    from pptx.enum.chart import XL_LEGEND_POSITION,XL_MARKER_STYLE
+    ref,cfg,s,p=_marker_mixture(tmp_path);out=tmp_path/"deliver"
+    r=run_request("按参考图重建可编辑 PPT；预测曲线，实测点不连线。",sources=[ref,cfg],destination=out)
+    assert r['status']=='succeeded',r
+    f=out/'figure.pptx';chart=next(sh.chart for sh in Presentation(f).slides[0].shapes if sh.has_chart)
+    series=chart.series[1];assert list(series.values)==[6] and series.marker.style==XL_MARKER_STYLE.DIAMOND
+    assert series._element.xpath('./c:xVal/c:numRef/c:f/text()')==['Sheet1!$C$2']
+    assert chart.legend.position==XL_LEGEND_POSITION.CORNER and chart.legend.include_in_layout
+    assert chart._chartSpace.xpath('.//c:legendEntry[c:delete[@val="1"]]/c:idx/@val')==['1']
+    assert chart.category_axis.tick_labels.number_format=='0.###E+00'
+    for defect in ('bridge','key','marker'):
+        pres=Presentation(f);ch=next(sh.chart for sh in pres.slides[0].shapes if sh.has_chart);ser=ch.series[1]
+        if defect=='bridge':ser.format.line.color.rgb=__import__('pptx').dml.color.RGBColor.from_string('912637')
+        elif defect=='key':
+            node=ch.legend._element.xpath('./c:legendEntry')[0];node.getparent().remove(node)
+        else:ser.marker.style=XL_MARKER_STYLE.NONE
+        bad=tmp_path/(defect+'.pptx');pres.save(bad);head,data,_=_panel_tables(p)
+        with pytest.raises(ValueError):verify_chart_tables(bad,[(p,head,data)])
+
+
+@pytest.mark.parametrize("wrong",["unknown","ambiguous","default_single","scatter","other glyph","all hidden","shared","dash","false string"])
+def test_marker_roles_never_imply_data_or_unbound_key(tmp_path,wrong):
+    ref,cfg,s,p=_marker_mixture(tmp_path);roles=p["xy_marker_only"]
+    if wrong=='unknown':roles['Other']=roles.pop('Measured')
+    elif wrong=='ambiguous':p['xy_marker_only']={}
+    elif wrong=='default_single':del p['xy_marker_only']
+    elif wrong=='scatter':p['kind']='scatter'
+    elif wrong=='other glyph':roles['Measured']['symbol']='hexagon'
+    elif wrong=='all hidden':roles['Prediction']=dict(roles['Measured'])
+    elif wrong=='shared':s['chart_figure']['shared_legend']=[.2,.01,.4,.04]
+    elif wrong=='dash':p['line_styles']=['solid','dash']
+    else:roles['Measured']['legend']='false'
+    cfg.write_text(json.dumps(s))
+    with pytest.raises(ValueError):build(cfg,tmp_path/'bad')
+    assert not (tmp_path/'bad').exists()
+
+
+@pytest.mark.parametrize("reverse",[False,True])
+def test_original_table_is_not_a_visual_plan_or_pixel_data(tmp_path,reverse):
+    from scientific_ppt import plan_request
+    ref,_,_=fixture(tmp_path);table=tmp_path/'source.csv';table.write_text('X,Y\n1,2\n3,4\n')
+    sources=([table,ref] if reverse else [ref,table]);q="按这张参考图重建可编辑 PPT；只用原表数值，不从像素估算实验点。"
+    b=plan_request(q,sources=sources)['source_binding'];assert b['source_roles']=={
+        'visual_reference':ref.name,'quantitative_source':table.name,'mapping_verified':False,'next':b['source_roles']['next']}
+    out=tmp_path/'bad';assert run_request(q,sources=sources,destination=out)['status']=='needs_input' and not out.exists()
+
+
+def test_mixed_series_physical_order_cannot_silently_change_legend_membership(tmp_path):
+    from reference_chart_figure import _panel_tables,verify_chart_tables
+    ref,cfg,s,p=_marker_mixture(tmp_path)
+    def table(raw):
+        return dict(csv=raw,sha256=hashlib.sha256(raw.encode()).hexdigest(),provenance="synthetic")
+    p['xy_tables'].insert(1,table("n,Shown\n4e17,5\n"))
+    p['xy_tables'].insert(2,table("n,Trace B\n4e17,4\n5e17,3\n"))
+    p['xy_marker_only']['Shown']={"symbol":"square","legend":True};p['colors']=['#32548F','#98A141','#674293','#916214']
+    cfg.write_text(json.dumps(s));out=tmp_path/'good';build(cfg,out)
+    ppt=Presentation(out/'figure.pptx');ch=next(sh.chart for sh in ppt.slides[0].shapes if sh.has_chart)
+    assert [s.find('c:idx',s.nsmap).get('val') for s in ch.plots[0]._element.xpath('./c:ser')]==['0','1','2','3']
+    assert ch.legend._element.xpath('./c:legendEntry/c:idx/@val')==['3']
+    nodes=ch.plots[0]._element.xpath('./c:ser');nodes[1].addprevious(nodes[2]);changed=tmp_path/'bad-legend.pptx';ppt.save(changed)
+    head,rows,_=_panel_tables(p)
+    with pytest.raises(ValueError,match="order"):verify_chart_tables(changed,[(p,head,rows)])
+    p['xy_tables'][0],p['xy_tables'][1]=p['xy_tables'][1],p['xy_tables'][0];cfg.write_text(json.dumps(s))
+    with pytest.raises(ValueError,match="longest"):build(cfg,tmp_path/'unsafe-order')
+    assert not (tmp_path/'unsafe-order').exists()

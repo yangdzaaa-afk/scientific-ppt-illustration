@@ -546,6 +546,10 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                     source_role_issue=("CIF/POSCAR coordinates alone are not a bond list. "+_HELP)
             except ValueError as error:
                 source_role_issue=str(error)
+    if (routed["route"]=="reference_figure_reconstruction" and not pending_chain and len(source_paths)==2
+            and source_paths[0].suffix.lower() in (".csv",".tsv",".xlsx")
+            and source_paths[1].suffix.lower() in (".png",".jpg",".jpeg")):
+        source_paths=[source_paths[1],source_paths[0]]  # data is not a reviewed reference JSON regardless of attachment order
     if (not pending_chain and has_raster and has_structure
             and routed["route"] in {"crystal_structure", "reference_figure_reconstruction"}):
         # Never silently ignore the reference image, infer coordinates from it,
@@ -1478,6 +1482,12 @@ def _source_args(plan):
     elif route_id != "entity_provenance" and len(paths) > 1 + len(extras):
         raise ValueError("unexpected extra source for " + route_id)
     args.update(zip(extras, paths[1:]))
+    if (route_id=="reference_figure_reconstruction" and len(paths)==2
+            and Path(paths[0]).suffix.lower() in (".png",".jpeg",".jpg")
+            and Path(paths[1]).suffix.lower() in (".csv",".tsv",".xlsx")):
+        args.pop("reference_plan",None)
+        args["reference_data_source"]=str(paths[1])
+        args["source_role_issue"]="已收到参考图与原始数据文件。数据表不是绘图 JSON；请先核定已有表页、坐标列、系列和单位，再由 Agent 生成绑定参考图与原始数值的审定图表方案；不需重新上传，也不从像素推算实验数值。"
     if route_id == "origin_curve_style":
         from route_support import origin_group_palette_intent
 
@@ -1527,7 +1537,7 @@ def _source_args(plan):
         args["require_portable_reference"]=True
     if reference_inspection and (reference_inspection.get("chemistry_handoff") or {}).get("require_split_native"):
         args["scheme_split_native"] = True
-    if reference_inspection and not args.get("reference_plan"):
+    if reference_inspection and not args.get("reference_plan") and not args.get("reference_data_source"):
         # A plain reference is an inspection input, not a scientific object plan.
         # Recover the narrowly supported exact flat shapes only; complex artwork
         # returns a useful next-step packet rather than a failed/shallow deck.

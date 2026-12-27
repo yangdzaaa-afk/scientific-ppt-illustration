@@ -626,6 +626,9 @@ def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False)
             receipt["source_sha256"]=digest
             receipt["delivery_boundary"]="Fixed-view native editable atoms/rods from a declared distance rule; not inferred chemical bonding or an interactive 3-D model. CIF symmetry and site checks run before rendering."
         elif mode == "reference_figure_reconstruction":
+            if args.get("reference_data_source"):
+                receipt["source_roles"]={"visual_reference":Path(path).name,"quantitative_source":Path(args["reference_data_source"]).name,
+                    "mapping_verified":False,"next":"Review the supplied table and scientific series mapping; never infer source values from pixels."}
             if args.get("reference_plan") and inspect_content:
                 from reference_reconstruction import bound_reference_plan
                 config=Path(args["reference_plan"])

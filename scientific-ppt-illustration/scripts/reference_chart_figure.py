@@ -132,15 +132,68 @@ def _panel_tables(panel):
             or not isinstance(tables, list) or not 2 <= len(tables) <= 24):
         raise ValueError("Independent X requires 2–24 numeric XY tables in separate X/Y column pairs")
     header, rowsets, seen = [], [], [{}, {}]
+    marker_only = panel.get("xy_marker_only", {})
+    if "xy_marker_only" in panel and (panel["kind"]!="line" or not isinstance(marker_only,dict) or not marker_only):
+        raise ValueError("Explicit named marker-only observations require independent XY tables and a line panel")
     for table in tables:
-        names, rows = _read_table(table, seen=seen)
+        names, rows = _read_table(table, seen=seen, min_rows=1 if marker_only else 2)
         if len(names) != 2 or (header and names[0] != header[0]) or names[1] in header:
             raise ValueError("Each XY table needs the same named X quantity and one uniquely named response")
+        if len(rows)<2 and names[1] not in marker_only:
+            raise ValueError("Only an explicitly unconnected marker series may have one point")
         if not header:
             header.append(names[0])
         header.append(names[1])
         rowsets.append(rows)
+    if marker_only:
+        # Readers can truncate caches to the first physical series. Moving series would
+        # make chart legendEntry indexes refer to different labels across applications.
+        if len(rowsets[0])!=max(map(len,rowsets)):
+            raise ValueError("For mixed native lines/observations the declared first series must own the longest cache. No series or measurements were reordered.")
+        if set(marker_only)-set(header[1:]) or len(marker_only)>=len(tables):
+            raise ValueError("Bind every marker by its exact series name, leaving at least one connected trace")
+        for value in marker_only.values():
+            if (not isinstance(value,dict) or set(value)!={"symbol","legend"} or
+                    value["symbol"] not in ("circle","square","triangle","diamond") or type(value["legend"]) is not bool):
+                raise ValueError("Choose an open native circle/square/triangle/diamond and explicit legend membership")
     return header, rowsets, sum(map(len, rowsets))
+
+
+def _xy_marker_roles(chart,panel,*,write=False):
+    """Only named observations lose their line. The key remains part of the chart."""
+    if not (roles:=panel.get("xy_marker_only")):return
+    from pptx.enum.chart import XL_MARKER_STYLE
+    from pptx.dml.color import RGBColor
+    from pptx.oxml.xmlchemy import OxmlElement
+    hidden=[]
+    for i,series in enumerate(chart.series):
+        if (role:=roles.get(series.name)) is None:continue
+        rgb=RGBColor.from_string(panel["colors"][i][1:])
+        mark=XL_MARKER_STYLE[role["symbol"].upper()]
+        if write:
+            series.format.line.fill.background()
+            series.marker.style=mark;series.marker.size=6
+            series.marker.format.fill.background()
+            series.marker.format.line.color.rgb=rgb
+        else:
+            if (not series._element.xpath("./c:spPr/a:ln/a:noFill") or series.marker.style!=mark
+                    or series.marker.format.line.color.rgb!=rgb or not series._element.xpath("./c:marker/c:spPr/a:noFill")):
+                raise ValueError("An observed point acquired a connecting line or lost its declared marker")
+        if not role["legend"]:hidden.append(int(series._element.idx.val))
+    physical=chart.plots[0]._element.xpath("./c:ser/c:idx/@val")
+    order=chart.plots[0]._element.xpath("./c:ser/c:order/@val")
+    if physical!=order or physical!=[str(i) for i in range(len(chart.series))]:
+        raise ValueError("Physical and logical mixed-series order must agree for a portable native legend")
+    if not chart.has_legend:raise ValueError("Missing native key for mixed model/measurement series")
+    legend=chart.legend._element
+    if write:
+        for idx in hidden:
+            item=OxmlElement("c:legendEntry")
+            for tag,val in (("idx",str(idx)),("delete","1")):
+                v=OxmlElement("c:"+tag);v.set("val",val);item.append(v)
+            legend.insert_element_before(item,"c:layout","c:overlay","c:spPr","c:txPr","c:extLst")
+    elif sorted(legend.xpath("./c:legendEntry[c:delete[@val='1']]/c:idx/@val"))!=sorted(map(str,hidden)):
+        raise ValueError("The saved native legend changed the reviewed membership")
 
 
 def _binding(panel):
@@ -213,10 +266,10 @@ def _native_legend(config):
                     or not isinstance(p.get("colors"),list) or len(p["colors"])<2 for p in panels)):
             raise ValueError("Per-chart native legends require 2–16 separate multi-series panels, one common position and no shared_legend box")
         return pos["each"]
-    if (pos not in _LEGEND_POSITIONS or config.get("shared_legend") is not None
+    if (pos not in (*_LEGEND_POSITIONS,"top_right") or config.get("shared_legend") is not None
             or not isinstance(panels,list) or len(panels)!=1 or not isinstance(panels[0],dict)
             or not isinstance(panels[0].get("colors"),list) or len(panels[0]["colors"])<2):
-        raise ValueError("native_legend needs one chart with at least two named series, one top/bottom/left/right position and no shared_legend box")
+        raise ValueError("native_legend needs one chart with at least two named series, one top/bottom/left/right/top_right position and no shared_legend box")
     return pos
 
 
@@ -524,7 +577,7 @@ def bind_live_legend(spec, request):
             raise ValueError("Explicit live legend placement needs one reviewed chart; separate chart legends cannot act as one cross-chart key.")
         if not isinstance(panels[0],dict) or not isinstance(panels[0].get("colors"),list) or len(panels[0]["colors"])<2:
             raise ValueError("The live legend contract needs at least two named series.")
-        directions={"top":r"上方|顶部|上侧|置顶|\btop\b|\babove\b","bottom":r"下方|底部|下侧|置底|\bbottom\b|\bbelow\b",
+        directions={"top_right":r"右上角|\btop[- ]right\b","top":r"上方|顶部|上侧|置顶|\btop\b(?![- ]right)|\babove\b","bottom":r"下方|底部|下侧|置底|\bbottom\b|\bbelow\b",
                     "left":r"左侧|左边|\bleft\b","right":r"右侧|右边|\bright\b"}
         # Only read a position immediately attached to the legend, not a
         # statement about a curve, axis or source feature elsewhere in the brief.
@@ -616,7 +669,7 @@ def _prepare(request,spec):
     from chart_source_columns import validate as validate_layout
     seen=set(); compiled=[]; total=0
     for p in panels:
-        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","title","colors","table","xy_tables","ranges","frame","line_styles","workbook_layout","legend","markers","log_axes","reverse_x","data_windows"}:
+        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","title","colors","table","xy_tables","ranges","frame","line_styles","workbook_layout","legend","markers","log_axes","reverse_x","data_windows","xy_marker_only"}:
             raise ValueError("Unknown chart panel setting")
         if (not isinstance(p.get("id"),str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",p["id"])
                 or seen.intersection((p["id"],p["id"]+"_mark"))):
@@ -648,6 +701,9 @@ def _prepare(request,spec):
             if len({h.strip().casefold() for h in header})!=len(header) or {h.strip().casefold() for h in header}&{"window id","source data row","window basis"}:
                 raise ValueError("Use distinct source headers, not the reserved window mapping labels")
             _window_slots(p,rows)
+        if "xy_marker_only" in p and ("xy_tables" not in p or config.get("shared_legend") is not None
+                or p.get("legend")=="hide" or "line_styles" in p):
+            raise ValueError("Independent marker roles require a chart-owned legend and no conflicting all-series dash policy")
         _log_axes(p,rows)
         if total>100_000:raise ValueError("Chart figure point budget exceeded")
         if not isinstance(p.get("colors"),list) or len(p["colors"])!=len(header)-1 or any(
@@ -699,6 +755,7 @@ def _summary(ref,width,entries,legend,native_legend=None):
                **({"log_axes":p["log_axes"]} if "log_axes" in p else {}),
                **({"reverse_x":p["reverse_x"]} if "reverse_x" in p else {}),
                **({"data_windows":p["data_windows"]} if "data_windows" in p else {}),
+               **({"xy_marker_only":p["xy_marker_only"]} if "xy_marker_only" in p else {}),
                **({"markers":p["markers"]} if "markers" in p else {}),
                **({"legend":"hide"} if p.get("legend")=="hide" else {})} for p,headers,data in entries],
             **({"native_legend":{"position":native_legend["each"] if isinstance(native_legend,dict) else native_legend,
@@ -756,13 +813,19 @@ def build_chart_reference(request,output,spec):
         chart_shape.width,chart_shape.height=round(pw*U),round(ph*U)
         chart=chart_shape.chart
         _set_log_axes(chart,p.get("log_axes",{}))
+        # General formatting exposes binary noise for large log coordinates (e.g. 3.999999999999997E+17).
+        # A compact scientific display changes no source coordinates or bounds.
+        for dim,bounds in p.get("log_axes",{}).items():
+            if bounds[0]>=1e6 or bounds[1]<=1e-4:
+                ax=chart.category_axis if dim=="x" else chart.value_axis
+                ax.tick_labels.number_format="0.###E+00";ax.tick_labels.number_format_is_linked=False
         if p.get("reverse_x"):
             from pptx.enum.chart import XL_AXIS_CROSSES,XL_TICK_LABEL_POSITION
             chart.category_axis.reverse_order=True
             chart.value_axis.tick_label_position=XL_TICK_LABEL_POSITION.NEXT_TO_AXIS
             chart.category_axis.crosses=XL_AXIS_CROSSES.MAXIMUM  # left side of the descending numeric scale
 
-        if "xy_tables" in p:
+        if "xy_tables" in p and not p.get("xy_marker_only"):
             from shared_axis_xy import longest_cache_first
             longest_cache_first(chart,rows)
         if "title" in p:
@@ -775,10 +838,11 @@ def build_chart_reference(request,output,spec):
         if "native_legend" in spec["chart_figure"]:
             from pptx.enum.chart import XL_LEGEND_POSITION
             setting=spec["chart_figure"]["native_legend"]
-            position=XL_LEGEND_POSITION[(setting["each"] if isinstance(setting,dict) else setting).upper()]
+            word=setting["each"] if isinstance(setting,dict) else setting
+            position=XL_LEGEND_POSITION.CORNER if word=="top_right" else XL_LEGEND_POSITION[word.upper()]
             if chart.legend.position!=position:chart.legend.position=position
             if not isinstance(setting,dict):
-                chart.legend.include_in_layout=False  # OOXML overlay=false; reserve space in chart
+                chart.legend.include_in_layout=(word=="top_right")  # only a specifically requested corner overlays the plot
                 chart.legend.font.size=Pt(body_pt)
             # Each existing chart-owned legend already has its font and layout.
             # For an explicit per-panel move change the anchor only.
@@ -803,6 +867,7 @@ def build_chart_reference(request,output,spec):
             for series,dash in zip(chart.series,_line_styles(p),strict=True):
                 series.format.line.width=Pt(line_pt)
                 if "line_styles" in p:_apply_dash(series.format.line,dash)
+        _xy_marker_roles(chart,p,write=True)
         if "markers" in p:
             from pptx.enum.chart import XL_MARKER_STYLE
             for series,marker in zip(chart.series,p["markers"],strict=True):
@@ -882,6 +947,7 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
         rows = data  # shared table unless selected per series below
         chart=shape.chart
         _verify_log_axes(chart,p)
+        _xy_marker_roles(chart,p)
         if _numeric_xy(p):
             plot=chart.plots[0]._element;ids=plot.xpath("./c:axId/@val");axes=plot.getparent().xpath("./c:valAx")
             matched=[[a for a in axes if a.xpath("./c:axId/@val")==[i]] for i in ids]
@@ -955,7 +1021,7 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                             raise ValueError("Category series is not bound to its own source column")
                     if independent:
                         target = xc if role=="xVal" else yc
-                        if formula != f"Sheet1!${target}$2:${target}${1+len(rows)}":
+                        if formula != (f"Sheet1!${target}$2" if len(rows)==1 else f"Sheet1!${target}$2:${target}${1+len(rows)}"):
                             raise ValueError("Independent series must bind its own XY workbook ranges")
                     if x_title is not None:
                         target = "A" if role=="xVal" else y_col

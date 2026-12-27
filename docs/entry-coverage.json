@@ -3477,6 +3477,10 @@
           },
           {
             "test": "test_reference_chart_figure.py",
+            "request": "按参考图重建可编辑 PPT；预测曲线，实测点不连线。"
+          },
+          {
+            "test": "test_reference_chart_figure.py",
             "request": "按参考图重建可编辑PPT"
           },
           {
