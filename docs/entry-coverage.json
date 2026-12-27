@@ -364,7 +364,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1383
+          1385
         ],
         "modules": [
           "check_chemdraw",
@@ -443,7 +443,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1584
+          1586
         ],
         "modules": [
           "crystal_scene",
@@ -530,7 +530,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1763
+          1765
         ],
         "modules": [
           "document_audit"
@@ -596,7 +596,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1789
+          1791
         ],
         "modules": [
           "manuscript_objects",
@@ -737,7 +737,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1468
+          1470
         ],
         "modules": [
           "scene_delivery",
@@ -1181,7 +1181,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1437
+          1439
         ],
         "modules": [
           "graphical_abstract",
@@ -1816,7 +1816,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1767
+          1769
         ],
         "modules": [
           "manuscript_review",
@@ -2105,7 +2105,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1468
+          1470
         ],
         "modules": [
           "scene_delivery",
@@ -2172,8 +2172,8 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1376,
-          1383
+          1378,
+          1385
         ],
         "modules": [
           "check_chemdraw",
@@ -2261,7 +2261,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1383
+          1385
         ],
         "modules": [
           "check_chemdraw",
@@ -2448,6 +2448,7 @@
           "test_origin_delivery.py",
           "test_origin_figures.py",
           "test_origin_group_percent_basis.py",
+          "test_origin_group_worksheet.py",
           "test_origin_grouped_ole_delivery.py",
           "test_origin_native_group.py",
           "test_origin_pair_ownership.py",
@@ -2469,7 +2470,7 @@
           "test_vector_palette.py",
           "test_xrd_declared_cards.py"
         ],
-        "file_count": 35,
+        "file_count": 36,
         "run_request_examples": [
           {
             "test": "test_entry_gaps_wired.py",
@@ -2586,7 +2587,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1783
+          1785
         ],
         "modules": [
           "origin_delivery"
@@ -2839,7 +2840,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1751
+          1753
         ],
         "modules": [
           "paper_visual"
@@ -2923,7 +2924,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1708
+          1710
         ],
         "modules": [
           "palette_apply",
@@ -3014,7 +3015,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1703
+          1705
         ],
         "modules": [
           "path_text"
@@ -3150,7 +3151,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1801
+          1803
         ],
         "modules": [
           "paper_pdf_review",
@@ -3226,9 +3227,9 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1641,
-          1648,
-          1654
+          1643,
+          1650,
+          1656
         ],
         "modules": [
           "figure_reconstruction",
@@ -3470,7 +3471,7 @@
         "present": true,
         "lines": [
           638,
-          1735
+          1737
         ],
         "modules": [
           "panel_delivery",
@@ -3672,8 +3673,8 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1498,
-          1505
+          1500,
+          1507
         ],
         "modules": [
           "authored_scene_input",
@@ -3910,7 +3911,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1629
+          1631
         ],
         "modules": [
           "scene_workflow"
@@ -4115,6 +4116,7 @@
           "test_origin_delivery.py",
           "test_origin_figures.py",
           "test_origin_group_percent_basis.py",
+          "test_origin_group_worksheet.py",
           "test_origin_grouped_ole_delivery.py",
           "test_origin_native_group.py",
           "test_origin_pair_ownership.py",
@@ -4136,7 +4138,7 @@
           "test_vector_palette.py",
           "test_xrd_declared_cards.py"
         ],
-        "file_count": 36,
+        "file_count": 37,
         "run_request_examples": []
       }
     },
@@ -4267,7 +4269,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1832
+          1834
         ],
         "modules": [
           "edit_native",
@@ -4845,7 +4847,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1437
+          1439
         ],
         "modules": [
           "graphical_abstract",
@@ -4911,7 +4913,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1725
+          1727
         ],
         "modules": [
           "native_cube_surface"
@@ -5015,6 +5017,7 @@
           "test_origin_delivery.py",
           "test_origin_figures.py",
           "test_origin_group_percent_basis.py",
+          "test_origin_group_worksheet.py",
           "test_origin_grouped_ole_delivery.py",
           "test_origin_native_group.py",
           "test_origin_pair_ownership.py",
@@ -5033,7 +5036,7 @@
           "test_vector_palette.py",
           "test_xrd_declared_cards.py"
         ],
-        "file_count": 33,
+        "file_count": 34,
         "run_request_examples": [
           {
             "test": "test_origin_saved_group_request.py",
@@ -5114,6 +5117,7 @@
           "test_origin_delivery.py",
           "test_origin_figures.py",
           "test_origin_group_percent_basis.py",
+          "test_origin_group_worksheet.py",
           "test_origin_grouped_ole_delivery.py",
           "test_origin_native_group.py",
           "test_origin_pair_ownership.py",
@@ -5132,7 +5136,7 @@
           "test_vector_palette.py",
           "test_xrd_declared_cards.py"
         ],
-        "file_count": 31,
+        "file_count": 32,
         "run_request_examples": []
       }
     },
@@ -9101,7 +9105,7 @@
       ]
     },
     {
-      "line": 1376,
+      "line": 1378,
       "routes": [
         "organic_mechanism"
       ],
@@ -9110,7 +9114,7 @@
       ]
     },
     {
-      "line": 1383,
+      "line": 1385,
       "routes": [
         "coordination_diagram",
         "organic_mechanism",
@@ -9126,7 +9130,7 @@
       ]
     },
     {
-      "line": 1437,
+      "line": 1439,
       "routes": [
         "graphical_abstract",
         "image_placement"
@@ -9137,7 +9141,7 @@
       ]
     },
     {
-      "line": 1468,
+      "line": 1470,
       "routes": [
         "experimental_device_scene",
         "native_scene"
@@ -9148,7 +9152,7 @@
       ]
     },
     {
-      "line": 1498,
+      "line": 1500,
       "routes": [
         "scene_compile"
       ],
@@ -9157,7 +9161,7 @@
       ]
     },
     {
-      "line": 1505,
+      "line": 1507,
       "routes": [
         "scene_compile"
       ],
@@ -9172,7 +9176,7 @@
       ]
     },
     {
-      "line": 1584,
+      "line": 1586,
       "routes": [
         "crystal_structure"
       ],
@@ -9183,7 +9187,7 @@
       ]
     },
     {
-      "line": 1629,
+      "line": 1631,
       "routes": [
         "scene_workflow"
       ],
@@ -9192,7 +9196,7 @@
       ]
     },
     {
-      "line": 1641,
+      "line": 1643,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -9202,7 +9206,7 @@
       ]
     },
     {
-      "line": 1648,
+      "line": 1650,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -9211,7 +9215,7 @@
       ]
     },
     {
-      "line": 1654,
+      "line": 1656,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -9224,7 +9228,7 @@
       ]
     },
     {
-      "line": 1703,
+      "line": 1705,
       "routes": [
         "path_text_edit"
       ],
@@ -9233,7 +9237,7 @@
       ]
     },
     {
-      "line": 1708,
+      "line": 1710,
       "routes": [
         "paper_visual_consistency"
       ],
@@ -9243,7 +9247,7 @@
       ]
     },
     {
-      "line": 1725,
+      "line": 1727,
       "routes": [
         "native_cube_surface"
       ],
@@ -9252,7 +9256,7 @@
       ]
     },
     {
-      "line": 1735,
+      "line": 1737,
       "routes": [
         "rendered_3d_scene"
       ],
@@ -9261,7 +9265,7 @@
       ]
     },
     {
-      "line": 1751,
+      "line": 1753,
       "routes": [
         "paper_visual"
       ],
@@ -9270,7 +9274,7 @@
       ]
     },
     {
-      "line": 1763,
+      "line": 1765,
       "routes": [
         "document_audit"
       ],
@@ -9279,7 +9283,7 @@
       ]
     },
     {
-      "line": 1767,
+      "line": 1769,
       "routes": [
         "manuscript_review"
       ],
@@ -9290,7 +9294,7 @@
       ]
     },
     {
-      "line": 1783,
+      "line": 1785,
       "routes": [
         "origin_delivery"
       ],
@@ -9299,7 +9303,7 @@
       ]
     },
     {
-      "line": 1789,
+      "line": 1791,
       "routes": [
         "document_comparison"
       ],
@@ -9309,7 +9313,7 @@
       ]
     },
     {
-      "line": 1801,
+      "line": 1803,
       "routes": [
         "publication_pdf_review"
       ],
@@ -9321,7 +9325,7 @@
       ]
     },
     {
-      "line": 1832,
+      "line": 1834,
       "routes": [
         "style_audit"
       ],

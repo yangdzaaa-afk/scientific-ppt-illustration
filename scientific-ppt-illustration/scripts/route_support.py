@@ -2478,22 +2478,28 @@ def _xps_overlay(request, source):
                          boundary="来源基准仅按声明记录。最高点取自实测采样，不重校准、不重新分峰、不据此指认化学态。"))
 
 
-def _group_axis_title(request):
-    """Normalize command syntax, never the scientific glyphs inside the quoted title."""
-    prefix = r"(?:共同|公共)?(?:纵轴|[Yy]轴)(?:标题|名称|标签)?\s*(?:为|是|写为|标为|[:=])?\s*$"
-    # Match on the original text. Normalization can merge, expand, or flatten
-    # individual characters, so normalized offsets cannot index the source.
+def _group_fields(request):
+    """Normalize command syntax, not a quoted worksheet identity or scientific label."""
+    axis_prefix = r"(?:共同|公共)?(?:纵轴|[Yy]轴)(?:标题|名称|标签)?\s*(?:为|是|写为|标为|[:=])?\s*$"
+    sheet_prefix = r"(?:只|仅)?(?:使用|选用|选择|读取|用|取|从)?\s*(?:Excel\s*)?工作表(?:名(?:称)?为|为)?\s*[:=]?\s*$"
     quotes = r"""“([^”\r\n]{1,96})”|‘([^’\r\n]{1,96})’|["＂]([^"＂\r\n]{1,96})["＂]|['＇]([^'＇\r\n]{1,96})['＇]"""
-    start = 0
+    fields, rest, start = {}, [], 0
     for match in re.finditer(quotes, request):
-        head = unicodedata.normalize("NFKC", request[start:match.start()])
-        marker = re.search(prefix, head)
-        if marker:
-            title = next(part for part in match.groups() if part is not None)
-            rest = unicodedata.normalize("NFKC", request[:start]) + head[:marker.start()] + unicodedata.normalize("NFKC", request[match.end():])
-            return title.strip(), rest
-        start = match.end()
-    return "", ""
+        # Normalized offsets cannot index the original Unicode string.
+        head=unicodedata.normalize("NFKC",request[start:match.start()])
+        for key,prefix in (("axis",axis_prefix),("sheet",sheet_prefix)):
+            if marker:=re.search(prefix,head,re.I):
+                value=next(part for part in match.groups() if part is not None)
+                if key in fields or (key=="sheet" and (len(value)>31 or not value.strip())):
+                    raise ValueError("请只给一个共同纵轴和一个精确的工作表名；不合并多个选择。")
+                fields[key]=value.strip() if key=="axis" else value
+                rest.append(head[:marker.start()])
+                break
+        else:
+            rest.append(head+match[0])  # an unbound quoted operand is not an instruction
+        start=match.end()
+    rest.append(unicodedata.normalize("NFKC",request[start:]))
+    return fields,"".join(rest)
 
 
 def grouped_raw_request(request, source):
@@ -2501,13 +2507,20 @@ def grouped_raw_request(request, source):
     guidance = ('例如：“用 Origin 在同一图框绘制原生分组折线，第一列为 X，其余列为 Y，'
                 '纵轴为‘归一化吸收’，组内批量换色”。此入口只建原生折线，不拟合或变换数据。')
     if source is None or Path(source).suffix.lower() not in {".csv", ".tsv", ".txt", ".xlsx"}:
-        return {"missing": "请提供一个共享 X 的原始 CSV/TSV/TXT 或单表 XLSX。" + guidance}
+        return {"missing": "请提供一个共享 X 的原始 CSV/TSV/TXT 或 XLSX（多表需指明工作表）。" + guidance}
     if xps_overlay_intent(request):
         try:
             return _xps_overlay(request, source)
         except (OSError, TypeError, ValueError) as exc:
             return {"missing": str(exc)}
-    title, rest = _group_axis_title(request)
+    try:
+        fields, rest = _group_fields(request)
+    except ValueError as exc:
+        return {"missing":str(exc)}
+    title=fields.get("axis")
+    sheet={"sheet":fields["sheet"]} if "sheet" in fields else {}
+    if sheet and Path(source).suffix.lower()!=".xlsx":
+        return {"missing":"工作表名只能绑定到原始 XLSX；文本表不含工作表。"}
     if not title:
         return {"missing": "请在请求中用引号给出共同纵轴名（含已知单位）。" + guidance}
     rest,embed = _group_ppt_delivery(rest)
@@ -2530,14 +2543,14 @@ def grouped_raw_request(request, source):
         return {"missing": "分组之外还有未绑定的要求；请拆开，或提供包含全部操作的绘图规格。" + guidance}
     from origin_native import table
     try:
-        headers, values = table(Path(source), {"group_curves":"require", "axes":[None, title]})
+        headers, values = table(Path(source), {"group_curves":"require", "axes":[None, title], **sheet})
     except (OSError, ValueError, TypeError) as exc:
         return {"missing": "原始表无法作为共享 X 数值表读取：" + str(exc)}
     if values.shape[1] < 3 or len(set(headers)) != len(headers):
         return {"missing": "原生组需要一列 X、至少两列 Y 和各不相同的表头。"}
     from hashlib import sha256
-    result={"panel":{"kind":"line","group_curves":"require","axes":[headers[0],title]},
-            "table":{"columns":headers,"rows":len(values),
+    result={"panel":{"kind":"line","group_curves":"require","axes":[headers[0],title],**sheet},
+            "table":{**sheet,"columns":headers,"rows":len(values),
                      "numbers_sha256":sha256(values.astype("<f8").tobytes()).hexdigest()}}
     if embed:result["delivery"]="embedded_origin_bundle"
     return result

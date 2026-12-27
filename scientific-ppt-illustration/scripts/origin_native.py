@@ -50,6 +50,8 @@ def table(path, item, *, _polar_prepared=False):
             if "sheet" not in item and len(book.sheetnames) != 1:
                 raise ValueError("Select a worksheet")
             sheet = item.get("sheet", book.sheetnames[0])
+            if item.get("group_curves")=="require" and "sheet" in item and sheet not in {ws.title for ws in book.worksheets}:
+                raise ValueError(f"未找到指定的数值工作表 {sheet!r}；不改选活动表或近似名称。")
             axes = item.get("axes")
             if (not matrix and item.get("group_curves") == "require"
                     and isinstance(axes, (tuple, list)) and len(axes) == 2

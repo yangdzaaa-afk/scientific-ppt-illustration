@@ -949,7 +949,9 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
                 resolve_polarization(panel,config.parent/panel["source"],defaults,bound_polar.get("requested_voltage_unit"),bare=bool(bound_polar.get("raw_technique")) and not group,time_options=bound_polar.get("gitt_display"),nyquist_options=bound_polar.get("nyquist_display"))
     if group_panel is not None:
         if (config.suffix.lower() not in {".csv", ".tsv", ".txt", ".xlsx"}
-                or not isinstance(group_panel, dict) or set(group_panel)-{"reverse_x"} != {"group_curves", "kind", "axes"}
+                or not isinstance(group_panel, dict) or set(group_panel)-{"reverse_x","sheet"} != {"group_curves", "kind", "axes"}
+                or ("sheet" in group_panel and (config.suffix.lower()!=".xlsx"
+                    or not isinstance(group_panel["sheet"],str) or not group_panel["sheet"].strip() or len(group_panel["sheet"])>31))
                 or ("reverse_x" in group_panel and type(group_panel["reverse_x"]) is not bool)
                 or group_panel["kind"] != "line" or group_panel["group_curves"] != "require"
                 or not isinstance(group_panel["axes"], list) or len(group_panel["axes"]) != 2
@@ -1652,7 +1654,7 @@ def _check_embedded_line_group(op, graph, panel, bound):
     group=panel.get("native_line_group") or {}
     if (panel.get("group_curves")!="require" or panel.get("kind")!="line"
             or group.get("datasets")!=expected or len(group.get("colors",[]))!=len(expected)
-            or panel["check"].get("numbers_sha256")!=table["numbers_sha256"]):
+            or panel.get("sheet")!=table.get("sheet") or panel["check"].get("numbers_sha256")!=table["numbers_sha256"]):
         raise ValueError("Embedded grouped curve source, data or series binding differs from the declared table")
     sheet=op.find_sheet("w","[PanelData]1")
     if sheet is None or list(sheet.get_labels("L"))!=[origin_text(k) for k in cols]:
@@ -1663,7 +1665,8 @@ def _check_embedded_line_group(op, graph, panel, bound):
     if not linked or len(linked)!=len(expected) or " ".join(linked).split()!=label.text.split():
         raise ValueError("Embedded legend is not visibly linked to every original series in source order")
     return {"datasets":expected,"colors":group["colors"],"source_series":cols[1:],
-            "legend_entries":linked,"worksheet":"[PanelData]1"}
+            "legend_entries":linked,"worksheet":"[PanelData]1",
+            **({"source_worksheet":table["sheet"]} if "sheet" in table else {})}
 
 
 def recover(folder, output, *, required_group=None):
