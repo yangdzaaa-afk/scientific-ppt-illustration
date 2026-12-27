@@ -1068,10 +1068,11 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
         return _advice(query_text, [_route_summary(item, ["native_grouped_raw_lines"], 8700)],
                        constraints, matches, "明确要求新建原生折线组：共用 X 表加已知纵轴，可直接构建 "
                        "group_curves=require。格式、列角色或其他操作不明时停在待补充，而不是逐线着色。")
-    from analysis_handoff import intent as analysis_only
+    from analysis_handoff import intent as analysis_only, requested_mode as analysis_mode
     if analysis_only(query_text) is not None and "analysis_jobs_prepare" not in blocked:
+        guide = "references/origin-advanced.md" if analysis_mode(query_text)=="replicate_ci" else "references/origin-research.md"
         item = {"route":"analysis_jobs_prepare", "primary":"scripts/origin_analysis.py",
-                "documents":("references/origin-research.md",), "secondary":("scripts/analysis_handoff.py",),
+                "documents":(guide,), "secondary":("scripts/analysis_handoff.py",),
                 "verification":"scientific", "required_mode":"metadata_or_manual",
                 "forbid_full_slide_picture":False, "capability_ids":("C017","C121")}
         return _advice(query_text, [_route_summary(item,["analysis_jobs_only"],8700)], constraints,matches,

@@ -14,7 +14,8 @@ _CONFIG = r"(?:jobs\.json|分析任务(?:配置|清单)|任务(?:配置|清单)|
 _ANALYSIS = r"(?:先)?(?:只|仅)?(?:做|进行|运行|执行|计算)?(?:数据|数值)?分析(?:任务)?"
 _BOUNDARY = r"(?:先|暂时)?(?:不要|不用|无需|不)(?:画图|绘图|出图|启动origin(?:pro)?|打开origin(?:pro)?|建(?:立)?origin(?:pro)?(?:工程|项目))"
 _RESULT = r"(?:分析报告|报告|派生(?:数据)?表|派生数据|建图请求|绘图请求)"
-_DELIVERY = rf"(?:先)?(?:只|仅)?(?:输出|保存|生成|导出){_RESULT}(?:(?:和|及|与|、){_RESULT})*"
+_PRODUCTS = rf"(?:输出|保存|生成|导出){_RESULT}(?:(?:和|及|与|、){_RESULT})*"
+_DELIVERY = rf"(?:先)?(?:只|仅)?{_PRODUCTS}"
 
 
 _PCA_HEADER = r'(?:请)?(?:先)?(?:只|仅)(?:执行|运行|计算)(?:提供的|这份|已有的)?(?:pca|主成分)分析(?:任务)?配置'
@@ -38,8 +39,15 @@ _XPS_FIELD = r"(?:实测峰位|峰位对比表|报告|派生表|绘图请求)"
 _XPS_NO_SHIFT = r"(?:不平移(?:结合能|能量)|保持原始结合能不变|不(?:再(?:次)?|重复)(?:荷电|电荷)?校正(?:结合能|能量)?)"
 _XPS_CORRECTED = r"(?:使用|保留)已(?:荷电|电荷)?校正的?结合能(?:列)?"
 
+_REPLICATE_HEADER = (r"(?:请)?(?:先)?(?:(?:只|仅)(?:执行|运行|计算)(?:提供的|这份|已有的)?重复测量(?:分析)?(?:任务)?配置"
+                     r"|(?:根据|按照|按|用)(?:这份|该|提供的)?"+_CONFIG+r"(?=[,;。](?:计算|报告|输出)重复测量均值))")
+_REPLICATE_CI = r"(?:计算|报告|输出)(?:重复测量)?均值(?:和|及|与)([0-9]{1,2}(?:\.[0-9]+)?)%(?:双侧)?逐点置信区间"
+_REPLICATE_HALF = r"(?:用|以)(?:原生y)?误差棒表示(?:区间)?半宽"
+
+
 def requested_mode(text):
     compact=''.join(unicodedata.normalize('NFKC',text).lower().split())
+    if re.match(_REPLICATE_HEADER,compact):return "replicate_ci"
     if re.match(_CAL_HEADER,compact):return "calibration"
     if re.match(_LCF_HEADER,compact):return 'xanes_lcf'
     if re.match(_XPS_HEADER,compact):return 'xps_peak_track'
@@ -48,7 +56,18 @@ def requested_mode(text):
 
 
 def check_modes(text, jobs):
-    if requested_mode(text)=="calibration":
+    mode=requested_mode(text)
+    if mode=="replicate_ci":
+        from decimal import Decimal
+        compact="".join(unicodedata.normalize("NFKC",text).lower().split())
+        levels=re.findall(_REPLICATE_CI,compact)
+        if len(levels)!=1 or not jobs or any(j["mode"]!="replicate_ci" for j in jobs):
+            raise ValueError("只执行配置中声明的重复测量均值逐点区间；不选择、混入其他方法或默认区间水平。")
+        level=Decimal(levels[0])/100
+        if not 0 < level < 1 or any(type(j.get("pointwise_confidence")) not in (int,float)
+                or not 0 < j["pointwise_confidence"] < 1 or Decimal(str(j["pointwise_confidence"])) != level for j in jobs):
+            raise ValueError("所说的逐点置信水平与配置不符；不改用其他水平或区间。")
+    if mode=="calibration":
         from decimal import Decimal
         if not jobs or any(j["mode"]!="calibration" or not j.get("calibration_contract") for j in jobs):
             raise ValueError("An external-standard calibration-only request cannot execute unrelated analysis jobs")
@@ -56,13 +75,13 @@ def check_modes(text, jobs):
         levels={Decimal(v)/100 for v in re.findall(_CAL_CI,compact)}
         if len(levels)>1 or levels and any(Decimal(str(j["calibration_contract"]["slope_confidence"])) not in levels for j in jobs):
             raise ValueError("The requested slope confidence level conflicts with the calibration configuration; no substitute interval")
-    if requested_mode(text)=="xanes_lcf":
+    if mode=="xanes_lcf":
         if not jobs or any(j["mode"]!="xanes_lcf" or not j.get("lcf_source") for j in jobs):
             raise ValueError("XANES LCF-only request cannot execute another or unbound method")
         units=set(re.findall(_LCF_UNIT,"".join(unicodedata.normalize("NFKC",text).lower().split())))
         if len(units)>1 or units and any((j["lcf_source"]["energy_unit"] or "").lower() not in units for j in jobs):
             raise ValueError("Requested original XANES LCF energy unit conflicts with the bound data; no rescaling or fitting performed")
-    if requested_mode(text)=="xps_peak_track":
+    if mode=="xps_peak_track":
         if not jobs or any(not j.get("xps_peak_track") for j in jobs):
             raise ValueError("XPS 峰位对比仅执行匹配的实测结合能 peak_track 任务，不能混入其他任务")
         compact="".join(unicodedata.normalize("NFKC",text).split())
@@ -70,16 +89,21 @@ def check_modes(text, jobs):
             raise ValueError("请求点名已校正结合能；所选列或声明没有可核实的已校正状态。")
         if re.search(_XPS_NO_SHIFT,''.join(unicodedata.normalize("NFKC",text).split())) and any(j["xps_peak_track"]["nonzero_offsets"] for j in jobs):
             raise ValueError("请求明确不平移结合能，但配置有非零偏移；未执行")
-    if requested_mode(text)=='wt_exafs' and (not jobs or any(j['mode']!='wt_exafs' for j in jobs)):
+    if mode=='wt_exafs' and (not jobs or any(j['mode']!='wt_exafs' for j in jobs)):
         raise ValueError('WT-EXAFS-only request needs a matching configuration; other analysis jobs will not be mixed in')
-    if requested_mode(text)=='pca' and (not jobs or any(j['mode']!='pca' for j in jobs)):
+    if mode=='pca' and (not jobs or any(j['mode']!='pca' for j in jobs)):
         raise ValueError('PCA-only request conflicts with the supplied jobs; select a matching PCA configuration')
 
 def intent(text):
     """None = another task; False = scope needs review; True = bound operation."""
     t = ''.join(unicodedata.normalize('NFKC', text).lower().split()).strip('。.!')
-    if requested_mode(t):
-        mode=requested_mode(t)
+    if mode:=requested_mode(t):
+        if mode=="replicate_ci":
+            tail=re.sub("^"+_REPLICATE_HEADER,"",t,count=1)
+            clauses=[v for v in re.split(r"[,;。]",tail) if v]
+            return (sum(bool(re.fullmatch(_REPLICATE_CI,v)) for v in clauses)==1
+                    and any(re.fullmatch(_BOUNDARY,v) for v in clauses)
+                    and all(any(re.fullmatch(p,v) for p in (_REPLICATE_CI,_REPLICATE_HALF,_PRODUCTS,_BOUNDARY)) for v in clauses))
         header,field={"calibration":(_CAL_HEADER,_CAL_FIELD),"xanes_lcf":(_LCF_HEADER,_LCF_FIELD),"wt_exafs":(_WT_HEADER,_WT_FIELD),"pca":(_PCA_HEADER,_PCA_FIELD),
                       "xps_peak_track":(_XPS_HEADER,_XPS_FIELD)}[mode]
         tail=re.sub('^'+header,'',t,count=1)
@@ -123,9 +147,14 @@ def inputs(config, supplied=(), *, bind_wt=False):
     xps = {}
     lcf = {}
     calibrations = {}
+    replicate_levels = {}
     for job in cfg['jobs']:
         if not isinstance(job, dict) or not isinstance(job.get('mode'), str):
             raise ValueError('Each analysis job needs an explicit numerical mode')
+        if job['mode']=='replicate_ci':
+            level=job.get("confidence")
+            if type(level) in (int,float) and 0 < level < 1:
+                replicate_levels[job["id"]]=level
         if bind_wt and job['mode'] == 'wt_exafs':
             from wt_exafs_contract import settings, location
             location(cfg)
@@ -206,7 +235,7 @@ def inputs(config, supplied=(), *, bind_wt=False):
     declared = [config.parent/p for p in rels]
     if any(Path(x).resolve() not in {f.resolve() for f in declared} for x in supplied):
         raise ValueError('An attached file is not used by the declared analysis jobs')
-    return declared, [{'id':j['id'],'mode':j['mode'], **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {}), **({'lcf_source':lcf[j['id']]} if j['id'] in lcf else {}), **({'calibration_contract':calibrations[j['id']]} if j['id'] in calibrations else {})} for j in cfg['jobs']]
+    return declared, [{'id':j['id'],'mode':j['mode'], **({'pointwise_confidence':replicate_levels[j['id']]} if j['id'] in replicate_levels else {}), **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {}), **({'lcf_source':lcf[j['id']]} if j['id'] in lcf else {}), **({'calibration_contract':calibrations[j['id']]} if j['id'] in calibrations else {})} for j in cfg['jobs']]
 
 
 def peak_fit_summary(jobs, report):

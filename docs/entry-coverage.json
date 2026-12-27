@@ -4653,6 +4653,7 @@
           "test_peak_signal_correction_binding.py",
           "test_peak_window_baselines.py",
           "test_quantitative_signals.py",
+          "test_replicate_ci_request.py",
           "test_rrde_unit_evidence.py",
           "test_screening_results.py",
           "test_tga_bound_derivative.py",
@@ -4663,7 +4664,7 @@
           "test_xps_fit_overlay_source_roles.py",
           "test_xps_peak_coordinate_binding.py"
         ],
-        "file_count": 31,
+        "file_count": 32,
         "run_request_examples": []
       }
     },
