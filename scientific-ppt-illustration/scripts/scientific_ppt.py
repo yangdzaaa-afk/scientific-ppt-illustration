@@ -761,6 +761,12 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         shape_fill=scoped_fill(request) or requested_stop(request)
         if shape_fill:source_role_issue=(ONE_FILE if 'within_group' in shape_fill else
             "只附一份已保存的原生 PPTX，再指定页码、形状和渐变色标；不从多份稿件、参考图或源计划猜选。")
+    if not one_deck and not chain and not pending_chain and any(f.suffix.lower()=='.pptx' for f in source_paths):
+        from named_shape_fill import requested_preserved_fill,PRESERVE_HELP
+        if keep:=requested_preserved_fill(request):shape_fill=keep;source_role_issue=PRESERVE_HELP
+    if shape_fill and shape_fill.get('preserve_others') and repeated_attachments:
+        from named_shape_fill import PRESERVE_HELP
+        shape_fill={**shape_fill,'issue':PRESERVE_HELP}
     if shape_fill and 'within_group' in shape_fill and repeated_attachments:
         from scoped_shape_fill import ONE_FILE
         shape_fill={**shape_fill,'issue':ONE_FILE}
@@ -968,6 +974,9 @@ def _source_args(plan):
         if issue:bound["source_role_issue"]=issue
         return bound
     fill_edit=plan.get("native_shape_fill") or {}
+    if fill_edit.get('preserve_others') and (plan.get('source_role_issue') or len(paths)!=1 or Path(paths[0]).suffix.lower()!='.pptx'):
+        from named_shape_fill import PRESERVE_HELP
+        return {'source_role_issue':plan.get('source_role_issue') or PRESERVE_HELP}
     if "within_group" in fill_edit and (len(paths)!=1 or Path(paths[0]).suffix.lower()!=".pptx"):
         from scoped_shape_fill import ONE_FILE
         return {"source_role_issue":ONE_FILE}
@@ -1836,6 +1845,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         operations,assemble,renderer,allow_host=None,False,None,False
     if "within_group" in (plan.get("native_shape_fill") or {}) and (assemble or renderer or (allow_host and not plan.get("print_request"))):
         args["source_role_issue"]="A saved group-member fill cannot include assembly or unrelated renderer/host options"
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if (plan.get("native_shape_fill") or {}).get("preserve_others") and (assemble or renderer or allow_host):
+        args["source_role_issue"]="单对象改色不同时组装、渲染或启动宿主。"
         operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_shape_fill") or {}).get("gradient_stop") and (assemble or renderer or allow_host):
         args["source_role_issue"]="A single native gradient stop edit cannot include assembly, a renderer or a host action"

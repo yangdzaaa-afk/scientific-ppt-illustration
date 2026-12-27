@@ -390,6 +390,10 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 receipt["required_inputs"]=["one saved PPTX","slide, unique quoted parent group, unique quoted descendant","one solid RGB"]
                 if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
                 receipt["delivery_boundary"]="Only this saved descendant RGB in the named parent, not same-named peers, another instance, or an edit to the shared source."
+            if parameters.get("preserve_others"):
+                receipt["required_inputs"]=["one saved PPTX", "one exact native shape name or semantic ID; page if multiple", "one explicit six-digit RGB"]
+                if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
+                receipt["delivery_boundary"]="One existing solid fill RGB only; no reconstruction or interpretation of location, color descriptions or outlines."
             if parameters.get("ruled_ordinal"):
                 receipt["required_inputs"]=["one saved PPTX with a reviewed ruled family", "a counting direction and ordinal; page if multiple", "one solid RGB"]
                 receipt["delivery_boundary"]="Use current separated native ink in one registered measured family; refuse ambiguous groups/directions. Only one existing strip's RGB changes."

@@ -737,6 +737,14 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             bound=bind_saved_fill(source,scoped)
             if bound.pop("operations")!=args["operations"] or bound!=fill or bound["source_sha256"]!=frozen[source]:
                 raise ValueError("The selected group, leaf or pigment changed after inspection")
+        from named_shape_fill import requested_preserved_fill
+        preserved=requested_preserved_fill(manifest.metadata.get("request_text",""))
+        if preserved or fill.get("parameters",{}).get("preserve_others"):
+            from named_shape_fill import bind_saved_fill
+            if not preserved or set(frozen)!={source}:raise ValueError("Only one saved shape and one explicit RGB are authorized")
+            checked=bind_saved_fill(source,preserved)
+            if checked.pop("operations")!=args["operations"] or checked!=fill or checked["source_sha256"]!=frozen[source]:
+                raise ValueError("The saved target or the requested fill changed")
         if stop or fill.get("parameters",{}).get("gradient_stop"):
             from named_shape_fill import bind_saved_fill
             if not stop or set(frozen)!={source}:raise ValueError("One saved native gradient stop must be explicitly bound")

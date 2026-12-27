@@ -6,6 +6,29 @@ from pathlib import Path
 import re
 
 
+PRESERVE_HELP='请指定一份已保存的 PPTX、页码（单页可省）及一个准确的原生形状名或语义 ID；不会按颜色、方位或轮廓猜选。'
+
+
+def requested_preserved_fill(text):
+    """One complete recolor directive. “其余图形保持原样” is a limit, not a redraw."""
+    if not isinstance(text,str) or len(text)>4096 or '#' not in text or not ('其余' in text or '其他' in text):return None
+    from named_native_grouping import Q
+    tail=r'\s*[，,；;]\s*(?:其余|其他)(?:所有)?(?:原生)?(?:图形|形状|色块|对象|面|表面)(?:的颜色)?(?:均|都)?保持(?:原样|不变)[。.]?\s*'
+    # Never turn an unquoted spatial description into a selector expression.
+    # Its entire literal value must equal one saved name/semantic ID or we stop.
+    target=r'(?:(?:原生)?(?:形状|图形|色块|面)?(?:名为|名称为|语义ID为)?\s*('+Q+r')|([\w.:-]{1,96}?))'
+    shade=r'[深浅淡暗亮]?[红橙黄绿青蓝紫粉棕褐灰黑白玫藕茶金银绛靛驼]{1,4}色'
+    color=r'(?:#([0-9a-fA-F]{6})|'+shade+r'\s*(?:（\s*#([0-9a-fA-F]{6})\s*）|\(\s*#([0-9a-fA-F]{6})\s*\)))'
+    head=r'\s*(?:请)?(?:(?:只|仅)?(?:把|将)|(?:只|仅)改)\s*(?:第\s*([1-9][0-9]{0,3})\s*页(?:的)?\s*)?'
+    m=re.fullmatch(head+target+r'(?:的)?(?:填充颜色|填充色|填色)?(?:单独)?(?:改为|改成|设为|换成|为)\s*'+color+tail,text)
+    if not m:return None
+    page,quoted,bare,hex_code,chip,ascii_chip=m.groups()
+    if bare and re.search(r'重绘|重建|复刻|复原|重画|绘制|生成|参考图|原图|整页|导出|检查|核查|不要|禁止|删除|移动|所有|全部|图注|标签|文字',bare):return None
+    if bare and re.search(r'和|与|以及',bare):return {'preserve_others':True,'issue':PRESERVE_HELP}
+    return {'preserve_others':True,'slide':int(page) if page else None,
+            'shape':quoted[1:-1] if quoted else bare,'fill_rgb':(hex_code or chip or ascii_chip).upper()}
+
+
 def requested_fill(text):
     from scoped_shape_fill import requested as scoped
     scope=scoped(text)
@@ -13,6 +36,7 @@ def requested_fill(text):
     from named_gradient_stop import requested as requested_stop
     stop=requested_stop(text)
     if stop:return stop
+    if preserved:=requested_preserved_fill(text):return preserved
     # A quoted delimiter is part of a name, not another member. Never infer a
     # whole class from shared pigment, a caption, an approximate role or pixels.
     if len(text)<=4096 and any(c in text for c in ('、',',','，','和','与','及')):
@@ -40,11 +64,18 @@ def bind_saved_fill(source,edit):
         from ruled_ordinal_fill import bind
         return bind(source,edit)
     page=edit['slide'];names=edit.get('shapes',[edit.get('shape')])
-    if (not page or not isinstance(names,list) or not 1<=len(names)<=24
+    implicit=edit.get('preserve_others') and page is None
+    if ((not page and not implicit) or not isinstance(names,list) or not 1<=len(names)<=24
             or any(not isinstance(n,str) or not n.strip() for n in names)
             or len(set(names))!=len(names)):
         raise ValueError('Specify one slide and distinct quoted native shape names or semantic IDs')
-    data=Path(source).read_bytes();_,pages=_patch_input(data,[{'slide':page}]);root=pages[0][2]
+    data=Path(source).read_bytes();members,pages=_patch_input(data,[{'slide':page or 1}]);root=pages[0][2]
+    if edit.get('preserve_others') and root.xpath('.//mc:AlternateContent',namespaces={'mc':'http://schemas.openxmlformats.org/markup-compatibility/2006'}):
+        raise ValueError('存在可能改变当前图形身份的替代内容，不能确认唯一原生对象。')
+    if implicit:
+        from edit_native import _parse,N
+        if len(_parse(members['ppt/presentation.xml']).findall('p:sldIdLst/p:sldId',N))!=1:raise ValueError('多页稿请指定页码；不猜当前页。')
+        page=1
     # One scan of saved names and semantic aliases. Distinct selectors that
     # refer to the same shape are not distinct authorized visual objects.
     try:idx=_SlideIndex(root)
@@ -65,7 +96,15 @@ def bind_saved_fill(source,edit):
             for name in chosen:hits[name].append(entry)
     ids=set();operations=[];targets=[]
     for name in names:
-        if len(hits[name])!=1:raise ValueError('No unique shape name/semantic ID on the selected slide: '+name)
+        if len(hits[name])!=1:
+            if edit.get('preserve_others'):
+                if hits[name]:raise ValueError('这一页存在重复的原生名称或语义 ID，请明确组和对象：'+name)
+                # List a few actual names, never nearest-color or position guesses.
+                from edit_native import _local
+                from itertools import islice
+                examples=list(islice((_identity(n).get('name','')[:96] for n,_ in idx.entries if _local(n)=='sp'),6))
+                raise ValueError(PRESERVE_HELP+(' 该页部分原生对象名：'+'、'.join(examples) if examples else ''))
+            raise ValueError('No unique shape name/semantic ID on the selected slide: '+name)
         row,node=hits[name][0]
         if row['shape_id'] in ids:raise ValueError('Two selectors point to the same saved shape: '+name)
         try:
@@ -77,6 +116,7 @@ def bind_saved_fill(source,edit):
         except ValueError as error:
             if len(names)==1:raise
             raise ValueError(f'Cannot recolor {name!r}: {error}') from error
+        if edit.get('preserve_others'):target['slide']=page
         if scope:target['group_scope']=scope
         ids.add(row['shape_id']);operations.append(op);targets.append(target)
     return {'operations':operations,'source_sha256':sha256(data).hexdigest(),
@@ -149,7 +189,7 @@ def equivalent_explicit(operations,binding):
     if not binding or not isinstance(operations,list) or len(operations)!=binding['target_count']:
         return False
     edit=binding['parameters']
-    if 'gradient_stop' in edit or 'within_group' in edit:return False  # Only the exact bound canonical operation may accompany the request.
+    if 'gradient_stop' in edit or 'within_group' in edit or edit.get('preserve_others'):return False  # Only the exact bound canonical operation may accompany the request.
     names=edit.get('shapes',[edit.get('shape')])
     expected={(key,name):t['shape_id'] for name,t in zip(names,binding['targets'])
               for key in t['matched_selectors']}
