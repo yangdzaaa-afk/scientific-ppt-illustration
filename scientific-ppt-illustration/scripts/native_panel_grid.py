@@ -102,7 +102,14 @@ def request_grid(text,paths):
     if not msg and not single:
         try:order=_filename_order(text,paths,n,m)
         except ValueError as err:msg=str(err)
-    return {'rows':n,'columns':m,'labels':labels,'uppercase':upper,**({'width_mm':width_mm} if width_mm is not None else {}),**({'source_filename_order':order} if order else {}),**({'source_pages':pages} if pages else {}),**({'missing':msg} if msg else {})}
+    from native_panel_photo import request as photo_request, requested_charts
+    photo=photo_request(text)
+    chart_requirement=None
+    if photo=='preserve':
+        try:chart_requirement=requested_charts(text)
+        except ValueError as err:msg=str(err)
+    if photo=="conflict" or (single and photo):msg="State one independent-donor grid preserving source photo pixels, not an all-native or page-selection request"
+    return {'rows':n,'columns':m,'labels':labels,'uppercase':upper,**({'preserve_source_photo':True,**({'source_chart_count':chart_requirement} if chart_requirement is not None else {})} if photo=='preserve' else {}),**({'width_mm':width_mm} if width_mm is not None else {}),**({'source_filename_order':order} if order else {}),**({'source_pages':pages} if pages else {}),**({'missing':msg} if msg else {})}
 
 
 def requested_edit(text):
@@ -242,11 +249,18 @@ def build_grid(paths,target,grid,frozen):
         if reference and grid['labels']:
             lab=measured['labels'][key];labels[ident]=[v/36000 for v in lab['box_emu']]
             panels[-1].update(label=lab['text'],_ref_label_body=label_bodies[key],_ref_label_box=lab['box_emu'])
+    photo_record=None
+    if grid.get('preserve_source_photo'):
+        if reference or single:raise ValueError('Preserving source photo pixels requires independent single-slide PPTX donors')
+        from native_panel_photo import bind
+        photo_index,photo_record=bind(donors,seq,pages,sizes,grid.get('source_chart_count'))
+        panels[photo_index]['_preserved_photo']=photo_record
+    mode="Hybrid" if photo_record else "Native"
     sheet={'panels':panels,'layout':{'frames':frames,'label_boxes_mm':labels},'options':{'page':page,'labels':grid['labels'],'label_pt':pt,'shared_native_theme':True}}
     target.parent.mkdir(parents=True,exist_ok=True)
     with TemporaryDirectory(dir=target.parent) as folder:
         temp=Path(folder)/'figure.pptx';assemble(temp,[sheet],fresh=True)
-        gate=validate_delivery_mode(temp,'Native',require_split=True)
+        gate=validate_delivery_mode(temp,mode,require_split=True)
         if gate['errors']:raise ValueError('Native panel validation failed: '+str(gate['errors']))
         result=Presentation(temp);slide=result.slides[0];native_charts={s.name:s for s in slide.shapes if s.has_chart}
         for item,p in zip(panels,seq,strict=True):
@@ -280,11 +294,14 @@ def build_grid(paths,target,grid,frozen):
             from native_panel_reference import verify_labels
             verify_labels(result,measured)
         if any(_digest(p)!=digest for p,digest in frozen.items()):raise ValueError('Source changed during native panel assembly')
-        report={'mode':'native_publication_grid','delivery_mode':'Native','grid':[n,m],'page_mm':page,
+        report={'mode':'native_publication_grid','delivery_mode':mode,'grid':[n,m],'page_mm':page,
                 'visual_validation':'not_run','theme':'shared donor theme and effective colour map','panel_order':('explicit source slide order, row major' if single else 'explicit filename order, row major' if 'source_filename_order' in grid else 'explicit source order, row major'),'panels':[
                 {'id':i['id'],'label':i['label'] if grid['labels'] else None,'source':p.name,'source_sha256':frozen[p],
                  **({'source_slide':records[ix]} if single else {}),'art_box_mm':i['page_box_mm'],'label_box_mm':labels[i['id']] if grid['labels'] else None,
                  'native_objects':i['native_objects'],'charts':i['chart_evidence']} for ix,(i,p) in enumerate(zip(panels,seq,strict=True))]}
+        if photo_record:
+            from native_panel_photo import verify
+            report['preserved_source_photo']=verify(slide,panels[photo_index],photo_record)
         if reference:
             report.pop('grid')
             report.update(mode='native_reference_layout',panel_order='explicit template slot to donor name, not attachment order',

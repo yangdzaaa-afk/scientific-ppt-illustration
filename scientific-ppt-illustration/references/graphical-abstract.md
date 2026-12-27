@@ -19,6 +19,12 @@ python scripts/scientific_ppt.py --brief --execute --request '把面板 b 中名
 
 支持保留原生组、文字与上下标、连接线、图表系列缓存、独立可编辑工作簿和原始遮挡顺序。图表保持顶层原生 chart，不是截图；原来在图表前/后的普通形状分别保持在其后/前的原生组。复杂 OOXML 不能盲拷：支持一张可见无隐藏行列、直接引用数据范围的内部数据工作表；拒绝外链、仅缓存图、公式、未引用的非标题单元格、注释或额外/隐藏工作表。匹配的独立 ChartStyle/ColorStyle XML 可复制，其他依赖明确拒绝；参见微软 [ChartStyle](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/4019845e-6b38-47b0-88b9-c6d739e7292f) 与 [ColorStyle](https://learn.microsoft.com/en-us/openspecs/office_standards/ms-odrawxml/cbc9320a-ecf8-4dc2-80dc-4e4bda8f9045) 定义。合并时不把供体的无关批注、备注、母版或其他幻灯片导入目标稿。自然语言组图采用各源共同的自含主题与有效色图；彼此主题冲突、特殊主题资源、嵌套图表、SmartArt 等需要先整理源图，不静默换色/栅格化。图表可能随新框尺寸重新排布，因此仍需比较实际预览。
 
+### 带原始照片的文章组图
+
+当独立单页 PPT 供体中恰有一张带原生标注的局部照片，其余含可核的原生数据图，可在格网请求中单独写“保留原始照片像素”。例如“把四个 PPT 组装成一页 2×2 文章 Figure，图宽 180 mm，按顺序加 a–d 标签。保留原始照片像素，示意图和两张数据图保持原生可编辑。”有明确张数时会核对实际图表数。该路径输出 Hybrid：照片作为独立顶层图片，保留原嵌入字节、裁剪、位置与叠放顺序，其他受支持的内容不栅格化。回执给出照片来源、像素尺寸和原/新图框；验证的是供体内保存的像素，不是对采集真实性的证明。
+
+不注明保留照片时，原格网仍要求全原生。此窄路径不接受整页或接近整页截图、无原生覆盖对象的单纯截图、第二张未绑定图像、图片填充、外链、旋转/拉伸、未知特效及跨新分组的绑定连接线。它也不会从图例外观自动合并不同样品标识；先在源图中明确公共图例、样品映射与数值，再组版、导出核印刷字号。
+
 ## Input
 
 The request is a JSON file next to the supplied panel files. `page_mm` is `[width, height]` in millimetres. Every panel requires a unique `id`, a relative `source`, and a `[x, y, width, height]` `box_mm` inside the page. Image panels use `kind: "image"`. Native panels use `kind: "native"` and a one-based `slide` number.

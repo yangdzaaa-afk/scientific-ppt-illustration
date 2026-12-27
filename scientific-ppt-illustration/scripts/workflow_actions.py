@@ -1538,6 +1538,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         if route=='graphical_abstract' and args.get('native_panel_grid'):
             from native_panel_grid import build_grid
             grid=args['native_panel_grid']
+            if grid.get('preserve_source_photo'):
+                from native_panel_photo import request as photo_request, requested_charts
+                wanted=manifest.metadata['request_text']
+                if photo_request(wanted)!='preserve' or requested_charts(wanted)!=grid.get('source_chart_count'):
+                    raise ValueError('Photo preservation or native-chart scope no longer matches the original request')
             count=len(grid['reference_layout']['donors'])+1 if grid.get('reference_layout') else grid['rows']*grid['columns']
             ordered=([source] if 'source_pages' in grid else [source]+[source_path('panel_'+str(i+1)) for i in range(1,count)])
             report=build_grid(ordered,target,grid,frozen)

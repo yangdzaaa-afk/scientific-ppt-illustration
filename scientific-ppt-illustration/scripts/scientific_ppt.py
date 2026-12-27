@@ -2289,6 +2289,8 @@ def _brief_result(state):
                                template_sha256=ref["source_sha256"],panel_bindings=[
                                    {"panel":p["id"],"source":p["source"],"art_box_mm":p["art_box_mm"],
                                     "native_charts":len(p["charts"])} for p in report["panels"]])
+            if report.get("mode")=="native_publication_grid" and report.get("preserved_source_photo"):
+                summary.update(delivery_mode="Hybrid",preserved_source_photo=report["preserved_source_photo"])
             if report.get("mode")=="native_publication_grid" and report.get("selected_source_pages"):
                 summary["selected_source_pages"]=report["selected_source_pages"]
             if report.get("mode")=="native_publication_grid" and report.get("native_panel_backgrounds"):

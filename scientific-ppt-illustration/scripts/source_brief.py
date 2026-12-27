@@ -497,6 +497,8 @@ def describe_binding(mode, plan, args, *, inspect_content):
             elif inspect_content and not receipt["missing_inputs"]:
                 for item in plan["sources"]:
                     require_one_slide(Path(item))
+            if parameters.get("preserve_source_photo"):
+                receipt["delivery_boundary"]="Hybrid only after a separate original photo, native overlays, fitting crop, preserved internal bytes and native chart data are verified. No photo provenance or desktop rendering is inferred."
         elif mode == "raw_micrograph":
             micro=plan.get("raw_micrograph") or {}
             parameters={k:micro[k] for k in ("size_px","bar_requested","bar_nm","bar_unit","roi_px") if k in micro}

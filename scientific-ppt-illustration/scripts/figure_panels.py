@@ -218,8 +218,22 @@ def _copy_slide(item, original, slide, ids):
     sw, sh = item["size"]
     scale = w / sw
     groups, drawings, charts = [], [], []
-    for chemical, block in groupby(nodes, lambda e: e.tag == P + "graphicFrame"):
-        if chemical:
+    def object_layer(node):
+        if node.tag==P+"graphicFrame":return "application"
+        if item.get("_preserved_photo") and node.tag==P+"pic":return "photo"
+        return "native"
+    for layer, block in groupby(nodes, object_layer):
+        if layer=="photo":
+            from native_panel_photo import box as source_box
+            for photo in block:
+                ident=photo.find(P+"nvPicPr/"+P+"cNvPr")
+                if ident.get("name")!=item["_preserved_photo"]["name"]:raise ValueError("Unbound photograph occurrence")
+                xf=photo.find(P+"spPr/"+A+"xfrm");sx,sy,sw0,sh0=source_box(xf)
+                _set_box(xf,[x+sx*scale,y+sy*scale,sw0*scale,sh0*scale])
+                ident.set("name",key+"."+ident.get("name"))
+                slide.shapes._spTree.insert_element_before(photo,"p:extLst")
+            continue
+        if layer=="application":
             for frame in block:
                 name = key + "." + frame.find(".//" + P + "cNvPr").get("name")
                 if name in drawings:
@@ -246,7 +260,7 @@ def _copy_slide(item, original, slide, ids):
                     _ole(frame, slide, name, bounds)
                     drawings.append(name)
             continue
-        # Split only at OLE boundaries. Moving an overlay in front of its
+        # Native blocks cannot cross a top-level chart, application or authorized photo. Moving an overlay in front of its
         # neighbours would change the scientific meaning of the drawing.
         group = slide.shapes.add_group_shape()
         group.name = key if not groups else f"{key}.{len(groups) + 1}"
