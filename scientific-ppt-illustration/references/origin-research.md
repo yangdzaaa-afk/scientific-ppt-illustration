@@ -4,6 +4,8 @@
 
 例如：`用这份计时电流表，保留原时间采样、单位和电流符号，按表中选定窗口分别计算观测区间的有符号电荷积分，并生成原生可编辑 I–t PPT。` 统一入口附一份 CSV，`--brief --execute --output new-charge`。前两列必须是含单位的时间/总电流（如 `Time (s),Current (µA)`）；第三列 `Selected window` 是展示选择，`Acquisition segment` 是采集分段，逐行标识；确系单段的两列表请明说“确认单段连续采集”。列有明确来源，切勿把电流密度当电流。使用真实相邻时差，不跨窗、不排序或降采样，每次最多 20,000 个选定观测；不会由点间距猜缺测、积分绝对值、计算 FE 或校正电位。输出原生 PPT、分窗 charge.csv / charge.json（C）。电荷为生成时快照，改数据后须从新源重新运行；只改颜色无需重算。
 
+**原始 XLSX 可直接附给入口，不用复制 CSV 或查行号。** 例：`用这份计时电流表，工作表“Sheet1”，第2行是单位，A列为时间(s)，B列为电流(µA)，选取时间窗0–120 s和240–360 s作为展示窗口，计算观测区间的有符号电荷积分，并生成原生可编辑 I–t PPT。` 明确选 Excel 物理行也可写“选取原表第3–1203行和第2403–3603行作为展示窗口”。时间窗在单位行之后的整条时间列上核严格单调，起止都须有实测点；不自动补极限点。列角色由用户指定并与同表明示单位行核对，不从第一张图、活动页或缓存公式推断。隐藏或合并的所选单元格、可改变数值显示的条件/样式、时间回退或单位不一致需另行核实。输出的 `selected-readings.csv` 可复用（保留源XML数值文字），`source-selection.csv` 给出每个观测的原工作表行及两个单元格地址；来源哈希和原表窗也留在图内对象元数据和报告中。只分析选窗，不以此声称全程总电荷或仪器缺测。
+
 ## One condition, one mean (no figure)
 
 Use the unified brief with an original UTF-8 CSV and literal column/value names, e.g. `--request '只取“condition”列等于“wet”的行，计算“potential (V)”列的算术平均值；只给一个 CSV 汇总表，不画图。' --source readings.csv --brief`. Add `--execute --output new-summary.csv` for exactly one editable table, or request `只报告数值，不画图` and omit `--output`. For XLSX start with `只取工作表“测试二”中…`. Selection is case-sensitive; the mean uses stored numeric measurements in the named column’s units, never Excel formulas, imputation or unit conversion. No jobs JSON or plotting host is needed. General analysis jobs do **not** implement a `where` key; for XLSX row intervals bind the source columns as well.

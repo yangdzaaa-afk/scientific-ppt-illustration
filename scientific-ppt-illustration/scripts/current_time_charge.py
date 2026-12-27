@@ -17,6 +17,15 @@ _TIME={"s":1,"ms":Fraction(1,1000),"min":60,"h":3600}
 _CUR={s:Fraction(10)**e for s,e in (("A",0),("mA",-3),("µA",-6),("μA",-6),("uA",-6),("nA",-9),("pA",-12))}
 def request(text):
     from route_support import unquoted_text
+    if "工作表" in text and re.search(r"计时电流|chronoamperometr",text,re.I) and "电荷积分" in text:
+        from current_time_workbook import selection,HELP as workbook_help
+        try:parsed=selection(text)
+        except ValueError:return {"issue":workbook_help}
+        if not parsed:return {"issue":workbook_help}
+        rest,bound=parsed;scope=request(rest)
+        if not scope or scope.get("issue") or scope.get("single") or scope.get("basis") not in (None,"selected"):
+            return {"issue":workbook_help}
+        return {"basis":"selected","single":False,"workbook":bound}
     q=re.sub(r"\s+","",unquoted_text(text))
     if not re.search(r"计时电流|chronoamperometr",q,re.I) or not re.search(r"电荷积分|积分电荷|integratecharge",q,re.I):return None
     parts=[p for p in re.split(r"[，,。；;！？!?]|并(?=生成|输出|绘制|出|画|计算|求)",q) if p]
@@ -31,14 +40,23 @@ def request(text):
     if len(roles)>1 or roles and single in parts:return {"issue":HELP}
     return {"basis":({"选定窗口":"selected","采集段":"measured"}.get(next(iter(roles),None))),"single":single in parts}
 
-def source(path,scope):
+def source(path,scope,*,workbook_literals=None):
     """Require explicit column roles; never fill missing values, sort time, or infer gaps from an arbitrary interval."""
-    if path.suffix.lower()!='.csv' or not path.is_file() or path.stat().st_size>8_000_000:raise ValueError("Supply one bounded original UTF-8 CSV (8 MB maximum)")
-    data=path.read_bytes()
-    def records():
-        try:yield from csv.reader(io.StringIO(data.decode('utf-8-sig')),strict=True)
-        except csv.Error as exc:raise ValueError("Malformed original CSV; no records silently dropped") from exc
-    it=records();h=next(it,[])
+    metadata={}
+    if scope.get("workbook"):
+        from current_time_workbook import extract
+        h,it,digest,mapping=extract(path,scope["workbook"]);metadata["workbook_selection"]=mapping
+        if workbook_literals is not None:workbook_literals.extend(it)
+    else:
+        if path.suffix.lower()==".xlsx":
+            from current_time_workbook import HELP as workbook_help
+            raise ValueError(workbook_help)
+        if path.suffix.lower()!='.csv' or not path.is_file() or path.stat().st_size>8_000_000:raise ValueError("Supply one bounded original UTF-8 CSV (8 MB maximum)")
+        data=path.read_bytes()
+        def records():
+            try:yield from csv.reader(io.StringIO(data.decode('utf-8-sig')),strict=True)
+            except csv.Error as exc:raise ValueError("Malformed original CSV; no records silently dropped") from exc
+        it=records();h=next(it,[]);digest=hashlib.sha256(data).hexdigest()
     def unit(label,pattern,units):
         m=re.fullmatch(pattern+r"\s*[\(\[]([^()\[\]]+)[\)\]]",label.strip(),re.I)
         if not m or m[1] not in units:raise ValueError("Require explicitly named elapsed time and signed total current with verified units (not density): "+label)
@@ -82,14 +100,14 @@ def source(path,scope):
     for g in groups:
         g["signed_C"]=represented(g["signed_C"])
         a,b=g["start_row"]-1,g["end_row"]-1;g.update(start_time=rows[a][0],end_time=rows[b][0],n=b-a+1)
-    return h[:2],rows,{"source_sha256":hashlib.sha256(data).hexdigest(),"n":len(rows),"basis":basis,"time_unit":tu,"current_unit":iu,"intervals":groups,"signed_charge_C":represented(q_total),
+    return h[:2],rows,{**metadata,"source_sha256":digest,"n":len(rows),"basis":basis,"time_unit":tu,"current_unit":iu,"intervals":groups,"signed_charge_C":represented(q_total),
         "revision":"Charge is a computed snapshot, not an embedded live formula. Re-run this calculation from the revised source after changing measurements; native style edits do not affect charge.",
         "method":"Signed piecewise-linear integral on actual adjacent observations in each explicit interval only; original displayed units, no assumed fixed step, extrapolation, baseline, reference shift or FE."}
 
 def run(path,expected,text,out):
     scope=request(text)
     if not scope or scope.get("issue"):raise ValueError(HELP)
-    headers,rows,r=source(path,scope)
+    literals=[];headers,rows,r=source(path,scope,workbook_literals=literals)
     if r["source_sha256"]!=expected:raise ValueError("Input current table changed since binding")
     out=Path(out)
     if out.exists() or out.is_symlink() or out.suffix or not out.parent.is_dir():raise ValueError("Supply a new output directory under an existing parent")
@@ -125,6 +143,18 @@ def run(path,expected,text,out):
         file_label="".join(ch for ch in path.name if ch.isprintable())[:64]
         scope_note="   |   Selected windows only; intervals between them excluded." if r["basis"]=="selected" and len(r["intervals"])>1 else ""
         c.text("Window evidence","Source: "+file_label+scope_note,40,527,825,22,size=11,font_name="Arial")
+        if "workbook_selection" in r:
+            m=r["workbook_selection"]
+            with (stage/"selected-readings.csv").open("w",newline="",encoding="utf-8") as f:
+                wr=csv.writer(f,lineterminator="\n");wr.writerow([*headers,"Selected window"]);wr.writerows(literals)
+            m["reusable_csv_sha256"]=hashlib.sha256((stage/"selected-readings.csv").read_bytes()).hexdigest()
+            from edit_native import set_semantic_metadata
+            set_semantic_metadata(shape,{"id":panel["id"],"role":"quantitative_chart","source_sha256":expected,"workbook_selection":m})
+            with (stage/"source-selection.csv").open("w",newline="",encoding="utf-8") as f:
+                writer=csv.writer(f);writer.writerow(["Worksheet","Source row","Time cell","Current cell","Window ID",*headers])
+                for g,(lo,hi) in zip(r["intervals"],m["row_windows"],strict=True):
+                    for k,j in enumerate(range(lo,hi+1),g["start_row"]-1):
+                        writer.writerow([m["sheet"],j,m["time_col"]+str(j),m["current_col"]+str(j),g["id"],*literals[k][:2]])
         deck=stage/"figure.pptx";c.save(deck);verify_chart_tables(deck,[(panel,headers,rows)])
         with (stage/"charge.csv").open("w",newline="",encoding="utf-8") as f:
             w=csv.DictWriter(f,fieldnames=list(r["intervals"][0])+["time_unit","charge_unit","basis"]);w.writeheader()

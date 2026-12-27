@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 458,
-    "handler_closure_scripts": 415,
-    "uncatalogued_scripts": 228,
+    "script_files": 459,
+    "handler_closure_scripts": 416,
+    "uncatalogued_scripts": 229,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -137,6 +137,7 @@
       "condition_mean_slide",
       "coordination_group_move",
       "current_time_charge",
+      "current_time_workbook",
       "delivery_check",
       "delivery_protocol",
       "derived_percent_heading",
@@ -999,7 +1000,7 @@
           "saved_slide_title",
           "scoped_shape_fill"
         ],
-        "closure_size": 415
+        "closure_size": 416
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1165,7 +1166,7 @@
           "saved_slide_title",
           "scoped_shape_fill"
         ],
-        "closure_size": 415
+        "closure_size": 416
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1428,7 +1429,7 @@
           "saved_slide_title",
           "scoped_shape_fill"
         ],
-        "closure_size": 415
+        "closure_size": 416
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3368,7 +3369,7 @@
           "reference_visible_disks",
           "shared_chart_series_edit"
         ],
-        "closure_size": 415
+        "closure_size": 416
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4809,7 +4810,7 @@
           "condition_mean",
           "current_time_charge"
         ],
-        "closure_size": 313
+        "closure_size": 314
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,

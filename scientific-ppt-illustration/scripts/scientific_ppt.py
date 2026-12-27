@@ -888,9 +888,13 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             from current_time_charge import request as charge_request,source as charge_source,HELP as charge_help
             current_time_charge=charge_request(request) or {"issue":charge_help}
             if current_time_charge.get("issue"):source_role_issue=current_time_charge["issue"]
-            elif repeated_attachments or len(source_paths)!=1:source_role_issue="Attach one original time/current CSV once"
+            elif repeated_attachments or len(source_paths)!=1:source_role_issue="Attach one original time/current CSV or a literally bound XLSX once"
             else:
-                try:charge_source(source_paths[0],current_time_charge)
+                try:
+                    if "workbook" in current_time_charge:
+                        from current_time_workbook import extract
+                        extract(source_paths[0],current_time_charge["workbook"],header_only=True)
+                    else:charge_source(source_paths[0],current_time_charge)
                 except (OSError,ValueError) as exc:source_role_issue=str(exc)
         elif "condition_mean" in routed.get("matched_triggers",()):
             from condition_mean import requested, validate, HELP

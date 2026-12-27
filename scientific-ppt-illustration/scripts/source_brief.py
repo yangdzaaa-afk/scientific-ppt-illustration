@@ -299,7 +299,7 @@ def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False)
             if "current_time_charge" in args:
                 from current_time_charge import BOUNDARY
                 parameters=args["current_time_charge"]
-                receipt.update(executor="current_time_charge.run",delivery_boundary=BOUNDARY,required_inputs=["one time/current CSV and declared interval scope"],run_output="--output <new directory>")
+                receipt.update(executor="current_time_charge.run",delivery_boundary=BOUNDARY,required_inputs=["one declared XLSX sheet, units and selected windows; literal observed values and visibility checked on execution" if "workbook" in parameters else "one time/current CSV and declared interval scope"],run_output="--output <new directory>")
                 if args.get("source_role_issue") and path:receipt["input_issue"]=args["source_role_issue"]
             if "condition_mean" in args:
                 from condition_mean import BOUNDARY, GROUP_BOUNDARY
