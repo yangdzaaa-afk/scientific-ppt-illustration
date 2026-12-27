@@ -5541,9 +5541,10 @@
       "tests": {
         "files": [
           "test_peer_sync_entry.py",
-          "test_word_xanes_report.py"
+          "test_word_xanes_report.py",
+          "test_xanes_quoted_series.py"
         ],
-        "file_count": 2,
+        "file_count": 3,
         "run_request_examples": []
       }
     },

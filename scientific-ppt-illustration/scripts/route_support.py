@@ -1055,7 +1055,7 @@ def _numeric_cell(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
-def _table_from_rows(path: Path, rows: list[list[Any]]) -> dict[str, Any]:
+def _table_from_rows(path: Path, rows: list[list[Any]], *, decoded_labels=False) -> dict[str, Any]:
     """Validate numeric rows into named columns with actionable error messages."""
     cleaned = []
     for row in rows:
@@ -1088,9 +1088,13 @@ def _table_from_rows(path: Path, rows: list[list[Any]]) -> dict[str, Any]:
     ncol = shortest
     header: list[str] | None = None
     if start == 1:
-        names = [str(value).strip().lstrip("#").strip() if value is not None else "" for value in cleaned[0][:ncol]]
         if len(cleaned[0]) != ncol:
             raise ValueError(f"{path.name}: header and data column counts differ; no spectral series may be silently dropped")
+        if decoded_labels:
+            # After CSV unescaping, a literal '#' or space in a sample ID is data.
+            names = [v if v.strip() else "" for v in cleaned[0]]
+        else:
+            names = [str(v).strip().lstrip("#").strip() if v is not None else "" for v in cleaned[0]]
         header = [name or ("X" if i == 0 else f"Y{i}") for i, name in enumerate(names)]
     if header is None:
         header = ["X"] + [f"Y{i}" for i in range(1, ncol)]
@@ -1121,7 +1125,7 @@ def _table_from_rows(path: Path, rows: list[list[Any]]) -> dict[str, Any]:
     return {"path": path, "header": header, "columns": columns, "rows": len(data)}
 
 
-def _read_raw_table(path: str | Path) -> dict[str, Any]:
+def _read_raw_table(path: str | Path, *, quoted_series=False) -> dict[str, Any]:
     """Read a raw numeric table (CSV/TSV/TXT/XY/DAT/XLSX) without touching it."""
     path = Path(path)
     suffix = path.suffix.lower()
@@ -1141,6 +1145,26 @@ def _read_raw_table(path: str | Path) -> dict[str, Any]:
         text = path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
         text = path.read_text(encoding="gb18030", errors="replace")
+    if quoted_series and suffix in {".csv", ".tsv"} and '"' in text:
+        import csv
+        from io import StringIO
+
+        # These report routes retain named series in JSON, chart caches and
+        # XLSX. Decode actual delimited records before testing identity/roles;
+        # a bad quoted record must not fall back to a literal string split.
+        # A leading # on the header is the supported instrument-comment prefix.
+        text = re.sub(r"^(\s*)# ?", r"\1", text, count=1)
+        candidates = []
+        for sep in (",", "\t", ";"):
+            try:
+                rows = list(csv.reader(StringIO(text, newline=""), delimiter=sep, strict=True))
+            except csv.Error:
+                continue
+            if any(len(row) >= 2 and all(_numeric_cell(v) is not None for v in row[:2]) for row in rows):
+                candidates.append(rows)
+        if len(candidates) != 1:
+            raise ValueError(f"{path.name}: malformed or ambiguous quoted spectral records; provide one consistent CSV/TSV delimiter")
+        return _table_from_rows(path, candidates[0], decoded_labels=True)
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     if not lines:
         raise ValueError(f"{path.name} 是空文件，无法读取原始谱图数据")
@@ -2563,11 +2587,11 @@ def xanes_source_table(source, *, energy_unit=None, declared_absorption=False, q
     source = Path(source)
     if source.suffix.lower() not in {".csv", ".tsv", ".txt", ".dat", ".xy"}:
         raise ValueError("Supply a two-column delimited energy/absorption table (not a bitmap or project)")
-    table = _read_raw_table(source)
+    table = _read_raw_table(source, quoted_series=True)
     half = question == "half_height"
     if half:
         labels = table["header"]
-        if len(labels)<2 or len(set(x.casefold() for x in labels)) != len(labels):
+        if len(labels)<2 or len({x.strip().casefold() for x in labels}) != len(labels):
             raise ValueError("Expected named spectra with distinct columns")
         if sample_count is not None and len(labels)-1 != sample_count:
             raise ValueError("Requested spectrum count differs from table")
