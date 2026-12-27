@@ -120,20 +120,45 @@ def _bind(source,edit):
     if (any(bounds[i][axis]+bounds[i][axis+2]>bounds[j][axis]for i,j in zip(order,order[1:]))
             or min(b[other]+b[other+2]for b in bodies)<=max(b[other]for b in bodies)):
         raise ValueError('Need one distinct existing row/column of nonoverlapping panel slots; no inferred grid or new sizing')
+    from panel_child_frames import protrusions,slide_coordinate_frame
+    slide_coordinate_frame(root)
+    def extensions(row,node,b):
+        return protrusions(node,b) if row['group'] else []
+    extra=[extensions(ms[0][1],ms[0][2],ms[0][3]) for ms,_ in items]
+    fixed_extra=[]
     def fixed_bounds():
         for node,parents in idx.entries:
             if parents or node in used:continue
             row=next(idx.candidates({'shape_id':int(_identity(node).get('id'))}))[0]
             b,_=boxof(node,row,fixed=True)
+            fixed_extra.extend(extensions(row,node,b))
+            if len(fixed_extra)>256:raise ValueError('Fixed group frame comparison budget exceeded')
             yield row['name'],b
     fixed=list(fixed_bounds())
     if fixed and not edit['remaining_fixed']:raise ValueError('Unassigned top-level objects remain: name the companions or explicitly keep other objects fixed')
+    if sum(map(len,extra))+len(fixed_extra)>256:raise ValueError('Panel protruding-frame comparison budget exceeded')
+    fixed_frames=[*fixed,*fixed_extra]
+    comparisons=0
+    def check(frames,others,phase):
+        nonlocal comparisons
+        comparisons+=len(frames)*len(others)
+        if comparisons>250000:raise ValueError('Panel native frame comparison budget exceeded')
+        for name,bx in frames:
+            if not inpage(bx):raise ValueError(f'{phase}: native frame {name!r} extends outside the slide')
+            for other,ob in others:
+                if _overlap(bx,ob):raise ValueError(f'{phase}: native frames {name!r} and {other!r} overlap; no rigid swap')
+    prior=[]
+    for (ms,_),b,spill in zip(items,bounds,extra):
+        frames=[(ms[0][0],b),*spill]
+        check(frames,[*fixed_frames,*prior],'Original layout')
+        prior.extend(frames)
     changes=[];dest_boxes=[];ops=[];original=E.tostring(root,method='c14n');offsets=[]
-    for slot,(components,chart),b in zip(order,items,bounds):
+    for slot,(components,chart),b,spill in zip(order,items,bounds,extra):
         frombox=components[0][3];to=bodies[slot];dx,dy=to[0]-frombox[0],to[1]-frombox[1];nb=[b[0]+dx,b[1]+dy,*b[2:]]
-        if not inpage(nb) or any(_overlap(nb,f) or _overlap(b,f) for _,f in fixed) or any(_overlap(nb,f) for f in dest_boxes):
-            raise ValueError('Existing or proposed panel envelopes touch fixed content or overlap panels/page bounds; review the layout')
-        dest_boxes.append(nb);moves=[]
+        moved=[(name,[r[0]+dx,r[1]+dy,*r[2:]]) for name,r in spill]
+        frames=[(components[0][0],nb),*moved]
+        check(frames,[*fixed_frames,*dest_boxes],'Requested layout')
+        dest_boxes.extend(frames);moves=[]
         for name,row,node,box,off in components:
             target=[box[0]+dx,box[1]+dy,*box[2:]];moves.append({'name':row['name'],'shape_id':row['shape_id'],'before_emu':box,'after_emu':target})
             if dx or dy:
@@ -141,7 +166,9 @@ def _bind(source,edit):
                 offsets.append((off,dict(off.attrib)));_edit(node,row,op)
                 if [int(off.get(k))for k in ('x','y')]!=target[:2]:raise ValueError('Native move does not precisely preserve the requested slide offset')
                 ops.append(op)
-        changes.append({'body':components[0][0],'members':moves,**({'chart':chart} if chart else {})})
+        changes.append({'body':components[0][0],'members':moves,**({'chart':chart} if chart else {}),
+                        **({'protruding_member_frames':len(spill),'frame_examples':[{'name':name,
+                            'before_emu':before,'after_emu':after} for (name,before),(_,after) in zip(spill[:4],moved[:4])]} if spill else {})})
     for off,prev in offsets:off.attrib.clear();off.attrib.update(prev)
     if E.tostring(root,method='c14n')!=original:raise ValueError('The actual native operations would change more than the requested offsets')
     return {'operations':ops,'source_sha256':sha256(data).hexdigest(),'parameters':dict(edit),'target_count':len(items),'targets':changes,

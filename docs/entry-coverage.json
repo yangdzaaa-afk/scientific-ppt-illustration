@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 429,
-    "handler_closure_scripts": 384,
-    "uncatalogued_scripts": 203,
+    "script_files": 430,
+    "handler_closure_scripts": 385,
+    "uncatalogued_scripts": 204,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -217,6 +217,7 @@
       "origin_specialty",
       "origin_style",
       "origin_typography",
+      "panel_child_frames",
       "panel_mentions",
       "paper_pdf_figures",
       "paper_pdf_regions",
@@ -962,7 +963,7 @@
           "named_shape_fill",
           "scoped_shape_fill"
         ],
-        "closure_size": 384
+        "closure_size": 385
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1122,7 +1123,7 @@
           "named_shape_fill",
           "scoped_shape_fill"
         ],
-        "closure_size": 384
+        "closure_size": 385
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1378,7 +1379,7 @@
           "named_shape_fill",
           "scoped_shape_fill"
         ],
-        "closure_size": 384
+        "closure_size": 385
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1424,6 +1425,7 @@
           "test_organic_depth.py",
           "test_page_affine_alpha.py",
           "test_page_affine_path.py",
+          "test_panel_child_frames.py",
           "test_panel_flow.py",
           "test_panel_refresh.py",
           "test_paper_series.py",
@@ -1489,7 +1491,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 103,
+        "file_count": 104,
         "run_request_examples": [
           {
             "test": "test_coordination_bond_geometry.py",
