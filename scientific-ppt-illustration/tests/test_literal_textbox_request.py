@@ -32,6 +32,7 @@ def make(path, mode='simple'):
             target.text_frame.paragraphs[0].add_run().text='run'
         if mode=='hidden':target._element.nvSpPr.cNvPr.set('hidden','1')
         if mode=='source':set_semantic_metadata(target,{'role':'source quantity'})
+        if mode=='scene':set_semantic_metadata(target,{'scene_id':'trace-label','scene_type':'text','source_sha256':'0'*64})
         if mode=='alt':target._element.nvSpPr.cNvPr.set('descr','Authored description')
         if mode=='locked':
             from pptx.oxml.xmlchemy import OxmlElement
@@ -49,11 +50,16 @@ def test_single_source_brief_and_edit_select_text_not_an_object_named_like_it(tm
     t=p.slides[1].shapes[0];assert t.text=='Cooling trace' and t.text_frame.paragraphs[0].runs[0].font.italic
     assert p.slides[1].shapes[1].text=='Cooling run width'
 
-@pytest.mark.parametrize('kind',['duplicate','rich','hidden','source','alt','locked','nohit'])
+@pytest.mark.parametrize('kind',['duplicate','rich','hidden','source','scene','alt','locked','nohit'])
 def test_ambiguity_no_fallback_and_protected_content_are_not_published(tmp_path,kind):
     p=make(tmp_path/'src.pptx',kind);dest=tmp_path/'bad.pptx'
     b=plan_request(Q,sources=p)['source_binding'];assert b['state']=='invalid_supplied_input' and not b.get('targets')
-    assert run_request(Q,sources=p,destination=dest)['status']!='succeeded' and not dest.exists()
+    receipt=run_request(Q,sources=p,destination=dest)
+    assert receipt['status']!='succeeded' and not dest.exists()
+    if kind=='scene':
+        assert 'scene_workflow' in str(b.get('missing_inputs')) and 'baseline PPTX' in str(b.get('missing_inputs'))
+    if kind=='locked':
+        assert 'Locked label' in str(b.get('missing_inputs')) and 'scene_workflow' not in str(b.get('missing_inputs'))
 
 @pytest.mark.parametrize('other',['several','repeat','wrong','missing','page','conflict','host'])
 def test_exact_one_source_page_and_operation(tmp_path,other):

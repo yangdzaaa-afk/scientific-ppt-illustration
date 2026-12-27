@@ -38,3 +38,35 @@ class SharedAxisXY(XyChartData):
                 sheet.write_string(0, n, series.name)
                 sheet.write_column(1, n, series.y_values)
         return out.getvalue()
+
+
+class IndependentAxisXY(XyChartData):
+    """Adjacent X/Y columns per trace; unequal counts never create blank observations."""
+
+    def __init__(self, x_title):
+        super().__init__()
+        self.x_title = x_title
+
+    def series_name_ref(self, series):
+        return "Sheet1!" + xl_rowcol_to_cell(0, 2 * series.index + 1, True, True)
+
+    def x_values_ref(self, series):
+        col = 2 * series.index
+        return "Sheet1!" + xl_range_abs(1, col, len(series), col)
+
+    def y_values_ref(self, series):
+        col = 2 * series.index + 1
+        return "Sheet1!" + xl_range_abs(1, col, len(series), col)
+
+    @property
+    def xlsx_blob(self):
+        out = BytesIO()
+        with Workbook(out, {"in_memory": True}) as wb:
+            sheet = wb.add_worksheet("Sheet1")
+            for i, series in enumerate(self):
+                col = 2 * i
+                sheet.write_string(0, col, self.x_title)
+                sheet.write_string(0, col + 1, series.name)
+                sheet.write_column(1, col, series.x_values)
+                sheet.write_column(1, col + 1, series.y_values)
+        return out.getvalue()

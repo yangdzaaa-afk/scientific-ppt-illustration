@@ -203,3 +203,92 @@ def test_never_guess_or_discard_declared_line_styles(tmp_path,invalid):
     if invalid in ("reversed","mixed_dash","mixed_same_color"):
         del s["chart_figure"]["shared_legend"];cfg.write_text(json.dumps(s))
         assert build(cfg,out)["shared_legend_encoding"] is None
+
+
+def _independent_fixture(tmp_path):
+    ref, cfg, spec = fixture(tmp_path)
+    def source(raw):
+        return dict(csv=raw, sha256=hashlib.sha256(raw.encode()).hexdigest(), provenance="synthetic")
+    tables = [source("Time,Trace A\n0,7\n1,4\n0,7\n"),
+              source("Time,Trace B\n0.2,8\n0.9,6\n0.9,5\n0.3,2\n0.1,4\n")]
+    for p in spec["chart_figure"]["panels"]:
+        del p["table"]
+        p.update(kind="line", xy_tables=tables, title="Complete sweep")
+    cfg.write_text(json.dumps(spec))
+    return ref,cfg,spec
+
+
+def test_independent_xy_native_comparison_and_scoped_edit(tmp_path):
+    """The curves have reversals, a repeated X and unequal origins/counts."""
+    from io import BytesIO
+    from openpyxl import load_workbook
+    from reference_chart_figure import _panel_tables
+    ref,cfg,spec=_independent_fixture(tmp_path);out=tmp_path/"independent"
+    source=cfg.read_bytes()
+    assert run_request("按参考图重建可编辑PPT",sources=[ref,cfg],destination=out)["status"]=="succeeded"
+    deck=out/"figure.pptx";receipt=out/"reconstruction.json"
+    report=json.loads(receipt.read_text());panels=spec["chart_figure"]["panels"]
+    assert report["native_workbook_readback"]["p0"]["series_rows"]==[3,5]
+    assert [s["sha256"] for s in report["panels"][0]["series_sources"]]==[s["sha256"] for s in panels[0]["xy_tables"]]
+    entries=[(p,*_panel_tables(p)[:2]) for p in panels]
+    for shape in (s for s in Presentation(deck).slides[0].shapes if s.has_chart):
+        chart=shape.chart
+        assert chart.chart_title.text_frame.text=="Complete sweep"
+        assert [s.name for s in chart.series]==["Trace A","Trace B"]
+        # The longest cache is read first; semantic sequence and workbook order are untouched.
+        assert chart.plots[0]._element.xpath("./c:ser/c:order/@val")==["1","0"]
+        book=load_workbook(BytesIO(chart.part.chart_workbook.xlsx_part.blob),read_only=True)
+        assert list(book.active.values)==[("Time","Trace A","Time","Trace B"),(0,7,.2,8),
+            (1,4,.9,6),(0,7,.9,5),(None,None,.3,2),(None,None,.1,4)]
+        book.close()
+    edited=tmp_path/"edited"
+    assert run_request("把所有面板和共享图例中系列“Trace B”的颜色改为#70324B",sources=[deck,receipt],destination=edited)["status"]=="succeeded"
+    verify_chart_tables(edited/"figure.pptx",entries)
+    with ZipFile(deck) as a, ZipFile(edited/"figure.pptx") as b:
+        assert {k for k in a.namelist() if a.read(k)!=b.read(k)}=={
+            "ppt/charts/chart1.xml","ppt/charts/chart2.xml","ppt/slides/slide1.xml"}
+    assert cfg.read_bytes()==source
+
+
+@pytest.mark.parametrize("defect",["duplicate","quantity","shared_columns","category","both","precision","column_count"])
+def test_independent_xy_refuses_ambiguous_or_lossy_measurements(tmp_path,defect):
+    _,cfg,spec=_independent_fixture(tmp_path);p=spec["chart_figure"]["panels"][0]
+    a,b=p["xy_tables"]
+    def replace(t,old,new):
+        t["csv"]=t["csv"].replace(old,new);t["sha256"]=hashlib.sha256(t["csv"].encode()).hexdigest()
+    if defect=="duplicate":replace(b,"Trace B","Trace A")
+    if defect=="quantity":replace(b,"Time","Frequency")
+    if defect=="shared_columns":p["workbook_layout"]="source_columns"
+    if defect=="category":p["kind"]="column"
+    if defect=="both":p["table"]=a
+    if defect=="precision":replace(b,"0.2,8","1.00000000000000002,8")
+    if defect=="column_count":replace(b,"Time,Trace B","Time,Trace B,Other")
+    cfg.write_text(json.dumps(spec))
+    with pytest.raises(ValueError):build(cfg,tmp_path/"bad")
+    assert not (tmp_path/"bad").exists()
+
+
+@pytest.mark.parametrize("defect",["cache","workbook","truncated_count","alias_range"])
+def test_independent_xy_reopens_both_stores_and_rejects_unbound_ranges(tmp_path,defect):
+    from io import BytesIO
+    from lxml import etree as E
+    from openpyxl import load_workbook
+    from reference_chart_figure import _panel_tables
+    _,cfg,spec=_independent_fixture(tmp_path);out=tmp_path/"built";build(cfg,out)
+    deck=out/"figure.pptx";broken=tmp_path/"broken.pptx"
+    with ZipFile(deck) as a, ZipFile(broken,"w") as b:
+        for i in a.infolist():
+            blob=a.read(i)
+            if defect=="workbook" and i.filename=="ppt/embeddings/Microsoft_Excel_Sheet1.xlsx":
+                book=load_workbook(BytesIO(blob));book.active["D5"]=987
+                buf=BytesIO();book.save(buf);blob=buf.getvalue();book.close()
+            elif defect!="workbook" and i.filename=="ppt/charts/chart1.xml":
+                r=E.fromstring(blob);ns=r.nsmap
+                second=r.xpath(".//c:ser[c:idx/@val='1']",namespaces=ns)[0]
+                if defect=="cache":second.xpath("c:yVal//c:pt[@idx='3']/c:v",namespaces=ns)[0].text="987"
+                if defect=="truncated_count":second.xpath("c:xVal//c:ptCount",namespaces=ns)[0].set("val","4")
+                if defect=="alias_range":second.xpath("c:xVal//c:f",namespaces=ns)[0].text="Sheet1!$A$2:$A$6"
+                blob=E.tostring(r)
+            b.writestr(i,blob)
+    entries=[(p,*_panel_tables(p)[:2]) for p in spec["chart_figure"]["panels"]]
+    with pytest.raises(ValueError):verify_chart_tables(broken,entries)

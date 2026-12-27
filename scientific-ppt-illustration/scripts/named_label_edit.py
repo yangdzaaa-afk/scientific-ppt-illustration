@@ -257,12 +257,15 @@ def bind_saved_label(source,edit):
         # text alone. Keep the authored name and every other semantic binding.
         from edit_native import _metadata
         owners=[n for n in (node,*node.iterancestors()) if _local(n) in ('sp','grpSp')]
-        if (any(_metadata(_identity(n)) or _identity(n).get('descr') for n in owners)
-                or any(v not in ('0','false') for n in owners for v in
-                       n.xpath('./p:nvSpPr/p:cNvSpPr/a:spLocks/@noTextEdit | '
-                               './p:nvSpPr/p:cNvSpPr/a:spLocks/@noSelect | '
-                               './p:nvGrpSpPr/p:cNvGrpSpPr/a:grpSpLocks/@noSelect',namespaces=N))):
-            raise ValueError('Locked or source-described label: inspect the actual named source object')
+        if any(v not in ('0','false') for n in owners for v in
+               n.xpath('./p:nvSpPr/p:cNvSpPr/a:spLocks/@noTextEdit | '
+                       './p:nvSpPr/p:cNvSpPr/a:spLocks/@noSelect | '
+                       './p:nvGrpSpPr/p:cNvGrpSpPr/a:grpSpLocks/@noSelect',namespaces=N)):
+            raise ValueError('Locked label: preserve the lock and inspect the actual source object')
+        if any(_metadata(_identity(n)) or _identity(n).get('descr') for n in owners):
+            if any(_metadata(_identity(n)).get('scene_id') for n in owners):
+                raise ValueError('Source-described scene label: use the matching original Scene IR and baseline PPTX with scene_workflow; inspect the exact scene ID and keep the native edit guard')
+            raise ValueError('Source-described label: inspect the actual named source object and its owner workflow')
         current=row['text']
         if current==edit['text']:raise ValueError('The requested text is already present')
         op={'slide':page,'shape_id':row['shape_id'],'text_equals':current,'text':edit['text']}

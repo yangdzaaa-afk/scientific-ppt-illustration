@@ -177,8 +177,9 @@ def _inspect(data,report,edit,apply=False,allow_same=False):
         keys.append(_sample(shapes,i,kind))
     for sh,p in zip(charts,panels,strict=True):
         k=p["kind"];md=_metadata(_identity(sh._element));chart=sh.chart
+        digest = "source_set_sha256" if "source_set_sha256" in p else "table_sha256"
         if (k not in ("line","scatter","line_symbol","column") or md.get("id")!=p["id"] or md.get("role")!="quantitative_chart"
-                or not re.fullmatch("[0-9a-f]{64}",str(md.get("table_sha256",""))) or md["table_sha256"]!=p["table_sha256"]
+                or not re.fullmatch("[0-9a-f]{64}",str(md.get(digest,""))) or md[digest]!=p.get(digest)
                 or p["series"]!=names or [s.name for s in chart.series]!=names or len(chart.plots)!=1 or chart.has_legend):
             raise ValueError("Native chart identity, bound table, group roster or shared legend scope disagrees")
         plot=chart.plots[0]._element

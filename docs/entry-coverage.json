@@ -7,8 +7,8 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 450,
-    "handler_closure_scripts": 407,
+    "script_files": 451,
+    "handler_closure_scripts": 408,
     "uncatalogued_scripts": 223,
     "capabilities_total": 130,
     "capabilities_by_status": {
@@ -994,7 +994,7 @@
           "saved_slide_title",
           "scoped_shape_fill"
         ],
-        "closure_size": 407
+        "closure_size": 408
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1159,7 +1159,7 @@
           "saved_slide_title",
           "scoped_shape_fill"
         ],
-        "closure_size": 407
+        "closure_size": 408
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1420,7 +1420,7 @@
           "saved_slide_title",
           "scoped_shape_fill"
         ],
-        "closure_size": 407
+        "closure_size": 408
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1486,6 +1486,7 @@
           "test_paper_series.py",
           "test_periodic_contact_paint.py",
           "test_periodic_solid.py",
+          "test_plain_ordinal_fill.py",
           "test_portable_sphere_paint.py",
           "test_powerpoint_motion.py",
           "test_pptx_exact_name_lookup.py",
@@ -1554,7 +1555,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 126,
+        "file_count": 127,
         "run_request_examples": [
           {
             "test": "test_chart_source_refresh.py",
@@ -1595,6 +1596,14 @@
           {
             "test": "test_periodic_display_contacts.py",
             "request": "只修改已有 PPT 的填充颜色"
+          },
+          {
+            "test": "test_plain_ordinal_fill.py",
+            "request": "请把第1页形状“Arbitrary 3”的填充色改成 #E57532。"
+          },
+          {
+            "test": "test_reference_chart_figure.py",
+            "request": "把所有面板和共享图例中系列“Trace B”的颜色改为#70324B"
           },
           {
             "test": "test_reference_face_paint.py",
@@ -3337,7 +3346,7 @@
           "reference_visible_disks",
           "shared_chart_series_edit"
         ],
-        "closure_size": 407
+        "closure_size": 408
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3438,6 +3447,10 @@
           {
             "test": "test_preserve_other_shapes_fill.py",
             "request": "根据这张参考图原样重绘为可编辑的原生 PPT，其余所有图形保持原样。"
+          },
+          {
+            "test": "test_reference_chart_figure.py",
+            "request": "按参考图重建可编辑PPT"
           },
           {
             "test": "test_reference_chart_figure.py",
@@ -4053,13 +4066,14 @@
       "tests": {
         "files": [
           "test_delivery_intent_contract.py",
+          "test_literal_textbox_request.py",
           "test_scene_leaf_label_move.py",
           "test_scene_move_page_units.py",
           "test_scene_request_brief.py",
           "test_scene_reviewed_resume.py",
           "test_scene_workflow.py"
         ],
-        "file_count": 6,
+        "file_count": 7,
         "run_request_examples": [
           {
             "test": "test_mesh_component_edit.py",
@@ -8456,6 +8470,7 @@
         "scripts/named_group_move.py",
         "scripts/named_shape_fill.py",
         "scripts/ruled_ordinal_fill.py",
+        "scripts/plain_ordinal_fill.py",
         "scripts/pptx_object_inventory.py"
       ],
       "implementation_missing": [],
@@ -8484,6 +8499,7 @@
         "scripts/named_shape_fill.py",
         "scripts/native_connections.py",
         "scripts/optical_liquid_edit.py",
+        "scripts/plain_ordinal_fill.py",
         "scripts/pptx_object_inventory.py",
         "scripts/ruled_ordinal_fill.py"
       ],

@@ -130,6 +130,32 @@ def bond_offsets(structure, bond, radius, multiple_spacing, side, *, endpoint_ra
     return offsets, path is not None
 
 
+def triplet_plane_view(structure, indices):
+    """Native-frame observer normal to A–vertex–C. No inferred chemistry.
+
+    Both arms retain their true lengths and enclosed angle in orthographic
+    projection. Opposite endpoint order selects the opposite observer.
+    Refuse a numerically ill-conditioned plane rather than choosing a view.
+    """
+    from math import atan2, degrees, hypot
+    if not isinstance(indices, (list, tuple)) or len(indices) != 3 or any(
+            type(i) is not int or not 1 <= i <= len(structure.atoms) for i in indices
+    ) or len(set(indices)) != 3:
+        raise ValueError("face_triplet requires three distinct existing 1-based atom indices")
+    a, vertex, c = (structure.atoms[i-1].position for i in indices)
+    def arm(point):
+        d = tuple(x-y for x, y in zip(point, vertex))
+        length = hypot(*d)
+        if length == 0:
+            raise ValueError("face_triplet has a zero-length arm")
+        return tuple(x / length for x in d)
+    u, v = arm(a), arm(c)
+    nx, ny, nz = (u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0])
+    if hypot(nx, ny, nz) <= 1e-8:
+        raise ValueError("face_triplet needs three noncollinear sites for a stable plane")
+    return degrees(atan2(nx, nz)), degrees(atan2(ny, hypot(nx, nz)))
+
+
 def automatic_view(structure):
     """Score orthographic directions by the worst and mean bond foreshortening."""
     from math import atan2, degrees, hypot

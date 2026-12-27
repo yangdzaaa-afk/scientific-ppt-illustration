@@ -200,7 +200,7 @@ def _matrix(canvas, panel, values, info, w, h):
             shape.text_frame.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE
 
 
-def _chart(canvas, panel, names, values, w, h, *, xy_data=None):
+def _chart(canvas, panel, names, values, w, h, *, xy_data=None, xy_rowsets=None):
     """Build editable Office charts using the exact column pairs resolved by Origin's reader."""
     from pptx.chart.data import CategoryChartData, XyChartData
     from pptx.dml.color import RGBColor
@@ -216,8 +216,11 @@ def _chart(canvas, panel, names, values, w, h, *, xy_data=None):
     from pptx.oxml.xmlchemy import OxmlElement
     from pptx.util import Pt
 
+    if xy_rowsets is not None and (values is not None or panel.get("column_map")
+            or panel["kind"] == "column" or len(xy_rowsets) != len(names)-1):
+        raise ValueError("Use independent XY rowsets only for separately measured X/Y pairs")
     curves = panel.get("column_map") or [
-        {"x": 0, "y": i, "rows": len(values), "kind": panel["kind"]}
+        {"x": 0, "y": i, "rows": len(values) if xy_rowsets is None else len(xy_rowsets[i-1]), "kind": panel["kind"]}
         for i in range(1, len(names))
     ]
     kinds = {curve["kind"] for curve in curves}
@@ -238,7 +241,10 @@ def _chart(canvas, panel, names, values, w, h, *, xy_data=None):
         name = names[y]
         if name.startswith(("=", "{=")):
             raise ValueError("Series names must be labels")
-        rows = values[: curve["rows"]]
+        if xy_rowsets is None:
+            rows = values[: curve["rows"]]
+        else:
+            rows, y = xy_rowsets[y-1], 1
         if kind == "column":
             data.categories = rows[:, x].tolist()
             data.add_series(name, rows[:, y].tolist())

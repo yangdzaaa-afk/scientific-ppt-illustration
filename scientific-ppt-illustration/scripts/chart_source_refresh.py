@@ -242,6 +242,8 @@ def _capture(paths, edit, frozen, *, apply=False):
     try:
         rep=json.loads(blobs[side].decode('utf-8-sig'),object_pairs_hook=_unique)
         panel=_only([p for p in rep["panels"] if p["id"]==edit["panel"]],"Select exactly one issued panel ID")
+        if "source_set_sha256" in panel:
+            raise ValueError("Independent XY tables do not have a single shared-X CSV to refresh")
         files=[p for p in paths if p.suffix.lower()==".csv"]
         old=_only([p for p in files if frozen[p]==panel["table_sha256"]],"Exactly one original CSV must match the selected panel digest")
         new=next(p for p in files if p!=old)

@@ -6,4 +6,6 @@
 2. 将本次明确授权的操作写为一个数组。例如原生显式实色：`[{"slide":2,"shape_id":7,"fill_rgb":"507A83"}]`。页和 ID 必须来自本次盘点；同名子对象用已核实的 `within` 父组消歧。不要把渐变、主题色或富文本降为普通颜色或纯文本。
 3. 一次提交，不覆盖原稿：`python scripts/edit_native.py patch source.pptx NEW.pptx --operations edits.json --expected-sha256 来源SHA`。核对变更对象、页和属性，重开新副本验值；视觉或桌面效果另验。不要把生成图稿的配方当成回写权限。
 
+若回执为 `Source-described scene label` 且确有对应源 Scene IR，不再按可见文字强行回写。Agent 核对原始场景 ID 和真实基线 PPTX，按[场景工作流](scene-compiler.md)提供 `scene`、`baseline_pptx` 与明确的单对象 `ops`；有用户手改时再提供真实 `edited_pptx`。另存候选并复查图面，保持原生对象及其来源关系。缺源、锁定或不匹配时不要绕过。
+
 多属性或特殊对象在[原生局部编辑详册](local-editing.md)内检索 `gradient_stops`、`atom_rgb`、面板、共享图例等对应小节；不要打印全册。

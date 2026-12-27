@@ -49,7 +49,7 @@ def precision_scope():
                      "tolerance still applies. This is not arbitrary decimal precision or a desktop application test."}
 
 
-def _read_table(table):
+def _read_table(table, *, seen=None):
     if not isinstance(table,dict) or set(table) != {"csv","sha256","provenance"}:
         raise ValueError("Supply inline UTF-8 CSV, sha256 and provenance; do not infer data from pixels")
     raw = table["csv"]
@@ -62,7 +62,8 @@ def _read_table(table):
             or any(_text(n).lstrip().startswith(("=", "{=")) for n in header)):
         raise ValueError("Use one named numeric X and distinct labeled numeric Y columns")
     rows = []
-    seen = [{}, {}]
+    if seen is None:
+        seen = [{}, {}]
     for row in reader:
         if len(row)!=len(header) or len(rows)>=10_000:
             raise ValueError("Expected a bounded rectangular CSV with no missing rows")
@@ -80,6 +81,45 @@ def _read_table(table):
         rows.append(nums)
     if len(rows)<2:raise ValueError("A chart needs at least two numeric rows")
     return header,rows
+
+
+def _panel_tables(panel):
+    """Read either one rectangular table or one measured XY table per named trace."""
+    if ("table" in panel) == ("xy_tables" in panel):
+        raise ValueError("Supply either one shared-X table or independent xy_tables, not both")
+    if "table" in panel:
+        header, rows = _read_table(panel["table"])
+        return header, rows, len(rows) * (len(header) - 1)
+    tables = panel["xy_tables"]
+    if (panel["kind"] == "column" or "workbook_layout" in panel
+            or not isinstance(tables, list) or not 2 <= len(tables) <= 24):
+        raise ValueError("Independent X requires 2–24 numeric XY tables in separate X/Y column pairs")
+    header, rowsets, seen = [], [], [{}, {}]
+    for table in tables:
+        names, rows = _read_table(table, seen=seen)
+        if len(names) != 2 or (header and names[0] != header[0]) or names[1] in header:
+            raise ValueError("Each XY table needs the same named X quantity and one uniquely named response")
+        if not header:
+            header.append(names[0])
+        header.append(names[1])
+        rowsets.append(rows)
+    return header, rowsets, sum(map(len, rowsets))
+
+
+def _binding(panel):
+    if "table" in panel:
+        return {"table_sha256": panel["table"]["sha256"]}
+    # Hash an ordered list of fixed-width digests, not a synthetic merged CSV.
+    digests = b"".join(bytes.fromhex(t["sha256"]) for t in panel["xy_tables"])
+    return {"source_set_sha256": sha256(b"independent-xy-tables-v1\0" + digests).hexdigest()}
+
+
+def _source_summary(panel, header, data):
+    if "table" in panel:
+        return {**_binding(panel), "rows": len(data), "provenance": panel["table"]["provenance"]}
+    return {**_binding(panel), "x_header": header[0], "series_sources": [
+        {"name": name, "rows": len(rows), "sha256": table["sha256"], "provenance": table["provenance"]}
+        for name, rows, table in zip(header[1:], data, panel["xy_tables"], strict=True)]}
 
 
 _DASH = {"solid":"SOLID", "dash":"DASH", "dot":"ROUND_DOT", "dash_dot":"DASH_DOT"}
@@ -255,7 +295,7 @@ def _prepare(request,spec):
     from chart_source_columns import validate as validate_layout
     seen=set(); compiled=[]; total=0
     for p in panels:
-        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","colors","table","ranges","frame","line_styles","workbook_layout"}:
+        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","title","colors","table","xy_tables","ranges","frame","line_styles","workbook_layout"}:
             raise ValueError("Unknown chart panel setting")
         if (not isinstance(p.get("id"),str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",p["id"])
                 or seen.intersection((p["id"],p["id"]+"_mark"))):
@@ -265,6 +305,7 @@ def _prepare(request,spec):
         if p.get("frame","axes") not in ("axes","box"):raise ValueError("Use axes or box")
         if not isinstance(p.get("axes"),list) or len(p["axes"])!=2:raise ValueError("Supply both axis labels with known units")
         for name in p["axes"]:_text(name)
+        if "title" in p:_text(p["title"])
         if not isinstance(p.get("ranges",{}),dict):raise ValueError("Ranges must be an axis mapping")
         for dim,vals in p.get("ranges",{}).items():
             if (dim not in ("x","y") or (dim=="x" and p["kind"]=="column") or
@@ -273,7 +314,7 @@ def _prepare(request,spec):
                     or (vals[1]-vals[0])/vals[2]>1000):
                 raise ValueError("Ranges require an ascending finite numeric range and a positive tick increment")
         validate_layout(p)
-        header,rows=_read_table(p["table"]);total+=len(rows)*(len(header)-1)
+        header,rows,count=_panel_tables(p);total+=count
         if total>100_000:raise ValueError("Chart figure point budget exceeded")
         if not isinstance(p.get("colors"),list) or len(p["colors"])!=len(header)-1 or any(
                 not isinstance(s,str) or not re.fullmatch("#[A-Fa-f0-9]{6}",s) for s in p["colors"]):
@@ -313,8 +354,8 @@ def _summary(ref,width,entries,legend,native_legend=None):
     return {"workflow":"reference_figure_reconstruction","backend":"native_chart_figure",
             "source_sha256":ref["sha256"],"size_px":ref["size_px"],"width_mm":width,
             "delivery_mode":"Native","panels":[{"id":p["id"],"mark":p["mark"],"kind":p["kind"],
-               "series":headers[1:],"rows":len(data),"table_sha256":p["table"]["sha256"],
-               "provenance":p["table"]["provenance"],"box":p["box"],
+               "series":headers[1:],**_source_summary(p,headers,data),"box":p["box"],
+               **({"title":p["title"]} if "title" in p else {}),
                **({"workbook_layout":p["workbook_layout"]} if "workbook_layout" in p else {}),
                **({"line_styles":p["line_styles"]} if "line_styles" in p else {})} for p,headers,data in entries],
             **({"native_legend":{"position":native_legend["each"] if isinstance(native_legend,dict) else native_legend,
@@ -358,10 +399,34 @@ def build_chart_reference(request,output,spec):
         if p.get("workbook_layout")=="source_columns":
             from shared_axis_xy import SharedAxisXY
             xy_data=SharedAxisXY(header[0])
-        chart_shape=_chart(c,inputs,header,np.array(rows),pw,ph,xy_data=xy_data)
+        if "xy_tables" in p:
+            from shared_axis_xy import IndependentAxisXY
+            chart_shape=_chart(c,inputs,header,None,pw,ph,xy_data=IndependentAxisXY(header[0]),xy_rowsets=rows)
+        else:
+            chart_shape=_chart(c,inputs,header,np.array(rows),pw,ph,xy_data=xy_data)
         chart_shape.left,chart_shape.top=round(x*U),round(y*U)
         chart_shape.width,chart_shape.height=round(pw*U),round(ph*U)
         chart=chart_shape.chart
+        if "xy_tables" in p:
+            # Some chart readers allocate their cache as series arrive. Growing
+            # the grid late has erased previously read unequal-length series.
+            # Put the largest cache first *physically*, retaining semantic
+            # c:idx/c:order, names, source/workbook order and all original points.
+            plot = chart.plots[0]._element
+            nodes = plot.xpath("./c:ser")
+            first = plot.index(nodes[0])
+            for node in nodes:
+                plot.remove(node)
+            for i in sorted(range(len(nodes)), key=lambda i: -len(rows[i])):
+                plot.insert(first, nodes[i])
+                first += 1
+        if "title" in p:
+            chart.has_title=True
+            tf=chart.chart_title.text_frame;tf.text=p["title"]
+            for paragraph in tf.paragraphs:
+                for run in paragraph.runs:
+                    run.font.size=Pt(body_pt);run.font.bold=False;run.font.name="Arial"
+                    run.font.color.rgb=RGBColor.from_string("202020")
         if "native_legend" in spec["chart_figure"]:
             from pptx.enum.chart import XL_LEGEND_POSITION
             setting=spec["chart_figure"]["native_legend"]
@@ -395,7 +460,7 @@ def build_chart_reference(request,output,spec):
                 if "line_styles" in p:_apply_dash(series.format.line,dash)
         if p is panels[0][0] and p["kind"] in ("line_symbol","scatter"):
             marker_pt=chart.series[0].marker.size
-        set_semantic_metadata(chart_shape,{"id":p["id"],"role":"quantitative_chart","table_sha256":p["table"]["sha256"]})
+        set_semantic_metadata(chart_shape,{"id":p["id"],"role":"quantitative_chart",**_binding(p)})
         if p.get("frame","axes")=="axes":
             frame=chart_shape.chart._chartSpace.chart.plotArea
             for prop in frame.xpath("./c:spPr"):frame.remove(prop)
@@ -460,10 +525,12 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
         raise ValueError("Native chart panel order or identities changed")
     books=[sh.chart.part.chart_workbook.xlsx_part for sh in shapes]
     results={}
-    for shape,(p,header,rows) in zip(shapes,entries,strict=True):
+    for shape,(p,header,data) in zip(shapes,entries,strict=True):
+        independent = "xy_tables" in p
+        rows = data  # shared table unless selected per series below
         chart=shape.chart
         x_title=header[0] if p.get("workbook_layout")=="source_columns" else shared_x_title
-        if x_title is not None and books.count(chart.part.chart_workbook.xlsx_part)!=1:
+        if (x_title is not None or independent) and books.count(chart.part.chart_workbook.xlsx_part)!=1:
             raise ValueError("Each chart needs its own independent source workbook")
         if [s.name for s in chart.series]!=header[1:]:raise ValueError("Series bindings changed")
         with BytesIO(chart.part.chart_workbook.xlsx_part.blob) as f:
@@ -474,8 +541,18 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                 raise ValueError("Shared-X workbook header or table shape differs from its source binding")
             seen = [[{}, {}], [{}, {}]]  # X / response; independently workbook / cache
             for n,series in enumerate(chart.series,1):
+                if independent:
+                    rows = data[n-1]
+                    if x_title is not None:
+                        raise ValueError("An independent XY series cannot share a source X column")
                 ct="{http://schemas.openxmlformats.org/drawingml/2006/chart}"
                 label_formula=series._element.findtext(ct+"tx/"+ct+"strRef/"+ct+"f")
+                if independent:
+                    from openpyxl.utils.cell import get_column_letter
+                    xc, yc = get_column_letter(2*n-1), get_column_letter(2*n)
+                    if (label_formula != f"Sheet1!${yc}$1" or book.sheetnames != ["Sheet1"]
+                            or book.active[f"{xc}1"].value != header[0]):
+                        raise ValueError("Independent series must bind its own named X/Y workbook columns")
                 if x_title is not None:
                     from openpyxl.utils.cell import get_column_letter
                     y_col = get_column_letter(n+1)
@@ -488,6 +565,10 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                 for role,col in zip(keys,(0,n),strict=True):
                     ref=series._element.xpath("./c:"+role+"/*")[0]
                     formula=ref.findtext(ct+"f")
+                    if independent:
+                        target = xc if role=="xVal" else yc
+                        if formula != f"Sheet1!${target}$2:${target}${1+len(rows)}":
+                            raise ValueError("Independent series must bind its own XY workbook ranges")
                     if x_title is not None:
                         target = "A" if role=="xVal" else y_col
                         if formula != f"Sheet1!${target}$2:${target}${len(rows)+1}":
@@ -497,11 +578,15 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                     if col1!=col2 or row2-row1+1!=len(rows):raise ValueError("Workbook range changed")
                     actual=[v[0] for v in book[sheet.strip("'")].iter_rows(min_col=col1,max_col=col1,
                                       min_row=row1,max_row=row2,values_only=True)]
+                    if independent:
+                        count_node=ref.find("./"+ct+"numCache/"+ct+"ptCount")
+                        if ref.tag!=ct+"numRef" or count_node is None or count_node.get("val")!=str(len(rows)):
+                            raise ValueError("Independent XY cache count differs from its source")
                     pts=ref.findall("./*/"+ct+"pt")
                     if [int(v.get("idx")) for v in pts]!=list(range(len(rows))):
                         raise ValueError("Chart cache indices changed")
                     for data_row,cell,pt in zip(rows,actual,pts,strict=True):
-                        wanted=data_row[col]
+                        wanted=data_row[1 if independent and col else col]
                         if role=="cat" and isinstance(wanted,str):
                             if cell!=wanted or pt.findtext(ct+"v")!=wanted or ref.tag!=ct+"strRef":
                                 raise ValueError("Native text category differs in workbook or chart cache")
@@ -515,7 +600,8 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                                 raise ValueError(f"Native workbook/cache differs from supplied data ({source})")
                             _preserve_distinctions(record, value, wanted, f"Native {source}, {header[col]!r}")
             book.close()
-        results[p["id"]]={"rows":len(rows),"series":len(header)-1,"cache_and_workbook_rows_match":True}
+        counts = {"series_rows": list(map(len, data))} if independent else {"rows":len(rows)}
+        results[p["id"]]={**counts,"series":len(header)-1,"cache_and_workbook_rows_match":True}
         if p.get("workbook_layout")=="source_columns":
             results[p["id"]].update(x_header=x_title,x_range=f"Sheet1!$A$2:$A${len(rows)+1}",workbook_layout="source_columns")
     return results

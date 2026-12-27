@@ -310,6 +310,46 @@ class BallStickTests(unittest.TestCase):
         self.assertEqual(plan.chemistry,'organic')
         self.assertIsNotNone(plan.chemistry_report)
 
+    def test_requested_face_triplet_preserves_source_lengths_and_angle(self):
+        from copy import deepcopy
+        from math import dist
+        from scene_compiler import SceneCompiler
+        xyz='3\nExplicit synthetic coordinates\nC 1.3 -0.4 2\nO -.25 .4 1.2\nC -1.2 .35 -.3\n'
+        source=parse_xyz(xyz,bonds={'schema':'structure-bonds-v1','index_base':1,'bonds':[]},length_unit='angstrom')
+        geom={'structure':source.record(),'camera':{'origin':[275,200],'scale':47,'face_triplet':[1,2,3]},
+              'displays':[{'identity':i,'radius':.12,'color':'466074'} for i in (1,2,3)]}
+        scene={'schema_version':1,'page':{'width':600,'height':400},'objects':[{'id':'motif','type':'ball_stick','geometry':geom}]}
+        compiler=SceneCompiler()
+        forward=compiler.prepare(scene)[3][0].geometry.payload
+        world=[atom.position for atom in source.atoms]
+        points=[forward.camera.project(p) for p in world]
+        # All three sides (not just two arms) stay to scale; depths are equal.
+        for a,b in ((0,1),(1,2),(0,2)):
+            self.assertAlmostEqual(dist(points[a][:2],points[b][:2]),47*dist(world[a],world[b]),places=9)
+            self.assertAlmostEqual(points[a][2],points[b][2],places=9)
+        group=compiler.compile(scene).objects['motif']._element
+        self.assertFalse(group.xpath('.//p:pic'))
+        self.assertEqual(len(group.xpath('.//p:grpSp[p:nvGrpSpPr/p:cNvPr[contains(@name,"/ atom ")]]')),3)
+        flipped=deepcopy(scene);flipped['objects'][0]['geometry']['camera']['face_triplet']=[3,2,1]
+        back=compiler.prepare(flipped)[3][0].geometry.payload
+        for a,b in zip(forward.camera.basis[2],back.camera.basis[2]):self.assertAlmostEqual(a,-b)
+        self.assertEqual(forward.structure,source)
+        for bad in ({'azimuth':35},{'elevation':0},{'azimuth_frame':'xy_from_x_toward_y'},{'automatic_view':True}):
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError,'face_triplet'):
+                conflict=deepcopy(scene);conflict['objects'][0]['geometry']['camera'].update(bad)
+                compiler.prepare(conflict)
+
+    def test_face_triplet_refuses_ambiguous_or_ill_conditioned_geometry(self):
+        from bond_layout import triplet_plane_view
+        empty={'schema':'structure-bonds-v1','index_base':1,'bonds':[]}
+        def data(c):return parse_xyz('3\nSource\nC 1 0 0\nO 0 0 0\nC '+c+'\n',bonds=empty,length_unit='angstrom')
+        for value in (None,'123',[1,1,2],[True,2,3],[1,2],[0,1,2],[1,2,4]):
+            with self.subTest(indices=value),self.assertRaisesRegex(ValueError,'face_triplet'):
+                triplet_plane_view(data('0 1 0'),value)
+        for c in ('-1 0 0','0 0 0','-1 0 0.000000001'):
+            with self.subTest(last_site=c),self.assertRaisesRegex(ValueError,'face_triplet'):
+                triplet_plane_view(data(c),[1,2,3])
+
     def test_default_scene_ball_stick_uses_editable_circular_cylinder_backend(self):
         from scene_compiler import SceneCompiler
         from cylinder_bonds import CylinderBondPlan

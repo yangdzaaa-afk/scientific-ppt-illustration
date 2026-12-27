@@ -47,11 +47,16 @@ def register_ball_stick_scene(registry, PreparedGeometry, *, budget=_DEFAULT_SCE
         if 'displays' not in geometry and preset is None:
             raise ValueError('ball-stick geometry requires displays or a named style')
         camera=geometry['camera']
-        camera_fields=set(BallStickCamera.__dataclass_fields__)|{'automatic_view'}
+        camera_fields=set(BallStickCamera.__dataclass_fields__)|{'automatic_view','face_triplet'}
         if type(camera) is not dict or set(camera)-camera_fields:raise ValueError('unknown camera fields')
         parsed=dict(camera)
         auto_view=parsed.pop('automatic_view',False)
         if type(auto_view) is not bool:raise ValueError('automatic_view must be boolean')
+        if 'face_triplet' in parsed:
+            if auto_view or any(k in parsed for k in ('azimuth','elevation','azimuth_frame')):
+                raise ValueError('face_triplet replaces angular camera settings and automatic_view')
+            from bond_layout import triplet_plane_view
+            parsed['azimuth'],parsed['elevation']=triplet_plane_view(structure,parsed.pop('face_triplet'))
         if auto_view:
             from bond_layout import automatic_view
             parsed['azimuth'],parsed['elevation']=automatic_view(structure)

@@ -78,6 +78,18 @@ select a view using the existing generic bond-projection scorer. The caller
 still supplies the scale and origin. Label placement continues to use the
 existing measured `label_layout` interface.
 
+For a reader comparing an **angle**, an attractive general oblique view may
+distort the very feature at issue. Keep that overview and, when a second view
+is useful, set `camera.face_triplet: [a, vertex, c]` on a detail view using
+explicit 1-based indices from its own source. This orthographic observer is
+normal to the selected site plane, so the two projected arm lengths and their
+enclosed angle are unforeshortened. It does not identify bonds, assign a
+mechanism, estimate uncertainty, or clear unrelated occluders; isolate only
+an explicitly identified subset if the reader cannot see the relation.
+Reversing the endpoint order reverses the observer. Do not combine this with
+azimuth/elevation, an angular frame, or automatic view. A degenerate plane
+refuses instead of silently choosing an arbitrary angle.
+
 A single bond seen along its axis can be present in the source yet have **no
 visible native rod**. For a projected axis under 0.25 logical pixels, the
 finite-cylinder adapter issues no rod only if its entire projected footprint
