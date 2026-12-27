@@ -449,13 +449,13 @@ def _check_format(index, spec):
     return findings, pending, executed
 
 
-def lint(source, *, spec=None, spec_name=None, companion=None, companion_spec=None, native_refs=False, companion_native_refs=None):
+def lint(source, *, spec=None, spec_name=None, companion=None, companion_spec=None, native_refs=False, companion_native_refs=None, single_role="provided"):
     selected = load_spec(spec, name=spec_name) if spec is not None or spec_name else None
     def preflight(rule):
         return (rule or {}).get("provenance", {}).get("id") == "jacsat"
     index = build_index(source, native_refs=native_refs, revision_preflight=preflight(selected))
     if companion is None:
-        return lint_index(index, selected)
+        return lint_index(index, selected, document_role=single_role)
     if Path(source).resolve()==Path(companion).resolve():
         raise ValueError("A joint review needs distinct main manuscript and SI sources")
     companion_spec = companion_spec or (selected or {}).get("supplement_spec")

@@ -1112,8 +1112,14 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         lint_roles=read_roles(raw)
         if lint_declaration(raw) and lint_roles != "joint":
             raise ValueError("Named main/SI roles require a verified joint review")
-        if lint_roles=="conflict" or (lint_roles in {"main","si"} and (args.get("companion") or len(frozen)!=1)):
-            raise ValueError("Only the requested single DOCX may be inspected")
+        if lint_roles=="conflict":raise ValueError("Conflicting manuscript roles")
+        if lint_roles in {"main","si"}:
+            from journal_document_roles import bind_lint_single
+            doc,rule=bind_lint_single(raw,lint_roles,[r["path"] for r in manifest.metadata["sources"] if r.get("path")])
+            if (source!=doc or args.get("companion") or args.get("explicit_lint_part")!=lint_roles or
+                    any(args.get(k) for k in ("allow_host","destination","renderer","assemble","operations")) or
+                    (source_path("spec") if args.get("spec") else None)!=rule):
+                raise ValueError("Frozen single-manuscript role or rule binding changed")
         if lint_roles=="joint":
             paths=[r["path"] for r in manifest.metadata["sources"] if r.get("path")]
             main, si, rule, basis = bind_lint_pair(raw, paths)
@@ -1127,7 +1133,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                     if file_digest(f, "sha256").hexdigest() != frozen[rule]:
                         raise ValueError("Supplied joint review rules changed since binding")
         field_roles = journal_ref_roles(request) if lint_roles == "joint" else None
-        report = lint(source, native_refs=("main" in field_roles if field_roles is not None else native_refs_requested(request)),
+        report = lint(source, single_role=lint_roles if lint_roles in {"main","si"} else "provided",
+                      native_refs=("main" in field_roles if field_roles is not None else native_refs_requested(request)),
                       companion_native_refs=("si" in field_roles if field_roles is not None else None),
                       spec=source_path("spec") if args.get("spec") else None,
                       spec_name=args.get("profile"),
@@ -1144,7 +1151,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 report["document_scope"]["rule_file"] = {"file": rule.name, "sha256": frozen[rule]}
             report["document_scope"]["native_ref_roles"] = [r for r in ("main", "si") if r in field_roles]
         if lint_roles in {"main","si"}:
-            report["document_scope"]={"mode":"single_read_only","documents":[{"role":lint_roles,"file":source.name,
+            from workflow_engine import _digest
+            if report["source_sha256"]!=frozen[source] or (rule and _digest(rule)!=frozen[rule]):
+                raise ValueError("Selected manuscript or rules changed since single-document binding")
+            report["document_scope"]={"mode":"single_read_only","role_basis":"user-selected role; contrary established filename labels excluded",
+                                       **({"rule_file":{"file":rule.name,"sha256":frozen[rule]}} if rule else {}),"documents":[{"role":lint_roles,"file":source.name,
                                        "source_sha256":report["source_sha256"],"profile":report["spec"]}]}
         if report["status"] == "review":
             report["review_required"] = True

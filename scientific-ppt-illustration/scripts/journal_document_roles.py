@@ -121,13 +121,53 @@ def lint_roles(request):
     from route_support import request_documents, unquoted_text
     rest = lint_text(request)
     if rest == request:
-        return requested_roles(request)
+        scope=requested_roles(request)
+        if scope is not None:return scope
+        # “只读检查 SI 的…REF” identifies the sole doc, without requiring
+        # “不要读主文”. Do not infer its identity from a topic or quoted text.
+        from caption_bindings import native_refs_requested
+        task=unquoted_text(request)
+        named=set(request_documents(task)) & {"main","si"}
+        if (len(named)==1 and native_refs_requested(task) and not re.search(r"(?:不要|禁止|不要再|别|不必|无需)\s*(?:只读|仅|只)(?:检查|核查|核对)",task) and re.search(
+                r"(?<!不)(?:只读|仅|只)(?:检查|核查|核对)(?:这份|所附)?\s*(?:Word\s*)?"
+                r"(?:主文|正文|主稿|补充材料|补充信息|SI)(?![a-z])",task,re.I)):
+            return named.pop()
+        return None
     rest = unquoted_text(rest)
     named = set(request_documents(rest)) & {"main", "si"}
     # File declarations do not override a single-document or excluded-part request.
     if len(named) == 1:
         return named.pop() if not re.search(r"(?:不要|不|无需|别)(?:检查|读取|核查|核对)", rest) else "conflict"
     return requested_roles(rest) if named else "joint"
+
+
+def bind_lint_single(request, role, paths):
+    """Text declares the single role; known contrary filenames veto, never select a substitute."""
+    paths=list(map(Path,paths))
+    if lint_declaration(request):raise ValueError("两稿身份声明不能替代只检查一稿的明确选取。")
+    if role not in {"si","main"} or not paths or paths[0].suffix.lower()!=".docx":
+        raise ValueError("只附所选角色的一份 DOCX；不会读取排除的稿件。")
+    if _hint(paths[0]) not in (None,role):
+        raise ValueError(f"请求只检查 {role}，但文件名 {paths[0].name!r} 明确指向另一角色；请提供正确稿件。")
+    if len(paths)>1:
+        # A supplied rules file may guide the existing linter, but a second
+        # manuscript or competing named journal/profile cannot be substituted.
+        from route_support import unquoted_text
+        q=unquoted_text(request)
+        if (len(paths)!=2 or paths[1].suffix.lower()!=".json" or not re.search(r"(?:所附|附件|提供的|本地)(?:的)?(?:规则|规范|样式|\s*JSON)",q,re.I)):
+            raise ValueError("单稿检查请仅提供选中的 DOCX；只有明确要求的本地规则 JSON 可另附。")
+        from journal_library import lint_profile
+        if lint_profile(q,part=role):
+            raise ValueError("请明确选择期刊规则或本地 JSON，不将两套要求静默替换或合并。")
+        import json
+        rule=paths[1]
+        if rule.stat().st_size>2_097_152:raise ValueError("本地规则超出 2 MiB；请提供独立的单稿规则。")
+        payload=json.loads(rule.read_text("utf-8-sig"))
+        if (not isinstance(payload,dict) or not isinstance(payload.get("provenance",{}),dict)
+                or payload.get("provenance",{}).get("part") not in (None,role)
+                or "supplement_spec" in payload or "extends" in payload):
+            raise ValueError("请提供与所选稿件角色一致的独立规则，不隐式读取父规则或另一稿的规则。")
+    return paths[0],paths[1] if len(paths)==2 else None
 
 
 def bind_lint_pair(request, paths):

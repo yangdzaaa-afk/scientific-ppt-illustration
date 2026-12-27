@@ -51,17 +51,18 @@ def source_mode(plan):
         return "scene_request"
     if plan.get("portable_sphere_edit"):return "portable_sphere_edit"
     if plan.get("portable_sphere_issue"):return "portable_sphere_issue"
-    if route == "manuscript_semantics" or (route == "manuscript_lint" and len(plan["sources"]) <= 1
-            and not {"main", "si"} <= set(plan["route"].get("parameters", {}).get("documents", ()))):
-        return route
+    if route=="manuscript_semantics":return route
+    if route=="manuscript_lint":
+        from journal_document_roles import lint_roles
+        role=lint_roles(plan["request"])
+        if role=="joint":return "explicit_joint_lint"
+        if role in {"main","si","conflict"}:return "explicit_single_lint"
+        if len(plan["sources"])<=1:return route
     if plan.get("native_shape_fill"):
         return "native_shape_fill"
     if plan.get("native_label_edit"):
         return "native_label_edit"
 
-    if route=="manuscript_lint":
-        from journal_document_roles import lint_roles
-        if lint_roles(plan["request"])=="joint":return "explicit_joint_lint"
     if plan.get("native_mesh_edge"):return "native_mesh_edge"
     if plan.get("native_layer_order"):return "native_layer_order"
     if plan.get("native_grouping"):return "native_grouping"
@@ -147,6 +148,7 @@ _DESCRIPTIONS = {
                             ["scalar .cube/.cub", "explicit isovalue or source-bound options JSON"]),
     "xrd_peak_figure": ("xrd_pipeline.portable_peak_figure","new output directory",
                         ["measured 2theta/intensity table", "candidate phases and radiation"]),
+    "explicit_single_lint": ("manuscript_lint.lint", None, ["one saved DOCX in the explicitly requested role; no companion required"]),
     "explicit_joint_lint": ("manuscript_lint.lint", None, ["two distinct main/SI DOCX, ordered or explicitly named", "at most one optional rule JSON"]),
     "xrd_candidate_report": ("origin_spectra.identify_scan",None,["one labeled 2theta in degrees and observed intensity scan","exact candidate phases and stated radiation"]),
     "xanes_report": ("origin_spectra.raw_xanes_report",None,["one energy/absorption table with known unit"]),
@@ -476,6 +478,23 @@ def describe_binding(mode, plan, args, *, inspect_content):
             if micro.get("calibration"):
                 parameters["calibrated_nm_per_px"]=micro["calibration"]["step_nm"]
             receipt["delivery_boundary"]="Hybrid preserves original photograph; annotations only, not particle counts"
+        elif mode=="explicit_single_lint":
+            from caption_bindings import native_refs_requested
+            from journal_document_roles import lint_text
+            role=args.get("explicit_lint_part")
+            receipt["delivery_boundary"]="Read-only in the selected document; fields use only saved local evidence. No other manuscript, Word refresh or write."
+            parameters={"documents":[role] if role in {"main","si"} else [],"operations":["lint_manuscript"]}
+            if issue:=args.get("source_role_issue"):
+                if path or plan.get("rejected_lint_sources"):receipt["input_issue"]=issue
+            elif path:
+                receipt["source_sha256"]=digest
+                parameters.update(selected_document={"role":role,"file":path.name},native_ref_roles=[role] if native_refs_requested(lint_text(plan["request"])) else [])
+                if not args.get("spec") and (plan["route"].get("parameters",{}).get("journal") or args.get("profile")):
+                    from journal_library import lint_profile
+                    prof=lint_profile(lint_text(plan["request"]),part=role) or {}
+                    policy=prof.get("provenance",{})
+                    parameters["journal"]={k:policy[k] for k in ("id","article_type","part","stage") if k in policy}
+                if args.get("spec"):parameters["rule_file"]=Path(args["spec"]).name
         elif mode=="explicit_joint_lint":
             from caption_bindings import journal_ref_roles
             from journal_document_roles import lint_text

@@ -454,6 +454,20 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         pending_chain, reference_scope = reference_versions
         routed = route("按这张参考图原样重建可编辑 PPT")
         routed.update(query=request,source_context="explicit_reference_version_chain")
+    rejected_lint_sources=False
+    # Reject a known contrary or explicitly excluded manuscript before the
+    # workflow freezes inputs. Never hash/inspect a second DOCX to infer its role.
+    if routed["route"]=="manuscript_lint":
+        from journal_document_roles import lint_roles, bind_lint_single
+        single=lint_roles(raw_lint or request)
+        if single in {"main","si","conflict"}:
+            try:
+                if repeated_attachments:raise ValueError("请只附一次所选稿件；不把重复文件当作独立来源。")
+                bind_lint_single(raw_lint or request,single,source_paths)
+            except ValueError as err:
+                source_role_issue=source_role_issue or str(err)
+                rejected_lint_sources=bool(source_paths)
+                source_paths=[]
     from periodic_display_contacts import coordinate_source, wants_contacts
     has_structure = any(coordinate_source(p) for p in source_paths)
     if (not chain and not pending_chain and has_raster and any(p.suffix.lower()==".docx" for p in source_paths)
@@ -866,6 +880,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"reference_delivery_scope": reference_scope} if reference_scope else {}),
         **({"manifest_pair": manifest_pair} if manifest_pair is not None else {}),
         **({"joint_journal": True} if joint_journal else {}),
+        **({"rejected_lint_sources":True} if rejected_lint_sources else {}),
         **({"local_journal": True} if local_journal else {}),
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
         **({"tabular_slide":tabular} if tabular else {}),
@@ -1256,8 +1271,16 @@ def _source_args(plan):
         return args
     if lint_roles in {"main","si","conflict"}:
         args["explicit_lint_part"]=lint_roles
-        if lint_roles=="conflict" or len(paths)!=1 or Path(paths[0]).suffix.lower()!=".docx":
-            args["source_role_issue"]="单稿检查请只提供明确选中的一份 DOCX；不会读取要求排除的另一份稿件。"
+        if plan.get("source_role_issue"):
+            args["source_role_issue"]=plan["source_role_issue"]
+        else:
+            from journal_document_roles import bind_lint_single
+            from manuscript_semantics import check_readonly_docx
+            try:
+                doc,rule=bind_lint_single(request,lint_roles,paths)
+                check_readonly_docx(doc)
+                if rule:args["spec"]=str(rule)
+            except (ValueError,OSError) as err:args["source_role_issue"]=str(err)
         return args
     if lint_roles=="joint":
         args["explicit_joint_lint"]=True
@@ -1654,7 +1677,8 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]="Read actual arrow and attachment properties; execution changes only the requested stroke attribute in a new PPTX."
-            if mode=="explicit_joint_lint":
+            if mode in {"explicit_joint_lint","explicit_single_lint"}:
+                if mode=="explicit_single_lint":routed["parameters"]={}  # no generic apply-styles or main+SI plan
                 routed["parameters"].update(binding.get("parameters",{}))
                 support["host_boundary"]=binding["delivery_boundary"]
             if mode == "native_panel_grid":
@@ -1740,6 +1764,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if args.get("explicit_lint_part") and (destination or operations is not None or allow_host or assemble or renderer):
+        args["source_role_issue"]="单稿只读核查不修改稿件、刷新域或启动宿主；使用 stdout，或明确另存 --audit-json。"
+        destination,operations,allow_host,assemble,renderer=None,None,False,False,None
     if "exact_object_name" in plan["route"].get("parameters",{}) and (destination or operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"]="Exact saved-name lookup returns locations on stdout only; no edit, output, assembly, renderer or host."
         destination,operations,allow_host,assemble,renderer=None,None,False,False,None
@@ -2316,12 +2343,14 @@ def main(argv=None):
         routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or refresh_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         # The data-only receipt must not promise the generic plot-request bundle, even without the jobs file.
         if routed and "ordered_xrd_offset_csv" in routed.get("matched_triggers",()):routed=None
+        from journal_document_roles import lint_roles
+        single_lint=bool(routed and routed["route"]=="manuscript_lint" and lint_roles(args.request) in {"main","si","conflict"})
         source_plan = None
         from named_mesh_edge import requested as mesh_edge_request
         if routed is None or mesh_edge_request(args.request) or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "xrd_candidate_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
             routed = {**source_plan["route"], "matches": source_plan["capabilities"]}
-        elif {"declared_method_flow", "ordered_group_palette", "saved_group_width", "group_width_needs_review"}.intersection(routed.get("matched_triggers", ())):
+        elif single_lint or {"declared_method_flow", "ordered_group_palette", "saved_group_width", "group_width_needs_review"}.intersection(routed.get("matched_triggers", ())):
             # No attachments: the established binders consume only this complete
             # request. Keep the accepted route, not a second catalog/file search.
             source_plan = {"request":args.request, "sources":[], "route":routed,

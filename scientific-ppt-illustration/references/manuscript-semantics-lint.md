@@ -10,6 +10,8 @@ python scripts/scientific_ppt.py --brief --execute --request "保护 Zotero 引�
 
 语义结果的 `front_matter` 保留标题、作者、摘要和关键词原文。作者行、数字标题及参考文献依赖样式和文字线索，先复核分类。格式检查结合文档默认值、段落及字符样式继承和直接格式。主题字体、表格条件样式与字体回退仍需 Word 复核。联查可省略规范或第二份 DOCX，第二份结果在 `companion` 中。两份稿件共享引用和题注匹配，分开检查各自的重复与跳号。只查一份时不会猜测另一份的内容。 联查同时核对正文和 SI 图注、表注内除自身声明号以外的交叉引用；不存在的目标标为 `missing_caption` 且 `context=caption`。图注间的提及不冒充正文引用。句首编号范围（例如 Figure S1-S3 show ...）不当作 S1 题注。
 
+只查一稿的原生引用时，例如“按 JACS Article 投稿要求只读检查 SI 的标题与图注，核查原生 Word REF 域，不检查主文，不修改文档”，只需附选定的 `SI.docx`。按请求绑定该稿角色；若明确叫 `main.docx` 的文件与 SI 角色相反，不读取后冒作 SI。输出只反映已保存的本地书签与域缓存，不刷新域，也不跨文档绑定。
+
 排版始终使用新的 DOCX。按角色指定 `font_candidates`（应用首选字体）、`size_pt`、`bold`、`italic`、`alignment`（left、right、center、both）、`line_spacing`（倍数）、`before_pt`、`after_pt` 和首行或悬挂缩进 `first_line_indent_pt`、`hanging_indent_pt`。仅配置希望调整的角色及属性，继承预设时先核对合并后的全部规则。匹配的角色包括 body、title、author、abstract、keywords、heading1 至 heading9、Figure、Table、references_heading、reference_item 等。
 
 仅给 JACS 名称时按无模板 Article 的字体和行距规则处理并说明假设。依据 [ACS 作者指南](https://researcher-resources.acs.org/publish/author_guidelines?coden=jacsat) 2026-12-18 版，默认正文 Times，保留显式 Symbol，原稿 1.5 倍和双倍行距均保留。字号沿用原稿。其他类型按匹配的期刊规范处理，明确提供的规范优先。排版结果仍需检查字体替换及投稿要求。
