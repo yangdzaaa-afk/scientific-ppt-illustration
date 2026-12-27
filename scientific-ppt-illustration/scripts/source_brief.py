@@ -287,6 +287,10 @@ def describe_binding(mode, plan, args, *, inspect_content):
         elif mode=="analysis_jobs_prepare":
             parameters = args.get("analysis_jobs",{})
             receipt.update(source_sha256=digest,delivery_boundary="Only numerical results, derived tables and reusable request.json; no Origin project, native Office graphic or manuscript has been created.")
+            if "ordered_xrd_offset_csv" in plan["route"].get("matched_triggers",()):
+                from analysis_handoff import WATERFALL_BOUNDARY
+                receipt.update(delivery_boundary=WATERFALL_BOUNDARY,required_inputs=["one explicit xrd_waterfall jobs JSON and its declared local table"])
+                if args.get("source_role_issue") and path:receipt["input_issue"]=args["source_role_issue"]
         elif mode=="origin_grouped_raw":
             group=args.get("native_grouped_raw",{})
             if group.get("panel"):

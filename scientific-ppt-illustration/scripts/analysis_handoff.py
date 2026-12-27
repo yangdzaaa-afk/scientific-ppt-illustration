@@ -45,12 +45,48 @@ _REPLICATE_CI = r"(?:计算|报告|输出)(?:重复测量)?均值(?:和|及|与)
 _REPLICATE_HALF = r"(?:用|以)(?:原生y)?误差棒表示(?:区间)?半宽"
 
 
+# The ordered, CSV-only form is narrower than a request for a waterfall figure.
+_WATERFALL_HEADER=(r"(?:请)?(?:按(?:照)?|根据)(?:这份|该|提供的)?"+_CONFIG+
+                   r"(?:把|将)?xrd(?:各条|各组)?(?:曲线|谱线)按(?:给定|指定|配置)顺序(?:做|作|进行)(?:纵向)?错位叠谱")
+_WATERFALL_DATA=r"(?:只|仅)(?:给(?:出)?|输出|导出)(?:偏移(?:后(?:的)?)?数据(?:表)?|偏移表)"
+WATERFALL_BOUNDARY="Only one ordered display-offset CSV; raw X values unchanged. No figure request, report file, Origin, PPT or phase analysis."
+
+def _waterfall_binding(cfg):
+    from sys import float_info
+    if set(cfg)!={"jobs"} or len(cfg["jobs"])!=1:
+        raise ValueError("Offset-data-only requires exactly one xrd_waterfall job; do not mix jobs or figure settings")
+    j=cfg["jobs"][0]
+    fields={"id","mode","source","x","series","offset","delimiter","encoding","header_row","sheet","rows","columns","missing"}
+    if not isinstance(j,dict) or j.get("mode")!="xrd_waterfall" or set(j)-fields:
+        raise ValueError("Declare one xrd_waterfall job with source-column bindings only; no figure options or other transformations")
+    name=j.get("source")
+    if not isinstance(name,str) or Path(name).suffix.lower() not in {".csv",".tsv",".txt",".xlsx"}:
+        raise ValueError("Name one delimited table or explicit XLSX worksheet for the offset calculation")
+    workbook=Path(name).suffix.lower()==".xlsx"
+    if workbook and (not isinstance(j.get("sheet"),str) or not j["sheet"].strip()):
+        raise ValueError("A workbook needs its exact sheet name; no default worksheet selection")
+    if (not workbook and "sheet" in j) or (workbook and {"delimiter","encoding"}.intersection(j)):
+        raise ValueError("Table reader settings must match the declared source type")
+    if "rows" in j and "columns" not in j:
+        raise ValueError("Bind a selected row interval together with its exact source columns")
+    if j.get("missing","reject")!="reject":
+        raise ValueError("No missing-data imputation or dropping is supported")
+    x,ys,step=j.get("x"),j.get("series"),j.get("offset")
+    if (not isinstance(x,str) or not x.strip() or not isinstance(ys,list) or not 2<=len(ys)<=64
+            or not all(isinstance(v,str) and v.strip() for v in ys) or len(set(ys))!=len(ys) or x in ys or "X" in ys
+            or type(step) not in (int,float) or not 0<step<=float_info.max/(len(ys)-1)):
+        raise ValueError("Bind one X column, 2–64 distinct ordered intensity columns and a positive finite offset")
+    selection={k:j[k] for k in ("sheet","columns","rows","header_row") if k in j}
+    return {"x_field":x,"series":ys,"step":step,"delivery":"offset_csv_only",
+            **({"source_selection":selection} if selection else {})}
+
 _TAUC_HEADER=(r"(?:请)?(?:按|按照|根据)(?:这份|该|提供的)?"+_CONFIG+
               r"(?:对(?:(两|[1-9][0-9]{0,2})(?:片薄膜|个样品))?)?(?:做|执行|计算)tauc变换")
 _TAUC_KEEP=r"(?:按(?:原始|采集)顺序保留重复波长|不(?:拟合|估算|报告)带隙)"
 
 def requested_mode(text):
     compact=''.join(unicodedata.normalize('NFKC',text).lower().split())
+    if re.match(_WATERFALL_HEADER,compact) and re.search(_WATERFALL_DATA,compact):return "xrd_waterfall"
     if re.match(_TAUC_HEADER,compact):return "tauc"
     if re.match(_REPLICATE_HEADER,compact):return "replicate_ci"
     if re.match(_CAL_HEADER,compact):return "calibration"
@@ -111,6 +147,12 @@ def intent(text):
     """None = another task; False = scope needs review; True = bound operation."""
     t = ''.join(unicodedata.normalize('NFKC', text).lower().split()).strip('。.!')
     if mode:=requested_mode(t):
+        if mode=="xrd_waterfall":
+            tail=t[re.match(_WATERFALL_HEADER,t).end():]
+            clauses=[v for v in re.split(r"[,;。]",tail) if v]
+            return (sum(bool(re.fullmatch(_WATERFALL_DATA,v)) for v in clauses)==1
+                    and any(re.fullmatch(_BOUNDARY,v) for v in clauses)
+                    and all(re.fullmatch(_WATERFALL_DATA,v) or re.fullmatch(_BOUNDARY,v) for v in clauses))
         if mode=="replicate_ci":
             tail=re.sub("^"+_REPLICATE_HEADER,"",t,count=1)
             clauses=[v for v in re.split(r"[,;。]",tail) if v]
@@ -140,7 +182,7 @@ def intent(text):
                 and all(any(re.fullmatch(p, v) for p in allowed) for v in clauses))
 
 
-def inputs(config, supplied=(), *, bind_wt=False):
+def inputs(config, supplied=(), *, bind_wt=False, request=""):
     """Enumerate declared local inputs; binding for the live CLI also checks WT scientific options."""
     config = Path(config)
     if config.suffix.lower() != '.json' or not config.is_file():
@@ -150,6 +192,7 @@ def inputs(config, supplied=(), *, bind_wt=False):
     cfg = json.loads(config.read_text('utf-8-sig'))
     if not isinstance(cfg, dict) or 'figures' in cfg or not isinstance(cfg.get('jobs'), list) or not cfg['jobs'] or len(cfg['jobs'])>256:
         raise ValueError('Provide one analysis jobs JSON with 1–256 jobs, not a figures request')
+    waterfall=_waterfall_binding(cfg) if requested_mode(request)=="xrd_waterfall" else None
     if set(cfg) & {'learn_from', 'preset', 'style_source', 'font_devices'}:
         raise ValueError('External style resources are not portable analysis inputs; attach them at the plotting step')
     ids = [j.get('id') if isinstance(j,dict) else None for j in cfg['jobs']]
@@ -252,7 +295,7 @@ def inputs(config, supplied=(), *, bind_wt=False):
     declared = [config.parent/p for p in rels]
     if any(Path(x).resolve() not in {f.resolve() for f in declared} for x in supplied):
         raise ValueError('An attached file is not used by the declared analysis jobs')
-    return declared, [{'id':j['id'],'mode':j['mode'], **({'tauc_signal_binding':tauc[j['id']]} if j['id'] in tauc else {}), **({'pointwise_confidence':replicate_levels[j['id']]} if j['id'] in replicate_levels else {}), **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {}), **({'lcf_source':lcf[j['id']]} if j['id'] in lcf else {}), **({'calibration_contract':calibrations[j['id']]} if j['id'] in calibrations else {})} for j in cfg['jobs']]
+    return declared, [{'id':j['id'],'mode':j['mode'], **({'waterfall':waterfall} if waterfall else {}), **({'tauc_signal_binding':tauc[j['id']]} if j['id'] in tauc else {}), **({'pointwise_confidence':replicate_levels[j['id']]} if j['id'] in replicate_levels else {}), **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {}), **({'lcf_source':lcf[j['id']]} if j['id'] in lcf else {}), **({'calibration_contract':calibrations[j['id']]} if j['id'] in calibrations else {})} for j in cfg['jobs']]
 
 
 def peak_fit_summary(jobs, report):
@@ -292,7 +335,10 @@ def prepare(config, destination, frozen, *, request=""):
     config, destination = Path(config).resolve(), Path(destination)
     if destination.exists() or destination.is_symlink() or destination.suffix:
         raise ValueError('Prepare analysis in a new output directory, not a PPTX, OPJU, or single report file')
-    tables, jobs = inputs(config,bind_wt=True)
+    data_only=requested_mode(request)=="xrd_waterfall"
+    if data_only and intent(request) is not True:
+        raise ValueError("Only the explicitly requested offset table is supported; no partial follow-up")
+    tables, jobs = inputs(config,bind_wt=True,request=request)
     check_modes(request,jobs)
     paths = [config,*tables]
     if {p.resolve() for p in paths} != set(frozen):
@@ -319,6 +365,23 @@ def prepare(config, destination, frozen, *, request=""):
                 raise ValueError('Derived figures request has an unbound table')
         if any(_digest(p)!=frozen[p.resolve()] for p in paths):
             raise ValueError('An original analysis input changed before handoff')
+        if data_only:
+            # analyze() is the same established numerical engine. Its temporary
+            # graph metadata and analysis.json are not part of this delivery.
+            job,=jobs;panel,=panels; binding=job["waterfall"];name=job["id"]+".csv"
+            offsets=report[job["id"].lower()]["results"]["vertical_offsets"]
+            if (panel["source"]!=name or list(offsets)!=binding["series"] or
+                    [c["y"] for c in panel["curves"]]!=binding["series"]):
+                raise ValueError("Calculated waterfall columns do not match the declared order")
+            delivery=stage/"offsets";delivery.mkdir();(out/name).rename(delivery/name)
+            receipt={"delivery":"offset_csv_only","table":name,"x_field":binding["x_field"],
+                     **({"source_selection":binding["source_selection"]} if "source_selection" in binding else {}),
+                     "ordered_offsets":list(offsets.items()),"source_sha256":{p.relative_to(config.parent).as_posix():frozen[p] for p in paths},
+                     "table_sha256":_digest(delivery/name),"host_started":False,"figure_created":False,
+                     "scientific_scope":WATERFALL_BOUNDARY}
+            from cli_runtime import publish_new_directory
+            publish_new_directory(delivery,destination)
+            return destination/name,receipt
         wt_checks = []
         for job in jobs:
             if job["mode"] in ("dos","pdos"):

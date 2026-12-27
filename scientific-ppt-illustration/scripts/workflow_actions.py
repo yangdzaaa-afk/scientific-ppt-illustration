@@ -1281,7 +1281,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         report = portable_peak_figure(source, destination, spec, frozen[source])
         target = destination / "figure.pptx"
     elif route == "analysis_jobs_prepare":
-        from analysis_handoff import intent, prepare
+        from analysis_handoff import intent, prepare, requested_mode
+        if requested_mode(manifest.metadata["request_text"])=="xrd_waterfall" and any(args.get(k) for k in ("allow_host","operations","renderer","assemble")):
+            raise ValueError("Offset-CSV-only does not allow host, edit, render or assembly flags")
         if intent(manifest.metadata["request_text"]) is not True:
             raise ValueError("Cannot collapse an additional operation into an analysis-only handoff")
         target,report=prepare(source,destination,frozen,request=manifest.metadata["request_text"])
@@ -1976,6 +1978,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     if route == "analysis_jobs_prepare":
         metadata.update(bundle=True, status="prepared", host_started=False, review_required=True,
                         completion_claim="numerical_results_and_plot_inputs_only")
+        if report.get("delivery")=="offset_csv_only":metadata.update(bundle=False,completion_claim="offset_table_only")
     if route == "figure_print":
         metadata.update(bundle=True, review_required=True)
     if route == "template_style":

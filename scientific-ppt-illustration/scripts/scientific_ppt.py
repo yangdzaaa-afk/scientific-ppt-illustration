@@ -811,14 +811,16 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         source_role_issue="Exactly one original XRD scan is required, attached once; no substitution of a spec, second series or project."
     analysis_jobs = None
     if routed["route"] == "analysis_jobs_prepare" and not pending_chain:
-        from analysis_handoff import check_modes, inputs, intent
+        from analysis_handoff import check_modes, inputs, intent, requested_mode
         if intent(request) is not True:
             source_role_issue = "Confirm a configuration-only numerical analysis; no unbound selection, extra edits or figure production"
+        elif repeated_attachments and requested_mode(request)=="xrd_waterfall":
+            source_role_issue = "Attach each declared waterfall source only once"
         elif not source_paths:
             source_role_issue = "Supply an existing jobs JSON with its local numerical tables"
         else:
             try:
-                tables, jobs = inputs(source_paths[0], source_paths[1:], bind_wt=True)
+                tables, jobs = inputs(source_paths[0], source_paths[1:], bind_wt=True, request=request)
                 check_modes(request,jobs)
                 source_paths = [source_paths[0], *tables]
                 analysis_jobs = {"jobs":jobs, "tables":[f.relative_to(source_paths[0].parent).as_posix() for f in tables]}
@@ -1585,6 +1587,8 @@ def _describe_source(plan, args=None):
                 support["host_boundary"]=binding["delivery_boundary"]
             if mode=="analysis_jobs_prepare":
                 routed["parameters"]=binding.get("parameters",{})
+                if "ordered_xrd_offset_csv" in routed.get("matched_triggers",()):
+                    support.update(host_boundary=binding["delivery_boundary"],produces=["one derived offset CSV"])
             if mode == "word_figure_image":
                 routed["parameters"] = binding.get("parameters", {})
                 routed["documents"] = ["references/manuscript-workflow.md"]
@@ -1790,6 +1794,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_grouping") or plan.get("native_layer_order") or plan.get("native_mesh_edge")) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A named layer edit cannot include other operations, assembly, renderer or host authorization"
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if "ordered_xrd_offset_csv" in plan["route"].get("matched_triggers",()) and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="Offset-CSV-only does not allow host, edit, render or assembly flags"
         operations,assemble,renderer,allow_host=None,False,None,False
     if "finite_molecule_file" in plan["route"].get("matched_triggers",()) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="Finite molecule conversion cannot combine external rendering, host execution, assembly or additional operations"
@@ -2148,6 +2155,10 @@ def _brief_result(state):
                     summary["typography_source"] = report["format"]["typography_source"]
                 summary["journal_checks"] = {role: {k: item[k] for k in ("spec","status","summary")}
                     for role, item in (("main",report["lint"]), ("si",report["lint"]["companion"]))}
+            if state["metadata"]["route"]=="analysis_jobs_prepare" and report.get("delivery")=="offset_csv_only":
+                offsets=report["ordered_offsets"]
+                summary.update({k:v for k,v in report.items() if k!="ordered_offsets"})
+                summary.update(ordered_offsets=offsets[:8],series_count=len(offsets),omitted_offsets=max(0,len(offsets)-8))
             if state["metadata"]["route"] == "analysis_jobs_prepare" and "wt_condition_summary" in report:
                 summary["wt_condition_summary"] = report["wt_condition_summary"]
             if state["metadata"]["route"] == "analysis_jobs_prepare" and "peak_fit_summary" in report:
@@ -2302,6 +2313,8 @@ def main(argv=None):
         from route_support import pdf_source_threshold
         from quantity_ref_review import requested as manifest_pair_request
         routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or refresh_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
+        # The data-only receipt must not promise the generic plot-request bundle, even without the jobs file.
+        if routed and "ordered_xrd_offset_csv" in routed.get("matched_triggers",()):routed=None
         source_plan = None
         from named_mesh_edge import requested as mesh_edge_request
         if routed is None or mesh_edge_request(args.request) or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "xrd_candidate_report", "native_cube_surface"}:

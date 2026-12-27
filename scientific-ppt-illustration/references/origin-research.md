@@ -95,6 +95,8 @@ python scripts/origin_figures.py build work/derived/request.json work/figures --
 python scripts/scientific_ppt.py --request "按这份任务配置只做数据分析，输出报告和派生表，不启动 Origin" --source work/jobs.json --execute --output work/derived
 ```
 
+只要错位叠谱数据时，可说“按配置把 XRD 各条曲线按给定顺序做错位叠谱，只给偏移数据，不建 Origin 工程”，提供一份单任务 `xrd_waterfall` 配置（`x`、有序 `series` 和正 `offset`）及其本地表。沿用上面的入口；新目录只交付一个 CSV，终端回报各列的显示偏移和源文件指纹。首条不偏移，不排序、不归一化；这些显示值不能直接当作绝对实测强度。
+
 PCA 专项可说“只执行提供的 PCA 分析配置，保留派生的得分、载荷和方差解释率，不建 Origin 工程”。配置中必须只有 PCA 任务；报告的 `components` 是按原特征顺序给出的未旋转主轴系数，不是变量与主成分的相关载荷；`variance_ratio` 是比例。
 
 先看 `derived/analysis.json` 的结果、参数和源指纹，并按需要核对各面板 CSV。 `derived/handoff.json` 记录来源和全部派生文件指纹；`derived/request.json` 使用相对路径，整目录移动后仍可供既有 `origin_figures.py build` 接续。该阶段**不会**生成 OPJU、PPTX、正文或 SI，不代表已复核机制与图稿。含外部样式资源、越出工程目录的文件，或除配置外另提了未绑定的计算/绘图要求时，须明确后再做；既有建图与宿主路径不变。
