@@ -85,6 +85,58 @@ def check_output(source,destination,edit):
         raise ValueError("The requested saved copy belongs in the source directory")
 
 
+def _covers_box(box, candidates):
+    """Exact coverage of a rectangle by a union of conservative rectangles."""
+    l,t,w,h=box;r,b=l+w,t+h
+    clipped=[(max(l,x0),max(t,y0),min(r,x1),min(b,y1))
+             for x0,y0,x1,y1 in candidates if max(l,x0)<min(r,x1) and max(t,y0)<min(b,y1)]
+    if not clipped:return False
+    edges=sorted({l,r,*(x for q in clipped for x in (q[0],q[2]))})
+    for a,z in zip(edges,edges[1:]):
+        if a==z:continue
+        end=t
+        for start,stop in sorted((y0,y1) for x0,y0,x1,y1 in clipped if x0<=a and x1>=z):
+            if start>end:break
+            end=max(end,stop)
+            if end>=b:break
+        if end<b:return False
+    return True
+
+
+def _check_known_exposure(tree, rows):
+    # PresentationML shape-tree order increases with z-order. A later object's
+    # rectangle is a conservative possible occluder, not a paint/alpha claim.
+    # https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.presentation.shapetree
+    from edit_native import N,_identity,_local,IDENTITY_PATHS
+    from panel_child_frames import _transform,_project,protrusions
+    stack=[n for n in tree if _local(n) in IDENTITY_PATHS]
+    if len(stack)>256:raise ValueError("Too many native objects for ordinary-band exposure check; "+HELP)
+    positions={n:i for i,n in enumerate(stack)}
+    first=min(positions[n] for _,n,_ in rows);bands={n for _,n,_ in rows};obstacles=[]
+    for index,node in enumerate(stack):
+        if index<=first or node in bands:continue
+        ident=_identity(node)
+        if ident is None:raise ValueError("Unknown foreground native identity; "+HELP)
+        if ident.get("hidden","0") in ("1","true"):continue
+        group=_local(node)=="grpSp";form=_transform(node,group)
+        x,y,w,h=form[:4]
+        # Group frames are not clips: include visible member protrusions.
+        # These are bounds only. For unverified paint, full coverage is
+        # ambiguous, not a claim that the object is actually opaque.
+        coords=[_project((x,y,x+w,y+h),form,group=False)]
+        if group:
+            coords.extend((a,c,a+d,c+e) for _,(a,c,d,e) in protrusions(node,(x,y,w,h)))
+        obstacles.append((index,coords))
+    # Reject if any candidate's entire frame could be covered. Never silently
+    # omit that peer and shift the ordinal or recolour a hidden member.
+    for row,node,box in rows:
+        later=[b for index,bb in obstacles if index>positions[node] for b in bb]
+        if _covers_box(box,later):
+            raise ValueError("Foreground objects may completely cover band "+row["name"]+
+                             "; visible ordinal is ambiguous. Select an exact saved name instead.")
+
+
+
 def bind(source,edit):
     from edit_native import N,_identity,_metadata,_local,_shape_row,_SlideIndex,_patch_input,_parse
     from named_shape_fill import _eligible_shape,_bind_one
@@ -149,12 +201,13 @@ def bind(source,edit):
     ordered=sorted(rows,key=lambda r:r[2][axis])
     if any(a[2][axis]+a[2][axis+2]>=b[2][axis] for a,b in zip(ordered,ordered[1:])):
         raise ValueError("Matching bands touch or overlap; "+HELP)
+    _check_known_exposure(tree,rows)
     if edit["count_direction"] in ("下上","右左"):ordered.reverse()
     if not 1<=edit["plain_ordinal"]<=len(ordered):raise ValueError("Requested ordinal exceeds verified family")
     row,node,_=ordered[edit["plain_ordinal"]-1]
     operation,target=_bind_one(node,row,row["name"],page,edit["fill_rgb"])
     target.update(slide=page,plain_band_scope={"count_direction":edit["count_direction"],
         "ordinal":edit["plain_ordinal"],"eligible_shape_ids":[r["shape_id"] for r,_,_ in ordered],
-        "basis":"current unrotated equal solid RGB rectangles in slide geometry; no occluder changes"})
+        "basis":"current unrotated equal solid RGB rectangles in slide geometry; no possible full bounding-box coverage by later objects; no occluder changes"})
     return {"operations":[operation],"source_sha256":sha256(data).hexdigest(),"parameters":dict(edit),
             "target_count":1,"targets":[target]}

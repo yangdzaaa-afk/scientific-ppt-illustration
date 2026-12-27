@@ -396,7 +396,7 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 receipt["delivery_boundary"]="One existing solid fill RGB only; no reconstruction or interpretation of location, color descriptions or outlines."
             if parameters.get("plain_ordinal"):
                 receipt["required_inputs"]=["one saved native PPTX","one colour, counting direction and ordinal; slide if multiple","one explicit target RGB"]
-                receipt["delivery_boundary"]="One uniquely aligned family of separate, same-size, exact-colour solid native rectangles. Ambiguity refuses. Only the selected existing RGB changes; no geometry or occluder edit."
+                receipt["delivery_boundary"]="One uniquely aligned family of separate, same-size, exact-colour solid native rectangles. Later-object bounds must not potentially cover any band completely. Ambiguity refuses. Only the selected existing RGB changes; no geometry or occluder edit."
             if parameters.get("ruled_ordinal"):
                 receipt["required_inputs"]=["one saved PPTX with a reviewed ruled family", "a counting direction and ordinal; page if multiple", "one solid RGB"]
                 receipt["delivery_boundary"]="Use current separated native ink in one registered measured family; refuse ambiguous groups/directions. Only one existing strip's RGB changes."

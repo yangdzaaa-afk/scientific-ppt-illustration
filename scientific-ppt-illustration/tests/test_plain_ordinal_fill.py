@@ -100,3 +100,50 @@ def test_literal_color_and_wrong_direction_or_source_count(tmp_path):
 def test_not_reconstruction_or_quoted_example():
     assert requested("请重建科研装置图。") is None
     assert requested("图注里提到：“"+Q+"”") is None
+
+
+@pytest.mark.parametrize("kind",["complete","two-piece-cover","behind","hidden","partial"])
+def test_ordinary_ordinal_cannot_count_a_fully_covered_or_ambiguous_band(tmp_path,kind):
+    from pptx.enum.shapes import MSO_SHAPE
+    src=deck(tmp_path/"bands.pptx");p=Presentation(src);s=p.slides[0]
+    target=s.shapes[1]
+    def cover(left,width):
+        o=s.shapes.add_shape(MSO_SHAPE.RECTANGLE,left,target.top,width,target.height)
+        o.name="Opaque foreground rectangle"
+        o.fill.solid();o.fill.fore_color.rgb=RGBColor.from_string("3B3B3B");o.line.fill.background()
+        return o
+    if kind=="two-piece-cover":
+        half=target.width//2
+        cover(target.left,half);cover(target.left+half,target.width-half)
+    else:
+        o=cover(target.left,target.width if kind!="partial" else target.width//2)
+        if kind=="behind":
+            tree=o._element.getparent();tree.remove(o._element);tree.insert(2,o._element)
+        if kind=="hidden":o._element.find("p:nvSpPr/p:cNvPr",N).set("hidden","1")
+    p.save(src)
+    out=tmp_path/"edit.pptx";result=run_request(Q,sources=[src],destination=out)
+    if kind in ("complete","two-piece-cover"):
+        assert result["status"]=="needs_input" and not out.exists()
+        # Exact saved-name intent remains possible; ambiguity only affects
+        # visible ordinal selection, not a user's explicit named target.
+        exact=tmp_path/"exact.pptx"
+        assert run_request('请把第1页形状“Arbitrary 3”的填充色改成 #E57532。',sources=[src],destination=exact)["status"]=="succeeded"
+    else:
+        assert result["status"]=="succeeded" and out.exists()
+
+
+@pytest.mark.parametrize("color,word,vertical,direction",
+    [("1C8248","绿色",True,"左向右"),("C62D28","红色",False,"上往下"),
+     ("EA8B23","橙色",True,"右往左")])
+def test_different_plain_editor_authored_palettes_not_sample_specific(tmp_path,color,word,vertical,direction):
+    src=deck(tmp_path/"device.pptx",vertical=vertical,reverse=True)
+    p=Presentation(src)
+    for n in p.slides[0].shapes:
+        if n.name.startswith("Arbitrary"):n.fill.fore_color.rgb=RGBColor.from_string(color)
+    p.save(src);out=tmp_path/"changed.pptx"
+    q=Q.replace("蓝色",word).replace("上往下",direction)
+    result=run_request(q,sources=[src],destination=out)
+    assert result["status"]=="succeeded"
+    check=Presentation(out)
+    expected="Arbitrary 2" if direction=="右往左" else "Arbitrary 3"
+    assert [n.name for n in check.slides[0].shapes if n.fill.fore_color.rgb==RGBColor.from_string(TARGET)]==[expected]
