@@ -730,7 +730,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     label_edit=label_request if saved_scope else None
     if label_request and {'text_equals','within_group'}.intersection(label_request) and (not saved_scope or repeated_attachments):
         label_edit=label_request
-        source_role_issue='Attach exactly one saved native PPTX once for this whole-text label edit'
+        source_role_issue='Attach exactly one saved native PPTX once for this label edit'
     if digit_edit:
         label_edit=dict(digit_edit)
         if not saved_scope or repeated_attachments:label_edit["issue"]="Attach one saved native PPTX exactly once for this digit edit"

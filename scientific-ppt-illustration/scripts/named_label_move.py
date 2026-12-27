@@ -80,11 +80,11 @@ def _guard_extensions(node):
         raise ValueError('Unknown object extension; inspect its bindings before moving')
 
 
-def preflight_label_move(root,node,row,index,members,op):
+def preflight_label_move(root,node,row,index,members,op,*,scoped=False):
     from lxml import etree as E
     from edit_native import N,_edit,_parse
     box=node.find('p:nvSpPr/p:cNvSpPr',N);sp=node.find('p:spPr',N);body=node.find('p:txBody',N)
-    if (node.getparent().tag!='{'+N['p']+'}spTree' or box is None or box.get('txBox') not in ('true','1')
+    if ((not scoped and node.getparent().tag!='{'+N['p']+'}spTree') or box is None or box.get('txBox') not in ('true','1')
             or node.find('p:nvSpPr/p:nvPr/p:ph',N) is not None or sp is None or body is None
             or not (row['text'] or '').strip()):
         raise ValueError('Choose a top-level native text box, not a group child, placeholder, caption or picture')
@@ -106,6 +106,13 @@ def preflight_label_move(root,node,row,index,members,op):
     _guard_links(root,node,row,index,connected_label=connected)
     bounds=row['bounds_emu'];sz=_parse(members['ppt/presentation.xml']).find('p:sldSz',N)
     if sz is None or not bounds or min(bounds[2:])<=0:raise ValueError('Missing positive slide/label bounds')
+    from scoped_label_position import frame_maps,page_bounds,numeric
+    maps=frame_maps(root,node,index) if scoped else []
+    if scoped:
+        from panel_child_frames import _transform
+        _transform(node,False)  # exactly one explicit off and ext
+    local=bounds
+    bounds=page_bounds(local,maps)
     w,h=int(sz.get('cx','0')),int(sz.get('cy','0'));x,y,cx,cy=bounds
     def inside(x,y):return 0<=x<=w-cx and 0<=y<=h-cy
     if not inside(x,y):raise ValueError('Label box is not fully inside the slide before moving')
@@ -117,7 +124,12 @@ def preflight_label_move(root,node,row,index,members,op):
     else:
         _edit(node,row,op)  # real low-level operation, on the source-bound in-memory slide
     xx,yy=int(off.get('x')),int(off.get('y'))
-    if (xx,yy)==(x,y) or not inside(xx,yy):raise ValueError('Movement rounds to zero or takes the label box outside the slide')
+    after=page_bounds([xx,yy,*local[2:]],maps)
+    if after==bounds or not inside(*after[:2]):raise ValueError('Movement rounds to zero or takes the label box outside the slide')
+    if scoped:
+        from fractions import Fraction
+        if any(abs(after[i]-bounds[i]-36000*Fraction(str(v)))>1 for i,v in enumerate(op['move_mm'])):
+            raise ValueError('Slide displacement cannot be represented within one EMU in this parent frame')
     off.attrib.clear();off.attrib.update(prev)
     if E.tostring(root,method='c14n')!=old:raise ValueError('Editor would change more than the one label offset')
-    return {'before_bounds_emu':bounds,'after_bounds_emu':[xx,yy,cx,cy],'slide_size_emu':[w,h],**leader}
+    return {'before_bounds_emu':numeric(bounds),'after_bounds_emu':numeric(after),'slide_size_emu':[w,h],**leader}

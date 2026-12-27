@@ -324,3 +324,10 @@ python scripts/scientific_ppt.py --execute --brief --request '请把所有面板
 若不同面板重复使用同一标签对象名，可指定父组，例如：`把第2页“右图”组内的标签“面板字母”的文字改为“d”，保留原格式`。只替换所选原生组内唯一、可编辑的普通单段单 run 文本框。不要用显示位置猜组，不改其他组的同名成员、图表数据或字体，也不自动修改相应图注。
 
 同一已签发的共享图也可直接说“把所有面板里“样品 A”的曲线改成点划线，共享图例里的对应线段也一起改。”另存后再改，用这次的新 PPTX 和报告；互相矛盾的“别改目标系列”或只改一幅均不执行。
+
+**One label inside a resized group.** Example: `把第1页组“Sample”里的标签“Note”向右移动6毫米，其余对象不动。`
+Attach the saved PPTX; inspect the brief before executing. Specify the group and its member by
+their exact names, even when another panel has a label of the same name. Distances (mm or inches)
+and the before/after bounds are in slide coordinates; the edit changes the member's local offset.
+This is for a free, unrotated native text box in ordinary axis-aligned groups. It will not move the
+group, infer a label from visible words, move an attached endpoint or resize the source frame.

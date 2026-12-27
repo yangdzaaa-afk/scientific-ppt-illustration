@@ -689,8 +689,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             checked=layer_bind(source,layer)
             if checked.pop("operations")!=args["operations"] or checked!=args.get("native_layer_order_binding") or checked["source_sha256"]!=frozen[source]:
                 raise ValueError("Layer target, neighbor or direction changed after inspection")
-        from named_label_edit import group_literal
-        group_label=group_literal(manifest.metadata.get("request_text",""))
+        from named_label_edit import group_request
+        group_label=group_request(manifest.metadata.get("request_text",""))
         label_binding=args.get("native_label_binding") or {}
         if group_label or 'within_group' in label_binding.get('parameters',{}):
             from named_label_edit import bind_saved_label

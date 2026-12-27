@@ -23,8 +23,13 @@ def group_literal(text):
     return {'within_group':None,'issue':'只指定一页、一组和组内一个带引号原名的标签，以及一次完整的文字替换。'}
 
 
+def group_request(text):
+    from scoped_label_position import requested as position
+    return position(text) or group_literal(text)
+
+
 def requested_edit(text):
-    scoped=group_literal(text)
+    scoped=group_request(text)
     if scoped:return scoped
     # Consume the entire instruction. A literal label needs quoted new text;
     # native scripts require their own explicit intent and finite braced input.
@@ -205,7 +210,8 @@ def bind_saved_label(source,edit):
     try:
         idx=_SlideIndex(root)
         if 'within_group' in edit:
-            if set(edit)!={'slide','within_group','label','text'}:raise ValueError('One literal group-member edit required')
+            if set(edit) not in ({'slide','within_group','label','text'},{'slide','within_group','label','move_mm'}):
+                raise ValueError('One group-member label edit required')
             from scoped_shape_fill import resolve
             row,node,group_scope=resolve(idx,root,edit['within_group'],name)
             hits[node]=row
@@ -234,7 +240,9 @@ def bind_saved_label(source,edit):
         from named_label_move import preflight_label_move
         op=({'slide':page,'move_connected':[{'select':{key:name},'delta_mm':edit['move_mm']}]}
             if edit.get('follow_leader') else {'slide':page,key:name,'move_mm':edit['move_mm']})
-        target=preflight_label_move(root,node,row,idx,parts,op)
+        if group_scope:op={'slide':page,'shape_id':row['shape_id'],'move_mm':edit['move_mm']}
+        target=preflight_label_move(root,node,row,idx,parts,op,scoped=bool(group_scope))
+        if group_scope:target['scope']=group_scope
         target.update(shape_id=row['shape_id'],name=row['name'],semantic_id=row.get('semantic_id'))
         return {'operations':[op],'source_sha256':sha256(data).hexdigest(),'parameters':dict(edit),
                 'target_count':1,'targets':[target]}

@@ -395,6 +395,9 @@ def describe_binding(mode, plan, args, *, inspect_content):
             if 'move_mm' in parameters:
                 receipt["required_inputs"]=["saved PPTX","explicit slide and unique standalone native label","direction and distance in mm"]
                 receipt["delivery_boundary"]="Only this in-page text-box offset changes; no layout, connector, source plan or sidecar is updated."
+                if 'within_group' in parameters:
+                    receipt['required_inputs']=['one saved PPTX','one slide, unique quoted parent and descendant label','one slide direction and distance (mm or inches)']
+                    receipt['delivery_boundary']='Only the free label offset inside the selected axis-aligned group changes. Both reported bounds are slide EMU; no parent, connector or same-named sibling is moved.'
             if parameters.get('follow_leader'):
                 receipt["required_inputs"]=["saved PPTX","explicit slide and unique native label","direction/distance in mm","one verified two-ended native straight connector"]
                 receipt["delivery_boundary"]="Move this label and only its attached end of one native straight connector. Keep the other endpoint and both site bindings; no invented leader or layout."
