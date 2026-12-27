@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Bind named electron-flow requests to existing *declared* author events, never infer them."""
+"""Bind organic drawing requests to author-declared events or route graphs; never infer them."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -91,3 +91,35 @@ def read_bound(path, expected_sha, intent):
 
 def bind(path, expected_sha, intent):
     return read_bound(path, expected_sha, intent)[1]
+
+
+def new_route_binding(text, paths):
+    """One new authored route, optionally editable later, is not a revision of a saved CDX/PPTX."""
+    if len(paths)!=1 or paths[0].suffix.lower()!='.json':return None
+    q=''.join(unicodedata.normalize('NFKC',text).casefold().split())
+    count=r'([0-9]{1,3}|[一二两三四五六七八九])'
+    # All clauses must be consumed. A future capability names no present edit
+    # target or new bond order; never strip a modification or choose chemistry.
+    m=re.fullmatch(r'(?:请)?(?:(?:按|根据)(?:已核实的?)?(?:'+count+r'种)?结构'
+                   r'(?:[与和](双向平衡|反应|连接)关系)?[,]?)?'+_DRAW+
+                   r'(?:一[条张])?(?:可编辑的?)?(?:有机)?(?:反应|合成)路线(?:图|scheme)?'
+                   r'(?:[,;](?:(?:'+count+r'种)?结构)?(?:后续)?(?:可以?|能够?)在chemdraw中(?:改键|编辑))?[。.]?',q)
+    if not m:return None
+    try:
+        p=paths[0]
+        if p.stat().st_size>4*1024**2:raise ValueError('Provide a bounded route recipe (at most 4 MiB)')
+        spec=json.loads(p.read_text('utf-8-sig'));pages=spec.get('pages') if isinstance(spec,dict) else None
+        if not isinstance(pages,list) or not pages or not all(
+                isinstance(page,dict) and page.get('kind')=='route' and isinstance(page.get('nodes'),list)
+                and page['nodes'] and isinstance(page.get('edges'),list) and page['edges'] for page in pages):
+            raise ValueError('Provide declared route pages with molecular nodes and edges; do not infer a route or substitute a revision recipe')
+        if any(not isinstance(node,dict) or not isinstance(node.get('smiles'),str) or not node['smiles'].strip()
+               for page in pages for node in page['nodes']):
+            raise ValueError('Editable molecular structures need declared SMILES for every route node; a text label is not a ChemDraw object')
+        for n in (m[1],m[3]):
+            if n and (len(pages)!=1 or len(pages[0]['nodes'])!=(int(n) if n.isascii() else '一二三四五六七八九'.index(n.replace('两','二'))+1)):
+                raise ValueError('Stated structure count does not match one declared route page')
+        if m[2]=='双向平衡' and any(not isinstance(e,dict) or e.get('relation')!='equilibrium' for page in pages for e in page['edges']):
+            raise ValueError('Requested equilibrium requires explicitly declared equilibrium edges')
+    except (OSError,ValueError,RecursionError) as error:return {'issue':str(error)}
+    return {}

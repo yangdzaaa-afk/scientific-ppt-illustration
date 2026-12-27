@@ -311,3 +311,24 @@ def test_pinned_branch_backflow():
     page["edges"][0]["label_pos"] = [0.2, 0.25]
     with pytest.raises(ValueError, match="overlaps"):
         routes.render_routes(Canvas(), page, SCALE)
+
+def test_new_scheme_stores_reopenable_structures_not_flat_pictures(tmp_path):
+    import json
+    import olefile
+    from zipfile import ZipFile
+    from scientific_ppt import run_request
+
+    spec={'size':[780,300],'pages':[{'kind':'route','title':'Keto–enol forms',
+          'nodes':[{'id':'k','label':'Ketone','smiles':'CC(C)=O'},{'id':'e','label':'Enol','smiles':'CC(O)=C'}],
+          'edges':[{'source':'k','target':'e','relation':'equilibrium'}]}]}
+    src=tmp_path/'route.json';src.write_text(json.dumps(spec))
+    before=src.read_bytes();out=tmp_path/'new.pptx'
+    r=run_request('绘制有机反应路线图，后续可在 ChemDraw 中改键。',sources=[src],destination=out)
+    assert r['status']=='succeeded' and src.read_bytes()==before
+    with ZipFile(out) as z:
+        keys=[]
+        for name in sorted(n for n in z.namelist() if n.startswith('ppt/embeddings/')):
+            with olefile.OleFileIO(BytesIO(z.read(name))) as cf:
+                m,=chem.MolsFromCDXML(cf.openstream('CONTENTS').read())
+                keys.append(chem.MolToInchiKey(m))
+    assert keys==[chem.MolToInchiKey(chem.MolFromSmiles(n['smiles'])) for n in spec['pages'][0]['nodes']]

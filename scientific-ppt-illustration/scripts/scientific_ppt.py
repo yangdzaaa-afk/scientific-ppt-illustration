@@ -326,6 +326,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     from saved_figure_print import binding as saved_print_binding
     saved_print=(saved_print_binding(request,source_paths[0]) if len(parts)==1 and len(source_paths)==1
                  and source_paths[0].suffix.lower()==".pptx" else None)
+    new_route=None
     if manifest_pair is not None:
         routed = route("稿件联合审查")
         routed.update(query=request, source_context="declared_quantity_and_field_review")
@@ -347,6 +348,17 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                                                 ["new output directory","--allow-host (Windows desktop PowerPoint)"])
     elif parts == [request]:
         routed = lint_hint or route(request)
+        if routed["route"] in {"chemdraw_revision","reference_figure_reconstruction","scientific_ppt_illustration"} and len(source_paths)==1 and source_paths[0].suffix.lower()==".json":
+            from organic_event_request import new_route_binding
+            new_route=new_route_binding(request,source_paths)
+            if new_route is not None:
+                if repeated_attachments:new_route={"issue":"Attach the one declared route recipe only once"}
+                routed=route("画一条有机合成路线")
+                routed.update(query=request,source_context="declared_new_organic_route",required_mode="hybrid")
+                routed["support"].update(required_inputs=["one declared molecular route recipe", "new .pptx destination"],
+                    missing_inputs=[new_route["issue"]] if new_route.get("issue") else [],
+                    produces=["ChemDraw molecular objects with previews; PowerPoint arrows and labels"],
+                    host_boundary="Local CDX/package readback; actual ChemDraw desktop activation is not verified.")
         stages, chain = [routed['route']], None
     else:
         stages = [_stage_route(part, secondary=i > 0) for i, part in enumerate(parts)]
@@ -447,7 +459,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed = route("执行谱图修改")
     contact_policy = None
     reference_inspection = None
-    source_role_issue = field_refresh_issue or (saved_print.get("issue") if saved_print else None)
+    source_role_issue = (new_route or {}).get("issue") or field_refresh_issue or (saved_print.get("issue") if saved_print else None)
     if (routed["route"]=="origin_batch" and source_paths and any(p.suffix.lower() in {".csv",".tsv",".txt",".xlsx"} for p in source_paths)
             and re.search(r"(?:不要|不得|禁止|(?<!分)别|不)\s*(?:使用|用|打开|启动|调用)\s*Origin(?:Pro)?(?![a-z])",_unquoted_text(request),re.I)):
         source_role_issue="原请求明确不使用 Origin；不能用批量建工程替代被禁止的原生建图操作。"

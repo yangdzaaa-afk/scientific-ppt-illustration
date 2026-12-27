@@ -344,3 +344,45 @@ def test_unified_entry_executes_native_path_text(tmp_path):
                          destination=tmp_path / "path-text.pptx")
     assert result["status"] == "succeeded", result["nodes"]
     assert len(Presentation(tmp_path / "path-text.pptx").slides[0].shapes) == 8
+
+def test_new_route_recipe_vs_saved_chemdraw_revision(tmp_path):
+    import json
+    from pptx import Presentation
+    from scientific_ppt import run_request
+
+    src=tmp_path/'reviewed.json'
+    page={'kind':'route','title':'Keto and enol','nodes':[
+        {'id':'k','label':'ketone','smiles':'CC(C)=O'},{'id':'e','label':'enol','smiles':'CC(O)=C'}],
+          'edges':[{'source':'k','target':'e','relation':'equilibrium'}]}
+    src.write_text(json.dumps({'pages':[page]}))
+    q='按已核实的两种结构与双向平衡关系，绘制可编辑有机反应路线图'
+    future='，结构后续可以在 ChemDraw 中改键。'
+    for text in (q+'。',q+future,'绘制有机反应路线图，后续可在 ChemDraw 中改键。'):
+        p=plan_request(text,sources=[src])
+        assert p['route']['route']=='organic_synthesis_route' and p['route']['source_context']=='declared_new_organic_route'
+        assert p['route']['required_mode']=='hybrid' and not p['route']['support']['missing_inputs']
+        assert not p.get('source_role_issue')
+
+    # The source role and scope, not proximity to the word "ChemDraw", decide.
+    deck=tmp_path/'existing.pptx';Presentation().save(deck)
+    p=plan_request('请在现有 PPT 的 ChemDraw 对象中修改这个键。',sources=[deck])
+    assert p['route']['route']=='chemdraw_revision'
+    for text in ('不要'+q+future, q+'，现在把单键改成双键。',q+future+'然后导出PNG。',
+                 '检查'+q+future, '能否'+q+future):
+        assert plan_request(text,sources=[src])['route'].get('source_context')!='declared_new_organic_route'
+    for paths in ([deck],[src,deck],[]):
+        assert plan_request(q+future,sources=paths)['route'].get('source_context')!='declared_new_organic_route'
+    for i,(text,paths) in enumerate(((q.replace('两种','三种')+future,[src]),(q+future,[src,src]))):
+        dst=tmp_path/f'blocked{i}.pptx'
+        assert plan_request(text,sources=paths).get('source_role_issue')
+        assert run_request(text,sources=paths,destination=dst)['status']!='succeeded' and not dst.exists()
+    page['edges'][0]['relation']='reaction'
+    src.write_text(json.dumps({'pages':[page]}));dst=tmp_path/'unbound.pptx'
+    assert plan_request(q+future,sources=[src]).get('source_role_issue')
+    assert run_request(q+future,sources=[src],destination=dst)['status']!='succeeded' and not dst.exists()
+
+    page['edges'][0]['relation']='equilibrium'
+    del page['nodes'][0]['smiles']
+    src.write_text(json.dumps({'pages':[page]}))
+    assert 'SMILES' in plan_request(q+future,sources=[src])['source_role_issue']
+    assert run_request(q+future,sources=[src],destination=dst)['status']!='succeeded' and not dst.exists()
