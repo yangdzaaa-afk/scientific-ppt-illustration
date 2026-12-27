@@ -169,6 +169,8 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
         r["arrhenius_conditions"] = contract
         return r
     if m == "reaction_order":
+        from reaction_order_inputs import check_raw
+        check_raw(job)
         axes = axes or ["ln(concentration)", "ln(rate)"]
         return fit(
             np.log(positive(get("concentration"))), np.log(positive(get("rate")))

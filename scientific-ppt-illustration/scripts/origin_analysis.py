@@ -892,6 +892,9 @@ def analyze(config, folder):
                     if job["mode"] == "arrhenius":
                         from arrhenius_kinetics import source_job
                         options = source_job(job, cfg, path)
+                    elif job["mode"] == "reaction_order":
+                        from reaction_order_inputs import source_job
+                        options = source_job(job, path)
                     elif job["mode"] == "gitt_diffusion":
                         from gitt_pulse_inputs import projected
                         options = projected(job, path)

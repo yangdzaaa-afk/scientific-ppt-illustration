@@ -77,7 +77,7 @@ calibration 可给与标准 y 同单位的 `responses`；超出拟合线在实�
 | rrde | x、disk、ring、collection，电流同单位，collection 为 0–1 收集效率，输出 n 和 H₂O₂ 百分比 |
 | mott | x、capacitance，拟合 1/C²，不自动推导掺杂浓度 |
 | arrhenius | 从同一批行选择一个绝对温度列 temperature_K 或摄氏列 temperature_C 和独立的原始正速率 rate；摄氏显式加 273.15 转 K。默认 ln(rate) 对 1/T；轴可明确指定 1000/T (K⁻¹)、log10(rate)。slope、截距、区间对应图上坐标；表观 Ea 和其区间统一为 kJ mol⁻¹；不推断机理、换算速率单位或拟合窗。位置式 XLSX 另给真实 header_row，冲突单位或已取对数/倒数的输入不要当作原始值。 |
-| reaction_order、calibration | 前者 concentration、rate 作 ln–ln OLS，后者 x、y 作 OLS。均需至少三个有变异的观测 |
+| reaction_order、calibration | 前者选取同一批行中各自独立的原始正浓度和速率列，再作 ln–ln OLS；不要选已写明 ln、log10 等的派生列，不能从别名或数值大小推断是否已取对数。按列号选择 XLSX 时提供实际 header_row 和 sheet。后者 x、y 作 OLS。均需至少三个有变异的观测 |
 | partial_current | x、current、series，series 为百分数 FE，输出各自分电流 |
 | balance | x、feed、series，进料及所有产物须预先转为同一元素的摩尔流，报告回收率和未计入比例，不自行判断化学计量 |
 | stability、tga | x、series、titles 映射各纵轴名，各指标独立成图。tga 指定 mass（剩余质量列）和 dtg_axis 才计算导数。默认对显示 x 求带符号 dm/dx。若横轴为温度而需失重速率，用 `"dtg":{"coordinate":"Elapsed time (s)","quantity":"mass_loss"}` 与 `"dtg_axis":"−dm/dt (%/min)"`；指定实测列，不能从升温速率猜时间。quantity 可为 mass_loss 或 mass_change；无单位表头可显式给 dtg.mass_unit、dtg.coordinate_unit。保留负的失重速率（增重）、平台温度和原始顺序；不推断归一化质量或平滑。位置式 XLSX 给真实 header_row |
