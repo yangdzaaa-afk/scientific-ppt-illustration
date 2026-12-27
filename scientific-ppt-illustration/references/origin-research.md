@@ -1,5 +1,9 @@
 # Origin 后台会话、原生工程与科研分析
 
+## One condition, one mean (no figure)
+
+Use the unified brief with an original UTF-8 CSV and literal column/value names, e.g. `--request '只取“condition”列等于“wet”的行，计算“potential (V)”列的算术平均值；只给一个 CSV 汇总表，不画图。' --source readings.csv --brief`. Add `--execute --output new-summary.csv` for exactly one editable table, or request `只报告数值，不画图` and omit `--output`. For XLSX start with `只取工作表“测试二”中…`. Selection is case-sensitive; the mean uses stored numeric measurements in the named column’s units, never Excel formulas, imputation or unit conversion. No jobs JSON or plotting host is needed. General analysis jobs do **not** implement a `where` key; for XLSX row intervals bind the source columns as well.
+
 ## 会话和源文件
 
 使用 Windows 外部 Python。日常绘图仍走 [原有入口](origin-figures.md)。所有 Origin 调用在 `with origin_session() as op` 内完成。已有实例保持原样。禁止调用 attach、ApplicationSI、按标题猜测窗口、按名称或启动时间终止进程。独立自动化实例默认隐藏，在进程内读取 PID，与打开前的快照比对并持有 Windows 进程句柄。任务结束或发生异常时再核对 PID、隐藏状态及进程存活，通过同一自动化连接请求退出，等待该句柄最多 10 秒。无法确认、窗口已变为可见或退出超时时报告，禁止强杀。只使用可信工程及模板，在副本上操作，不改用户原件。启动失败、授权对话框或用户接管导致的未验证项单独报告。

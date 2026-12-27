@@ -141,6 +141,10 @@ def _missing_parameters(action, execution):
         return [k for k in ("source","donor","origin_pair_binding","destination") if not args.get(k)]
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
         return ["explicit action or direct script required"]
+    if route == "analysis_jobs_prepare" and "condition_mean" in args:
+        from condition_mean import output_issue
+        issue = args["condition_mean"].get("issue") or output_issue(args["condition_mean"],args.get("destination"))
+        return [issue] if issue else ([] if args.get("source") else ["one original table"])
     if route == "analysis_jobs_prepare" and not args.get("analysis_jobs"):
         return ["Use an explicitly bound numerical jobs JSON and its existing local tables"]
     if route == "xrd_peak_figure" and (args.get("xrd_chart") or {}).get("missing"):
@@ -624,7 +628,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         raise ValueError("The host-free VTK profile requires its frozen mesh and portable PPT assembly")
     if assembled and route not in _PANEL_ROUTES:
         raise ValueError("Assembly requires microscopy, field panels or a 3-D scene")
-    if route in _FILE_ROUTES:
+    if route in _FILE_ROUTES and not (route=="analysis_jobs_prepare" and (args.get("condition_mean") or {}).get("delivery")=="stdout"):
         destination = Path(args["destination"])
         if destination.exists() or destination.is_symlink():
             raise FileExistsError(destination)
@@ -1291,6 +1295,13 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             raise ValueError(spec["missing"])
         report = portable_peak_figure(source, destination, spec, frozen[source])
         target = destination / "figure.pptx"
+    elif route == "analysis_jobs_prepare" and "condition_mean" in args:
+        from condition_mean import requested, run
+        text = manifest.metadata["request_text"]
+        if (set(frozen)!={source} or requested(text)!=args["condition_mean"]
+                or any(args.get(k) for k in ("allow_host","operations","assemble","renderer"))):
+            raise ValueError("One frozen source table and the exact declared calculation are required")
+        target,report = run(source,frozen[source],text,args.get("destination"))
     elif route == "analysis_jobs_prepare":
         from analysis_handoff import intent, prepare, requested_mode
         if requested_mode(manifest.metadata["request_text"])=="xrd_waterfall" and any(args.get(k) for k in ("allow_host","operations","renderer","assemble")):
@@ -1759,6 +1770,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 raise ValueError("All editable scheme elements require split Native output, not a Hybrid or single-object substitute")
             spec["require_split"] = True
         request_text = (manifest.metadata.get("request_text") if manifest is not None else None) or ""
+        from reference_group_contract import declared, bind_plan
+        required_groups=declared(request_text)
+        bind_plan(spec,required_groups)
         from reference_style import bind_enhancement_request
         bind_enhancement_request(spec.get('style_policy'),request_text)
         from reference_visible_disks import reject_known_full_disks
@@ -1786,6 +1800,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             import sys
             spec.setdefault("visual_review", sys.platform == "win32")
         report = build_reference(config, destination, spec_override=spec,
+                                 **({"required_groups":required_groups} if required_groups else {}),
                                  **({"expected_plan_sha256":frozen[config]} if spec.get("portable_spheres") is True or "shared_opaque_depth" in spec else {}))
         target = destination / "figure.pptx"
     elif route == "path_text_edit":
@@ -1952,6 +1967,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                                      report.get("findings") or report.get("review_required")):
         metadata["review_required"] = True
     if target is None:
+        if route=="analysis_jobs_prepare" and "arithmetic_mean" in report:metadata["completion_claim"]="selected_arithmetic_mean_only"
         return {output_id: _value_artifact(output_id, metadata)}
     if not target.is_file() or not target.stat().st_size:
         raise ValueError("expected nonempty candidate file was not produced")
@@ -1990,6 +2006,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         metadata.update(bundle=True, status="prepared", host_started=False, review_required=True,
                         completion_claim="numerical_results_and_plot_inputs_only")
         if report.get("delivery")=="offset_csv_only":metadata.update(bundle=False,completion_claim="offset_table_only")
+        if "arithmetic_mean" in report:metadata.update(bundle=False,completion_claim="selected_arithmetic_mean_only")
     if route == "figure_print":
         metadata.update(bundle=True, review_required=True)
     if route == "template_style":

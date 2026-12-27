@@ -449,7 +449,7 @@ def _plan(request, spec, destination=None, *, shortlist=None):
     return result
 
 
-def build(request: Path, output: Path, *, spec_override=None, expected_plan_sha256=None) -> dict:
+def build(request: Path, output: Path, *, spec_override=None, expected_plan_sha256=None, required_groups=None) -> dict:
     """Execute the same reviewed reconstruction pipeline from CLI or unified entry."""
     request = Path(request)
     spec = _load_request(request) if spec_override is None else _normalise_request(spec_override)
@@ -458,6 +458,8 @@ def build(request: Path, output: Path, *, spec_override=None, expected_plan_sha2
         return build_chart_reference(request, output, spec)
     if "scene_ir" in spec:
         from reference_scene_bridge import build_scene_reference
+        if required_groups:
+            return build_scene_reference(request,output,spec,expected_plan_sha256=expected_plan_sha256,required_groups=required_groups)
         if spec.get("portable_spheres") is True or "shared_opaque_depth" in spec:
             return build_scene_reference(request,output,spec,expected_plan_sha256=expected_plan_sha256)
         return build_scene_reference(request, output, spec)

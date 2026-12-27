@@ -108,7 +108,7 @@ def plan_scene_reference(request, spec):
                          'native_patches':'scripts/edit_native.py semantic_id or within_semantic_id'}}
 
 
-def build_scene_reference(request, output, spec, *, expected_plan_sha256=None):
+def build_scene_reference(request, output, spec, *, expected_plan_sha256=None, required_groups=None):
     from scene_delivery import compile_scene_ir
 
     request,output=Path(request),Path(output)
@@ -185,6 +185,9 @@ def build_scene_reference(request, output, spec, *, expected_plan_sha256=None):
         with ZipFile(figure) as z:
             if any(sha256(z.read(name)).hexdigest()==planned['source_sha256'] for name in z.namelist() if name.startswith('ppt/media/')):
                 raise ValueError('Reference image may not be embedded as a delivered component')
+        if required_groups:
+            from reference_group_contract import verify_saved
+            paint_receipt['verified_native_groups']=verify_saved(figure,required_groups)
         index=read_inventory(figure)
         rows=[r for slide in index['slides'] for r in slide['shapes']]
         if shared:

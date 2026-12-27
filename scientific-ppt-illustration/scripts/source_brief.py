@@ -289,6 +289,13 @@ def describe_binding(mode, plan, args, *, inspect_content):
         elif mode=="analysis_jobs_prepare":
             parameters = args.get("analysis_jobs",{})
             receipt.update(source_sha256=digest,delivery_boundary="Only numerical results, derived tables and reusable request.json; no Origin project, native Office graphic or manuscript has been created.")
+            if "condition_mean" in args:
+                from condition_mean import BOUNDARY
+                parameters=args["condition_mean"]
+                receipt.update(executor="condition_mean.run",delivery_boundary=BOUNDARY,
+                               required_inputs=["one original CSV or explicitly named XLSX worksheet"],
+                               run_output="--output <one new .csv>" if parameters.get("delivery")=="csv" else "stdout; no --output")
+                if args.get("source_role_issue") and path:receipt["input_issue"]=args["source_role_issue"]
             if "ordered_xrd_offset_csv" in plan["route"].get("matched_triggers",()):
                 from analysis_handoff import WATERFALL_BOUNDARY
                 receipt.update(delivery_boundary=WATERFALL_BOUNDARY,required_inputs=["one explicit xrd_waterfall jobs JSON and its declared local table"])

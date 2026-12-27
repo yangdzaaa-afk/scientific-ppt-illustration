@@ -607,8 +607,13 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         if topic_redraw and (re.search(r"局部|某个|单个|已有|现有|既有|已经存在|不可编辑|无[需须]可编辑",topic_redraw['output'])
                              or re.search(r"(?:只|仅)(?:做|作|进行)?局部(?:修正|修改|编辑|改动)",q)):
             topic_redraw=None
-        explicit_ref_draw = explicit_ref_draw or bool(topic_redraw)
-        depicted_redraw = visual_sources and (bool(topic_redraw) or any(
+        from reference_group_contract import names_raster_as_original
+        named_group_source = (visual_sources and not chain and
+                              names_raster_as_original(request,source_paths[0].name))
+        if named_group_source:
+            native_grouping=None  # creating reference groups, not regrouping an existing PPTX
+        explicit_ref_draw = explicit_ref_draw or bool(topic_redraw) or bool(named_group_source)
+        depicted_redraw = visual_sources and (bool(topic_redraw) or bool(named_group_source) or any(
             re.search(r"按原图\s*(?:复刻|重绘|重建)(?:成|为)\s*(?:原生|可编辑)(?:的|可编辑|原生|\s)*(?:PPTX?|PowerPoint)", x, re.I)
             or (re.search(ref, x, re.I) and re.search(r"重绘|重画|复原|复刻|重建|重构|重新(?:绘制|画)|(?:画|绘制|做)成|redraw|recreate|reconstruct", x, re.I))
             # "还原" also means a local undo: require a whole reference as the
@@ -823,10 +828,20 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                                  missing_inputs=[source_role_issue] if source_role_issue else ["new output directory"])
     if routed["route"]=="xrd_candidate_report" and (len(source_paths)>1 or repeated_attachments):
         source_role_issue="Exactly one original XRD scan is required, attached once; no substitution of a spec, second series or project."
-    analysis_jobs = None
+    analysis_jobs = condition_mean = None
     if routed["route"] == "analysis_jobs_prepare" and not pending_chain:
         from analysis_handoff import check_modes, inputs, intent, requested_mode
-        if intent(request) is not True:
+        if "condition_mean" in routed.get("matched_triggers",()):
+            from condition_mean import requested, validate, HELP
+            condition_mean = requested(request) or {"issue":HELP}
+            if condition_mean.get("issue"):
+                source_role_issue = condition_mean["issue"]
+            elif repeated_attachments or len(source_paths)!=1:
+                source_role_issue = "Supply exactly one original CSV or named XLSX worksheet, attached once"
+            else:
+                try:validate(source_paths[0],condition_mean)
+                except (ValueError,OSError) as exc:source_role_issue=str(exc)
+        elif intent(request) is not True:
             source_role_issue = "Confirm a configuration-only numerical analysis; no unbound selection, extra edits or figure production"
         elif repeated_attachments and requested_mode(request)=="xrd_waterfall":
             source_role_issue = "Attach each declared waterfall source only once"
@@ -893,6 +908,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             "executor":"figure_print.print_figures","delivery_boundary":"Whole pages from the original PPTX. No new desktop PowerPoint render on Linux; no alternate renderer substituted."}}
            if saved_print is not None else {}),
         **({"analysis_jobs":analysis_jobs} if analysis_jobs else {}),
+        **({"condition_mean":condition_mean} if condition_mean is not None else {}),
         **({"vtk_profile_request":vtk_profile} if vtk_profile is not None else {}),
         **({"word_placed_type":placed_type} if placed_type else {}),
         **({"word_pdf_figure":pdf_figure} if pdf_figure else {}),
@@ -1069,7 +1085,8 @@ def _source_args(plan):
         except ValueError as exc:
             return {"source_role_issue":str(exc)}
     if route_id == "analysis_jobs_prepare":
-        args.update(analysis_jobs=plan.get("analysis_jobs",{}))
+        if "condition_mean" in plan:args["condition_mean"]=plan["condition_mean"]
+        else:args.update(analysis_jobs=plan.get("analysis_jobs",{}))
         if plan.get("source_role_issue"):
             args["source_role_issue"]=plan["source_role_issue"]
         return args
@@ -1432,7 +1449,11 @@ def _source_args(plan):
         # A plain reference is an inspection input, not a scientific object plan.
         # Recover the narrowly supported exact flat shapes only; complex artwork
         # returns a useful next-step packet rather than a failed/shallow deck.
-        if args.get("require_portable_reference"):
+        from reference_group_contract import has_list
+        if has_list(request):
+            args["reference_plan_required"]=True
+            reference_inspection["automatic_limit"]="Named native groups require an image-bound reviewed Scene IR with explicit independently editable children."
+        elif args.get("require_portable_reference"):
             args["reference_plan_required"]=True
             reference_inspection["automatic_limit"]=reference_inspection["portable_sphere_request"]
         elif (reference_inspection.get("reviewed_oblique_frustum") or {}).get("parameter_model_requested"):
@@ -1611,6 +1632,8 @@ def _describe_source(plan, args=None):
                 support["host_boundary"]=binding["delivery_boundary"]
             if mode=="analysis_jobs_prepare":
                 routed["parameters"]=binding.get("parameters",{})
+                if "condition_mean" in plan:
+                    support.update(host_boundary=binding["delivery_boundary"],produces=["one editable CSV" if plan["condition_mean"].get("delivery")=="csv" else "numeric stdout only"])
                 if "ordered_xrd_offset_csv" in routed.get("matched_triggers",()):
                     support.update(host_boundary=binding["delivery_boundary"],produces=["one derived offset CSV"])
             if mode == "word_figure_image":
@@ -1822,6 +1845,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_grouping") or plan.get("native_layer_order") or plan.get("native_mesh_edge")) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A named layer edit cannot include other operations, assembly, renderer or host authorization"
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if "condition_mean" in plan and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="An exact conditional mean cannot include host, edit, render or assembly flags"
         operations,assemble,renderer,allow_host=None,False,None,False
     if "ordered_xrd_offset_csv" in plan["route"].get("matched_triggers",()) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="Offset-CSV-only does not allow host, edit, render or assembly flags"
@@ -2183,6 +2209,7 @@ def _brief_result(state):
                     summary["typography_source"] = report["format"]["typography_source"]
                 summary["journal_checks"] = {role: {k: item[k] for k in ("spec","status","summary")}
                     for role, item in (("main",report["lint"]), ("si",report["lint"]["companion"]))}
+            if state["metadata"]["route"]=="analysis_jobs_prepare" and "arithmetic_mean" in report:summary.update(report)
             if state["metadata"]["route"]=="analysis_jobs_prepare" and report.get("delivery")=="offset_csv_only":
                 offsets=report["ordered_offsets"]
                 summary.update({k:v for k,v in report.items() if k!="ordered_offsets"})
@@ -2319,6 +2346,8 @@ def main(argv=None):
             parser.error(str(exc).replace("--audit-json", "--reference-json"))
     if args.audit_json is not None:
         from pptx_object_inventory import name_lookup
+        from condition_mean import requested as mean_request
+        if mean_request(args.request):parser.error("The requested conditional mean does not include an audit JSON")
         if name_lookup(args.request):parser.error("Exact saved-name lookup is stdout-only; do not supply --audit-json")
         if not args.brief or not args.execute or args.output or args.operations or args.allow_host or args.assemble or args.renderer:
             parser.error("--audit-json is for host-free read-only --brief --execute, not a new edit or output deck")
@@ -2342,7 +2371,7 @@ def main(argv=None):
         from quantity_ref_review import requested as manifest_pair_request
         routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or refresh_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         # The data-only receipt must not promise the generic plot-request bundle, even without the jobs file.
-        if routed and "ordered_xrd_offset_csv" in routed.get("matched_triggers",()):routed=None
+        if routed and {"ordered_xrd_offset_csv","condition_mean"}.intersection(routed.get("matched_triggers",())):routed=None
         from journal_document_roles import lint_roles
         single_lint=bool(routed and routed["route"]=="manuscript_lint" and lint_roles(args.request) in {"main","si","conflict"})
         source_plan = None

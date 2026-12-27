@@ -646,6 +646,8 @@ def _project_text_table(path, job):
 
 
 def read_source(path, job):
+    from analysis_handoff import check_job_selection
+    check_job_selection(job,path)
     if job["mode"] == "sisso":
         if "columns" in job:
             raise ValueError("SISSO binds its own numeric fields and sample IDs; do not supply a separate columns projection")
@@ -758,6 +760,8 @@ def analyze(config, folder):
     if folder.exists():
         raise FileExistsError(folder)
     cfg = json.loads(config.read_text(encoding="utf-8-sig"))
+    from analysis_handoff import check_selection
+    check_selection(cfg)
     from calibration_contract import settings as calibration_settings
     for job in cfg["jobs"]:
         if job.get("mode")=="calibration":calibration_settings(job,cfg)

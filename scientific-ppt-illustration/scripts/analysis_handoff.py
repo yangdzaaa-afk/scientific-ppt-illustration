@@ -182,6 +182,22 @@ def intent(text):
                 and all(any(re.fullmatch(p, v) for p in allowed) for v in clauses))
 
 
+def check_job_selection(job, source):
+    if "where" in job:
+        raise ValueError("Analysis jobs do not implement where filters; never pool rows under a declared condition")
+    if str(source).lower().endswith(".xlsx") and "rows" in job and "columns" not in job:
+        raise ValueError("Use explicit named columns to apply an XLSX row interval")
+
+
+def check_selection(cfg):
+    """Do not echo unknown row filters or pool a requested XLSX row subset."""
+    if "where" in cfg:
+        raise ValueError("Analysis jobs do not implement global where filters")
+    for job in cfg.get("jobs",()):
+        if isinstance(job,dict):
+            check_job_selection(job,job.get("source",""))
+
+
 def inputs(config, supplied=(), *, bind_wt=False, request=""):
     """Enumerate declared local inputs; binding for the live CLI also checks WT scientific options."""
     config = Path(config)
@@ -192,6 +208,7 @@ def inputs(config, supplied=(), *, bind_wt=False, request=""):
     cfg = json.loads(config.read_text('utf-8-sig'))
     if not isinstance(cfg, dict) or 'figures' in cfg or not isinstance(cfg.get('jobs'), list) or not cfg['jobs'] or len(cfg['jobs'])>256:
         raise ValueError('Provide one analysis jobs JSON with 1–256 jobs, not a figures request')
+    check_selection(cfg)
     waterfall=_waterfall_binding(cfg) if requested_mode(request)=="xrd_waterfall" else None
     if set(cfg) & {'learn_from', 'preset', 'style_source', 'font_devices'}:
         raise ValueError('External style resources are not portable analysis inputs; attach them at the plotting step')
