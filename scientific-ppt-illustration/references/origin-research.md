@@ -1,5 +1,9 @@
 # Origin 后台会话、原生工程与科研分析
 
+## 计时电流：原时间序列 → 有符号电荷和原生 I–t 图
+
+例如：`用这份计时电流表，保留原时间采样、单位和电流符号，按表中选定窗口分别计算观测区间的有符号电荷积分，并生成原生可编辑 I–t PPT。` 统一入口附一份 CSV，`--brief --execute --output new-charge`。前两列必须是含单位的时间/总电流（如 `Time (s),Current (µA)`）；第三列 `Selected window` 是展示选择，`Acquisition segment` 是采集分段，逐行标识；确系单段的两列表请明说“确认单段连续采集”。列有明确来源，切勿把电流密度当电流。使用真实相邻时差，不跨窗、不排序或降采样，每次最多 20,000 个选定观测；不会由点间距猜缺测、积分绝对值、计算 FE 或校正电位。输出原生 PPT、分窗 charge.csv / charge.json（C）。电荷为生成时快照，改数据后须从新源重新运行；只改颜色无需重算。
+
 ## One condition, one mean (no figure)
 
 Use the unified brief with an original UTF-8 CSV and literal column/value names, e.g. `--request '只取“condition”列等于“wet”的行，计算“potential (V)”列的算术平均值；只给一个 CSV 汇总表，不画图。' --source readings.csv --brief`. Add `--execute --output new-summary.csv` for exactly one editable table, or request `只报告数值，不画图` and omit `--output`. For XLSX start with `只取工作表“测试二”中…`. Selection is case-sensitive; the mean uses stored numeric measurements in the named column’s units, never Excel formulas, imputation or unit conversion. No jobs JSON or plotting host is needed. General analysis jobs do **not** implement a `where` key; for XLSX row intervals bind the source columns as well.

@@ -141,6 +141,8 @@ def _missing_parameters(action, execution):
         return [k for k in ("source","donor","origin_pair_binding","destination") if not args.get(k)]
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
         return ["explicit action or direct script required"]
+    if route=="analysis_jobs_prepare" and "current_time_charge" in args:
+        return [k for k in ("source","destination") if not args.get(k)]
     if route == "analysis_jobs_prepare" and "condition_mean" in args:
         from condition_mean import output_issue
         issue = args["condition_mean"].get("issue") or output_issue(args["condition_mean"],args.get("destination"))
@@ -1324,6 +1326,12 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             raise ValueError(spec["missing"])
         report = portable_peak_figure(source, destination, spec, frozen[source])
         target = destination / "figure.pptx"
+    elif route=="analysis_jobs_prepare" and "current_time_charge" in args:
+        from current_time_charge import request,run
+        text=manifest.metadata["request_text"]
+        if set(frozen)!={source} or request(text)!=args["current_time_charge"] or any(args.get(k) for k in ("operations","renderer","allow_host","assemble")):
+            raise ValueError("One frozen current table and the exact source/charge scope required")
+        target,report=run(source,frozen[source],text,destination)
     elif route == "analysis_jobs_prepare" and "condition_mean" in args:
         from condition_mean import requested, run
         text = manifest.metadata["request_text"]
@@ -2058,6 +2066,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     if route == "analysis_jobs_prepare":
         metadata.update(bundle=True, status="prepared", host_started=False, review_required=True,
                         completion_claim="numerical_results_and_plot_inputs_only")
+        if report.get("delivery")=="signed_current_time_charge":metadata.update(status="candidate_written",completion_claim="signed_charge_csv_and_native_chart")
         if report.get("delivery")=="offset_csv_only":metadata.update(bundle=False,completion_claim="offset_table_only")
         if "arithmetic_mean" in report:metadata.update(bundle=False,completion_claim="selected_arithmetic_mean_only")
         if "group_summaries" in report:metadata.update(bundle=False,status="candidate_written",completion_claim="grouped_chart_and_table_candidate")

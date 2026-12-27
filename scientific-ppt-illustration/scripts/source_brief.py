@@ -296,6 +296,11 @@ def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False)
         elif mode=="analysis_jobs_prepare":
             parameters = args.get("analysis_jobs",{})
             receipt.update(source_sha256=digest,delivery_boundary="Only numerical results, derived tables and reusable request.json; no Origin project, native Office graphic or manuscript has been created.")
+            if "current_time_charge" in args:
+                from current_time_charge import BOUNDARY
+                parameters=args["current_time_charge"]
+                receipt.update(executor="current_time_charge.run",delivery_boundary=BOUNDARY,required_inputs=["one time/current CSV and declared interval scope"],run_output="--output <new directory>")
+                if args.get("source_role_issue") and path:receipt["input_issue"]=args["source_role_issue"]
             if "condition_mean" in args:
                 from condition_mean import BOUNDARY, GROUP_BOUNDARY
                 parameters=args["condition_mean"]

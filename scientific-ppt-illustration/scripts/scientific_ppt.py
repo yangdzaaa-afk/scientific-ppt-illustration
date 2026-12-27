@@ -881,10 +881,18 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                                  missing_inputs=[source_role_issue] if source_role_issue else ["new output directory"])
     if routed["route"]=="xrd_candidate_report" and (len(source_paths)>1 or repeated_attachments):
         source_role_issue="Exactly one original XRD scan is required, attached once; no substitution of a spec, second series or project."
-    analysis_jobs = condition_mean = None
+    analysis_jobs = condition_mean = current_time_charge = None
     if routed["route"] == "analysis_jobs_prepare" and not pending_chain:
         from analysis_handoff import check_modes, inputs, intent, requested_mode
-        if "condition_mean" in routed.get("matched_triggers",()):
+        if "current_time_charge" in routed.get("matched_triggers",()):
+            from current_time_charge import request as charge_request,source as charge_source,HELP as charge_help
+            current_time_charge=charge_request(request) or {"issue":charge_help}
+            if current_time_charge.get("issue"):source_role_issue=current_time_charge["issue"]
+            elif repeated_attachments or len(source_paths)!=1:source_role_issue="Attach one original time/current CSV once"
+            else:
+                try:charge_source(source_paths[0],current_time_charge)
+                except (OSError,ValueError) as exc:source_role_issue=str(exc)
+        elif "condition_mean" in routed.get("matched_triggers",()):
             from condition_mean import requested, validate, HELP
             condition_mean = requested(request) or {"issue":HELP}
             if condition_mean.get("issue"):
@@ -962,6 +970,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             "executor":"figure_print.print_figures","delivery_boundary":"Whole pages from the original PPTX. No new desktop PowerPoint render on Linux; no alternate renderer substituted."}}
            if saved_print is not None else {}),
         **({"analysis_jobs":analysis_jobs} if analysis_jobs else {}),
+        **({"current_time_charge":current_time_charge} if current_time_charge is not None else {}),
         **({"condition_mean":condition_mean} if condition_mean is not None else {}),
         **({"vtk_profile_request":vtk_profile} if vtk_profile is not None else {}),
         **({"word_placed_type":placed_type} if placed_type else {}),
@@ -1152,7 +1161,8 @@ def _source_args(plan):
         except ValueError as exc:
             return {"source_role_issue":str(exc)}
     if route_id == "analysis_jobs_prepare":
-        if "condition_mean" in plan:args["condition_mean"]=plan["condition_mean"]
+        if "current_time_charge" in plan:args["current_time_charge"]=plan["current_time_charge"]
+        elif "condition_mean" in plan:args["condition_mean"]=plan["condition_mean"]
         else:args.update(analysis_jobs=plan.get("analysis_jobs",{}))
         if plan.get("source_role_issue"):
             args["source_role_issue"]=plan["source_role_issue"]
@@ -1716,6 +1726,8 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
                 support["host_boundary"]=binding["delivery_boundary"]
             if mode=="analysis_jobs_prepare":
                 routed["parameters"]=binding.get("parameters",{})
+                if "current_time_charge" in plan:
+                    support.update(host_boundary=binding["delivery_boundary"],produces=["native I–t chart","signed charge CSV and report"])
                 if "condition_mean" in plan:
                     support.update(host_boundary=binding["delivery_boundary"],produces={"csv":["one editable CSV"],"pptx":["one PPTX with native chart and table"],"stdout":["numeric stdout only"]}.get(plan["condition_mean"].get("delivery"),[]))
                 if "ordered_xrd_offset_csv" in routed.get("matched_triggers",()):
@@ -1942,8 +1954,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if (plan.get("native_grouping") or plan.get("native_layer_order") or plan.get("native_mesh_edge")) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A named layer edit cannot include other operations, assembly, renderer or host authorization"
         operations,assemble,renderer,allow_host=None,False,None,False
-    if "condition_mean" in plan and (operations is not None or assemble or renderer or allow_host):
-        args["source_role_issue"]="An exact conditional mean cannot include host, edit, render or assembly flags"
+    if ("current_time_charge" in plan or "condition_mean" in plan) and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="A source-bound arithmetic request cannot include host, edit, render or assembly flags" if "current_time_charge" in plan else "An exact conditional mean cannot include host, edit, render or assembly flags"
         operations,assemble,renderer,allow_host=None,False,None,False
     if "ordered_xrd_offset_csv" in plan["route"].get("matched_triggers",()) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="Offset-CSV-only does not allow host, edit, render or assembly flags"
@@ -2532,7 +2544,7 @@ def _cli_request(parser, args):
         from quantity_ref_review import requested as manifest_pair_request
         routed = None if args.source or _group_pigment_request(args.request) or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or refresh_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         # The data-only receipt must not promise the generic plot-request bundle, even without the jobs file.
-        if routed and {"ordered_xrd_offset_csv","condition_mean"}.intersection(routed.get("matched_triggers",())):routed=None
+        if routed and {"ordered_xrd_offset_csv","condition_mean","current_time_charge"}.intersection(routed.get("matched_triggers",())):routed=None
         from journal_document_roles import lint_roles
         single_lint=bool(routed and routed["route"]=="manuscript_lint" and lint_roles(args.request) in {"main","si","conflict"})
         source_plan = None
