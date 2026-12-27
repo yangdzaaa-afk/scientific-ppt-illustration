@@ -1299,15 +1299,18 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             raise ValueError("Separate read-only XANES edge analysis from any figure edits")
         report = raw_xanes_report(source, expected_sha256=frozen[source], **declared)
     elif route == "figure_source_inspection":
-        from edit_native import read_inventory
-        from origin_figures import inventory
-
+        from pptx_object_inventory import intent, inspect as inspect_objects
+        selection = intent(manifest.metadata["request_text"])
+        if selection and "exact_name" in selection and (
+                set(frozen)!={source} or source.suffix.lower()!=".pptx"
+                or any(args.get(k) for k in ("destination","operations","allow_host","assemble","renderer"))):
+            raise ValueError("Name lookup requires one frozen PPTX and no host, file output or edits")
         if source.suffix.lower() == ".pptx":
-            from pptx_object_inventory import intent, inspect as inspect_objects
-            selection = intent(manifest.metadata["request_text"])
+            from edit_native import read_inventory
             report = (inspect_objects(source,frozen[source],**selection) if selection is not None
                       else read_inventory(source))
         elif source.suffix.lower() in {".opj", ".opju"}:
+            from origin_figures import inventory
             report = inventory(source, objects=True)
             report["source_sha256"] = frozen[source]
         else:

@@ -1719,7 +1719,12 @@ def route(text: str) -> dict:
             _ROUTE_CACHE.move_to_end(key)
             return copy.deepcopy(hit)
     discovery = text
-    if re.search(r"文字\s*(?:改|设为|换为|变成)", text):
+    from pptx_object_inventory import name_lookup
+    exact_location=name_lookup(text)
+    if exact_location:
+        # Route a saved display name as data, even if it contains edit/redraw keywords.
+        discovery = "清点这份 PPTX 的原生形状，不修改原文件。"
+    elif re.search(r"文字\s*(?:改|设为|换为|变成)", text):
         from scene_workflow import discovery_text
 
         try:
@@ -1729,6 +1734,10 @@ def route(text: str) -> dict:
             # another domain. The executor, not advisory routing, rejects it.
             pass
     result = _route_uncached(discovery)
+    if exact_location:
+        result["parameters"]={"exact_object_name":exact_location["exact_name"]}
+        if exact_location["slide"]:result["parameters"]["requested_slide"]=exact_location["slide"]
+        result["documents"]=["references/local-editing.md"]
     if discovery != text:
         result["query"] = text
     if key is not None:

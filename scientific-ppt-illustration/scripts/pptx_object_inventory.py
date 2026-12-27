@@ -5,8 +5,44 @@ import re
 import unicodedata
 
 
+# Keep the quoted spelling, case, punctuation and internal spaces as saved. Normalize
+# only the command wrapper; a display name is not text content or a semantic ID.
+_NAME = re.compile(r'“([^“”"\r\n]{1,180})”|"([^“”"\r\n]{1,180})"')
+
+
+def name_lookup(text):
+    if not isinstance(text,str) or len(text)>700 or not ('"' in text or '“' in text):
+        return None
+    quotes=list(_NAME.finditer(text))
+    if len(quotes)!=1:return None
+    hit=quotes[0]; name=hit[1] if hit[1] is not None else hit[2]
+    if not name.strip() or any(ord(c)<32 for c in name):return None
+    before,after=text[:hit.start()],text[hit.end():]
+    if "@" in before+after:return None
+    cmd=unicodedata.normalize('NFKC',before+'@'+after).casefold().strip().rstrip('。.!?')
+    deck=r'(?:pptx?|powerpoint|演示文稿|幻灯片)'
+    page=r'(?:第([1-9][0-9]{0,3})页(?:上|内|中)?)?'
+    scope=r'(?:这份|这个|这套|当前|所附|附件中的)?'+deck+r'(?:文件)?(?:里|中|内)?(?:的)?'+page
+    head=r'(?:请)?(?:帮我)?(?:只读|只|仅)?(?:查找|查|定位|找出|查一下)(?:在)?'
+    labels=r'(?:名为|名称为|对象名为)@的?(?:原生)?(?:对象|形状|文本框)'
+    what=r'(?:在哪一页|在哪些页|的位置|的页码和对象编号)?'
+    tail=r'(?:[,;]?(?:列出|给出|报告)(?:页码和对象编号|页码和形状id|页码和对象id))?(?:[,;]?(?:不要|不|不必|无需)(?:改稿|修改(?:文件|原文件|原稿)?|更改文件))?'
+    compact=re.sub(r'\s+','',cmd)
+    m=(re.fullmatch(head+scope+labels+what+tail,compact)
+       or re.fullmatch(r'(?:请)?(?:帮我)?(?:只读|只|仅)?在'+scope+r'(?:查找|定位|找出)'+labels+what+tail,compact))
+    if m:return {"exact_name":name,"slide":int(m[1]) if m[1] else None}
+    en=(r'(?:please )?(?:find|locate) (?:the |all )?(?:objects?|shapes?) named @ '
+        r'in (?:the |this |my |the attached )?(?:pptx?|presentation|slide deck)(?: on slide ([1-9][0-9]{0,3}))?'
+        r'(?:[,;]? (?:list|report) (?:the )?slide numbers? and (?:shape|object) ids?)?'
+        r'(?:[,;]? (?:read[- ]only|without editing(?: it)?|do not edit(?: it)?))?')
+    m=re.fullmatch(en,' '.join(cmd.split()))
+    return {"exact_name":name,"slide":int(m[1]) if m and m[1] else None} if m else None
+
+
 def intent(text):
     """Consume the whole request. Quoted commands, other tasks and domain-specific checks do not match."""
+    by_name=name_lookup(text)
+    if by_name:return by_name
     s=unicodedata.normalize("NFKC",str(text or "")).casefold().strip().rstrip(".。!?！？")
     deck=r"(?:pptx?|powerpoint|幻灯片|演示文稿)"
     target=(r"(?:可编辑(?:的)?(?:图形|图表|图元|对象|图)|原生(?:可编辑|矢量)?(?:图形|图表|对象|形状|组)|"
@@ -48,7 +84,32 @@ def requested(text):
     return intent(text) is not None
 
 
-def inspect(path, expected_sha256, *, slide=None):
+def _name_rows(root, slide, part, exact_name):
+    from collections import Counter
+    from edit_native import _entries, _identity, _local, IDENTITY_PATHS, N
+    present=list(_entries(root))
+    ids=Counter(int(_identity(node).get("id")) for node,_ in present)
+    p="{"+N["p"]+"}"
+    skipped=0; supported={p+k for k in IDENTITY_PATHS}
+    for tree in root.iter(p+"spTree",p+"grpSp"):
+        for child in tree:
+            if child.tag in (p+"nvGrpSpPr",p+"grpSpPr",p+"extLst"):continue
+            if child.tag not in supported or _identity(child) is None:skipped+=1
+    rows=[]
+    for node,parents in present:
+        ident=_identity(node)
+        if ident.get("name")!=exact_name:continue
+        sid=int(ident.get("id"))
+        rows.append({"slide":slide,"shape_id":sid,"type":_local(node),"part":part,
+                     "parent_groups":[{"name":r["name"],"shape_id":r["shape_id"]} for r in parents],
+                     "slide_hidden":root.get("show") in ("0","false","off"),
+                     "object_or_parent_hidden":any(_identity(n).get("hidden") in ("1","true","on")
+                         for n in (node,*node.iterancestors(p+"grpSp"))),
+                     "unique_slide_id":sid>0 and ids[sid]==1})
+    return rows,skipped
+
+
+def inspect(path, expected_sha256, *, slide=None, exact_name=None):
     """Reuse native inventory rows and the package audit's embed/signature checks, without a host."""
     from hashlib import sha256
     from pathlib import PurePosixPath
@@ -79,8 +140,18 @@ def inspect(path, expected_sha256, *, slide=None):
             report["page_selection"]={"slide":slide,"total_slides":len(ordered),
                 "boundary":"Object evidence is for this slide in presentation order only. The full file was hashed; other slides and native chart data/workbooks were not inspected."}
             ordered=[ordered[slide-1]]
+        if exact_name is not None:
+            if not isinstance(exact_name,str) or not exact_name.strip():raise ValueError("Supply one exact saved name")
+            lookup={"name":exact_name,"requested_slide":slide,"inspected_slides":len(ordered),
+                    "matches":[],"unresolved_containers":0}
+            report={"source_sha256":expected_sha256,"exact_name_lookup":lookup,
+                    "boundary":"Exact saved slide-shape name only, including ordinary nested groups and hidden slides; never slide text, semantic roles, masters, notes, alternate branches, linked or embedded project contents. IDs are page-local to this file fingerprint, not edit authorization. No host opened."}
         for index,part in ordered:
             root=_parse(read_xml(part));slide_part=PurePosixPath(part)
+            if exact_name is not None:
+                rows,skipped=_name_rows(root,index,part,exact_name)
+                lookup["matches"].extend(rows);lookup["unresolved_containers"]+=skipped
+                continue  # No OLE stream, chart data, worksheet, shape paint or slide relationship needed.
             rp=str(slide_part.parent/"_rels"/(slide_part.name+".rels"))
             xml={part:root}
             if rp in names:xml[rp]=_parse(read_xml(rp))
@@ -117,4 +188,9 @@ def inspect(path, expected_sha256, *, slide=None):
         stream.seek(0);digest=sha256()
         for chunk in iter(lambda:stream.read(1024*1024),b""):digest.update(chunk)
         if digest.hexdigest()!=expected_sha256:raise ValueError("PPTX changed since source freezing")
+    if exact_name is not None:
+        rows=lookup["matches"];lookup["match_count"]=len(rows)
+        lookup["status"]=("ambiguous" if len(rows)>1 else "partial_scope" if lookup["unresolved_containers"]
+                          else "not_found_in_scope" if not rows else "non_unique_slide_id" if not rows[0]["unique_slide_id"]
+                          else "one_match_in_scope")
     return report

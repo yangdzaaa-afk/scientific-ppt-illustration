@@ -822,7 +822,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             except (OSError, ValueError, TypeError) as error:
                 source_role_issue = str(error)
     if routed["route"]=="figure_source_inspection" and "pptx_object_inventory" in routed.get("matched_triggers",[]):
-        if source_paths and (len(source_paths)!=1 or source_paths[0].suffix.lower()!=".pptx"):
+        if source_paths and (len(source_paths)!=1 or source_paths[0].suffix.lower()!=".pptx"
+                             or (repeated_attachments and "exact_object_name" in routed.get("parameters",{}))):
             source_role_issue="Supply one original PPTX for the requested deck inventory, not an Origin project, image or second file"
         routed["support"].update(missing_inputs=([source_role_issue] if source_role_issue else
                                  ([] if source_paths else ["original PPTX"])),
@@ -1725,6 +1726,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if "exact_object_name" in plan["route"].get("parameters",{}) and (destination or operations is not None or allow_host or assemble or renderer):
+        args["source_role_issue"]="Exact saved-name lookup returns locations on stdout only; no edit, output, assembly, renderer or host."
+        destination,operations,allow_host,assemble,renderer=None,None,False,False,None
     if plan.get("bound_scale_edit") and (operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"]="Only one saved physical scale is bound; no assembly, extra edits, renderer or host actions"
         operations,allow_host,assemble,renderer=None,False,False,None
@@ -2034,6 +2038,10 @@ def _brief_result(state):
     if artifact and state["metadata"]["route"] == "figure_source_inspection":
         meta = dict(artifact["metadata"])
         report = dict(meta["report"])
+        lookup=report.get("exact_name_lookup")
+        if lookup and len(lookup["matches"])>12:
+            report["exact_name_lookup"]=dict(lookup,matches=lookup["matches"][:12],omitted_matches=len(lookup["matches"])-12,
+                                              details="Omit --brief for every match on stdout; never pick the first duplicate.")
         if "slides" in report:
             report["slides"] = [
                 {"slide": page["slide"], "objects": len(page["shapes"]),
@@ -2257,6 +2265,8 @@ def main(argv=None):
         except ValueError as exc:
             parser.error(str(exc).replace("--audit-json", "--reference-json"))
     if args.audit_json is not None:
+        from pptx_object_inventory import name_lookup
+        if name_lookup(args.request):parser.error("Exact saved-name lookup is stdout-only; do not supply --audit-json")
         if not args.brief or not args.execute or args.output or args.operations or args.allow_host or args.assemble or args.renderer:
             parser.error("--audit-json is for host-free read-only --brief --execute, not a new edit or output deck")
         from readonly_report_file import new_target
