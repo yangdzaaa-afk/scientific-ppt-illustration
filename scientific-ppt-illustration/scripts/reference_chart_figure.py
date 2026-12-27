@@ -294,6 +294,45 @@ def bind_chart_instructions(spec, request):
     config=spec.get("chart_figure",{}); panels=config.get("panels")
     if not isinstance(panels,list) or not all(isinstance(p,dict) for p in panels):return spec
     text=unquoted_text(request).casefold()
+    from polarization_voltage import scan_plot_context
+    if scan_plot_context(text):
+        # Same plot-only contract as the Origin route: do not draw unchanged
+        # measurements under a request to correct iR or change electrodes.
+        from polarization_sources import check_intent,axis_instruction_fields,current
+        from polarization_voltage import requested, _CHANGE,WORDS,canonical
+        from rrde_potential import _label, _VOLT
+        check_intent(text)
+        # Unlike a prepared Origin job this native reference writer does not scale voltage data.
+        # Use the original capitalization for V/mV and compare a real source header, not a series name.
+        original=unquoted_text(request);target=requested(original)
+        for clause in re.split(r"[。；;，,!?！？]",original):
+            if _CHANGE.search(clause) and requested(clause) and re.search(r"换算|折算|转换|从",clause):
+                raise ValueError("This plot-only native chart does not convert coordinates; supply already verified columns in the display unit")
+        # Use the actual title (including a quoted value), but never interpret an example inside quotations as an instruction.
+        fields=[(h,v) for m,h,v in axis_instruction_fields(request) if original[m.start():m.end(1)]==m[1]]
+        for panel in panels:
+            axes=panel.get("axes");tables=panel.get("xy_tables",[panel.get("table")])
+            if not isinstance(axes,list) or len(axes)!=2 or not isinstance(axes[0],str) or not isinstance(tables,list):raise ValueError("Expected reviewed CV axes and source tables")
+            for horizontal,literal in fields:
+                if horizontal and re.fullmatch(WORDS,literal,re.I):
+                    if canonical(literal)!=_label(axes[0])[0]:
+                        raise ValueError("The requested display unit does not match the actual CV coordinates")
+                elif horizontal:
+                    if (claimed:=_label(literal))!=_label(axes[0]) or claimed==(None,None):
+                        raise ValueError("The requested CV potential/reference title differs from the actual axis; do not imply electrode calibration")
+                if not horizontal:
+                    stated=current("Current ("+literal+")" if literal in ("A","mA","µA","μA","uA","nA","pA") else literal)
+                    existing=current(axes[1])
+                    if not stated["unit"] or any(stated[k]!=existing[k] for k in ("kind","unit","form","basis")):
+                        raise ValueError("The requested CV current title differs from the actual ordinate; do not imply scaling or normalization")
+            for t in tables:
+                if not isinstance(t,dict) or not isinstance(t.get("csv"),str):raise ValueError("Expected a literal CV source table")
+                row=next(csv.reader(StringIO(t["csv"].lstrip("\ufeff")),strict=True),[])
+                if not row:raise ValueError("Missing reviewed CV source header")
+                if not (target or _VOLT.search(row[0]) or _VOLT.search(axes[0])):continue
+                source,display=_label(row[0]),_label(axes[0])
+                if source!=display or (target and (source[0]!=target or display[0]!=target)):
+                    raise ValueError("Preserve the source voltage unit and original reference in native XY figures; no numerical conversion or electrode calibration is inferred")
     # Separate clauses, not decimal points. Numeric endpoints require exactly matching reviewed bounds.
     clauses=re.split(r"[。；;！!？?，,\n]",text)
     axis=r"(?:横(?:坐标|轴)|x\s*[- ]?axis|波数轴)"

@@ -6,8 +6,8 @@ import unicodedata
 _SCALE = {'V':1., 'mV':1e-3, 'µV':1e-6}
 _VOLT = re.compile(r'(?<![A-Za-z0-9])(?:[fpnuµmkMGT]?V|(?:micro|milli|kilo)?volts?)(?![A-Za-z0-9])',re.I)
 _NAMES = {'rhe':'RHE','she':'SHE','nhe':'NHE','sce':'SCE','ag/agcl':'Ag/AgCl',
-          'hg/hgo':'Hg/HgO','hg/hg2so4':'Hg/Hg2SO4','li/li+':'Li/Li+','fc/fc+':'Fc/Fc+'}
-_REF = re.compile(r'(?<![A-Za-z0-9])(?:RHE|SHE|NHE|SCE|Ag\s*/\s*AgCl|Hg\s*/\s*Hg(?:O|2SO4)|Li\s*/\s*Li\+|Fc\s*/\s*Fc\+)(?![A-Za-z0-9])',re.I)
+          'ag/agno3':'Ag/AgNO3','hg/hgo':'Hg/HgO','hg/hg2so4':'Hg/Hg2SO4','li/li+':'Li/Li+','fc/fc+':'Fc/Fc+'}
+_REF = re.compile(r'(?<![A-Za-z0-9])(?:RHE|SHE|NHE|SCE|Ag\s*/\s*Ag(?:Cl|NO3)|Hg\s*/\s*Hg(?:O|2SO4)|Li\s*/\s*Li\+|Fc\s*/\s*Fc\+)(?![A-Za-z0-9])',re.I)
 _VS = re.compile(r'(?<![A-Za-z])(?:vs\.?|versus)(?![A-Za-z])|相对于|参比(?:电极)?[：:=]',re.I)
 _OTHER = re.compile(r'\b(?:time|rpm|current|scan rate|frequency|energy|overpotential|cell voltage)\b|过电位|扫描速率|电流|转速|时间|频率|全电池电压|η|(?<![A-Za-z0-9])(?:eV|[mµkn]?Hz|[mµn]?A|rpm|ms|min)(?![A-Za-z0-9])',re.I)
 _QUALIFIER = re.compile(r'KCl|NaOH|KOH|saturated|saturat(?:ed|ion)|sat\.|\d\s*(?:M\b|mM\b|°|mol\b)|pH\s*\d',re.I)

@@ -104,3 +104,15 @@ def test_positional_alias_not_original_header():
     proof=conditions(j)
     assert proof['source_header'] is None and proof['source_reference'] is None and proof['multiplier']==1
     assert proof['basis']==['legacy_verbatim_coordinate_no_independent_source_evidence']
+
+
+@pytest.mark.parametrize("target",["Ag/AgNO3 in MeCN","Ag/AgNO₃ in MeCN","Ag/AgNO3 in ethanol",
+    "Ag/AgNO3","Ag/AgCl in MeCN","Ag/Ag+ in MeCN","Ag wire","RHE"])
+def test_nonaqueous_silver_nitrate_is_literal_not_an_offset(target):
+    job={"x":"Potential (V vs Ag/AgNO₃ in MeCN)","axes":["Potential (V vs "+target+")","Current (A)"]}
+    if target not in ("Ag/AgNO3 in MeCN","Ag/AgNO₃ in MeCN"):
+        with pytest.raises(ValueError):conditions(job)
+        return
+    bound=conditions(job)
+    assert bound["source_reference"]==bound["axis_reference"]=="Ag/AgNO3 [inMeCN]"
+    assert bound["multiplier"]==1. and bound["reference_conversion"].startswith("none")

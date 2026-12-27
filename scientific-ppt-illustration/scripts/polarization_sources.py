@@ -168,11 +168,15 @@ def check_intent(request):
             if not re.fullmatch(r"\s*(?:(?:请|同时|并且|并|且)?\s*)?(?:不(?:要|做|用|作|需|进行|执行)?|无需|不必|do not|without|no)\s*[^但而且并;，,]*",clause,re.I):
                 raise ValueError(BOUNDARY+" 要求另做转换或拟合时请提供已独立核实的派生列或单独的分析任务。")
 
-def check_axis_instructions(request,panels):
+def axis_instruction_fields(request):
     # Do not let a literal, explicitly requested axis role be lost behind a valid preset.
     for match in re.finditer(r"(横轴|纵轴|电位|电压|[XY]\s*轴)\s*(?:设为|用|使用|采用|标为|为|[:：=])\s*(.+?)(?=[,，。;；]|(?:横轴|纵轴|[XY]\s*轴)|$)",request,re.I):
         horizontal=match[1][0].lower() in ("横","电","x")
         title=match[2].strip(" 。“”‘’\"'")
+        yield match,horizontal,title
+
+def check_axis_instructions(request,panels):
+    for match,horizontal,title in axis_instruction_fields(request):
         for p in panels:
             for measured in p["curves"]:
                 from polarization_voltage import requested

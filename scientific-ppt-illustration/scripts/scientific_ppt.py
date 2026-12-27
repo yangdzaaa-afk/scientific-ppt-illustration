@@ -590,8 +590,11 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         bounded=(affirmed and re.search(r'原生|可编辑|PPTX?|PowerPoint',q,re.I) and not re.search(
             r"\b(?:no|not|never|without|avoid|skip|don['’]t)\b|取消(?:重建|重绘)|没(?:有)?要求(?:重建|重绘)|"
             r'是否|能否|可否|如果|假设|怎么|如何|[?？吗]|(?:仅|只)(?:放原图|插入|粘贴|保留原图)',q,re.I))
+        from polarization_voltage import excludes_processing,scan_plot_context
+        measured_redraw = bounded and scan_plot_context(q)
         consent_to_draw = not any(re.search(negative+r".{0,12}"+draw,x,re.I) and
                                   not (bounded and re.fullmatch(inference_clause,x)) and
+                                  not (measured_redraw and excludes_processing(x)) and
                                   (not style_veto.search(x) or re.search(negative+r"\s*(?:重绘|重画|重建|复原|复刻)",x))
                                   for x in clauses)
         no_ppt = any(re.search(negative+r"\s*(?:再)?(?:生成|创建|输出|制作)\s*(?:新的?|任何|原生)?\s*(?:PPTX?|PowerPoint)",x,re.I)

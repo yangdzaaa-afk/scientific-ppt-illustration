@@ -20,6 +20,17 @@ def raw_technique(path,request):
     found={q for q,r in (("CV",r"(?<![A-Za-z])CV(?![A-Za-z])|循环伏安"),("LSV",r"(?<![A-Za-z])LSV(?![A-Za-z])|线性扫描伏安"),("GITT",r"(?<![A-Za-z])GITT(?![A-Za-z])|恒流间歇滴定"),("Tafel",r"(?<![A-Za-z])Tafel(?![A-Za-z])|塔菲尔"),("EIS",r"(?<![A-Za-z])Nyquist(?![A-Za-z])|奈奎斯特")) if re.search(r,request,re.I)}
     return "/".join(sorted(found)) if found else None
 
+# An explicit plot request may rule out postprocessing. Never turn a prohibition
+# on calculation into consent to draw, or silently perform an implied conversion.
+def scan_plot_context(text):
+    return bool(re.search(r"循环伏安|线性扫描伏安|\b(?:cyclic voltammetry|linear sweep voltammetry)\b|(?<![A-Za-z])(?:CV|LSV)(?![A-Za-z])",text,re.I)
+                and not re.search(r"变异系数|交叉验证|coefficient of variation|cross[- ]validation",text,re.I))
+
+def excludes_processing(clause):
+    operation=r"(?:iR\s*补偿|参比(?:电极)?(?:换算|转换))"
+    return bool(re.fullmatch(r"\s*(?:请)?(?:不做|不作|不进行|不执行|不(?:要|用|必)|无需)\s*"
+                             +operation+r"(?:\s*(?:或|和|及|、)\s*"+operation+r")*\s*",clause,re.I))
+
 # Remove just an explicit voltage-unit change, not a neighbouring reference,
 # current or calibration instruction. Preserve contradictions and prohibitions.
 _CHANGE=re.compile(rf"(?:(?:将|把)\s*)?(?:(?:横轴|[Xx]轴|电位|电压)\s*)?(?:从\s*)?(?:{WORDS}\s*)?(?:换算|折算|转换|改|转)(?:为|成|到)\s*({WORDS})(?![A-Za-z])",re.I)
