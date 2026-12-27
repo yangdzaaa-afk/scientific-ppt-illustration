@@ -7,8 +7,8 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 449,
-    "handler_closure_scripts": 406,
+    "script_files": 450,
+    "handler_closure_scripts": 407,
     "uncatalogued_scripts": 223,
     "capabilities_total": 130,
     "capabilities_by_status": {
@@ -994,7 +994,7 @@
           "saved_slide_title",
           "scoped_shape_fill"
         ],
-        "closure_size": 406
+        "closure_size": 407
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1159,7 +1159,7 @@
           "saved_slide_title",
           "scoped_shape_fill"
         ],
-        "closure_size": 406
+        "closure_size": 407
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1420,7 +1420,7 @@
           "saved_slide_title",
           "scoped_shape_fill"
         ],
-        "closure_size": 406
+        "closure_size": 407
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3331,7 +3331,7 @@
           "reference_visible_disks",
           "shared_chart_series_edit"
         ],
-        "closure_size": 406
+        "closure_size": 407
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -5336,6 +5336,10 @@
         ],
         "file_count": 14,
         "run_request_examples": [
+          {
+            "test": "test_lens_explicit_coordinates.py",
+            "request": "把 XANES 在 8.1 至 8.3 keV 放大，保留 Origin 原生联动。"
+          },
           {
             "test": "test_natural_rawdata_e2e.py",
             "request": "把 Ag K-edge XANES 吸收边位移放大，保留 Origin 原生联动。"
@@ -8430,6 +8434,7 @@
         "scripts/named_connected_leader.py",
         "scripts/named_group_move.py",
         "scripts/named_shape_fill.py",
+        "scripts/ruled_ordinal_fill.py",
         "scripts/pptx_object_inventory.py"
       ],
       "implementation_missing": [],
@@ -8458,7 +8463,8 @@
         "scripts/named_shape_fill.py",
         "scripts/native_connections.py",
         "scripts/optical_liquid_edit.py",
-        "scripts/pptx_object_inventory.py"
+        "scripts/pptx_object_inventory.py",
+        "scripts/ruled_ordinal_fill.py"
       ],
       "tier": "A_route"
     },

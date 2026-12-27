@@ -36,6 +36,9 @@ def requested_fill(text):
 def bind_saved_fill(source,edit):
     from edit_native import _SlideIndex,_patch_input,_identity,_metadata,_semantic_ids,_shape_row
     if edit.get('issue'):raise ValueError(edit['issue'])
+    if 'ruled_ordinal' in edit:
+        from ruled_ordinal_fill import bind
+        return bind(source,edit)
     page=edit['slide'];names=edit.get('shapes',[edit.get('shape')])
     if (not page or not isinstance(names,list) or not 1<=len(names)<=24
             or any(not isinstance(n,str) or not n.strip() for n in names)

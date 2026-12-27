@@ -1678,7 +1678,7 @@ def _describe_source(plan, args=None):
             if mode == "native_shape_fill":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
-                support["host_boundary"]=binding["delivery_boundary"] if binding["parameters"].get("gradient_stop") else "Inspect each explicitly named solid RGB fill; execution changes only those existing colour values in one new PPTX."
+                support["host_boundary"]=binding["delivery_boundary"] if {"gradient_stop","ruled_ordinal"}.intersection(binding["parameters"]) else "Inspect each explicitly named solid RGB fill; execution changes only those existing colour values in one new PPTX."
             if mode == "scoped_word_text_revision":
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/tracked-edits.md"]

@@ -12,6 +12,9 @@ _COLOR=r'\s*(?:的)?(?:填充颜色|填充色|填色)\s*(?:改为|改成|设为|
 _KEEP=r'(?:\s*[，,]\s*(?:保留原透明度|保持透明度不变|(?:其他|其余)对象(?:保持)?不变))?\s*[。.]?\s*'
 
 def requested(text):
+    if isinstance(text,str) and '根' in text and '第' in text:
+        from ruled_ordinal_fill import requested as ordinal
+        if note:=ordinal(text):return note
     if not isinstance(text,str) or '组' not in text or not ('形状' in text or '图形' in text):
         return None
     # A quoted instruction inside a label is content, not an edit selector.

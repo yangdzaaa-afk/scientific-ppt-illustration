@@ -214,6 +214,9 @@ def _measure(image,digest,decl):
             cmd.extend(PolygonRegion(np.round(corners,4).tolist()).to_commands())
         return {'id':decl['id']+'-'+label,'type':'path','geometry':{'commands':cmd},'style':{'fill':rgb,'stroke':None}}
     gu,gv=_complement(U),_complement(V)
+    # The stored class describes visible geometry, not material or scientific identity.
+    rectangular=abs(float(A[:,0]@A[:,1]))<=.005*np.linalg.norm(A[:,0])*np.linalg.norm(A[:,1])
+    pattern='interlaced' if V and upper is None else 'rectangular-single' if not V and rectangular else 'ruled'
     children=[path('visible-ground',[(l,t,r,b) for l,r in gu for t,b in gv],names[0])]
     for i,bands in enumerate(families,1):
         letter='u' if i==1 else 'v';kids=[]
@@ -226,7 +229,8 @@ def _measure(image,digest,decl):
                 blocking=[interval for interval,owner in zip(V if i==1 else U,order) if owner!=i]
                 parts=_complement(blocking)
             kids.append(path(f'{letter}-{j+1:02d}',[(l,t,r,b) if i==1 else (t,l,b,r) for t,b in parts],names[i]))
-        children.append({'id':decl['id']+'-'+letter,'type':'group','children':kids})
+        children.append({'id':decl['id']+'-'+letter,'type':'group','children':kids,
+                         'metadata':{'reviewed_ruled_family_v1':{'source_sha256':digest,'axis':letter,'count':len(kids),'pattern':pattern}}})
     scene={'id':decl['id'],'type':'group','children':children}
     outside=np.any(np.min(a,axis=2)[edge < -3]<252)
     if fit and outside:raise Unsupported('not_an_isolated_white_page_drawing')
