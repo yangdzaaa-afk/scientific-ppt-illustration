@@ -3355,6 +3355,10 @@
             "request": "将第1页的组“material-swatch”整体向右移动 2 mm"
           },
           {
+            "test": "test_per_panel_live_keys.py",
+            "request": "按参考图重建可编辑PPT"
+          },
+          {
             "test": "test_reference_chart_figure.py",
             "request": "按参考图重建可编辑PPT"
           },

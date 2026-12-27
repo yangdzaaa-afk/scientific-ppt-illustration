@@ -95,6 +95,13 @@ _LEGEND_POSITIONS = ("top", "bottom", "left", "right")
 def _native_legend(config):
     if "native_legend" not in config:return None
     pos=config["native_legend"];panels=config.get("panels")
+    if isinstance(pos, dict):
+        if (set(pos)!={"each"} or pos["each"] not in _LEGEND_POSITIONS
+                or config.get("shared_legend") is not None or not isinstance(panels,list)
+                or not 2<=len(panels)<=16 or any(not isinstance(p,dict)
+                    or not isinstance(p.get("colors"),list) or len(p["colors"])<2 for p in panels)):
+            raise ValueError("Per-chart native legends require 2–16 separate multi-series panels, one common position and no shared_legend box")
+        return pos["each"]
     if (pos not in _LEGEND_POSITIONS or config.get("shared_legend") is not None
             or not isinstance(panels,list) or len(panels)!=1 or not isinstance(panels[0],dict)
             or not isinstance(panels[0].get("colors"),list) or len(panels[0]["colors"])<2):
@@ -107,12 +114,29 @@ def bind_live_legend(spec, request):
     config=spec.get("chart_figure")
     if not isinstance(config,dict):return spec
     _native_legend(config)
+    # Accept an explicit distribution, not a vague request for one "live" key
+    # on a multi-chart slide. Only a complete, unquoted placement clause counts.
+    from route_support import unquoted_text
+    instruction=unquoted_text(request).casefold()
+    clauses=[c.strip() for c in re.split(r"[。；;.!?！？\n，,]",instruction) if c.strip()]
+    positions={"上方":"top","顶部":"top","下方":"bottom","底部":"bottom","左侧":"left","右侧":"right"}
+    own=r"(?:请)?(?:把|将)?每个(?:面板|图表)(?:各自|自己)的(?:联动图例|原生图表图例)(?:都|分别)?(?:放在|放到|置于|位于)(?:各自(?:的)?)?(?:图表)?"
+    per=[(i,m[1]) for i,c in enumerate(clauses) if (m:=re.fullmatch(own+"("+"|".join(positions)+")",c))]
+    if per:
+        i,word=per[0]; value={"each":positions[word]}
+        if len(per)!=1 or any(re.search(r"图例|legend|(?:放在|改放|移到|置于|放到)(?:图表)?[上下左右]",c)
+                              for j,c in enumerate(clauses) if j!=i):
+            raise ValueError("Specify only one independent legend placement for all panels; a shared key is a different request")
+        if "native_legend" in config and config["native_legend"]!=value:
+            raise ValueError("Per-chart placement conflicts with the reviewed native_legend")
+        updated=dict(config,native_legend=value);_native_legend(updated)
+        return dict(spec,chart_figure=updated)
     affirmative=(r"联动图例|图例(?:应|需|须|要|必须|自动|能|会|跟)*随(?:着)?(?:修改的)?(?:曲线|系列)"
                  r"|图例[^，,不]{0,12}[，,]并(?:自动)?跟?随(?:修改的)?(?:曲线|系列)"
                  r"|\blive[- ]linked (?:chart )?legend\b|\blegend (?:that |must |should |automatically )*"
                  r"(?:tracks?|follows?) (?:the )?(?:chart )?series")
     requested_position=None
-    for clause in re.split(r"[。；;.!?！？\n]", request.casefold()):
+    for clause in re.split(r"[。；;.!?！？\n]", instruction):
         active=False
         for hit in re.finditer(affirmative,clause):
             before=clause[:hit.start()]
@@ -232,7 +256,9 @@ def _summary(ref,width,entries,legend,native_legend=None):
                "series":headers[1:],"rows":len(data),"table_sha256":p["table"]["sha256"],
                "provenance":p["table"]["provenance"],"box":p["box"],
                **({"line_styles":p["line_styles"]} if "line_styles" in p else {})} for p,headers,data in entries],
-            **({"native_legend":{"position":native_legend,"style_source":"chart series","layout":"inside chart; host lays out key and plot"}} if native_legend else {}),
+            **({"native_legend":{"position":native_legend["each"] if isinstance(native_legend,dict) else native_legend,
+                **({"scope":"one per chart","panels":[p["id"] for p,_,_ in entries]} if isinstance(native_legend,dict) else {}),
+                "style_source":"chart series","layout":"inside chart; host lays out key and plot"}} if native_legend else {}),
             "shared_legend_encoding":_key_kind([p for p,_,_ in entries]) if legend else None,
             "shared_legend":"editable labels; not cross-chart style-linked" if legend else None,
             "next_edit":"PowerPoint Edit Data opens each chart's embedded workbook; stable slide shape IDs support scoped edits."
@@ -273,10 +299,14 @@ def build_chart_reference(request,output,spec):
         chart=chart_shape.chart
         if "native_legend" in spec["chart_figure"]:
             from pptx.enum.chart import XL_LEGEND_POSITION
-            position=XL_LEGEND_POSITION[spec["chart_figure"]["native_legend"].upper()]
+            setting=spec["chart_figure"]["native_legend"]
+            position=XL_LEGEND_POSITION[(setting["each"] if isinstance(setting,dict) else setting).upper()]
             if chart.legend.position!=position:chart.legend.position=position
-            chart.legend.include_in_layout=False  # OOXML overlay=false; reserve space in chart
-            chart.legend.font.size=Pt(body_pt)
+            if not isinstance(setting,dict):
+                chart.legend.include_in_layout=False  # OOXML overlay=false; reserve space in chart
+                chart.legend.font.size=Pt(body_pt)
+            # Each existing chart-owned legend already has its font and layout.
+            # For an explicit per-panel move change the anchor only.
         # Figure typography is set in final physical points, not scaled down a
         # second time because a chart occupies half a page. Suppress the default
         # template's bold titles and unsolicited minor marks on flat journal plots.
