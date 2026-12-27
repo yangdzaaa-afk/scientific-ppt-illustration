@@ -449,6 +449,10 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             routed=route("把 Word 图1换成这张新图")
             routed.update(query=request,source_context="word_figure_raster_pair")
 
+    if repeated_attachments and "scoped_word_text_revision" in routed.get("matched_triggers",()):
+        from word_literal_revision import intent as literal_intent
+        if (literal_intent(request) or {}).get("preserve_document"):
+            source_role_issue="请各附一次主文和 SI；重复附件不能证明各自身份。"
     if repeated_attachments and "scoped_word_figure_image" in routed.get("matched_triggers",()):
         source_role_issue="重复提供的源不能声明两个文稿角色或多个独立供图；请只提供每份所需附件一次。"
 
@@ -1047,7 +1051,8 @@ def _source_args(plan):
         from word_literal_revision import bind, intent, BadZipFile
         edit=intent(request) or {}
         args["word_literal_revision"]=edit
-        if edit.get("issue"):args["source_role_issue"]=edit["issue"]
+        if issue:=edit.get("issue") or plan.get("source_role_issue"):
+            args["source_role_issue"]=issue
         else:
             try:
                 from word_caption_revision import document

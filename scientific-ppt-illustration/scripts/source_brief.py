@@ -239,6 +239,9 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 if "figure_caption" in args["word_literal_revision"]:
                     receipt["required_inputs"]=["one numbered Figure caption in a DOCX with a unique selected literal or revision pair; for two DOCX files specify main or SI explicitly"]
                     parameters["target_document"]=Path(args["source"]).name
+                if args["word_literal_revision"].get("preserve_document"):
+                    receipt["required_inputs"]=["a main DOCX with one bound text or revision pair; if SI is attached, both filenames must identify their roles"]
+                    parameters["target_document"]=Path(args["source"]).name
                 if "comment_id" in bound:parameters["comment_id"]=bound["comment_id"]
                 if "revisions" in bound["operations"]:parameters["pair"]=bound["operations"]["revisions"]
         elif mode == "origin_xrd_candidate_cards":

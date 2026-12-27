@@ -31,7 +31,7 @@ def document(paths,edit):
     if not docs or len(set(docs))!=len(docs) or any(p.suffix.lower()!='.docx' for p in docs):raise ValueError("请仅提供当前 DOCX；附加数据或其他文稿不会作为修订依据。")
     role=edit.get('document_role')
     if len(docs)==1 and (not role or _hint(docs[0]) in (None,role)):return docs[0]
-    if len(docs)==2 and role and edit.get('figure_caption'):
+    if len(docs)==2 and role and (edit.get('figure_caption') or (role,edit.get('preserve_document'))==('main','si')):
         by={_hint(p):p for p in docs}
         if set(by)=={'main','si'}:
             verify_pair(by['main'],by['si']);return by[role]

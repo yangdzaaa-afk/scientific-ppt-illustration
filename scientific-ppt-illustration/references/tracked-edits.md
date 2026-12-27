@@ -45,3 +45,5 @@ python scripts/manuscript_objects.py apply tracked.docx decisions.json reviewed.
 **同一句有多种科学格式时，只改引号里的文字，不把首词格式铺满。** 例如把 `Kinetic SO₄ peak shifted` 改为 `Kinetic SO₄ band shifted`：保留作者给 Kinetic 的斜体、SO₄ 的颜色/粗体及其原生或 Unicode 下标；新词由它所替换的局部样式决定。按“字形＋上/下标”对齐，未变片段继续使用对应原 run 的属性与格式修订历史。新数字/字母的上下标以明确输入为准；需要恢复基线时可覆盖继承的下标，而不移除原字符样式。不能唯一判断一组不同颜色的重复公式该保留哪一组，或新词横跨不同作者格式却没有可靠来源时，拒绝生成候选，请改为更小且仍能定位的片段；不要用文本替换猜测图例或样品身份。长清单只对有界差异做这种格式追溯。接受/拒绝仍是对**同一对**文字修订的单独操作，不会批准不相干的排版修订或更新引文域。[Microsoft：保存的 run 格式变更](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.wordprocessing.runpropertieschange)
 
 **按图注而不是整稿定位。** 例如：`在 Word Figure 2 图注中，用修订模式把“Mean absolute range error”改为“Root mean square range error”，其余不动。` 图号只定位对象，不验证作者给出的科学命名。先用 `--brief` 查看编号、段落和冻结源，再写一份新 DOCX。接受或拒绝也点名同一图注，例如 `只拒绝 Word 图2图注中把“原文”改为“新文”的这处文字修订。` 一份稿件可以提供 Figure S2；若同时给 main.docx 与 SI.docx，需明确“主文图2”或“SI 图 S2”。不以普通正文的提及、REF 缓存或相邻图片猜图注；单一图注内重名、子图、图号本身、域或书签内的文字不能自动改。图片、图表和嵌入工作簿不重写。
+
+同时附主文和 SI 时，可以直接说：`只在主文中用修订模式把“200 mV”改为“0.200 V”，SI 不动。` 仍只生成一份新主文 DOCX；SI 不参与匹配或改写。两份文件名须能分别核实正文和 SI（如 `Manuscript.docx`、`Supporting information.docx`），仅有“SI 不动”不能替代明确的主文目标。普通正文匹配与上下标规则不变，不会因找不到主文原文就改 SI。

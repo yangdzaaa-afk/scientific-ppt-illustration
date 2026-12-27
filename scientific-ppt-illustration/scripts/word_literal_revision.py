@@ -18,9 +18,24 @@ EDIT = re.compile(r"(?:请)?(?:在)?(?:Word(?:文档|正文)?|正文|主文)(?:�
 DECIDE = re.compile(r"(?:请)?(?:只|仅)?(?P<action>接受|拒绝|撤销)(?:Word(?:正文|文档)?|正文|主文)(?:中|里)?(?:的)?" + PAIR + r"(?:的)?(?:这(?:一)?(?:处|项)|此处)?(?:文字|文本)?修订", re.I)
 
 
+_KEEP_SI=re.compile(r"[,，;；]\s*(?:(?:SI|补充材料|补充信息)\s*(?:保持不变|不动|不改动|不变)|(?:不修改|不改动)\s*(?:SI|补充材料|补充信息))\s*[。.]?\s*$",re.I)
+_EXPLICIT_MAIN=re.compile(r"^\s*(?P<please>请\s*)?(?P<lead>(?:(?:只|仅)?\s*在)|(?:(?:只|仅)?\s*(?:接受|拒绝|撤销)))?\s*(?:Word\s*(?:文档\s*)?)?(?:正文|主文)(?=[\s，中里的用以采修把将,])",re.I)
+
+
 def intent(request):
     """Keep quoted scientific text literal. Do not strip case, punctuation or indices inside it."""
     from word_caption_revision import peel as peel_caption
+    # A trailing hold clause is a scope restriction, never an extra action or
+    # permission to infer the target from the excluded document alone. Quoted
+    # source/replacement text ends with its quotation mark, not this clause.
+    hold={}
+    suffix=_KEEP_SI.search(request)
+    if suffix and "修订" in request and re.search(r'[“"]',request):
+        m=_EXPLICIT_MAIN.match(request)
+        if not m:return {"issue":"请正面指定只修订主文/正文；不从“SI 不动”或附件顺序推断目标。"}
+        lead=re.sub(r"(?:只|仅)\s*在","在",m["lead"] or "")
+        request=(m["please"] or "")+lead+"主文"+request[m.end():suffix.start()]
+        hold={"document_role":"main","preserve_document":"si"}
     request,caption=peel_caption(request)
     if caption.get("issue"):return caption
     # Word/正文 are often separated by spaces. Never fold whitespace in the manuscript literals.
@@ -42,7 +57,7 @@ def intent(request):
     if note is not None and (not note.strip() or any(ord(c)<32 for c in note)):
         return {"issue":"请逐字引用一条非空的单段批注。"}
     action=match.groupdict().get("action")
-    return {**caption,"action":("accept" if action=="接受" else "reject" if action else "replace"),"old":old,"new":new,**({"comment_text":note} if note is not None else {})}
+    return {**caption,**hold,"action":("accept" if action=="接受" else "reject" if action else "replace"),"old":old,"new":new,**({"comment_text":note} if note is not None else {})}
 
 
 def _quoted(text):
@@ -182,7 +197,7 @@ def bind(path, edit, expected):
     path=Path(path)
     if path.suffix.lower()!=".docx":raise ValueError("选择当前要修改的一份 DOCX，其他文档不动。")
     figure=edit.get("figure_caption")
-    if figure:
+    if figure or edit.get("preserve_document"):
         from word_caption_revision import document
         document([path],edit)
     digest,root,tables,scope=_parts(path,edit.get("comment_text"),caption=figure)
@@ -257,7 +272,8 @@ def apply_bound(source, target, edit, expected, receipt, *, companion=None):
     if target.suffix.lower()!=".docx" or target.exists() or target.is_symlink():
         raise ValueError("Supply a fresh .docx path; original and earlier versions stay untouched")
     def check_companion():
-        if companion and (not edit.get("figure_caption") or sha256(companion[0].read_bytes()).hexdigest()!=companion[1]):
+        if companion and (not (edit.get("figure_caption") or (edit.get("document_role"),edit.get("preserve_document"))==("main","si"))
+                          or sha256(companion[0].read_bytes()).hexdigest()!=companion[1]):
             raise ValueError("Frozen main/SI companion changed")
     check_companion()
     observed=bind(source,edit,expected)
