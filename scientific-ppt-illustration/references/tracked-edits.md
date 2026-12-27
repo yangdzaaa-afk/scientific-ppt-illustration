@@ -1,6 +1,6 @@
 # 按正文锚点或批注生成 Word 文字修订
 
-适用于作者已确认的术语、条件描述、化学式及图注措辞修改。先看 `inspect` 的批注选区和原修订，再将以下规则放入 `manuscript_objects.py apply` 的请求，或在联动修订中放到相应 Word 文档的 `manuscript_edits` 下。
+适用于作者已确认的术语、条件描述、化学式及图注措辞修改。仅纠正科学上下标时也要逐字指定原文与新文，例如 `在 Word 主文 Figure 2 图注中，用修订模式把“CO² at 650 mV”改为“CO₂ at 650 mV”，其余不动。` 字符相同但位置不同的 2 产生一对可接受/拒绝的原生修订；等价写法不生成修订，不据正文或 SI 的其他公式推断，也不顺带换算电压。先看 `inspect` 的批注选区和原修订，再将以下规则放入 `manuscript_objects.py apply` 的请求，或在联动修订中放到相应 Word 文档的 `manuscript_edits` 下。
 
 ~~~json
 {

@@ -87,7 +87,7 @@ def _check_origins(previous,wanted,owners,raw,full,style,plan):
         suffix=cur
 
 
-def replacement(old, parts, paragraph, tables):
+def replacement(old, parts, paragraph, tables, *, script_origin=None):
     from word_literal_revision import _run_level
 
     owners, raw, previous, native = [], [], [], []
@@ -102,6 +102,15 @@ def replacement(old, parts, paragraph, tables):
             token=glyph,encoded or actual
             raw.append(ch);owners.append(i);previous.append(token)
     wanted=[(ch,level) for text,level in parts for ch in text]
+    if script_origin is not None:
+        from word_literal_revision import _quoted
+        if (list(_quoted(script_origin)) != previous or previous == wanted or
+                [c for c,_ in previous] != [c for c,_ in wanted]):
+            raise ValueError("Quoted scientific baselines do not authorize a same-glyph correction")
+        # One saved glyph ↔ one requested glyph, in order. Even a repeated
+        # digit has its own original author/style. No diff or realignment.
+        plan = [(owner,j if previous[j]==wanted[j] else None) for j,owner in enumerate(owners)]
+        return _emit(old,raw,native,wanted,plan)
     edits=list(_edits(previous,wanted))
     def insertion(at,level):
         if at==0:return owners[0]
@@ -123,6 +132,10 @@ def replacement(old, parts, paragraph, tables):
             plan.extend((owners[start] if start<end else insertion(start,wanted[j][1]),None)
                         for j in range(a,b))
     _check_origins(previous,wanted,owners,raw,full_keys,stylistic,plan)
+    return _emit(old,raw,native,wanted,plan)
+
+
+def _emit(old,raw,native,wanted,plan):
     result=[]
     for (i,kept,level),indices in groupby(range(len(plan)),key=lambda j:(
             plan[j][0],plan[j][1] is not None,wanted[j][1])):

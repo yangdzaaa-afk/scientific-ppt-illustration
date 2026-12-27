@@ -63,7 +63,7 @@ def _locate(row, segments, root, comments, *, caption=None):
     if (
         not isinstance(row, dict)
         or "anchor" not in row
-        or row.keys() - actions - {"anchor", "comment", "figure_caption"}
+        or row.keys() - actions - {"anchor", "comment", "figure_caption", "script_origin"}
         or ("figure_caption" in row and (caption is None or "comment" in row))
         or len(row.keys() & actions) != 1
     ):
@@ -72,6 +72,9 @@ def _locate(row, segments, root, comments, *, caption=None):
         )
     action = next(iter(row.keys() & actions))
     anchor, value = row["anchor"], row[action]
+    if "script_origin" in row and (action != "replace" or not isinstance(row["script_origin"], str)
+            or not 1 <= len(row["script_origin"]) <= 240 or not isinstance(value, str) or not 1 <= len(value) <= 240):
+        raise ValueError("Scientific baseline correction requires bounded old and new replacement literals")
     if (
         not isinstance(anchor, str)
         or not anchor
@@ -114,14 +117,14 @@ def _slice(runs, start, end):
         offset = stop
 
 
-def _replacement(old, text, action, paragraph, get_tables):
+def _replacement(old, text, action, paragraph, get_tables, *, script_origin=None):
     """Carry over unchanged spans and explicit native index formatting."""
     if not text:
         return []
     parts = list(scientific_segments(text))
-    if action == "replace" and any(level for _, level in parts):
+    if action == "replace" and (script_origin is not None or any(level for _, level in parts)):
         from word_scripted_replacement import replacement
-        return replacement(old, parts, paragraph, get_tables())
+        return replacement(old, parts, paragraph, get_tables(), script_origin=script_origin)
     if action != "replace":
         style = old[-1] if action == "after" else old[0]
         return [
@@ -207,7 +210,7 @@ def track(root, archive, rows, floor):
         def render(_, match):
             start, end, (i, action) = match
             old = list(_slice(runs, start, end))
-            new = _replacement(old, rows[i][action], action, paragraph, get_tables)
+            new = _replacement(old, rows[i][action], action, paragraph, get_tables, script_origin=rows[i].get("script_origin"))
             if action == "replace":
                 removed = revision("del", old, i)
                 return [removed, revision("ins", new, i)] if new else [removed]

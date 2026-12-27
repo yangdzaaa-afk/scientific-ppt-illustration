@@ -232,7 +232,12 @@ def bind(path, edit, expected):
         if _signature(runs,p,tables,'t',(start,end))!=old_trace:
             raise ValueError("引号中的原文与 Word 实际上下标不符；不修改。")
         if new_glyphs==old_glyphs:
-            raise ValueError("Visible text is unchanged; use a separate formatting decision")
+            if old_trace==new_trace:
+                raise ValueError("Same scientific text and script placement; no revision")
+            # Raw Word run text can be identical when a scientific index moves.
+            # Carry the checked OLD trace into execution; never derive an index
+            # correction from a bare anchor or another occurrence.
+            row["script_origin"] = old
         return {"source_sha256":digest,"paragraph":bodies.index(p)+1,"operations":{"tracked_edits":[row]},
                 **({"comment_id":scope[0]} if scope else {})}
     # Exact adjacent replacement pair, same original author/time, not a partial
