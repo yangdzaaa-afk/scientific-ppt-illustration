@@ -271,9 +271,9 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
             'doc':'references/native-connections.md'}
     if path.suffix.lower()=='.png':
         packet['other_scientific_input_guides']['visible_ruled_plane']='Visible parallel bands on a reviewed flat patch: visible-ruled-plane (references/reference-reproduction.md#visible-ruled-plane).'
-    if path.suffix.lower()=='.png' and re.search(r'格栅|栅格|平行细条|平行条纹|交叉网格|条带阵列|grille|ruled (?:plane|grid)|parallel (?:strips|stripes|slats)|crosshatched (?:plane|grid)',request,re.I):
+    if path.suffix.lower()=='.png' and re.search(r'格栅|栅格|平行细条|平行条纹|交叉网格|交织网|编织网|织带|(?:两组|平行)(?:细|深色|浅色)?(?:条带|标线)|条带阵列|woven (?:mesh|strips|bands)|grille|ruled (?:plane|grid)|parallel (?:strips|stripes|slats)|crosshatched (?:plane|grid)',request,re.I):
         packet['review_visible_ruled_plane']={'candidate_command':'scripts/reference_reconstruction.py visible-ruled-plane PNG reviewed-patch.json NEW_DIR',
-            'scope':'For one isolated white-page plane, review the fitted corners (single-visible-paper-island); otherwise supply 4 reviewed corners. Distinct flat pigments; measures each visible band; no hidden rows, equal spacing or scientific mesh inferred. See references/reference-reproduction.md#visible-ruled-plane.'}
+            'scope':'For one isolated white-page plane, review the fitted corners (single-visible-paper-island); otherwise supply 4 reviewed corners. Distinct flat pigments; measures each visible band. For visibly interwoven strips use crossings:measure-visible with u_ink and v_ink to read every junction; no alternation, hidden rows, equal spacing or scientific mesh inferred. See references/reference-reproduction.md#visible-ruled-plane.'}
     if path.suffix.lower()=='.png' and re.search(r'孔洞|开孔|孔隙|穿孔|多孔|镂空|开窗|窗口|perforat|cut[ -]?outs?|apertures?',request,re.I):
         packet['review_visible_cutouts']={
             'candidate_command':'scripts/reference_reconstruction.py visible-polygons PNG NEW_REVIEW_DIR',

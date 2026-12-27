@@ -177,3 +177,21 @@ def test_edge_roundtrip_requires_unchanged_native_geometry_and_exact_live_y():
         moved["ring_vertical"][k] += 1
         assert not lens._same_ring_y(before, moved)
         assert not lens._same_ring_y(before, moved, live)
+
+@pytest.mark.parametrize("unit,literal,native", [
+    ("keV","8.101 至 8.139 keV",[8.101,8.139]),
+    ("eV","8.101 至 8.139 keV",[8101.,8139.]),
+    ("keV","9.877992401395176 至 9.9 keV",[9.877992401395176,9.9]),
+    ("keV","9877.992401395176 至 9900 eV",[9.877992401395176,9.9]),
+])
+def test_request_keeps_original_digits_until_verified_native_unit(tmp_path,unit,literal,native):
+    q=Q.replace("8978 至 8987 eV",literal)
+    op=Probe(unit=unit);graph=Graph([Layer(op,0),Layer(op,1)])
+    def inspect_binding(src,out,bounds,**kw):
+        lens._saved_plot_binding(op,graph,bounds)
+        raise ValueError("pre-host coordinate probe only")
+    output=tmp_path/"unwritten.opju";before=sha(SOURCE)
+    with patch.object(lens,"set_saved_xrange",side_effect=inspect_binding):
+        result=run_request(q,sources=[SOURCE],destination=output,allow_host=True)
+    assert result["status"]!="succeeded" and not output.exists() and sha(SOURCE)==before
+    assert op.ranges==[tuple(native)]*4

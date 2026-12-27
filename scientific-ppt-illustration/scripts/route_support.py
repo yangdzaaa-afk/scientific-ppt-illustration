@@ -927,9 +927,9 @@ def _energy_span(text: str) -> list[float]:
     m = _ENERGY_SPAN.search(str(text))
     if not m:
         return []
-    lo, hi = float(m.group(1)), float(m.group(2))
-    unit = m.group(0).lower().endswith("kev")
-    return [lo * 1000, hi * 1000] if unit else [lo, hi]
+    from spectral_inputs import energy_coordinate
+    shift = 3 if m.group(0).lower().endswith("kev") else 0
+    return [energy_coordinate(m[i], shift) for i in (1, 2)]
 
 
 def _xrd_tolerance(text: str) -> float | None:
@@ -1125,7 +1125,7 @@ def _numeric_cell(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
-def _table_from_rows(path: Path, rows: list[list[Any]], *, decoded_labels=False) -> dict[str, Any]:
+def _table_from_rows(path: Path, rows: list[list[Any]], *, decoded_labels=False, keep_x_tokens=False) -> dict[str, Any]:
     """Validate numeric rows into named columns with actionable error messages."""
     cleaned = []
     for row in rows:
@@ -1192,10 +1192,13 @@ def _table_from_rows(path: Path, rows: list[list[Any]], *, decoded_labels=False)
         raise ValueError(
             f"{path.name} 的第 1 列（{header[0]}）不是单调递增或递减的数值轴；请检查能量/2θ 列"
         )
-    return {"path": path, "header": header, "columns": columns, "rows": len(data)}
+    table = {"path": path, "header": header, "columns": columns, "rows": len(data)}
+    if keep_x_tokens:
+        table["x_tokens"] = [row[0] for row in data]  # retain textual X through optional unit conversion
+    return table
 
 
-def _read_raw_table(path: str | Path, *, quoted_series=False) -> dict[str, Any]:
+def _read_raw_table(path: str | Path, *, quoted_series=False, keep_x_tokens=False) -> dict[str, Any]:
     """Read a raw numeric table (CSV/TSV/TXT/XY/DAT/XLSX) without touching it."""
     path = Path(path)
     suffix = path.suffix.lower()
@@ -1210,7 +1213,7 @@ def _read_raw_table(path: str | Path, *, quoted_series=False) -> dict[str, Any]:
             rows = [list(row) for row in scan_worksheet(workbook).iter_rows(values_only=True)]
         finally:
             workbook.close()
-        return _table_from_rows(path, rows)
+        return _table_from_rows(path, rows, keep_x_tokens=keep_x_tokens)
     try:
         text = path.read_text(encoding="utf-8-sig")
     except UnicodeDecodeError:
@@ -1234,7 +1237,7 @@ def _read_raw_table(path: str | Path, *, quoted_series=False) -> dict[str, Any]:
                 candidates.append(rows)
         if len(candidates) != 1:
             raise ValueError(f"{path.name}: malformed or ambiguous quoted spectral records; provide one consistent CSV/TSV delimiter")
-        return _table_from_rows(path, candidates[0], decoded_labels=True)
+        return _table_from_rows(path, candidates[0], decoded_labels=True, keep_x_tokens=keep_x_tokens)
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     if not lines:
         raise ValueError(f"{path.name} 是空文件，无法读取原始谱图数据")
@@ -1254,7 +1257,7 @@ def _read_raw_table(path: str | Path, *, quoted_series=False) -> dict[str, Any]:
         raise ValueError(
             f"{path.name} 中没有可解析的数值列；原始谱图需为两列数值（能量/2θ 与强度），例如 Energy_eV,Normalized_absorption"
         )
-    return _table_from_rows(path, best[1])
+    return _table_from_rows(path, best[1], keep_x_tokens=keep_x_tokens)
 
 
 def spectral_csv(path: str | Path) -> tuple[Path, Any]:
@@ -1276,7 +1279,7 @@ def spectral_csv(path: str | Path) -> tuple[Path, Any]:
             return path, None
     except Exception:  # not directly readable: normalize after validation
         pass
-    table = _read_raw_table(path)
+    table = _read_raw_table(path, keep_x_tokens=True)
     cleanup = TemporaryDirectory(prefix="spi-raw-")
     target = Path(cleanup.name) / "spectrum.csv"
     import csv
@@ -1284,7 +1287,7 @@ def spectral_csv(path: str | Path) -> tuple[Path, Any]:
     with target.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.writer(stream)
         writer.writerow(table["header"])
-        writer.writerows(zip(*table["columns"]))
+        writer.writerows(zip(table["x_tokens"], *table["columns"][1:], strict=True))
     return target, cleanup
 
 
@@ -1737,7 +1740,7 @@ def _lens_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
     if len(paths) > 2:
         raise ValueError("origin_lens 原始数据直读最多接受样品 CSV 和一份参考谱 CSV（sources=[样品, 参考]）")
     path = paths[0]
-    table = _read_raw_table(path)
+    table = _read_raw_table(path, keep_x_tokens=True)
     xs = table["columns"][0]
     low, high = min(xs), max(xs)
     text = unicodedata.normalize("NFKC", str(request or ""))
@@ -1762,10 +1765,10 @@ def _lens_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
         technique = "XANES"
 
     if technique in ("XANES", "XPS", None):
-        from spectral_inputs import energy_scale
+        from spectral_inputs import energy_coordinate, energy_scale
 
-        scale = energy_scale(table["header"][0])
-        xs = [v * scale for v in xs]
+        if energy_scale(table["header"][0]) == 1000:
+            xs = [energy_coordinate(v, 3) for v in table["x_tokens"]]
         low, high = min(xs), max(xs)
 
     focus = "near_edge" if _XANES_REGION.search(text) else "local_region"

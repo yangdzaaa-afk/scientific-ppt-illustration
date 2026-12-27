@@ -22,6 +22,21 @@ def _axis_key(header):
     return re.sub(r"[\s_()\[\]/-]", "", unicodedata.normalize("NFKC", str(header)).casefold())
 
 
+def decimal_energy(value, decade=0):
+    """Exact decimal eV/keV shift, independent of the Decimal context precision."""
+    from decimal import Decimal
+    number = Decimal(str(value))
+    if not decade or not number.is_finite():
+        return number
+    sign, digits, exponent = number.as_tuple()
+    return Decimal((sign, digits, exponent + decade))
+
+
+def energy_coordinate(value, decade=0):
+    """Round a source or request coordinate only after converting its original unit."""
+    return float(decimal_energy(value, decade)) if decade else float(value)
+
+
 def energy_scale(header):
     """Return the factor to eV for explicit energy axes; X/energy are conventional eV."""
     key = _axis_key(header)

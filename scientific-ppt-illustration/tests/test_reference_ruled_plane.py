@@ -117,3 +117,64 @@ def test_single_island_refuses_missing_paint_or_unsupported_outline(tmp_path,fau
     im.save(src);d['source_sha256']=sha256(src.read_bytes()).hexdigest();f.write_text(json.dumps(d))
     out=tmp_path/'bad';r=propose(src,f,out,whole_page=True)
     assert r['status']=='no_candidate' and not(out/'group.json').exists()
+
+
+def weave_fixture(tmp, variant='intact'):
+    # Flat rectangular looms; no inference of a repeating weave is valid.
+    src=tmp/'weave.png';im=Image.new('RGB',(244,188),'white');draw=ImageDraw.Draw(im)
+    u=[(24,32),(71,83),(146,156),(199,213)]
+    v=[(35,47),(81,89),(137,150)]
+    pattern=['uvu','vuu','uvv','vuv'];ground,u_color,v_color='E8D9BC','275586','A44E32'
+    def rect(l,t,r,b,color):draw.rectangle((l,t,r-1,b-1),fill='#'+color)
+    rect(12,12,232,176,ground)
+    for l,r in u:rect(l,12,r,176,u_color)
+    for t,b in v:rect(12,t,232,b,v_color)
+    for row,(l,r) in zip(pattern,u):
+        for owner,(t,b) in zip(row,v):
+            if owner=='u':rect(l,t,r,b,u_color)
+    if variant=='split':rect(74,83,77,86,u_color if pattern[1][1]=='v' else v_color)
+    if variant=='missing':rect(72,82,82,88,ground)
+    im.save(src)
+    decl=dict(source_sha256=sha256(src.read_bytes()).hexdigest(),id='Interlace',
+              corners_px=[[12,12],[232,12],[232,176],[12,176]],ground=ground,u_ink=u_color,
+              v_ink=v_color,crossings='measure-visible')
+    return src,decl,pattern
+
+
+def test_read_each_visible_junction_without_assuming_global_depth_or_parity(tmp_path):
+    src,decl,pattern=weave_fixture(tmp_path);d=tmp_path/'review.json';d.write_text(json.dumps(decl))
+    out=tmp_path/'measured';s=propose(src,d,out,whole_page=True)
+    assert s['status']=='review_required' and s['band_counts']==[4,3]
+    info=json.loads((out/'measurement.json').read_text())
+    assert info['crossing_visible_ink']=='per_junction'
+    assert info['visible_ink_by_u_then_v']==[list(row) for row in pattern]
+    _,ug,vg=json.loads((out/'group.json').read_text())['children']
+    for group,rows,other in [(ug,pattern,'v'),(vg,list(zip(*pattern)),'u')]:
+        for leaf,row in zip(group['children'],rows):
+            assert sum(cmd[0]=='M' for cmd in leaf['geometry']['commands'])==1+row.count(other)
+    del decl['crossings'];d.write_text(json.dumps(decl))
+    assert propose(src,d,tmp_path/'without-opt-in')['reason']=='unresolved_or_inconsistent_crossings'
+
+
+@pytest.mark.parametrize('variant',['split','missing'])
+def test_even_opt_in_refuses_an_ambiguous_or_unmarked_junction(tmp_path,variant):
+    src,decl,_=weave_fixture(tmp_path,variant);d=tmp_path/'review.json';d.write_text(json.dumps(decl))
+    out=tmp_path/'reject';s=propose(src,d,out,whole_page=True)
+    assert s['status']=='no_candidate' and s['reason']=='unresolved_or_inconsistent_crossings'
+    assert [p.name for p in out.iterdir()]==['measurement.json']
+
+
+@pytest.mark.parametrize('bad',['checkerboard',{'owners':['u','v']}])
+def test_declaration_cannot_supply_a_crossing_pattern(tmp_path,bad):
+    src,decl,_=weave_fixture(tmp_path);decl['crossings']=bad;d=tmp_path/'review.json';d.write_text(json.dumps(decl))
+    with pytest.raises(ValueError,match='measure-visible'):propose(src,d,tmp_path/'out')
+    assert not (tmp_path/'out').exists()
+
+
+@pytest.mark.parametrize('caption',['两组细条带，保留交叉处实际可见的颜色','平行深色标线，不添加阴影','interwoven mesh'])
+def test_matte_strips_disclosed_in_reference_handoff(tmp_path,caption):
+    src,_,_=weave_fixture(tmp_path)
+    r=run_request('按这张参考图原样重建可编辑的 PPT，'+caption,sources=[src],destination=tmp_path/'blocked')
+    assert r['status']=='needs_input'
+    assert 'measure-visible' in r['reference_inspection']['review_visible_ruled_plane']['scope']
+    assert not (tmp_path/'blocked').exists()

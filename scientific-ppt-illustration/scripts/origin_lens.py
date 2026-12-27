@@ -10,6 +10,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from origin_session import origin_session
+from spectral_inputs import decimal_energy, energy_coordinate
 
 EVENT = "".join(
     f"layer2.{axis}.{edge}=SampleRing.{axis}{sign}SampleRing.d{axis}/2;"
@@ -196,11 +197,22 @@ def check_saved_move(source, output):
                 before=before, after=reopened)
 
 
-def read_xy(source):
+def read_xy(source, *, normalize_energy=False, x_pick=None):
     with source.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.reader(stream)
         header = next(reader, [])
-        data = [list(map(float, row)) for row in reader]
+        x = None
+        if normalize_energy and header:
+            from spectral_inputs import energy_scale
+            i = 0 if x_pick is None else select_columns(x_pick, len(header))[0]
+            if energy_scale(header[i]) == 1000:
+                x = i
+        data = []
+        for row in reader:
+            values = list(map(float, row))
+            if x is not None and x < len(row):
+                values[x] = energy_coordinate(row[x], 3)
+            data.append(values)
     if (not 2 <= len(header) <= 9 or len(data) < 2 or any(not s.strip() for s in header)
             or any(len(row) != len(header) or not all(map(math.isfinite, row)) for row in data)):
         raise ValueError("Supply a header and complete finite shared-X CSV with 1 to 8 Y columns")
@@ -369,7 +381,7 @@ def verify(graph, *, window=True):
     return result
 
 
-def saved_range_request(request):
+def bind_saved_range(request):
     """Only a complete, positive request for one X interval can authorize this edit."""
     import re
     import unicodedata
@@ -380,7 +392,7 @@ def saved_range_request(request):
     if not (re.search(r"(?<![A-Za-z])(?:keV|eV)(?![A-Za-z])|" + number + r"\s*(?:至|到|[-~–—])\s*" + number, t, re.I)
             or re.search(r"(?:取样圈|采样圈|小圈|横轴|[xX]轴|能量)(?:的)?(?:横轴|能量)?(?:范围|区间|位置|中心)?\s*"
                          r"(?:改为|改成|设为|设置为|调整到|调整为|移动到|移到|调到|放到|改到)", t)):
-        return None
+        return None, ()
     issue = {"issue":"请指定已保存 Origin 工程中唯一 SPI 联动取样圈的一个递增横轴范围和单位 (eV 或 keV)。"
                      "不执行其他样式/图层改动，也不会用修复拖动事件代替改区间。"}
     obj = r"(?:请)?(?:把|将)?(?:已保存的?|保存好的?|已有的?|现有的?|这个|该)?\s*(?:Origin(?:Pro)?|OPJU)\s*(?:工程|项目|图)?(?:中|里)?的?"
@@ -390,13 +402,28 @@ def saved_range_request(request):
             r"不修改(?:原文件|原始数据|图例)|其他图层不动|只调取样圈)")
     m = re.fullmatch(obj+ring+r"\s*"+verb+r"\s*("+number+r")\s*(?:至|到|[-~–—])\s*("+number+
                      r")\s*(keV|eV)(?:\s*[,;]\s*"+keep+r")*", t, re.I)
-    if not m:return issue
+    if not m:return issue, ()
     scale = 1000 if m[3].lower()=="kev" else 1
-    bounds=[float(x.replace("−","-"))*scale for x in (m[1],m[2])]
-    if not all(math.isfinite(v) for v in bounds) or not bounds[0]<bounds[1]:return issue
+    exact = [decimal_energy(x.replace("−","-"), 3 if scale == 1000 else 0) for x in (m[1],m[2])]
+    bounds = list(map(float, exact))
+    if not all(math.isfinite(v) for v in bounds) or not bounds[0]<bounds[1]:return issue, ()
     return {"mode":"saved_sample_x_range","x_range_eV":bounds,"request_unit":"keV" if scale==1000 else "eV",
             "scope":"one existing verified two-layer SPI lens; preserve Y, detail window, linked legend and data",
-            "binding":"actual plotted X column, units and measured coverage require private Origin readback"}
+            "binding":"actual plotted X column, units and measured coverage require private Origin readback"}, exact
+
+
+def saved_range_request(request):
+    # Planning gets only JSON-native values; execution can retain the original
+    # decimal digits until the actual plotted column's unit has been verified.
+    return bind_saved_range(request)[0]
+
+
+def _native_x(bounds, unit):
+    from decimal import Decimal
+    # Existing numeric API inputs are already eV doubles. The request path
+    # carries exact decimal eV; round only once, directly into the host unit.
+    return [energy_coordinate(v, -3 if unit == "keV" else 0) if isinstance(v, Decimal)
+            else v / (1000 if unit == "keV" else 1) for v in bounds]
 
 
 def _saved_axis_unit(units, label):
@@ -444,8 +471,7 @@ def _saved_plot_binding(op, graph, bounds):
                     raise ValueError("Cannot verify an ordinary line and its actual worksheet bindings")
                 xn,yn,rr,units,label = (op.get_lt_str(k) for k in fields)
                 unit = _saved_axis_unit(units,label)
-                factor = 1000 if unit=="keV" else 1
-                lo,hi = [v/factor for v in bounds]
+                lo,hi = _native_x(bounds, unit)
                 if (not xn or not yn or not rr or
                         op.lt_float(f"spi_saved_lens_plot({i},1,{lo:.17g},{hi:.17g})")!=1):
                     raise ValueError("Requested interval is not covered by distinct measured X positions on every selected plot")
@@ -536,10 +562,11 @@ def set_saved_xrange(source, output, bounds_eV, *, source_sha256):
     from hashlib import sha256
     from shutil import copyfile
     from origin_projects import fingerprint
+    from decimal import Decimal
     source,output=Path(source).absolute(),Path(output).absolute()
     if (not isinstance(bounds_eV,(list,tuple)) or len(bounds_eV)!=2 or
-            not all(type(v) in (float,int) and math.isfinite(v) for v in bounds_eV) or
-            not bounds_eV[0]<bounds_eV[1] or not math.isfinite(bounds_eV[1]-bounds_eV[0])):
+            not all(type(v) in (float,int,Decimal) and math.isfinite(v) for v in bounds_eV) or
+            not float(bounds_eV[0])<float(bounds_eV[1]) or not math.isfinite(float(bounds_eV[1])-float(bounds_eV[0]))):
         raise ValueError("Expected one finite increasing energy interval")
     if (source.suffix.lower()!=".opju" or not source.is_file() or output.suffix.lower()!=".opju"
             or output.exists() or output.is_symlink() or output.resolve()==source.resolve()):
@@ -558,8 +585,8 @@ def set_saved_xrange(source, output, bounds_eV, *, source_sha256):
                 raise ValueError("Cannot uniquely identify one saved SPI lens graph")
             graph=graphs[0]; name=graph.name; graph.activate()
             before=_saved_range_state(op,graph,bounds_eV); original=fingerprint(op)
-            unit=before["binding"][0][-1];scale=1000 if unit=="keV" else 1
-            lo,hi=[v/scale for v in bounds_eV]
+            unit=before["binding"][0][-1]
+            lo,hi=_native_x(bounds_eV, unit)
             xa,xb=before["main_axes"][0][:2]
             tolerance=max(8*max(math.ulp(lo),math.ulp(hi)),(hi-lo)*1e-7)
             if not xa<=lo<hi<=xb or tolerance>=(hi-lo)*.25:
@@ -602,7 +629,7 @@ def set_saved_xrange(source, output, bounds_eV, *, source_sha256):
         if sha256(source.read_bytes()).hexdigest()!=source_sha256:raise ValueError("Source changed before publication")
         os.link(candidate,output)
     return dict(mode="saved_sample_x_range",source_sha256=source_sha256,output_sha256=sha256(output.read_bytes()).hexdigest(),
-                graph=name,requested_x_eV=list(bounds_eV),actual_x_unit=unit,original_region=before["region"],
+                graph=name,requested_x_eV=list(map(float,bounds_eV)),actual_x_unit=unit,original_region=before["region"],
                 reopened_region=after["region"],reopened_ring=after["ring"],
                 original_ring=before["ring"],ring_vertical=after.get("ring_vertical"),
                 serialized_y_offsets=[a-b for a,b in zip(after["ring"][2:],before["ring"][2:])],
@@ -753,14 +780,13 @@ def magnify_from_data(source, output, *, technique="XANES", question=None, spec=
 
     source = Path(source)
     output = Path(output)
-    header, table = read_xy(source)
+    is_energy = str(technique or "").upper() in {"XANES", "XPS"}
+    header, table = read_xy(source, normalize_energy=is_energy, x_pick=columns)
     picked = list(range(len(header))) if columns is None else select_columns(columns, len(header))
     from spectral_inputs import energy_scale
-
-    is_energy = str(technique or "").upper() in {"XANES", "XPS"}
     x_column = picked[0]
     scale = energy_scale(header[x_column]) if is_energy else 1.0
-    xs = [float(v) * scale for v in table[x_column]]
+    xs = list(table[x_column])
     plotted = [header[k] for k in picked[1:]]
     if len({n.strip().casefold() for n in plotted}) != len(plotted):
         raise ValueError("Sample and reference column names must be unique")
@@ -779,11 +805,10 @@ def magnify_from_data(source, output, *, technique="XANES", question=None, spec=
         sample_cols.remove(k)
         refs = [(header[k], xs, list(table[k]))]
     elif reference is not None:
-        ref_header, ref_table = read_xy(Path(reference))
+        ref_header, ref_table = read_xy(Path(reference), normalize_energy=is_energy)
         if len(ref_header) != 2:
             raise ValueError("A separate reference CSV must have exactly one X and one reference Y")
-        ref_scale = energy_scale(ref_header[0]) if is_energy else 1.0
-        refs = [(ref_header[1], [float(v) * ref_scale for v in ref_table[0]], list(ref_table[1]))]
+        refs = [(ref_header[1], list(ref_table[0]), list(ref_table[1]))]
     if not sample_cols:
         raise ValueError("Select at least one non-reference sample")
     names = [header[k] for k in sample_cols]

@@ -57,8 +57,11 @@ def _isolated_outline(image, colors, np):
 def _declaration(d, digest, image, np):
     width,height=image.size
     keys = {'source_sha256', 'id', 'corners_px', 'ground', 'u_ink'}
-    if not isinstance(d, dict) or set(d) not in (keys, keys | {'v_ink'}) or d['source_sha256'] != digest:
+    if (not isinstance(d, dict) or set(d) not in (keys, keys | {'v_ink'}, keys | {'v_ink','crossings'})
+            or d['source_sha256'] != digest):
         raise ValueError('Expected an exact source SHA and reviewed plane id, corners and displayed colors')
+    if 'crossings' in d and d['crossings'] != 'measure-visible':
+        raise ValueError('For two reviewed inks use crossings: measure-visible, not a prescribed weave order')
     if not isinstance(d['id'], str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,45}', d['id']):
         raise ValueError('Use a short unique native plane ID')
     names=[d[k] for k in ('ground','u_ink','v_ink') if k in d]
@@ -147,17 +150,30 @@ def _measure(image,digest,decl):
     cu,du=axis_data(su,U,scale[0]);cv,dv=axis_data(sv,V,scale[1])
     core=(edge>1.5)&(du>1.25)&(dv>1.25)
     pigment=np.zeros((h,w),np.int8);pigment[cu]=1
-    upper=None
+    upper=None; owners=None
     if V:
         junction=core&cu&cv
         ui=np.searchsorted([r for l,r in U],su[junction])
         vi=np.searchsorted([r for l,r in V],sv[junction])
-        if len(np.unique(ui*len(V)+vi))!=len(U)*len(V):
+        key=ui*len(V)+vi; count=len(U)*len(V)
+        local=decl.get('crossings')=='measure-visible'
+        if np.any(np.bincount(key,minlength=count)<(4 if local else 1)):
             raise Unsupported('not_every_junction_has_a_readable_core')
         center=a[junction].astype(int)
-        qualifies=[i for i in (1,2) if np.max(np.abs(center-colors[i]))<=18]
-        if len(qualifies)!=1:raise Unsupported('unresolved_or_inconsistent_crossings')
-        upper=qualifies[0];pigment[cv]=2;pigment[cu&cv]=upper
+        # Require every interior pixel at each crossing to match ONE actual
+        # displayed pigment. No alternation rule, period or hidden rows.
+        errors=np.zeros((count,2),dtype=int)
+        for k in range(2):
+            np.maximum.at(errors[:,k],key,np.abs(center-colors[k+1]).max(axis=1))
+        matches=errors<=18
+        if np.any(matches.sum(axis=1)!=1):raise Unsupported('unresolved_or_inconsistent_crossings')
+        owners=(1+matches.argmax(axis=1)).reshape(len(U),len(V))
+        if np.all(owners==owners[0,0]):upper=int(owners[0,0])
+        elif not local:raise Unsupported('unresolved_or_inconsistent_crossings')
+        pigment[cv]=2
+        cross=cu&cv
+        pigment[cross]=owners[np.searchsorted([r for _,r in U],su[cross]),
+                              np.searchsorted([r for _,r in V],sv[cross])]
     diff=np.max(np.abs(a-colors[pigment]),axis=2)
     if np.any(diff[core]>18):raise Unsupported('visible_gap_occlusion_or_unexplained_core_ink')
     # Narrow marks can have too few eroded core pixels to check a break. Across
@@ -200,16 +216,25 @@ def _measure(image,digest,decl):
     gu,gv=_complement(U),_complement(V)
     children=[path('visible-ground',[(l,t,r,b) for l,r in gu for t,b in gv],names[0])]
     for i,bands in enumerate(families,1):
-        parts=([(0,1)] if upper==i or not V else gv if i==1 else gu)
-        letter='u' if i==1 else 'v'
-        kids=[path(f'{letter}-{j:02d}',[(l,t,r,b) if i==1 else (t,l,b,r) for t,b in parts],names[i])
-              for j,(l,r) in enumerate(bands,1)]
+        letter='u' if i==1 else 'v';kids=[]
+        for j,(l,r) in enumerate(bands):
+            # One editable strip, with actual unpainted intervals at *its*
+            # lower junctions. Recoloring it cannot fill a hidden segment.
+            if owners is None:parts=[(0,1)]
+            else:
+                order=owners[j,:] if i==1 else owners[:,j]
+                blocking=[interval for interval,owner in zip(V if i==1 else U,order) if owner!=i]
+                parts=_complement(blocking)
+            kids.append(path(f'{letter}-{j+1:02d}',[(l,t,r,b) if i==1 else (t,l,b,r) for t,b in parts],names[i]))
         children.append({'id':decl['id']+'-'+letter,'type':'group','children':kids})
     scene={'id':decl['id'],'type':'group','children':children}
     outside=np.any(np.min(a,axis=2)[edge < -3]<252)
     if fit and outside:raise Unsupported('not_an_isolated_white_page_drawing')
     return scene,{**fit,'method':METHOD,'source_sha256':digest,'reviewed_plane':decl,'bands_u':U,'bands_v':V,
-                  'crossing_visible_ink':('u' if upper==1 else 'v') if upper else None,'checked_core_pixels':int(core.sum()),
+                  'crossing_visible_ink':('u' if upper==1 else 'v') if upper else ('per_junction' if V else None),
+                  **({'visible_ink_by_u_then_v':[['u' if k==1 else 'v' for k in row] for row in owners]}
+                     if decl.get('crossings')=='measure-visible' else {}),
+                  'checked_core_pixels':int(core.sum()),
                   'core_max_channel_error':int(diff[core].max()),'other_nonwhite_outside_plane':bool(outside),'scope':BOUNDARY}
 
 
