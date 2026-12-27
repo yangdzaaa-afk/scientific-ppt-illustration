@@ -102,3 +102,50 @@ def pending(request):
     """Only report separate requested copies when the request actually affirms them."""
     result = intent(request)
     return result[0] if result and result[1]=='all_three' else None
+
+# A shorter pair is not an instance of the three-copy grammar. Match only an
+# affirmative artifact boundary plus a concrete edit, never arbitrary "then".
+_PAIR_EN = re.compile(r'(?:[.;!]\s*|\s+and\s+)(?P<next>(?:then|next),?\s+(?:please\s+)?(?:make|create|save|provide|deliver)\s+(?:a|the)\s+(?:separate\s+)?second\s+(?:version|copy|deck|file)\s+(?:by\s+)?(?:changing|recolou?ring|renaming|moving|resizing|shortening|rotating|replacing)\b)', re.I)
+_PAIR_ZH = re.compile(r'[，,；;。！!]\s*(?P<next>(?:然后|接着|随后|再)(?:再)?(?:制作|做|生成|另存)(?:一份|一个)?第二(?:版|份(?:文件|副本))[，,：:]\s*(?:只|仅)?(?:把|将|修改|更改|移动|替换|缩短|旋转|调整))')
+_PAIR_OTHER = re.compile(r'\b(?:third|fourth|instead|cancel|unless|if|hypothetical|example|later|optional)\b|[?？]|第三版|第四版|如果|取消|示例|日后|(?:[.;!]\s*|\band\s+)(?:then|next)\b|[。；！]\s*(?:然后|接着|随后)', re.I)
+
+
+def pair_intent(request, raster_name):
+    """For a named reference and requested second copy, keep work and deliveries separate."""
+    from route_support import unquoted_text
+    if not isinstance(request,str) or len(request)>4096:
+        return None
+    s=unquoted_text(request)
+    zh=bool(re.match(r'^\s*(?:请)?(?:按|根据|照着|参照|把|将|重建|重绘|复刻)',s))
+    m=(_PAIR_ZH if zh else _PAIR_EN).search(s)
+    if not m:
+        return None
+    i=m.start('next'); producer=s[:i]; tail=s[m.end():]
+    named=bool(re.search(r'(?<![\w.-])'+re.escape(raster_name)+r'(?![\w.-])',producer,re.I)) if not zh else raster_name in producer
+    if zh:
+        if (not all(re.search(p,producer,re.I) for p in ('可编辑','PowerPoint|PPTX?','重建|重绘|复刻|重画'))
+                or not (named or re.search('参考图|这张图',producer))
+                or re.search(r'(?:不要|不用|禁止|别)(?:原样)?(?:重建|重绘|复刻|重画)',producer)):
+            return None
+    elif (not re.match(r'^\s*(?:please\s+)?(?:recreate|rebuild|remake|reconstruct|reproduce|redraw|make)\b',producer,re.I)
+            or not all(re.search(p,producer,re.I) for p in (r'\beditable\b',r'\b(?:PowerPoint|PPTX?)\b'))
+            or not (named or re.search(r'\b(?:this|the attached)\s+(?:image|figure|diagram)|\b(?:the|this)\s+reference\b',producer,re.I))):
+        return None
+    # A negation, additional stage, or competing count is not a two-file
+    # promise. Preserve the original clauses for a human instead of guessing.
+    scope='original_and_second'
+    # A generic "reference" later in an English clause cannot rebind a
+    # different explicitly named raster to the attachment.
+    names=re.findall(r'(?<![\w.-])([\w.-]+\.(?:png|jpe?g))(?=$|[^\w-])',producer,re.I) if not zh else []
+    mismatched=any(name.casefold()!=raster_name.casefold() for name in names)
+    final=(_ZFINAL if zh else _FINAL).search(tail)
+    restricted=(_ZRESTRICT if zh else _RESTRICT).search(tail)
+    withdrawn=re.search(r"\b(?:do not|don['’]t|never)\s+(?:actually\s+)?(?:make|create|write|produce)\b|(?:不要|不用|不必)(?:再)?(?:生成|制作|另存)",tail,re.I)
+    if mismatched or _PAIR_OTHER.search(producer) or _PAIR_OTHER.search(tail) or withdrawn:
+        scope='confirm_requested_files'
+    elif final and not (_ZOTHER_DELIVERY if zh else _OTHER_DELIVERY).search(tail[:final.start()]):
+        scope='final_only'
+    elif restricted or re.search(r'\b(?:only|just)\s+(?:one|two|three|[123])\s+(?:files?|versions?|copies)\b|\b(?:three|four|[34])\s+(?:files|versions|copies)\b|(?:三|四|[34])份文件',tail,re.I):
+        scope='confirm_requested_files'
+    return ([dict(request=request[:i].strip(),route='reference_figure_reconstruction',version='version_1',input_from='confirm_named_reference' if mismatched else 'reviewed_reference_plan'),
+             dict(request=request[i:].strip(),route='figure_local_revision',version='version_2',input_from='version_1')],scope)

@@ -306,8 +306,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if (not repeated_attachments and len(source_paths) in (1, 2)
             and source_paths[0].suffix.lower() in {".png", ".jpg", ".jpeg"}
             and (len(source_paths) == 1 or source_paths[1].suffix.lower() == ".json")):
-        from reference_version_chain import intent
-        reference_versions = intent(request)
+        from reference_version_chain import intent, pair_intent
+        reference_versions = intent(request) or pair_intent(request,source_paths[0].name)
     parts = [request] if reference_versions or vtk_profile is not None or manifest_pair is not None or native_grouping or layer_order or digit_edit or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
@@ -1510,13 +1510,17 @@ def _describe_source(plan, args=None):
         stages = plan["unsupported_chain"]
         plan["route"]["support"]["missing_inputs"] = ["Separate saved versions are not bound in a single reconstruction: generate the reviewed original, then edit the indicated prior copy for each version."]
         scope = plan.get("reference_delivery_scope")
+        if scope == "original_and_second":
+            plan["route"]["support"]["missing_inputs"] = ["Two files were requested: save the reviewed original, then edit the specified native object on that saved copy. No files written. / 原稿和修改稿需分别另存。"]
         if scope == "confirm_requested_files":
             plan["route"]["support"]["missing_inputs"] = ["Clarify which files to return; editing stages are not separate requested deliverables. / 请确认要交付哪些文件；修改步骤不等于交付清单。"]
+            if stages[0].get("input_from") == "confirm_named_reference":
+                plan["route"]["support"]["missing_inputs"] = ["The named reference does not match the supplied raster; confirm the source before creating either version."]
         elif scope == "final_only":
             plan["route"]["support"]["missing_inputs"] = ["Only the final edited copy is requested; build from the saved intermediates, not the unedited original. / 只交付最终版，但必须先完成中间修改。"]
         plan["route"]["parameters"] = {"unbound_stages": stages, "state": "explicit_interstep_binding_required",
                                        "delivery_scope": scope,
-                                       "bounded_execution_guide": "references/reviewed-reference-versions.md"}
+                                       **({"bounded_execution_guide": "references/reviewed-reference-versions.md"} if len(stages)==3 else {})}
         return
     if plan.get("unsupported_chain") and plan["route"]["route"] == "scene_workflow":
         # The executor refuses these exact unbound stages before inspecting or
