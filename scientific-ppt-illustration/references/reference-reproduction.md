@@ -54,6 +54,8 @@ For a flat, consistently bordered single PNG of projected facets or ordinary pla
 2. Write a small JSON object mapping **chosen IDs only** to meaningful editable names, e.g. `{"F002":"UpperPlateVisibleLeft","F005":"UpperPlateVisibleRight"}`. Do not turn disconnected fragments into a single hidden face by default. Run `python scripts/reference_reconstruction.py select-visible-polygons ref.png NEW_REVIEW_DIR/candidates.json names.json reviewed.json --expected-sha256 SHA_FROM_STEP_1`. This verifies the pinned report against the original raster and emits editable scene geometry, not a deck. The explicit naming step is review, not automatic scientific recognition.
 3. Build with the normal reference workflow, e.g. `python scripts/reference_reconstruction.py build reviewed.json NEW_NATIVE_DIR`. Review actual slide exports, add missing objects to an explicitly reviewed plan or leave the result partial; avoid passing a partial candidate set off as a finished reconstruction. No unseen faces, occlusion order, 3D data, chemical IDs or measurements are recovered. Moving a foreground patch cannot reveal an imaginary rear continuation; positions are visible 2D pieces.
 
+斜视薄层、楔面和凹口侧壁可能很窄。若直边交点只落在色块紧像素框之外约 1–2 像素，工具会用相邻真实页面像素复核，不把坐标硬夹回框内而拉歪整条边。若栅格角点影响短侧边拟合，先留出角邻域再对完整周界、可见色块和内部吻合度复核。看候选中的 `supported_tip_outside_component_bbox_px` 与 `verified_reserved_corner_perimeter`（后者仅在启用角邻域复核时出现）。两者都只表示可见投影面的测量依据，不覆盖看不清的后侧。新候选不会重新解释已经审核的旧编号。
+
 ### 圆形颗粒的遮挡与表面颜色
 
 对白底、只有圆形投影的单帧 PNG，可运行

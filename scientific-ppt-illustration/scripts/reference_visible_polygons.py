@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 from PIL import Image, ImageDraw
 
 METHOD='visible-flat-islands-v1'
+EDGE_METHOD='visible-flat-islands-supported-tips-v2'
 BOUNDARY='Visible displayed ink only. Touching equal colors may be one region; disconnected pieces are not joined. No hidden geometry, depth order, OCR or physical identity.'
 LIMITS=(2_100_000,32,96)
 def _deps():
@@ -43,7 +44,7 @@ def _capture(source, *, include_source_alpha=False):
     return (*capture,alpha) if include_source_alpha else capture
 
 
-def _curve(mask,np,measure):
+def _curve(mask,np,measure,*,reserve_seed_corners=False):
     """Falsify a small polygon against ordered, independent pixel-contour samples."""
     contours=measure.find_contours(np.pad(mask,1),.5,fully_connected='low')
     if len(contours)!=1:return None,'non_simple_or_holes'
@@ -88,7 +89,15 @@ def _curve(mask,np,measure):
         if len(pts)<7 or np.linalg.norm(v)<7:return None,'short_or_unresolved_edge'
         # Fit support lines away from corner aliasing, rather than using RDP
         # vertices as a lossy outer hull (especially bad at oblique tips).
-        trim=max(1,round(.025*len(pts)));pts=pts[trim:-trim];mid=pts.mean(axis=0);_,_,vh=np.linalg.svd(pts-mid,full_matrices=False)
+        trim=max(1,round(.025*len(pts)));pts=pts[trim:-trim]
+        if reserve_seed_corners:
+            # A corner seed on an antialiased tip can fall on the *adjacent*
+            # side. Keep its 3px neighborhood out of line estimation; recheck
+            # all excluded samples against the final closed perimeter below.
+            ends=coarse[[len(lines),(len(lines)+1)%len(coarse)]]
+            pts=pts[np.all(np.linalg.norm(pts[:,None]-ends,axis=2)>3,axis=1)]
+            if len(pts)<max(7,(end-start)//2):return None,'insufficient_straight_edge_support'
+        mid=pts.mean(axis=0);_,_,vh=np.linalg.svd(pts-mid,full_matrices=False)
         direct=vh[0];normal=np.array([-direct[1],direct[0]])
         if np.quantile(abs((pts-mid)@normal),.9)>1.01 or np.quantile(abs((pts-mid)@normal),.98)>1.55:return None,'curved_or_unstable_edge'
         lines.append((normal,normal@mid))
@@ -102,6 +111,20 @@ def _curve(mask,np,measure):
     pts=np.array(verts);h,w=mask.shape
     if np.min(pts)<-3 or np.any(pts.max(axis=0)>[w+3,h+3]):return None,'unsupported_extent'
     pts=np.clip(pts,[0,0],[w,h])
+    if reserve_seed_corners:
+        # Test *all* observed contour points, including withheld tips, and
+        # sample the complete proposed edges in the opposite direction.
+        from scipy.spatial import cKDTree
+        near=np.full(len(c),np.inf);sampled=[]
+        for left,right in zip(pts,np.roll(pts,-1,axis=0)):
+            v=right-left;vv=float(v@v)
+            if vv<49:return None,'short_or_unresolved_edge'
+            t=np.clip(((c-left)@v)/vv,0,1)
+            near=np.minimum(near,np.linalg.norm(c-left-t[:,None]*v,axis=1))
+            sampled.append(left+np.linspace(0,1,int(np.ceil(vv**.5))+1)[:,None]*v)
+        back=cKDTree(c).query(np.concatenate(sampled))[0]
+        if max(near.max(),back.max())>2.25 or max(np.quantile(near,.98),np.quantile(back,.98))>1.55:
+            return None,'unexplained_visible_perimeter'
     # Compare proposed native interior to actual membership at pixel centers.
     # Explicit ray crossings keep concave notch topology (never take convex hull).
     ys,xs=np.ogrid[:h,:w];ys=ys+.5;xs=xs+.5;inside=np.zeros(mask.shape,dtype=bool)
@@ -114,11 +137,11 @@ def _curve(mask,np,measure):
     return (pts,round(float(iou),6)),None
 
 
-def extract(source,*,include_enclosed=True):
-    return _analyze(*_capture(source),include_enclosed=include_enclosed)
+def extract(source,*,include_enclosed=True,include_edge_context=True):
+    return _analyze(*_capture(source),include_enclosed=include_enclosed,include_edge_context=include_edge_context)
 
 
-def _analyze(rgb,codes,digest,*,include_enclosed=True):
+def _analyze(rgb,codes,digest,*,include_enclosed=True,include_edge_context=True):
     np,ndi,measure=_deps();h,w=codes.shape
     edge=np.concatenate([codes[0],codes[-1],codes[1:-1,0],codes[1:-1,-1]])
     bg,count=Counter(map(int,edge)).most_common(1)[0]
@@ -173,6 +196,23 @@ def _analyze(rgb,codes,digest,*,include_enclosed=True):
             if clearance.max()<4.5:
                 rejected['small_or_thin']+=1;continue
             fit,why=_curve(mask,np,measure)
+            overhang=None;reserved=False
+            # A sharp oblique tip can lie outside the component's tight pixel
+            # bbox. Clamping its x/y there tilts the entire measured support
+            # line. Line seeds near corners can also contaminate a short side.
+            # Refit only the applicable old refusal on real surrounding pixels;
+            # all straightness, interior-IoU and unsupported-paint tests still
+            # apply, now including the surrounding ring. Never bridge an island.
+            if (include_edge_context and why in ('interior_disagrees','curved_or_unstable_edge')
+                    and min(sl[0].start,sl[1].start,h-sl[0].stop,w-sl[1].stop)>=3):
+                context=tuple(slice(z.start-3,z.stop+3) for z in sl)
+                corner=why=='curved_or_unstable_edge'
+                retry,_=_curve(lab[context]==idx,np,measure,reserve_seed_corners=corner)
+                if retry is not None:
+                    points,iou=retry;points=points-3
+                    excess=float(max(-points.min(),(points.max(axis=0)-[mask.shape[1],mask.shape[0]]).max()))
+                    if (corner or excess>0) and excess<=2.25:
+                        fit,why,overhang,reserved=(points,iou),None,round(max(0,excess),4),corner
             enclosed=None
             if include_enclosed and why=='non_simple_or_holes':
                 from reference_flat_cutouts import fit_visible,METHOD as RING_METHOD,BOUNDARY as RING_BOUNDARY
@@ -215,12 +255,15 @@ def _analyze(rgb,codes,digest,*,include_enclosed=True):
                 sy,sx=np.unravel_index(np.argmax(dist),dist.shape)
                 rows.append({'rgb':f'{color:06X}','visible_pixels':int(part.sum()),'mask_self_iou':iou,'label_xy':[int(left+sx-1),int(top+sy-1)],
                              'polygon_px':np.round(pts,3).tolist(),'bbox_px':[left,top,box[1].stop,box[0].stop]})
+                if overhang is not None:rows[-1]['supported_tip_outside_component_bbox_px']=overhang
+                if reserved:rows[-1]['verified_reserved_corner_perimeter']=True
                 if enclosed:
                     rows[-1].update(excluded_polygons_px=enclosed['excluded_polygons_px'],native_clearance_px=enclosed['native_clearance_px'])
                 if len(parts)>1:rows[-1]['partition']='visible_fragment'
                 if len(rows)>LIMITS[2]:return refuse('polygon_budget')
     rows.sort(key=lambda r:(r['bbox_px'][1],r['bbox_px'][0],r['rgb']))
     for i,row in enumerate(rows,1):row['id']=f'F{i:03d}'
+    if any('supported_tip_outside_component_bbox_px' in row for row in rows):report['method']=EDGE_METHOD
     report.update(candidates=rows,rejections=dict(sorted(rejected.items())),
                   covered_nonpaper_fraction=round(min(1,sum(r['visible_pixels'] for r in rows)/n),6))
     if not rows:return refuse('no_unambiguous_simple_polygons')
@@ -258,9 +301,10 @@ def selected_plan(source, proposal, expected_sha, names, output):
     if sha256(raw).hexdigest()!=expected_sha:raise ValueError('Candidate report changed since review')
     from reference_flat_cutouts import METHOD as RING_METHOD
     r=json.loads(raw)
-    if not isinstance(r,dict) or r.get('method') not in (METHOD,RING_METHOD):raise ValueError('Unknown visible region proposal method')
+    if not isinstance(r,dict) or r.get('method') not in (METHOD,RING_METHOD,EDGE_METHOD):raise ValueError('Unknown visible region proposal method')
     # A previously reviewed simple-island report keeps its former IDs and byte-level evidence.
-    actual=extract(source,include_enclosed=r['method']==RING_METHOD)
+    actual=extract(source,include_enclosed=(r['method']==RING_METHOD or 'enclosed_boundary' in r),
+                   include_edge_context=r['method']==EDGE_METHOD)
     if r!=actual or not r['candidates']:raise ValueError('Candidate report does not match this exact reference or has no supported polygons')
     by_id={row['id']:row for row in r['candidates']}
     if (not isinstance(names,dict) or not names or not set(names)<=by_id.keys() or not all(
