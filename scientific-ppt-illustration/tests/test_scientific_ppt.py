@@ -409,3 +409,45 @@ def test_new_route_with_future_desktop_edit_not_an_instruction_to_change_any_bon
         assert run_request(v,sources=src,destination=dst)['status']!='succeeded' and not dst.exists()
     src.write_text(json.dumps({'pages':[page,page]}))
     assert plan_request(q.removeprefix('两种分子和反应关系我都放在附件里了。'),sources=src).get('source_role_issue')
+
+def test_new_route_preserves_joint_reactants_and_real_page_count(tmp_path):
+    import json
+    from copy import deepcopy
+    from pptx import Presentation
+    from scientific_ppt import run_request
+    q='按已核实的四种结构与反应关系，绘制一页可编辑有机反应路线图，之后我想双击回 ChemDraw 改其中一根键。'
+    a,b,c,d=[{'id':i,'smiles':s}for i,s in [('diene','C=CC=C'),('ethene','C=C'),('ene','C1=CCCCC1'),('ane','C1CCCCC1')]]
+    rows=[{'label':'Joint inputs','reactants':[a,b],'products':[c]},
+          {'label':'Intermediate to product','reactants':[c],'products':[d]}]
+    src=tmp_path/'rows.json';spec={'pages':[{'kind':'mechanism','title':'Route','steps':rows}]}
+    def write(s):src.write_text(json.dumps(s))
+    write(spec);p=plan_request(q,sources=[src])
+    assert p['reaction_rows']['molecule_occurrences']==5 and p['reaction_rows']['declared_id_count']==4
+    assert not p.get('source_role_issue') and p['route']['route']=='organic_synthesis_route'
+    assert p['source_binding']['state']=='bound_not_executed' and p['source_binding']['parameters']['step_count']==2
+    chem=pytest.importorskip('rdkit.Chem')
+    if not getattr(chem,'HasChemDrawCDXSupport',lambda:False)():
+        pytest.skip('Actual embedded molecule read/write requires CDX support')
+    dst=tmp_path/'clean.pptx';r=run_request(q,sources=src,destination=dst)
+    assert r['status']=='succeeded',r['nodes']
+    ppt=Presentation(dst);assert len(ppt.slides)==1
+    shapes=ppt.slides[0].shapes;assert sum(s.name.startswith('Plus ') for s in shapes)==1
+    assert len(ppt.slides[0]._element.xpath('.//p:graphicFrame'))==5 and sum(s.name.endswith(' / arrow') for s in shapes)==2
+    assert all(s.name not in ('Step 1 / ane','Step 2 / ethene') for s in shapes)
+    blocked=tmp_path/'extra.pptx'
+    assert run_request(q,sources=src,destination=blocked,operations=[],allow_host=True)['status']!='succeeded' and not blocked.exists()
+
+    for change in ('unknown_event','wrong_role','now_edit','wrong_count','identity','equilibrium','unrelated','suppressed_plus','dot_joined','page_overflow'):
+        cfg=deepcopy(spec);cmd=q;page=cfg['pages'][0];st=page['steps'][0]
+        if change=='unknown_event':st['arrows']=[{'electrons':2}]
+        elif change=='wrong_role':st['reactants'][0]={'id':'diene','text':'diene'}
+        elif change=='now_edit':cmd=q.replace('之后我想双击回 ChemDraw 改其中一根键','现在请把指定的 C1–C2 单键改成双键')
+        elif change=='wrong_count':cmd=q.replace('四种','五种')
+        elif change=='identity':page['steps'][1]['reactants'][0]=dict(id='ene',smiles='CC')
+        elif change=='equilibrium':cmd=q.replace('与反应关系','与双向平衡关系')
+        elif change=='unrelated':page['steps'][1]['reactants']=[dict(id='ketone',smiles='CC(C)=O')]
+        elif change=='suppressed_plus':st['complex']=True
+        elif change=='dot_joined':st['reactants'][0]['smiles']='C=CC=C.C=C'
+        elif change=='page_overflow':page['steps']*=8
+        write(cfg);out=tmp_path/f'{change}.pptx'
+        assert run_request(cmd,sources=src,destination=out)['status']!='succeeded' and not out.exists(),change

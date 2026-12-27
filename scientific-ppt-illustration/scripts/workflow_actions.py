@@ -1525,6 +1525,12 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                     spec,event_binding=read_bound(source,frozen[source],named)
                     if event_binding!=args.get("organic_event_binding"):
                         raise ValueError("Explicit reaction event declaration changed")
+                elif receipt:=args.get("reaction_rows"):
+                    from hashlib import sha256 as source_digest
+                    raw=source.read_bytes()
+                    if set(frozen)!={source} or receipt["source_sha256"]!=frozen[source] or source_digest(raw).hexdigest()!=frozen[source]:
+                        raise ValueError("The checked reaction-row source changed; confirm the current recipe")
+                    spec = json.loads(raw.decode("utf-8-sig"))
                 else:
                     spec = json.loads(source.read_text("utf-8-sig"))
                 if route == "coordination_diagram" and any(
@@ -1532,6 +1538,10 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                         for p in spec["pages"]):
                     raise ValueError("Expected native coordination pages")
                 report = build(spec, candidate, root=source.parent)
+                if receipt:=args.get("reaction_rows"):
+                    if ((receipt["one_page"] and report["slides"]!=1) or report["molecules"]!=receipt["molecule_occurrences"]):
+                        raise ValueError("Rendered page or editable molecular-object count does not match the declared ordinary reaction rows")
+                    report["reaction_rows"]=receipt
                 if event_binding:
                     from hashlib import sha256 as source_digest
                     if source_digest(source.read_bytes()).hexdigest()!=frozen[source]:

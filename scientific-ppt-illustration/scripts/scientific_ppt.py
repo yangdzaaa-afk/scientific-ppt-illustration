@@ -947,6 +947,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"local_journal": True} if local_journal else {}),
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
         **({"tabular_slide":tabular} if tabular else {}),
+        **({"reaction_rows":new_route["reaction_rows"]} if new_route and "reaction_rows" in new_route else {}),
         **({"contact_policy":contact_policy} if contact_policy else {}),
         **({"chart_source_refresh":refresh_edit} if refresh_edit else {}),
         **({"shared_chart_series_edit":chart_edit} if chart_edit else {}),
@@ -1422,6 +1423,7 @@ def _source_args(plan):
                 args["source_role_issue"] = "Specify the requested front fields separately; no partial edit or full-text export inferred"
         return args
     if plan.get("bound_scale_edit"):args["bound_scale_edit"]=plan["bound_scale_edit"]
+    if plan.get("reaction_rows"):args["reaction_rows"]=plan["reaction_rows"]
     if plan.get("raw_micrograph"):args["raw_micrograph"]=plan["raw_micrograph"]
     if plan.get("native_panel_grid"):
         grid=dict(plan['native_panel_grid'])
@@ -1541,6 +1543,10 @@ def _source_args(plan):
 
 def _describe_source(plan, args=None, *, reviewed_brief=False):
     route_id = plan["route"]["route"]
+    if rows:=plan.get("reaction_rows"):
+        plan["source_binding"]={"mode":"declared_molecular_reaction_rows","state":"bound_not_executed",
+                                "executor":"organic_synthesis.build → organic_arrows.render_mechanism","parameters":rows}
+        return
     if kind:=plan.get("tabular_slide"):
         from tabular_slide import XY_HELP,EDGE_HELP,CHART_HELP
         bound=_source_args(plan) if args is None else args
@@ -1854,6 +1860,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         destination,operations,allow_host,assemble,renderer=None,None,False,False,None
     if plan.get("bound_scale_edit") and (operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"]="Only one saved physical scale is bound; no assembly, extra edits, renderer or host actions"
+        operations,allow_host,assemble,renderer=None,False,False,None
+    if plan.get("reaction_rows") and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="Build only the supplied ordinary molecular reaction rows; do not combine host or extra edit operations"
         operations,allow_host,assemble,renderer=None,False,False,None
     if plan.get("tabular_slide") and (operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"]="Tabular native slide does not support extra edits, assembly or desktop execution"

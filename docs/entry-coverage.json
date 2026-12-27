@@ -464,7 +464,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1711
+          1721
         ],
         "modules": [
           "crystal_scene",
@@ -552,7 +552,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1900
+          1910
         ],
         "modules": [
           "document_audit"
@@ -618,7 +618,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1926
+          1936
         ],
         "modules": [
           "manuscript_objects",
@@ -759,7 +759,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1587
+          1597
         ],
         "modules": [
           "scene_delivery",
@@ -1220,7 +1220,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1548
+          1558
         ],
         "modules": [
           "graphical_abstract",
@@ -1911,7 +1911,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1904
+          1914
         ],
         "modules": [
           "manuscript_review",
@@ -2209,8 +2209,8 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1584,
-          1587
+          1594,
+          1597
         ],
         "modules": [
           "scene_delivery",
@@ -2697,7 +2697,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1920
+          1930
         ],
         "modules": [
           "origin_delivery"
@@ -2961,7 +2961,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1888
+          1898
         ],
         "modules": [
           "paper_visual"
@@ -3045,7 +3045,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1845
+          1855
         ],
         "modules": [
           "palette_apply",
@@ -3136,7 +3136,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1840
+          1850
         ],
         "modules": [
           "path_text"
@@ -3272,7 +3272,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1938
+          1948
         ],
         "modules": [
           "paper_pdf_review",
@@ -3348,9 +3348,9 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1768,
-          1780,
-          1786
+          1778,
+          1790,
+          1796
         ],
         "modules": [
           "chart_source_columns",
@@ -3626,7 +3626,7 @@
         "present": true,
         "lines": [
           645,
-          1872
+          1882
         ],
         "modules": [
           "panel_delivery",
@@ -3831,8 +3831,8 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1617,
-          1624
+          1627,
+          1634
         ],
         "modules": [
           "authored_scene_input",
@@ -4073,7 +4073,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1756
+          1766
         ],
         "modules": [
           "scene_workflow"
@@ -4435,7 +4435,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1969
+          1979
         ],
         "modules": [
           "edit_native",
@@ -5032,7 +5032,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1548
+          1558
         ],
         "modules": [
           "graphical_abstract",
@@ -5099,7 +5099,7 @@
       "dispatch": {
         "present": true,
         "lines": [
-          1862
+          1872
         ],
         "modules": [
           "native_cube_surface"
@@ -9450,7 +9450,7 @@
       ]
     },
     {
-      "line": 1548,
+      "line": 1558,
       "routes": [
         "graphical_abstract",
         "image_placement"
@@ -9462,7 +9462,7 @@
       ]
     },
     {
-      "line": 1584,
+      "line": 1594,
       "routes": [
         "native_scene"
       ],
@@ -9471,7 +9471,7 @@
       ]
     },
     {
-      "line": 1587,
+      "line": 1597,
       "routes": [
         "experimental_device_scene",
         "native_scene"
@@ -9482,7 +9482,7 @@
       ]
     },
     {
-      "line": 1617,
+      "line": 1627,
       "routes": [
         "scene_compile"
       ],
@@ -9491,7 +9491,7 @@
       ]
     },
     {
-      "line": 1624,
+      "line": 1634,
       "routes": [
         "scene_compile"
       ],
@@ -9506,7 +9506,7 @@
       ]
     },
     {
-      "line": 1711,
+      "line": 1721,
       "routes": [
         "crystal_structure"
       ],
@@ -9517,7 +9517,7 @@
       ]
     },
     {
-      "line": 1756,
+      "line": 1766,
       "routes": [
         "scene_workflow"
       ],
@@ -9526,7 +9526,7 @@
       ]
     },
     {
-      "line": 1768,
+      "line": 1778,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -9537,7 +9537,7 @@
       ]
     },
     {
-      "line": 1780,
+      "line": 1790,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -9546,7 +9546,7 @@
       ]
     },
     {
-      "line": 1786,
+      "line": 1796,
       "routes": [
         "reference_figure_reconstruction"
       ],
@@ -9561,7 +9561,7 @@
       ]
     },
     {
-      "line": 1840,
+      "line": 1850,
       "routes": [
         "path_text_edit"
       ],
@@ -9570,7 +9570,7 @@
       ]
     },
     {
-      "line": 1845,
+      "line": 1855,
       "routes": [
         "paper_visual_consistency"
       ],
@@ -9580,7 +9580,7 @@
       ]
     },
     {
-      "line": 1862,
+      "line": 1872,
       "routes": [
         "native_cube_surface"
       ],
@@ -9589,7 +9589,7 @@
       ]
     },
     {
-      "line": 1872,
+      "line": 1882,
       "routes": [
         "rendered_3d_scene"
       ],
@@ -9598,7 +9598,7 @@
       ]
     },
     {
-      "line": 1888,
+      "line": 1898,
       "routes": [
         "paper_visual"
       ],
@@ -9607,7 +9607,7 @@
       ]
     },
     {
-      "line": 1900,
+      "line": 1910,
       "routes": [
         "document_audit"
       ],
@@ -9616,7 +9616,7 @@
       ]
     },
     {
-      "line": 1904,
+      "line": 1914,
       "routes": [
         "manuscript_review"
       ],
@@ -9627,7 +9627,7 @@
       ]
     },
     {
-      "line": 1920,
+      "line": 1930,
       "routes": [
         "origin_delivery"
       ],
@@ -9636,7 +9636,7 @@
       ]
     },
     {
-      "line": 1926,
+      "line": 1936,
       "routes": [
         "document_comparison"
       ],
@@ -9646,7 +9646,7 @@
       ]
     },
     {
-      "line": 1938,
+      "line": 1948,
       "routes": [
         "publication_pdf_review"
       ],
@@ -9658,7 +9658,7 @@
       ]
     },
     {
-      "line": 1969,
+      "line": 1979,
       "routes": [
         "style_audit"
       ],

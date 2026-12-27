@@ -93,6 +93,44 @@ def bind(path, expected_sha, intent):
     return read_bound(path, expected_sha, intent)[1]
 
 
+def _plain_reaction_rows(spec, pages):
+    """An authored A + B → C row uses one reaction arrow. Do not reinterpret electron mechanisms."""
+    if set(spec)-{'pages','style','settings','print_mm','size'}:
+        raise ValueError('Ordinary reaction rows require a self-contained molecular recipe')
+    structures={}; links={}; count=0; frames=0
+    for page in pages:
+        if set(page)-{'kind','title','note','steps','settings','style'} or not isinstance(page.get('steps'),list) or not page['steps']:
+            raise ValueError('Use only declared reaction rows; mechanisms, overlays and additional actions need their own route')
+        for step in page['steps']:
+            if (not isinstance(step,dict) or set(step)-{'reactants','products','label','conditions','gap','relation'}
+                    or step.get('relation','reaction')!='reaction' or not isinstance(step.get('label'),str)):
+                raise ValueError('Each ordinary step needs one forward reaction, not a proposed mechanism or a suppressed plus sign')
+            seen=set();count+=1
+            for side in ('reactants','products'):
+                members=step.get(side)
+                if not isinstance(members,list) or not members:
+                    raise ValueError('Declare the molecules on both sides of each reaction step')
+                for obj in members:
+                    if not isinstance(obj,dict) or set(obj)-{'id','smiles','label','rotation','layout'}:
+                        raise ValueError('Provide molecular identities, not a text surrogate or atom-level overlay')
+                    key,smiles=obj.get('id'),obj.get('smiles')
+                    if not all(isinstance(v,str) and v.strip() for v in (key,smiles)) or key in seen or structures.setdefault(key,smiles)!=smiles:
+                        raise ValueError('Require unique step-local molecule IDs and the same declared structure for each reused ID')
+                    if any(c in smiles for c in '.*>') or any(c.isspace() for c in smiles):
+                        raise ValueError('Declare each complete connected molecule separately; no dot-joined co-reactants or unknown atom')
+                    seen.add(key);frames+=1
+            anchor=next(iter(seen));links.setdefault(anchor,set()).update(seen)
+            for key in seen:links.setdefault(key,set()).add(anchor)
+    reached=set();pending=[next(iter(links))]
+    while pending:
+        current=pending.pop()
+        if current not in reached:
+            reached.add(current);pending.extend(links[current]-reached)
+    if len(reached)!=len(structures):
+        raise ValueError('Molecular rows describe disconnected schemes; do not present them as one synthesis route')
+    return {'step_count':count,'declared_id_count':len(structures),'molecule_occurrences':frames}
+
+
 def new_route_binding(text, paths):
     """One new authored route, optionally editable later, is not a revision of a saved CDX/PPTX."""
     if len(paths)!=1 or paths[0].suffix.lower()!='.json':return None
@@ -114,7 +152,19 @@ def new_route_binding(text, paths):
     try:
         p=paths[0]
         if p.stat().st_size>4*1024**2:raise ValueError('Provide a bounded route recipe (at most 4 MiB)')
-        spec=json.loads(p.read_text('utf-8-sig'));pages=spec.get('pages') if isinstance(spec,dict) else None
+        raw=p.read_bytes()
+        if len(raw)>4*1024**2:raise ValueError('Provide a bounded route recipe (at most 4 MiB)')
+        spec=json.loads(raw.decode('utf-8-sig'));pages=spec.get('pages') if isinstance(spec,dict) else None
+        if isinstance(pages,list) and pages and all(isinstance(pg,dict) and pg.get('kind')=='mechanism' for pg in pages):
+            rows=_plain_reaction_rows(spec,pages)
+            if m['relation']=='双向平衡':
+                raise ValueError('Ordinary forward molecular rows do not establish an equilibrium')
+            for n in (declaration['n'] if declaration else None,m['before'],m['after']):
+                if n and rows['declared_id_count']!=(int(n) if n.isascii() else '一二三四五六七八九'.index(n.replace('两','二'))+1):
+                    raise ValueError('Stated number of structures does not match the distinct declared molecular IDs')
+            if m['one']=='一页' and len(pages)!=1:
+                raise ValueError('Requested one page but the reaction rows declare multiple pages')
+            return {'reaction_rows':dict(rows,source_sha256=sha256(raw).hexdigest(),one_page=m['one']=='一页')}
         if not isinstance(pages,list) or not pages or not all(
                 isinstance(page,dict) and page.get('kind')=='route' and isinstance(page.get('nodes'),list)
                 and page['nodes'] and isinstance(page.get('edges'),list) and page['edges'] for page in pages):
