@@ -61,7 +61,15 @@ group children use their immediate group's coordinate system.
                 raise ValueError('Every custom connection site must contain exactly one position')
             positions.append(sites[0])
         tokens={'l':0,'t':0,'r':w,'b':h,'w':w,'h':h,'hc':w/2,'vc':h/2}
+        # Fractions of the target shape's transform extent, never its path grid.
+        fractions={'wd2':w/2,'wd4':w/4,'hd2':h/2,'hd4':h/4}
+        declared={g.get('name') for table in ('avLst','gdLst')
+                  for g in geometry.findall('{'+A+'}'+table+'/{'+A+'}gd')}
         def coordinate(token):
+            if token in fractions:
+                if token in declared:
+                    raise ValueError('Locally declared connection guide requires a qualified evaluator: '+token)
+                return fractions[token]
             if token in tokens: return tokens[token]
             try: value=float(token)
             except (TypeError,ValueError):
