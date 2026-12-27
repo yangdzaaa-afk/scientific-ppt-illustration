@@ -155,3 +155,25 @@ def test_native_create_then_set_and_reopen_requested_range(tmp_path,edge_event):
     assert result['status']=='succeeded' and sha(original)==before
     native=result['artifacts']['result_1']['metadata']['report']
     assert native['reopened_region'][:2]==pytest.approx([8978,8987]) and native['reopened_ring'][:2]==pytest.approx([8978,8987])
+
+    assert native["reopened_region"][2:] == native["original_region"][2:] == [.2, .5]
+    assert native["reopened_ring"][:2] == pytest.approx([8978, 8987], rel=0, abs=9e-7)
+    assert native["ring_vertical"][1] > 0
+
+
+def test_edge_roundtrip_requires_unchanged_native_geometry_and_exact_live_y():
+    before = dict(sample_event=lens.EDGE_EVENT, linear_y=True, ring=[1, 2, 0., 1.],
+                  ring_vertical=[200., 1024., .5, 1.])
+    live = dict(before, ring=[3, 4, 0., 1.])
+    reopened = dict(live, ring=[3, 4, .00001, 1.00001])
+    assert lens._same_ring_y(before, live)
+    assert lens._same_ring_y(before, reopened, live)
+    assert not lens._same_ring_y(before, reopened)
+    assert not lens._same_ring_y(dict(before, linear_y=False), reopened, live)
+    assert not lens._same_ring_y(dict(before, sample_event=lens.EVENT), reopened, live)
+    assert not lens._same_ring_y(before, dict(live, ring=[3, 4, 0., 1 + .5/1024]), live)
+    for k in range(4):
+        moved = deepcopy(live)
+        moved["ring_vertical"][k] += 1
+        assert not lens._same_ring_y(before, moved)
+        assert not lens._same_ring_y(before, moved, live)

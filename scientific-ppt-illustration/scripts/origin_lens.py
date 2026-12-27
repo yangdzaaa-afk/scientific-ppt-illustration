@@ -335,12 +335,13 @@ def install(op, graph, sheet, region, window, axes=None):
         raise ValueError("Supply a region within the main axes")
     if op.lt_float('spi_lens_ellipse("SampleRing")') != 1:
         raise RuntimeError("Cannot create draggable region")
-    position = (f"SampleRing.x1={x1};SampleRing.x2={x2};SampleRing.y1={y2};SampleRing.y2={y1};"
-                if axes else f"SampleRing.dx={x2-x1};SampleRing.dy={y2-y1};"
-                f"SampleRing.x={(x1+x2)/2};SampleRing.y={(y1+y2)/2};")
+    # Center/diameter setters quantize to page units, even on linear axes.
+    # Use the native scale endpoints for all new lenses. Never rewrite an
+    # existing project's event to convert it to a different coordinate model.
+    position = f"SampleRing.x1={x1};SampleRing.x2={x2};SampleRing.y1={y2};SampleRing.y2={y1};"
     main.lt_exec(f"SampleRing.attach=2;{position}"
                  "SampleRing.color=1;SampleRing.linewidth=2.5;"
-                 f'SampleRing.script$="{EDGE_EVENT if axes else EVENT}";SampleRing.script=4;SampleRing.run();')
+                 f'SampleRing.script$="{EDGE_EVENT}";SampleRing.script=4;SampleRing.run();')
     return bind_window(graph)
 
 
@@ -458,6 +459,13 @@ def _saved_plot_binding(op, graph, bounds):
         for k, v in original.items(): op.set_lt_str(k,v or "")
 
 
+def _native_vertical(ring):
+    values = [ring.get_float(k) for k in ("top", "height", "y", "dy")]
+    if not all(map(math.isfinite, values)) or values[1] <= 0:
+        raise ValueError("Unavailable native ring geometry")
+    return values
+
+
 def _saved_range_state(op, graph, bounds):
     if len(graph)!=2:raise ValueError("Need one existing two-layer SPI lens")
     main,detail=graph[0],graph[1]
@@ -476,7 +484,9 @@ def _saved_range_state(op, graph, bounds):
         by=[ring.get_float("y")+k*ring.get_float("dy")/2 for k in (-1,1)]
     if not all(math.isfinite(v) for v in bx+by) or not (bx[0]<bx[1] and by[0]<by[1]):
         raise ValueError("Unverified saved sampling ring bounds")
-    return dict(state, ring=bx+by, binding=binding, main_axes=[list(main.xlim),list(main.ylim)],
+    linear_y = (main.axis("y").scale == 1 and not main.get_int("y.breaks.count")
+                and not main.get_int("y.reverse"))
+    return dict(state, ring=bx+by, linear_y=linear_y, ring_vertical=_native_vertical(ring), binding=binding, main_axes=[list(main.xlim),list(main.ylim)],
                 legend_text=main.label("Legend").text,
                 sample_event=ring.get_str("script").strip(), detail_event=detail.label("DetailRing").get_str("script").strip())
 
@@ -497,6 +507,28 @@ def _saved_native_session():
     if os.name != "nt":
         raise RuntimeError("A private Windows OriginPro session is required; no saved-project interval was edited")
     return origin_session()
+
+
+def _same_ring_y(before, now, saved=None):
+    a, b = before["ring"][2:], now["ring"][2:]
+    if before.get("ring_vertical") != now.get("ring_vertical"):
+        return False
+    if saved is None:
+        return a == b
+    if saved.get("ring_vertical") != now.get("ring_vertical"):
+        return False
+    if a == b:
+        return True
+    if (before["sample_event"] != EDGE_EVENT or not saved.get("ring_vertical")
+            or not before.get("linear_y")):
+        return False
+    # OPJU serialization can offset y1/y2 even on an untouched ellipse.
+    # Require identical native top, height, center and span AND identical
+    # detail Y limits (caller). Bound edge roundoff below half a drawing unit.
+    height = saved["ring_vertical"][1]
+    span = a[1] - a[0]
+    return (height > 0
+            and all(abs(x-y)*height < abs(span)/2 for x,y in zip(a,b,strict=True)))
 
 
 def set_saved_xrange(source, output, bounds_eV, *, source_sha256):
@@ -534,25 +566,47 @@ def set_saved_xrange(source, output, bounds_eV, *, source_sha256):
                 raise ValueError("Interval outside the current main axis or insufficient numeric precision; no rescale")
             def matches(region):return all(abs(a-b)<=tolerance for a,b in zip(region[:2],(lo,hi)))
             if matches(before["region"]) and matches(before["ring"]):raise ValueError("Current native sampling range already matches; no edit")
-            def check(now):
-                if (not all(matches(now[k]) and now[k][2:]==before[k][2:] for k in ("region","ring")) or
-                        any(now[k]!=before[k] for k in before if k not in ("region","ring")) or fingerprint(op)!=original):
+            if before["sample_event"] == EDGE_EVENT:
+                # Loading leaves a stale page rectangle until an endpoint is
+                # assigned. Normalize on the disposable copy with a no-op X
+                # assignment. Keep the original scale coordinates as guards.
+                graph[0].activate()
+                graph[0].lt_exec("SampleRing.x1=SampleRing.x1;")
+                before["ring_vertical"] = _native_vertical(graph[0].label("SampleRing"))
+            def check(now, *, saved=None):
+                if (not all(matches(now[k]) for k in ("region","ring"))
+                        or now["region"][2:] != before["region"][2:]
+                        or not _same_ring_y(before, now, saved)
+                        or any(now[k]!=before[k] for k in before if k not in ("region","ring","ring_vertical"))
+                        or fingerprint(op)!=original):
                     raise ValueError("Requested native interval or protected window, axes, layers, scripts, sheets or legend changed")
             _set_ring_x(graph[0],before["sample_event"],lo,hi,before["ring"][0])
-            check(_saved_range_state(op,graph,bounds_eV))
+            current = _saved_range_state(op,graph,bounds_eV)
+            # The original move handler copies both axes, including the
+            # serialized Y edge offsets. Undo only that known side effect.
+            if (before["sample_event"] == EDGE_EVENT and current["region"][2:] != before["region"][2:]
+                    and current["region"][2:] == current["ring"][2:] == before["ring"][2:]):
+                bottom, top = before["region"][2:]
+                graph[0].activate()
+                graph[0].lt_exec(f"layer2.y.from={bottom:.17g};layer2.y.to={top:.17g};")
+                current = _saved_range_state(op,graph,bounds_eV)
+            check(current)
             if not op.save(str(candidate)):raise RuntimeError("Cannot save native sampling range")
             del graph,graphs
             op.new()
             if not op.open(str(candidate)) or len(graphs:=op.graph_list("p"))!=1 or graphs[0].name!=name:
                 raise ValueError("Cannot reopen the same unique graph")
             graph=graphs[0];graph.activate()
-            after=_saved_range_state(op,graph,bounds_eV);check(after)
+            after=_saved_range_state(op,graph,bounds_eV);check(after, saved=current)
             del graph,graphs
         if sha256(source.read_bytes()).hexdigest()!=source_sha256:raise ValueError("Source changed before publication")
         os.link(candidate,output)
     return dict(mode="saved_sample_x_range",source_sha256=source_sha256,output_sha256=sha256(output.read_bytes()).hexdigest(),
                 graph=name,requested_x_eV=list(bounds_eV),actual_x_unit=unit,original_region=before["region"],
-                reopened_region=after["region"],reopened_ring=after["ring"],data_sha256=original,selection="unique pre-existing two-layer SPI lens",
+                reopened_region=after["region"],reopened_ring=after["ring"],
+                original_ring=before["ring"],ring_vertical=after.get("ring_vertical"),
+                serialized_y_offsets=[a-b for a,b in zip(after["ring"][2:],before["ring"][2:])],
+                data_sha256=original,selection="unique pre-existing two-layer SPI lens",
                 written="sample ring X bounds on new copy",mouse_drag="not_tested",native_reopened=True)
 
 
@@ -657,11 +711,8 @@ def build(source, output, region, window, *, axes=None, columns=None):
             shifted = verify(graph)
             if shifted[0] <= initial[0]:
                 raise ValueError("Native drag event failed after reopen")
-            if axes:
-                graph[0].lt_exec("SampleRing.x2=SampleRing.x2-(SampleRing.x2-SampleRing.x1)*0.2;"
-                                 "SampleRing.y1=SampleRing.y1-(SampleRing.y1-SampleRing.y2)*0.2;")
-            else:
-                graph[0].lt_exec("SampleRing.dx=SampleRing.dx*0.8;SampleRing.dy=SampleRing.dy*0.8;")
+            graph[0].lt_exec("SampleRing.x2=SampleRing.x2-(SampleRing.x2-SampleRing.x1)*0.2;"
+                             "SampleRing.y1=SampleRing.y1-(SampleRing.y1-SampleRing.y2)*0.2;")
             resized = verify(graph)
             if any(resized[i+1] - resized[i] >= shifted[i+1] - shifted[i] for i in (0, 2)):
                 raise ValueError("Native resize event failed after reopen")
