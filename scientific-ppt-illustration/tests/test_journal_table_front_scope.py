@@ -130,3 +130,80 @@ def test_explicit_local_role_which_only_occurs_in_data_cells_blocks_entire_bundl
     state=run_request(FORMAT,sources=src,destination=dst)
     assert state["status"] != "succeeded" and not dst.exists() and before==list(map(HASH,src))
     assert "table cell" in str(state)
+
+def abstract_fixture(folder, boundary, style_roles, *, si_tail=False):
+    from io import BytesIO
+    from PIL import Image
+    main,si=folder/"main.docx",folder/"SI.docx"
+    d=Document();d.add_paragraph("Calibrated detector response","Title")
+    tbl=d.add_table(2,2);tbl.cell(0,0).text="Run";tbl.cell(0,1).text="Signal (nA)"
+    tbl.cell(1,0).text="Control";tbl.cell(1,1).text="0.0625"
+    pix=BytesIO();im=Image.new("RGB",(42,24),"white")
+    for i in range(3,37):im.putpixel((i,21-i//2),(80,70,60))
+    im.save(pix,"PNG");d.add_picture(BytesIO(pix.getvalue()));d.add_paragraph("Figure 1. Calibration trace.","Caption")
+    d.add_heading("Abstract",1)
+    abstract="Response measurement. "+"signal "*38   # exactly 40 words
+    body="The acquisition record was independently checked. "+"detector "*238  # 244 words
+    if boundary=="styled":
+        d.styles.add_style("Abstract", WD_STYLE_TYPE.PARAGRAPH)
+        d.add_paragraph(abstract,"Abstract");d.add_paragraph(body,"Abstract")
+    else:
+        d.add_paragraph(abstract)
+        if boundary=="heading":d.add_heading("Results",1)
+        elif boundary=="keywords":d.add_paragraph("Keywords: detector; sampling")
+        if boundary!="single":d.add_paragraph(body)
+    d.save(main)
+    d=Document();d.add_paragraph("Supporting measurements","Title")
+    d.add_picture(BytesIO(pix.getvalue()));d.add_paragraph("Figure S1. Supporting calibration trace.","Caption")
+    if si_tail:
+        d.add_heading("Abstract",1);d.add_paragraph("One unmarked paragraph.");d.add_paragraph("Another paragraph.")
+    d.save(si);style=folder/"style.json";style.write_text(json.dumps({"roles":style_roles}));return [main,si,style]
+
+def protected_xml(doc):
+    with ZipFile(doc) as z:
+        root=ET.fromstring(z.read("word/document.xml"))
+        canon=lambda n:ET.tostring(n,method="c14n",exclusive=True)
+        return dict(
+            media={n:z.read(n) for n in z.namelist() if n.startswith('word/media/') or n.endswith('.rels')},
+            tables=[canon(e) for e in root.iter('{*}tbl')],drawings=[canon(e) for e in root.iter('{*}drawing')],
+            prose=[canon(p) for p in root.iter('{*}p') if ''.join(p.itertext()).startswith(('Response measurement.','The acquisition record'))],
+        )
+
+@pytest.mark.parametrize('boundary,over',[('ambiguous',False),('heading',False),('keywords',False),('styled',True),('single',False)])
+def test_joint_abstract_count_agrees_with_front_extraction_boundaries(tmp_path,boundary,over):
+    src=abstract_fixture(tmp_path,boundary,{'abstract':{'size_pt':17}},si_tail=boundary=='heading')
+    before=list(map(HASH,src));r=report(J,src[:2]);selected=report(GET,src[:1])
+    hits=[f['observed'] for f in r['findings'] if f['code']=='word_count_mismatch' and f['role']=='abstract']
+    assert hits==([284] if over else [])
+    cov=r['rule_coverage']
+    if boundary=='ambiguous':
+        full=build_index(src[0])
+        assert len(full['front_matter']['abstract'])==2 and 'provisional role candidates' in full['front_matter_review']['abstract']
+        assert sum(bool(row.get('uncertain_abstract_end')) for row in full['paragraphs'])==2
+        assert not selected['front_matter']['abstract'] and 'abstract' in selected['needs_review']
+        assert ['abstract','words'] not in cov['evaluated']
+        assert any(p['role']=='abstract' and p['property']=='words' and 'Confirm its end' in p['reason'] for p in cov['pending'])
+    else:
+        assert ['abstract','words'] in cov['evaluated']
+        assert len(" ".join(selected["front_matter"]["abstract"]).split())==(284 if over else 40)
+    assert r['companion']['source_sha256']==HASH(src[1]) and before==list(map(HASH,src))
+
+@pytest.mark.parametrize('scope',['abstract','mixed','title','bounded'])
+def test_local_style_no_partial_application_to_an_unmarked_abstract_tail(tmp_path,scope):
+    roles={'title':{'size_pt':19}} if scope=='title' else {'abstract':{'size_pt':17}}
+    if scope=='mixed':roles['title']={'size_pt':19}
+    src=abstract_fixture(tmp_path,'heading' if scope=='bounded' else 'ambiguous',roles);before=list(map(HASH,src))
+    out=tmp_path/'review';state=run_request(FORMAT,sources=src,destination=out)
+    assert before==list(map(HASH,src))
+    if scope in ('abstract','mixed'):
+        assert state['status']!='succeeded' and 'Confirm its end' in str(state) and not out.exists()
+        return
+    assert state['status']=='succeeded' and HASH(out/'SI.docx')==before[1]
+    main=out/'main.docx';doc=Document(main);s=protected_xml(src[0]);t=protected_xml(main)
+    assert s['media']==t['media'] and s['tables']==t['tables'] and s['drawings']==t['drawings']
+    if scope=='title':
+        assert len(s['prose'])==2 and s['prose']==t['prose']
+        assert doc.paragraphs[0].style.name.startswith('SPI title')
+    else:
+        assert next(p for p in doc.paragraphs if p.text.startswith('Response measurement')).style.name.startswith('SPI abstract')
+        assert next(p for p in doc.paragraphs if p.text.startswith('The acquisition record')).style.name=='Normal'

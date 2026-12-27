@@ -630,6 +630,18 @@ def _paragraphs(root, styles, cascade, default, *, citation_scope=True):
             "format": format_info, "run_format": _run_format(paragraph, effective, cascade),
         })
     _front_matter_heuristics(rows)
+    # Mark the same uncertain boundary for extraction, journal counts and
+    # tracked formatting. Preserve the original text and role evidence.
+    tail = []
+    for row in reversed(rows):
+        if row["container"] != "body" or not row["text"].strip():
+            continue
+        if row["basis"] != "in abstract block":
+            break
+        tail.append(row)
+    if len(tail) > 1:
+        for row in tail:
+            row["uncertain_abstract_end"] = True
     return rows
 
 
@@ -761,6 +773,10 @@ def check_readonly_docx(source):
         raise ValueError("The supplied DOCX is not a readable Word package") from exc
 
 
+_ABSTRACT_END_REVIEW = ("Multiple unmarked paragraphs follow an abstract heading up to the end of the main story. "
+                        "Confirm its end or use an explicit abstract style.")
+
+
 _TABLE_FRONT_REVIEW = ("Front-matter-like text was found in a table cell only. "
                        "Confirm the exact cell if this is a front-page layout table; "
                        "table data is not manuscript-level metadata by default.")
@@ -793,23 +809,9 @@ def build_index(source, *, front_fields=(), native_refs=False, revision_prefligh
             selected = _front_matter(paragraphs, front_fields)
             review = {row["role"]: _TABLE_FRONT_REVIEW for row in paragraphs
                       if table_front_candidate(row) and row["role"] in selected and not selected[row["role"]]}
-            if "abstract" in selected:
-                # A bare "Abstract" heading may leave every remaining *unstyled*
-                # paragraph classified as abstract. Never emit a long guessed
-                # tail as if the author marked its end. Explicit Abstract styles
-                # and marked endings retain their complete, untruncated contents.
-                inferred_tail = 0
-                for row in reversed(paragraphs):
-                    if row["container"] != "body" or not row["text"].strip():
-                        continue
-                    if row["basis"] != "in abstract block":
-                        break
-                    inferred_tail += 1
-                if inferred_tail > 1:
-                    selected["abstract"] = []
-                    review["abstract"] = ("Multiple unmarked paragraphs follow an abstract heading up to the "
-                                          "end of the main story. Confirm its end or use an explicit abstract "
-                                          "style; the uncertain range is not returned.")
+            if "abstract" in selected and any(row.get("uncertain_abstract_end") for row in paragraphs):
+                selected["abstract"] = []
+                review["abstract"] = _ABSTRACT_END_REVIEW + " The uncertain range is not returned."
             return {"schema": "scientific-manuscript-front-fields-v1", "source": str(path),
                     "source_sha256": hashlib.sha256(data).hexdigest(), "requested_fields": list(selected),
                     "front_matter": selected, "not_identified": [k for k, v in selected.items() if not v and k not in review],
@@ -852,6 +854,8 @@ def build_index(source, *, front_fields=(), native_refs=False, revision_prefligh
         "source_sha256": hashlib.sha256(data).hexdigest(),
         "paragraphs": paragraphs,
         "front_matter": _front_matter(paragraphs, _FRONT_ROLES),
+        **({"front_matter_review": {"abstract": _ABSTRACT_END_REVIEW + " Full index retains provisional role candidates, not a confirmed abstract."}}
+           if any(row.get("uncertain_abstract_end") for row in paragraphs) else {}),
         "tables": tables,
         **({"table_position_review":table_review} if table_review else {}),
         "fields": fields, **refs,

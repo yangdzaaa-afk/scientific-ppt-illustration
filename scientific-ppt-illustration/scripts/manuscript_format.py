@@ -23,6 +23,7 @@ from manuscript_semantics import (
     W,
     _cascade,
     _properties,
+    _ABSTRACT_END_REVIEW,
     _TABLE_FRONT_REVIEW,
     table_front_candidate,
     build_index,
@@ -214,6 +215,8 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
     index = build_index(source)
     if explicit_front_roles:
         rows = index["paragraphs"]
+        if "abstract" in explicit_front_roles and any(row.get("uncertain_abstract_end") for row in rows):
+            raise ValueError("abstract: " + _ABSTRACT_END_REVIEW)
         nested_only = ({r["role"] for r in rows if table_front_candidate(r) and r["text"].strip()}
                        - {r["role"] for r in rows if r["container"] == "body" and r["text"].strip()})
         if unresolved := nested_only.intersection(explicit_front_roles):
@@ -258,6 +261,9 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
     validated = set()
     for row, p in zip(index["paragraphs"], list(root.iter(W + "p")), strict=True):
         i, role = row["paragraph"], row["role"]
+        if role in rules and row.get("uncertain_abstract_end"):
+            blocked[i] = _ABSTRACT_END_REVIEW
+            continue
         if not row["text"].strip() or role not in rules or table_front_candidate(row):
             continue
         matched += 1
