@@ -429,9 +429,15 @@ def _discover(request: str, *, limit: int = 8, sources=None,
 
     # A pure vector-conversion request has an authoritative drawing source. Do
     # not route an authored reaction SVG to SMILES inference or raster tracing.
-    svg_source = (len(source_paths)==1 and source_paths[0].suffix.lower()==".svg" and not pending_chain
-                  and not chain and _authored_svg_request(request))
-    if svg_source:
+    single_svg = len(source_paths)==1 and source_paths[0].suffix.lower()==".svg" and not pending_chain and not chain
+    svg_issue=None
+    if single_svg:
+        from svg_conversion_request import component_request
+        component=component_request(request)
+        svg_issue=(component or {}).get("issue")
+        if component is not None and repeated_attachments:
+            svg_issue="请只提供一次原始 SVG，避免把多份或重复输入当成同一幅图。"
+    if single_svg and (svg_issue or _authored_svg_request(request)):
         routed=route("编译 Scene IR")
         routed.update(query=request,source_context="provided_vector_svg")
     elif len(source_paths)==1 and source_paths[0].suffix.lower()==".emf" and not chain and not pending_chain:
@@ -467,7 +473,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed = route("执行谱图修改")
     contact_policy = None
     reference_inspection = None
-    source_role_issue = (new_route or {}).get("issue") or field_refresh_issue or (saved_print.get("issue") if saved_print else None)
+    source_role_issue = svg_issue or (new_route or {}).get("issue") or field_refresh_issue or (saved_print.get("issue") if saved_print else None)
     if (routed["route"]=="origin_batch" and source_paths and any(p.suffix.lower() in {".csv",".tsv",".txt",".xlsx"} for p in source_paths)
             and re.search(r"(?:不要|不得|禁止|(?<!分)别|不)\s*(?:使用|用|打开|启动|调用)\s*Origin(?:Pro)?(?![a-z])",_unquoted_text(request),re.I)):
         source_role_issue="原请求明确不使用 Origin；不能用批量建工程替代被禁止的原生建图操作。"

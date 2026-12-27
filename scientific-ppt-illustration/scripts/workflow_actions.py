@@ -1650,8 +1650,14 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             from svg_import import import_svg, MAX_BYTES
 
             if source.stat().st_size > MAX_BYTES: raise ValueError("SVG source exceeds 1 MB limit")
-            from svg_conversion_request import conversion_mode
-            mode=conversion_mode(manifest.metadata.get("request_text","")) if manifest else None
+            from svg_conversion_request import component_request, conversion_mode, verify_component_dashes
+            text=manifest.metadata.get("request_text","") if manifest else ""
+            component=component_request(text)
+            if component is not None and (component.get("issue") or len(frozen)!=1 or len(manifest.metadata["sources"])!=1
+                    or any(args.get(k) for k in ("operations","assemble","renderer","allow_host"))
+                    or (destination.suffix and destination.suffix.lower()!=".pptx")):
+                raise ValueError(component.get("issue") or "只转换一份 SVG 到新 PPTX 或新输出目录；不合并其他操作。")
+            mode=conversion_mode(text)
             svg_source_bytes=source.read_bytes()
             if mode=="native-approximation" and (len(manifest.metadata["sources"])!=1 or
                     (destination.suffix and destination.suffix.lower()!=".pptx")):
@@ -1661,6 +1667,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                                 gradient_mode="native-approximation" if mode=="native-approximation" else "strict")
             if loaded['metadata']['source_sha256'] != frozen[source]:
                 raise ValueError('Supplied SVG differs from the frozen source')
+            verify_component_dashes(component,loaded)
         elif args.get("authored_scene"):
             from authored_scene_input import read
             if destination.suffix and destination.suffix.lower()!=".pptx":

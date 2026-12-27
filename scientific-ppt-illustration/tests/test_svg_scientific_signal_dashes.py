@@ -91,6 +91,8 @@ def test_attached_vector_reference_preservation_is_not_a_local_edit(tmp_path):
 @pytest.mark.parametrize('request_text',[
     '请把这张SVG原样转为原生可编辑PPT，保留三种信号虚线各自的实段与间隙',
     '按参考图忠实重建为原生可编辑PPT，保留配色和多种虚线的实段与间隙以及文字',
+    '把这张 SVG 转成能拆开的 PPT。',
+    '把这张 SVG 转成能拆开的 PPT。三种虚线原来各有各的长短和间隔，别变成同一种线。',
 ])
 def test_whole_preservation_properties_bind_and_retain_native_dash_patterns(tmp_path,request_text):
     src=tmp_path/'signals.svg'
@@ -111,3 +113,26 @@ def test_whole_preservation_properties_bind_and_retain_native_dash_patterns(tmp_
                [('400000','150000')],[('200000','100000')],[('300000','200000'),('100000','200000')]]
     for extra in ('以及反转箭头','与换成直线','、再加一条信号线'):
         assert conversion_mode(request_text+extra) is None
+
+def test_component_destination_does_not_grant_other_actions_or_guess_source_styles(tmp_path):
+    from svg_conversion_request import emf_conversion_requested
+    q='把这张 SVG 转成能拆开的 PPT。'
+    src=tmp_path/'one.svg';src.write_text(doc(wire('M10 20h90','stroke-dasharray="8 3"')+
+                                               wire('M10 45h90','stroke-dasharray="8 3 8 3"')))
+    original=src.read_bytes()
+    # Two paths, the same repeating dash/gap cycle: don't invent a second style.
+    for i,(phrase,expected) in enumerate([
+        (q+'保留两种虚线各自的实段与间隙。','失败：虚线'),
+        (q+'保留虚线但把箭头改成红色。','源属性未绑定'),
+        ('只想了解能不能'+q,'非转换'),('把已有 PPT 里的 SVG 组拆开。','非转换'),
+        ('把这张 SVG 当图片嵌入 PPT。','非转换')]):
+        dst=tmp_path/f'no-{i}.pptx';state=run_request(phrase,sources=[src],destination=dst)
+        assert state['status']!='succeeded' and not dst.exists() and src.read_bytes()==original
+        if expected=='失败：虚线':
+            assert any('1 种' in (n.get('error') or '') for n in state['nodes'])
+        elif expected=='源属性未绑定':
+            assert '附加条件未绑定' in str(state['action_registry']['missing_parameters'])
+        else:assert conversion_mode(phrase) is None
+    duplicate=tmp_path/'duplicate.pptx'
+    assert run_request(q,sources=[src,src],destination=duplicate)['status']!='succeeded' and not duplicate.exists()
+    assert not emf_conversion_requested(q.replace('SVG','EMF'))

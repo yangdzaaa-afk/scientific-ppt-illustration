@@ -60,11 +60,63 @@ def gradient_receipt(scene):
                        'After native remapping a saved stop position can differ from its SVG offset.'}
 
 
+# A component-editability phrase is a property of the *new destination*.
+# It is not authority to ungroup a saved slide, trace a bitmap or edit source art.
+_SVG_SOURCE_TRANSFER = (r"(?:请)?(?:把|将)?(?:这张|这幅|此|这份)?(?:有机反应|反应|化学|催化)?"
+    r"(?:机理图?|方案|图稿|矢量图)?svg(?:矢量图|原图|文件)?(?:原样|忠实)?"
+    r"(?:转成|转换成|转换为|转为|导入为)")
+_COMPONENT = re.compile(_SVG_SOURCE_TRANSFER +
+    r"(?:可(?:以)?|能(?:够)?)(?:拆(?:开|分)(?:编辑)?|分开编辑|逐个编辑)(?:的)?(?:原生)?(?:pptx?|powerpoint)"
+    r"(?:[。.;；,，:：](.*?))?[。.]*")
+_DASH_OBSERVATION = re.compile(r"(?:(?P<n>[1-9]|[一二两三四五六七八九])种)?虚线(?:原来)?"
+    r"(?:各自的|各有各的)(?:长短|实段)(?:和|与)(?:间隔|间隙)(?:[,，](?:别|不要)变成同一种线)?")
+_COMPONENT_HELP = "可把这一份 SVG 转为原生可编辑对象；附加条件未绑定。请分开说明要保持的来源属性和额外改动；没有写出文件。"
+
+
+def component_request(request):
+    """None: no such conversion. Otherwise consume the entire instruction or hold."""
+    if len(request)>4096:return None
+    text="".join(request.casefold().split())
+    m=_COMPONENT.fullmatch(text)
+    if not m:return None
+    tail=m[1] or ""
+    if not tail:return {}
+    dash=_DASH_OBSERVATION.fullmatch(tail)
+    if not dash and not _preservation_clauses(tail):return {"issue":_COMPONENT_HELP}
+    if "虚线" not in tail:return {}
+    # Several strokes may carry the same dash/gap cycle. A stated count
+    # describes styles, never the number of paths and never geometry to add.
+    counts=set()
+    for token in re.findall(r"([1-9一二两三四五六七八九])种(?:信号)?虚线",tail):
+        counts.add(int(token) if token.isascii() else "一二三四五六七八九".index(token.replace("两","二"))+1)
+    if len(counts)>1:return {"issue":_COMPONENT_HELP}
+    return {"dash_families":next(iter(counts),None)}
+
+
+def verify_component_dashes(intent,scene):
+    """Count distinct authored dash/gap cycles at slide scale, not curve objects."""
+    if not intent or "dash_families" not in intent:return
+    from decimal import Decimal
+    styles=set()
+    def walk(nodes):
+        for n in nodes:
+            st=n.get("style",{});dash=st.get("line_dash")
+            if dash:
+                pairs=tuple(Decimal(str(st["line_width"]))*v for v in dash)
+                styles.add(pairs[:2] if len(pairs)==4 and pairs[:2]==pairs[2:] else pairs)
+            walk(n.get("children",()))
+    walk(scene["objects"])
+    if not styles or (intent["dash_families"] is not None and len(styles)!=intent["dash_families"]):
+        raise ValueError(f"源 SVG 可绑定的原生虚线实段/间距有 {len(styles)} 种，与要求不符；不补画或统一线型。")
+
+
 def conversion_mode(request):
     """Only an explicit conversion; do not quietly discard an additional chemistry edit."""
     # An outline is a filled, editable shape, NOT an editable centerline with
     # a native pen width. Only a complete conversion with a positive suffix
     # authorizes that trade; never strip arbitrary modifiers or extra actions.
+    component=component_request(request)
+    if component is not None:return None if component.get('issue') else 'strict'
     choice='strict'
     suffix=re.fullmatch(r'(.+?)[,，;；]\s*(?:仅)?(?:把|将)?(?:非等比|非均匀)(?:变换的?)?描边'
                         r'(?:展开|转换|转)(?:为|成)(?:独立)?可编辑轮廓[。.]?',request.strip())
@@ -75,9 +127,7 @@ def conversion_mode(request):
         request=gradient;choice='native-approximation'
     elif suffix or english:request=(suffix or english)[1];choice='outline'
     compact = "".join(request.lower().split())
-    zh = (r"(?:请)?(?:把|将)?(?:这张|这幅|此|这份)?(?:有机反应|反应|化学|催化)?"
-          r"(?:机理图?|方案|图稿|矢量图)?svg(?:矢量图|原图|文件)?(?:原样|忠实)?"
-          r"(?:转成|转换成|转换为|转为|导入为)(?:可编辑)?(?:的)?(?:原生)?(?:pptx?|powerpoint)"
+    zh = (_SVG_SOURCE_TRANSFER + r"(?:可编辑)?(?:的)?(?:原生)?(?:pptx?|powerpoint)"
           r"(?:原生对象|原生图形)?[。.]?")
     en = (r"(?:please )?(?:convert|import) (?:this |the )?(?:chemical |reaction )?"
           r"svg(?: file)? (?:to|as|into) (?:an? )?(?:editable |native ){1,2}(?:pptx?|powerpoint)"
@@ -99,4 +149,5 @@ def emf_conversion_requested(request):
     """
     if re.search('svg',request,re.I):
         return False
-    return conversion_mode(re.sub('emf','SVG',request,flags=re.I)) == 'strict'
+    mapped=re.sub('emf','SVG',request,flags=re.I)
+    return component_request(mapped) is None and conversion_mode(mapped) == 'strict'
