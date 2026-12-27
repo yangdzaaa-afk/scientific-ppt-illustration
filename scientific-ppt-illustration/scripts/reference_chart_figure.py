@@ -109,6 +109,31 @@ def _native_legend(config):
     return pos
 
 
+def _legend_after_series_edit(clause):
+    """Only an explicit series-edit condition AND an automatic legend outcome.
+
+    Scoping both parts to the same complete, unquoted statement avoids treating
+    a legend redraw request, a change to the axes, or a negated wish as a live key.
+    """
+    edits=r"(?:改名|重命名|改色|换色|更改线型|修改线型|更换标记)"
+    fields=r"(?:名称|名字|颜色|线型|标记)"
+    zh_list=lambda token: token+rf"(?:(?:、|或|和|及){token})*"
+    series=r"(?:一条|某条|一个|某个)?(?:曲线|系列)"
+    action=rf"(?:(?:给)?{series}{zh_list(edits)}|(?:修改|更改|改变){series}的?{zh_list(fields)})"
+    cond=rf"(?:当|在)?(?:我|我们)?{action}(?:以后|之后|后|时)"
+    effect=r"(?:对应的)?图例(?:也)?(?:应当|应该|必须|需要|应|须|要)?(?:自动|同步|随之)(?:更新|改变|变化)"
+    # Allow the condition either before or after the outcome; do not span another instruction.
+    if re.fullmatch(rf"{cond}[，,]?{effect}|{effect}[，,]?{cond}",re.sub(r"\s+","",clause)):
+        return True
+    verbs=r"(?:rename|recolou?r|restyle)"
+    target=r"(?:(?:a|the|one|any) (?:chart )?series)"
+    cond=rf"(?:when|after) (?:i|we|you) {verbs}(?: (?:or|and) {verbs})* {target}"
+    effect=(r"(?:the|its|that) (?:chart )?legend (?:should|must|needs to) (?:also )?"
+            r"(?:update automatically|automatically update|stay in sync)")
+    text=" ".join(clause.split())
+    return bool(re.fullmatch(rf"{cond},? {effect}|{effect},? {cond}",text))
+
+
 def bind_live_legend(spec, request):
     """Bind explicit live-key intent to this reviewed chart only, never move a detached key silently."""
     config=spec.get("chart_figure")
@@ -137,7 +162,11 @@ def bind_live_legend(spec, request):
                  r"(?:tracks?|follows?) (?:the )?(?:chart )?series")
     requested_position=None
     for clause in re.split(r"[。；;.!?！？\n]", instruction):
-        active=False
+        after_edit=_legend_after_series_edit(clause)
+        # An explicitly reviewed key per chart already follows its own series;
+        # an unplaced edit condition neither requests a shared key nor moves it.
+        if after_edit and isinstance(config.get("native_legend"),dict):continue
+        active=after_edit
         for hit in re.finditer(affirmative,clause):
             before=clause[:hit.start()]
             if re.search(r"(?:不要|不能|禁止|不使用|不采用|不用|\bdo not|\bdon['’]t|\bnever|\bwithout)"

@@ -120,3 +120,61 @@ def test_multi_panel_live_request_cannot_silently_return_two_right_keys(tmp_path
     with ZipFile(ordinary/'figure.pptx') as z:
         for chart in ('ppt/charts/chart1.xml','ppt/charts/chart2.xml'):
             assert ET.fromstring(z.read(chart)).xpath('//c:legend/c:legendPos/@val',namespaces=N)==['r']
+
+
+@pytest.mark.parametrize("clause", [
+    "系列改名或改色后，图例也要自动更新。",
+    "当我们修改曲线的名称、颜色或线型时，对应的图例应该同步更新。",
+    "在给某个系列重命名之后，图例应随之变化。",
+    "When I rename or recolor a series, its legend should update automatically.",
+    "The chart legend must stay in sync after we restyle the chart series.",
+    "After you recolour one series the legend needs to automatically update.",
+])
+def test_series_edit_condition_cannot_deliver_a_detached_key(tmp_path,clause):
+    ref,cfg,s=fixture(tmp_path)
+    s['chart_figure']['shared_legend']=[.03,.01,.9,.06];cfg.write_text(json.dumps(s))
+    before=(ref.read_bytes(),cfg.read_bytes())
+    q="按参考图重建可编辑 PPT。"+clause;dest=tmp_path/"unused"
+    result=run_request(q,sources=[ref,cfg],destination=dest)
+    assert result['status']!='succeeded' and "shared_legend" in str(result)
+    assert not dest.exists() and before==(ref.read_bytes(),cfg.read_bytes())
+
+
+@pytest.mark.parametrize("clause",[
+    "系列改名后，图例不必自动更新。",
+    "把线宽改细后，图例也要自动更新。",
+    "系列改名后，坐标轴也要自动更新。",
+    "图注写“系列改名或改色后，图例也要自动更新”。",
+    "When I rename a series, the legend should not update automatically.",
+    "The legend must stay in sync after we restyle the axis.",
+    "When I rename a series, the caption should update automatically.",
+    'Quote “When I rename a series, its legend should update automatically.”',
+])
+def test_condition_needs_both_the_authored_series_edit_and_affirmative_key(tmp_path,clause):
+    _,_,s=fixture(tmp_path);s['chart_figure']['shared_legend']=[.03,.01,.9,.06]
+    assert bind_live_legend(s,clause) is s
+
+
+def test_reviewed_chart_owned_keys_are_not_replaced_or_repositioned(tmp_path):
+    _,_,s=fixture(tmp_path);c=s['chart_figure']
+    q="After we restyle a series, the legend must stay in sync."
+    assert bind_live_legend(s,q) is s  # native default right
+    c['native_legend']='bottom'
+    assert bind_live_legend(s,q) is s
+    c['panels'].append(copy.deepcopy(c['panels'][0]));c['native_legend']={'each':'left'}
+    assert bind_live_legend(s,q) is s
+
+
+def test_preserved_shared_key_is_not_a_request_to_recolor_a_saved_bundle(tmp_path):
+    from shared_chart_series_edit import requested
+    ref,cfg,s=fixture(tmp_path);s['chart_figure']['shared_legend']=[.03,.01,.9,.06];cfg.write_text(json.dumps(s))
+    source=cfg.read_bytes();q="按参考图重建可编辑 PPT。保留原来独立的共享图例，不要求随系列改色。"
+    assert requested(q) is None
+    out=tmp_path/"custom";assert run_request(q,sources=[ref,cfg],destination=out)['status']=='succeeded'
+    c,sl,_=inspect(out/'figure.pptx')
+    assert not c.xpath('//c:legend',namespaces=N) and 'legend 1 label' in sl.xpath('//p:cNvPr/@name',namespaces=N)
+    assert cfg.read_bytes()==source
+    extra=q+"请把所有面板和共享图例中系列“Outlet”的颜色改为#AA0011。"
+    assert requested(extra) is not None
+    assert run_request(extra,sources=[ref,cfg],destination=tmp_path/'forbidden')['status']!='succeeded'
+    assert not (tmp_path/'forbidden').exists()

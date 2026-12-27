@@ -20,7 +20,11 @@ BOUNDARY = "Explicit saved chart-group edit only; preserved XLSX/data and chart 
 def requested(text):
     if re.search(r"origin(?:pro)?|\.opju?\b",re.sub(r'[“"][^”"\n]+[”"]',"",text),re.I):return None
     if not re.search(r"(?:共享|共用)图例",text) or not re.search(r"系列|曲线",text):return None
-    if not re.search(r"改为|改成|设为|设置为|换为|改色",text):return None
+    # "保留共享图例，不要求随系列改色" waives future synchronization;
+    # the word 改色 in that opt-out is not a current saved-group edit.
+    # Keep any actual operation outside the complete bounded clause.
+    cue_text=re.sub(r"(?:^|(?<=[。；;，,]))\s*(?:不要求|不需要|不必|无需)(?:图例)?(?:自动)?跟?随(?:系列|曲线)(?:改名[或和、])?改色\s*(?=[。；;，,]|$)","",text)
+    if not re.search(r"改为|改成|设为|设置为|换为|改色",cue_text):return None
     issue={"issue":"指定整个共享系列、精确名称及一种修改（#RRGGBB 或线型）；不会只改一个面板、猜选系列或执行额外操作。"}
     # Only discard a copy-recipient marker, never an arbitrary leading instruction.
     q=re.sub(r'^\s*给(?:合作者|同事|审稿人|编辑)的另存版[：:]\s*','',text.strip())
