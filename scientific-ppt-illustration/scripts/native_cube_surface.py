@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 _NUMBER = r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?'
-_LEVEL = re.compile(r'(?:等值面阈值|等值面值|等值面|等值|阈值|iso(?:surface)?[ _-]?level|isovalue|level|threshold)\s*(?:设为|设置为|取值|取|为|at|of|[=:：])?\s*(±|\+/-|正负)?\s*(' + _NUMBER + r')(?![A-Za-z0-9_.])', re.I)
+_LEVEL = re.compile(r'(?:等值面阈值|等值面值|等值面|等值|阈值|iso(?:surface)?[ _-]?level|isovalue|level|threshold)\s*(?:分别为|设为|设置为|取值|取|为|at|of|[=:：])?\s*(±|\+/-|正负)?\s*(' + _NUMBER + r')(?![A-Za-z0-9_.])', re.I)
 _SIGNED = re.compile(r'(?:±|\+/-|正负)\s*(' + _NUMBER + r')(?![A-Za-z0-9_.])')
 _NATIVE = r'(?:原生|native|逐面(?:编辑|修改)|可编辑(?:的)?(?:面片|三角形))'
 _VOLUME = r'(?:\bcube\b|gaussian\s*cube|\.cub\b|等值面|isosurface)'
@@ -28,24 +28,49 @@ def native_request(request):
                 and not re.search(_RENDER, re.sub(_NEG + _RENDER, '', q, flags=re.I), re.I)
                 and not re.search(r'参考图|截图|只读|仅检查|不要(?:生成|绘制|画)|do not (?:build|draw)', q, re.I))
 
-def request_level(request):
-    """Extract a clearly labelled single isovalue or symmetric signed magnitude."""
-    request = request.replace('−','-')
-    matches = list(_LEVEL.finditer(request))
-    positive_text = re.sub(_NEG + r'(?:正负(?:双)?等值面|positive and negative isosurfaces)', '', request, flags=re.I)
-    symmetric = bool(re.search(r'正负(?:双)?等值面|(?:正、负|正负两(?:个|种))等值面|positive and negative isosurfaces',positive_text,re.I))
+_SCALAR_UNIT = r'(?:a\.u\.|e(?:lectron(?:s)?)?\s*/\s*(?:Å|angstrom|bohr)(?:\^?3|³)|(?:Å|angstrom|bohr)(?:\^?-3|⁻³))(?![A-Za-z0-9/])'
+_MORE = r'\s*(?:'+_SCALAR_UNIT+r'\s*)?(、|[,，]|and\b|以及|和|与|及|&|至|到|to\b|[~～–/])\s*'
+_NEXT_LEVEL = re.compile(_MORE+r'('+_NUMBER+r')(?![A-Za-z0-9_.])',re.I)
+_NUMERIC_TAIL = re.compile(_MORE+r'(?=[+-]?(?:\d|[.]\d)|±)',re.I)
+
+
+def _levels(request):
+    """Only opposite explicitly signed numbers with exactly equal magnitude define one pair."""
+    from decimal import Decimal
+    request=request.replace('−','-')
+    matches=list(_LEVEL.finditer(request))
+    positive_text=re.sub(_NEG+r'(?:正负(?:双)?等值面|positive and negative isosurfaces)','',request,flags=re.I)
+    symmetric=bool(re.search(r'正负(?:双)?等值面|(?:正、负|正负两(?:个|种))等值面|positive and negative isosurfaces',positive_text,re.I))
+    hits=set();ends=[]
     for m in matches:
-        if re.match(r'\s*(?:、|[,，]|and\b|和|至|到|to\b|[~～–])\s*[+-]?(?:\d|\.\d)',request[m.end():],re.I):
-            raise ValueError('List/range of levels is not a single level or one symmetric magnitude')
-    hits = {(('magnitude' if m[1] or symmetric else 'level'), float(m[2])) for m in matches}
-    hits.update(('magnitude', float(m[1])) for m in _SIGNED.finditer(request))
-    if len(hits) > 1:
-        raise ValueError('Conflicting or multiple isovalues: supply one level or one symmetric +/- magnitude')
-    return dict(hits)
+        ends.append(m.end())
+        pair=_NEXT_LEVEL.match(request,m.end())
+        if pair:
+            left,right=m[2],pair[2]
+            if re.search(r'(?:只(?:画|取|保留)|不(?:画|取|保留)|only|omit|exclude)\s*(?:正(?:面|值|等值面)|负(?:面|值|等值面)|positive|negative)',request,re.I):
+                raise ValueError('A two-level pair conflicts with a one-sign selection')
+            if (pair[1].casefold() not in ('、',',','，','and','以及','和','与','及','&') or m[1] or {left[:1],right[:1]}!={'+','-'}
+                    or Decimal(left).is_zero() or Decimal(left).copy_abs()!=Decimal(right).copy_abs()
+                    or _NUMERIC_TAIL.match(request,pair.end())):
+                raise ValueError('List/range of levels is not a single level or one symmetric magnitude')
+            hits.add(('magnitude',abs(float(left))));ends.append(pair.end())
+        else:
+            if '分别为' in m[0] or _NUMERIC_TAIL.match(request,m.end()):
+                raise ValueError('Give a complete pair of symmetric signed levels, not an unresolved list')
+            hits.add(('magnitude' if m[1] or symmetric else 'level',float(m[2])))
+    for m in _SIGNED.finditer(request):
+        hits.add(('magnitude',float(m[1])));ends.append(m.end())
+    if len(hits)>1:raise ValueError('Conflicting or multiple isovalues: supply one level or one symmetric +/- magnitude')
+    return dict(hits),ends
+
+
+def request_level(request):
+    return _levels(request)[0]
+
 
 def request_options(request):
     """Presentation choices and declared units; never derive scalar units from a filename."""
-    cfg = request_level(request)
+    cfg,ends = _levels(request)
     q = request.replace('−','-')
     for key, term in (('azimuth',r'方位角|azimuth'),('elevation',r'仰角|俯仰角|elevation'),
                       ('max_faces',r'最大面数|面片预算|max_faces')):
@@ -65,8 +90,8 @@ def request_options(request):
     # An adjoining explicit numerical unit is a label on the unchanged
     # source values, never permission to rescale density or reinterpret phase.
     units=set()
-    for m in [*_LEVEL.finditer(q),*_SIGNED.finditer(q)]:
-        u=re.match(r'\s*(a\.u\.|e(?:lectron(?:s)?)?\s*/\s*(?:Å|angstrom|bohr)(?:\^?3|³)|(?:Å|angstrom|bohr)(?:\^?-3|⁻³))(?![A-Za-z0-9/])',q[m.end():],re.I)
+    for end in ends:
+        u=re.match(r'\s*('+_SCALAR_UNIT+r')',q[end:],re.I)
         if u: units.add(u[1])
     if units:
         if 'scalar_unit' in cfg: units.add(cfg['scalar_unit'])

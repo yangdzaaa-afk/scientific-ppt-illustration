@@ -71,6 +71,40 @@ def _same_pitch(cal,other):
     return math.isclose(n,other,rel_tol=.005)  # retained legacy calibration contract
 
 
+_ROI_TAG = r'(?:(?<![A-Za-z])ROI(?![A-Za-z])|区域框)'
+_XYWH = r'[\[(（［]\s*(-?\d+)\s*[,，]\s*(-?\d+)\s*[,，]\s*(-?\d+)\s*[,，]\s*(-?\d+)\s*[\])）］]'
+_PIXEL = r'(?:px|pixels?|像素)'
+_DIM = rf'(宽|高)(?:度)?\s*(?:为|=|:|：)?\s*(-?\d+)\s*({_PIXEL})?'
+_ROI_START=re.compile(_ROI_TAG+r'\s*[:：=]?\s*(?=[\[(（［]|(?:原图像素|左上角|右下角|x\s*=))',re.I)
+
+
+def _source_roi(request,dim):
+    """Read exactly one source-pixel rectangle, never infer distance, scale or opposite corner."""
+    matches=list(_ROI_START.finditer(request))
+    if not matches:return None
+    if len(matches)!=1:raise ValueError('Multiple raw regions need a reviewed multi-panel plan')
+    tail=request[matches[0].end():]
+    canonical=re.match(_XYWH,tail)
+    if canonical:
+        rect=list(map(int,canonical.groups()))
+    else:
+        named=re.match(r'(原图像素)?\s*左上角\s*[:：=]?\s*[(（]\s*(-?\d+)\s*[,，]\s*(-?\d+)\s*[)）]\s*'
+                       rf'({_PIXEL})?\s*[,，、;；]\s*'+_DIM+r'\s*[,，、;；]\s*'+_DIM,tail,re.I)
+        if not named:
+            raise ValueError('Specify one ROI [left,top,width,height] or its source-pixel top-left, width and height')
+        common,x,y,xy_unit,k1,v1,u1,k2,v2,u2=named.groups()
+        if ((not common and not all((xy_unit,u1,u2))) or k1==k2
+                or re.match(r'[.\d]|\s*(?:nm|[µμu]m|mm|cm)|\s*[,，、;；]\s*(?:宽|高)(?:度)?\s*(?:为|=|:|：)?\s*[-+]?\d',tail[named.end():],re.I)
+                or re.search(r'(?i)1[- ]based|one[- ]based|从\s*[1一]\s*开始|(?:右下角|左下角)(?:为|作为)?原点',request)):
+            raise ValueError('Each named ROI length must use original pixels; supply width and height once each')
+        dims={k1:int(v1),k2:int(v2)}
+        rect=[int(x),int(y),dims['宽'],dims['高']]
+    x,y,w,h=rect
+    if min(x,y)<0 or min(w,h)<1 or x+w>dim[0] or y+h>dim[1] or w*h>=dim[0]*dim[1]:
+        raise ValueError('ROI [left,top,width,height] must be inside the actual source and smaller than it')
+    return rect
+
+
 def raw_plan(request,src,sidecar=None):
     if not raw_intent(request,src):return None
     if re.search(r'(?:只|仅)(?:检查|核对|查看|清点)|只读|read.only',request,re.I):
@@ -135,14 +169,8 @@ def raw_plan(request,src,sidecar=None):
     credit=cfg.get('attribution')
     if credit is not None and (not isinstance(credit,str) or not 1<=len(credit.strip())<=240 or any(ord(c)<32 for c in credit)):
         raise ValueError('Attribution must be short one-line text')
-    roi=None;m=re.search(r'(?:(?<![A-Za-z])ROI(?![A-Za-z])|区域框)\s*[:：=]?\s*[\[(（［]\s*(-?\d+)\s*[,，]\s*(-?\d+)\s*[,，]\s*(-?\d+)\s*[,，]\s*(-?\d+)\s*[\])）］]',request,re.I)
-    if m:
-        if len(re.findall(r'(?:ROI|区域框)\s*[:：=]?\s*[\[(（［]',request,re.I))!=1:
-            raise ValueError('Multiple raw regions need a reviewed multi-panel plan')
-        roi=list(map(int,m.groups()));x,y,w,h=roi
-        if min(x,y)<0 or min(w,h)<1 or x+w>dim[0] or y+h>dim[1] or w*h>=dim[0]*dim[1]:
-            raise ValueError('ROI [left,top,width,height] must be inside the actual source and smaller than it')
-    elif re.search(r'(?<![A-Za-z])ROI(?![A-Za-z])|区域框|局部放大|圈出|标注颗粒',request,re.I):
+    roi=_source_roi(request,dim)
+    if roi is None and re.search(r'(?<![A-Za-z])ROI(?![A-Za-z])|区域框|局部放大|圈出|标注颗粒',request,re.I):
         return {'missing':'Supply the observed region as ROI [left,top,width,height] in source pixels; do not guess a particle location'}
     lengths=[];units=[]
     length_patterns=('('+NUM+r')\s*('+UNIT+r')\s*(?:(?:的|长|原生|可编辑|native|editable)\s*){0,4}'+BAR,
