@@ -23,6 +23,8 @@ def gitt_diffusion(job, col, graph):
     """Weppner–Huggins apparent diffusion coefficients for explicit GITT pulses."""
     if len({job["duration_s"], job["delta_steady_v"], job["delta_transient_v"]}) != 3:
         raise ValueError("Select distinct GITT duration and voltage change columns")
+    from gitt_pulse_inputs import binding
+    pulse_inputs = binding(job)
     tau = col(job["duration_s"])
     steady = np.abs(col(job["delta_steady_v"]))
     transient = np.abs(col(job["delta_transient_v"]))
@@ -63,6 +65,7 @@ def gitt_diffusion(job, col, graph):
         "model": "Weppner–Huggins semi-infinite diffusion approximation",
         "diffusion_cm2_s": diffusion.tolist(),
         "pulses": len(tau),
+        "pulse_inputs": pulse_inputs,
         "assumptions": [
             "one-dimensional semi-infinite diffusion",
             "small composition change during each pulse",
