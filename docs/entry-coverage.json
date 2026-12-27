@@ -1413,6 +1413,7 @@
         "files": [
           "test_archived_sphere_plan_contract.py",
           "test_atom_recolor_compatibility.py",
+          "test_attached_connector_markers.py",
           "test_author_scheme_svg.py",
           "test_cif_literal_site_labels.py",
           "test_coordination_bond_geometry.py",
@@ -1528,7 +1529,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 116,
+        "file_count": 117,
         "run_request_examples": [
           {
             "test": "test_coordination_bond_geometry.py",
@@ -3329,6 +3330,10 @@
         "file_count": 38,
         "run_request_examples": [
           {
+            "test": "test_attached_connector_markers.py",
+            "request": "把第1页箭头“Link”的线色改为#885588。"
+          },
+          {
             "test": "test_author_scheme_svg.py",
             "request": "Convert this SVG to editable native PowerPoint"
           },
@@ -3740,6 +3745,7 @@
       "tests": {
         "files": [
           "test_atom_recolor_compatibility.py",
+          "test_attached_connector_markers.py",
           "test_author_scheme_svg.py",
           "test_authored_scene_input.py",
           "test_ball_stick_scene.py",
@@ -3809,7 +3815,7 @@
           "test_variable_arrows.py",
           "test_visual_region.py"
         ],
-        "file_count": 69,
+        "file_count": 70,
         "run_request_examples": [
           {
             "test": "test_material_roll_field.py",

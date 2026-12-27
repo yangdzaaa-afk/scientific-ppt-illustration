@@ -36,6 +36,24 @@ def test_decision_budget_ties_are_never_split():
     assert result["recall_pct"] == [50, 50, 50, 100, 100]
 
 
+@pytest.mark.parametrize("n, boundary, direction", [(625, 1.12, 1), (1250, 0.56, -1)])
+def test_exact_decimal_budget_and_adjacent_values(n, boundary, direction):
+    ranks = np.arange(1, n + 1)
+    prediction = -direction * ranks
+    reference = np.where(ranks == 8, 0, -direction)
+    budgets = np.array([np.nextafter(boundary, 0), boundary, np.nextafter(boundary, 100),
+                        2 * boundary, 100])
+    result = rank_curve(reference, prediction, direction, 0, budgets)
+    assert result["actual_count"] == [7, 7, 8, 14, n]
+    assert result["true_positives"] == [0, 0, 1, 1, 1]
+    assert result["recall_pct"] == [0, 0, 100, 100, 100]
+    assert result["precision_pct"][2] == 12.5
+    prediction[7] = prediction[6]
+    assert rank_curve(reference, prediction, direction, 0, budgets)["actual_count"] == [
+        8, 8, 8, 14, n
+    ]
+
+
 def test_group_comparison(tmp_path):
     job = dict(
         mode="screening_audit",

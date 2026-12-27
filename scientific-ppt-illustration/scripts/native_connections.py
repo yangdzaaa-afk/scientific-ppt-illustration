@@ -107,7 +107,7 @@ def _unique_shapes(canvas):
 
 
 def connect_shapes(canvas,name,source,target,*,source_site=3,target_site=1,
-                   kind='straight',color='526976',width=1.2,tail='triangle'):
+                   kind='straight',color='526976',width=1.2,tail='triangle',head='none'):
     """Create a real attached connector on canvas.slide, with style in points.
 
 No automatic obstacle avoidance is promised. The endpoint references are native
@@ -119,7 +119,8 @@ Python-side target motion call refresh_connections before saving.
     kinds={'straight':MSO_CONNECTOR.STRAIGHT,'elbow':MSO_CONNECTOR.ELBOW}
     if kind not in kinds: raise ValueError('kind must be straight or elbow')
     finite_numbers((width,),'connector width')
-    if not 0<width<=100 or tail not in ENDS: raise ValueError('Invalid connector stroke')
+    if not 0<width<=100 or not all(isinstance(m,str) and m in ENDS for m in (head,tail)):
+        raise ValueError('Invalid connector stroke or end marker')
     _checked_fill(color)
     _unique_shapes(canvas)
     tree=canvas.slide.shapes._spTree
@@ -134,7 +135,7 @@ Python-side target motion call refresh_connections before saving.
     props.stCxn.set('idx',str(source_site))
     props.get_or_add_endCxn().set('id',str(target.shape_id))
     props.endCxn.set('idx',str(target_site))
-    set_stroke(connector,color,width=width,tail=tail)
+    set_stroke(connector,color,width=width,head=head,tail=tail)
     connector._element.spPr.append(el('effectLst'))
     for effect in connector._element.xpath('p:style/a:effectRef'):effect.set('idx','0')
     return connector

@@ -1,6 +1,6 @@
 # 原生附着连接符
 
-`native_connections.connect_shapes(canvas,name,source,target,source_site=3,target_site=1,kind='straight',color=...,width=1.2,tail='triangle')` 创建真正的 `p:cxnSp`，保存 `a:stCxn` / `a:endCxn` 对象引用。线宽为 pt，坐标来自形状的实际连接点；不是两端恰好碰到对象的独立路径。
+`native_connections.connect_shapes(canvas,name,source,target,source_site=3,target_site=1,kind='straight',color=...,width=1.2,tail='triangle',head='none')` 创建真正的 `p:cxnSp`，保存 `a:stCxn` / `a:endCxn` 对象引用。线宽为 pt，坐标来自形状的实际连接点；不是两端恰好碰到对象的独立路径。
 
 目标必须是当前页顶层原生形状。矩形/圆角矩形的原生零基连接点为 0 顶、1 左、2 底、3 右；椭圆有八个连接点：0 顶、1 左上、2 左、3 左下、4 底、5 右下、6 右、7 右上。椭圆斜向点按归一化圆周的 45° 分量计算，再映射到实际长短轴。本次在 PowerPoint 16.115.2 原生移动/保存探针中逐项核对八个编号，修正了此前错误地把椭圆视为四点形状的问题。默认 `target_site=1` 对椭圆是左上，若需左侧中点须显式传 `target_site=2`；`source_site=3` 对椭圆是左下，右侧中点须传 6。编号是原生几何约定，不是统一罗盘标签。
 
@@ -51,3 +51,9 @@ foreground_cover 必须是同一场景中确实存在的顶层对象或原生组
 说“按这份场景方案原样生成可编辑的 PPT”，然后对最新保存的文件说：`将第1页的组“Bench”整体向右移动 4 mm`。线保留真实原生端点，跟整组一起平移，并维持和挡板的前后关系。要明确移动某个组内元件而不是整组，可使用上面的 `move_connected` 操作；只有一端被移动时，另一端不变。
 
 `within_group` 只接受明确声明的组；两个端点及可选 `paint_before` 必须是它的直接子对象。组可嵌套，但不能跨容器附着，也不能把组本身当作已知二维端点。未声明此字段仍限顶层，不猜最近的组或隐藏端点。两种范围的线宽 `width_pt` 都是绝对磅数，直线/原生肘形线不代表会自动绕障。
+
+### 原图两端有各自的标记
+
+审定的 `scene_ir.connections` 可分别给同一根线指定 `head`（起点，对应 `source/source_site`）和 `tail`（终点，对应 `target/target_site`）。例如 `{"id":"ReadingLink","source":"SamplingPort","source_site":2,"target":"Detector","target_site":3,"head":"diamond","tail":"triangle"}` 在源端保留菱形、靶端保留三角。两端可选 `none|triangle|stealth|arrow|oval|diamond`；原有默认仍是源端无标记、靶端三角，普通引线请按原图写 `tail:"none"`。不要因为有两端标记就交换源、靶，画两根重叠的线，或推测双向输运。
+
+例如：“按参考图原样重建为可编辑原生 PPT，保留原连接线及其附着端点，源端与靶端可见的标记按原图分别保留。” 提供原图及匹配的审定方案后，既有原生端点和标记均保留。若线至少有一个方向性箭头且用明确 RGB 实线，可对保存的文件说：“把第1页箭头“ReadingLink”的线色改为#8755A0。” 线与已有端部随同改色；普通无箭头线不冒充此具名箭头入口。

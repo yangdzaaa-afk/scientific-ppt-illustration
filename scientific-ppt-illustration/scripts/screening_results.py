@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: MIT
 """Compare existing quantitative predictions at a specified decision threshold."""
 
+from fractions import Fraction
+from math import ceil
+
 import numpy as np
 from origin_distributions import Panel
 
@@ -35,7 +38,9 @@ def rank_curve(actual, predicted, direction, cutoff, budgets):
     order = np.argsort(-direction * predicted, kind="stable")
     # No ordering information exists within a tied block. Include its entire last rank.
     ends = np.r_[np.where(np.diff(predicted[order]) != 0)[0] + 1, len(order)]
-    requested = np.ceil(budgets * len(order) / 100).astype(int)
+    # Use the decimal form of each validated budget: binary arithmetic can
+    # turn an exact integral quota into a value just above that integer.
+    requested = [ceil(Fraction(str(p)) * len(order) / 100) for p in budgets]
     counts = ends[np.searchsorted(ends, np.clip(requested, 1, len(order)))]
     tp = np.cumsum(hit[order])[counts - 1]
     return dict(

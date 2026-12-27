@@ -718,7 +718,7 @@ class SceneCompiler:
                     raise ValueError('Text anchor needs visible content in an unrotated fixed frame with explicit text_alignment')
             return scene_connection_site(node.kind,node.geometry.payload,site)
         for raw in connections:
-            _keys(raw,('id','source','target','source_site','target_site','kind','color','width_pt','tail','metadata','paint_before','within_group'),
+            _keys(raw,('id','source','target','source_site','target_site','kind','color','width_pt','head','tail','metadata','paint_before','within_group'),
                   'connection',('id','source','target'))
             identity=_text(raw['id'],'connection id',128)
             if not identity.strip() or identity in ids:raise ValueError('empty or duplicate object/connection id')
@@ -733,8 +733,8 @@ class SceneCompiler:
             begin=endpoint(raw['source'],source_site,siblings,scope);end=endpoint(raw['target'],target_site,siblings,scope)
             if begin==end:raise ValueError('connection endpoints coincide at EMU precision')
             if (raw.get('kind','straight') not in ('straight','elbow') or
-                    not isinstance(raw.get('tail','triangle'),str) or raw.get('tail','triangle') not in ENDS):
-                raise ValueError('unsupported connector kind or tail')
+                    not all(isinstance(m,str) and m in ENDS for m in (raw.get('head','none'),raw.get('tail','triangle')))):
+                raise ValueError('unsupported connector kind or end marker')
             width=parameters.numeric(raw.get('width_pt',1.2))
             if not 0<width<=100:raise ValueError('connector width_pt must be in (0,100]')
             metadata=raw.get('metadata',{})
@@ -744,6 +744,7 @@ class SceneCompiler:
                            'source_site':source_site,'target_site':target_site,
                            'kind':raw.get('kind','straight'),'color':_rgb(raw.get('color','526976')),
                            'width_pt':width,'tail':raw.get('tail','triangle'),'metadata':metadata,
+                           **({'head':raw['head']} if 'head' in raw else {}),
                            **({'paint_before':raw['paint_before']} if 'paint_before' in raw else {}),
                            **({'within_group':scope} if scope is not None else {})})
         theme=scene.get('theme')
@@ -866,7 +867,7 @@ class SceneCompiler:
             for connection in edges:
                 shape=connect_shapes(canvas,connection['id'],objects[connection['source']],objects[connection['target']],
                     source_site=connection['source_site'],target_site=connection['target_site'],kind=connection['kind'],
-                    color=connection['color'],width=connection['width_pt'],tail=connection['tail'])
+                    color=connection['color'],width=connection['width_pt'],head=connection.get('head','none'),tail=connection['tail'])
                 if count_shapes()>self.max_shapes:raise ValueError('actual emitted shape budget exceeded')
                 set_semantic_metadata(shape,{'scene_id':connection['id'],'scene_type':'connector',
                     'source_sha256':digest,'metadata':connection['metadata']})

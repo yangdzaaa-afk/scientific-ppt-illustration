@@ -10,7 +10,7 @@
  "mae_axes":["WBM batch","MAE (meV/atom)"]}]}
 ```
 
-goal=min 表示小于等于 cutoff 入选，max 表示大于等于。recovery 与 yield 按预测值排序，分别给出筛选预算下的召回率和精确率。预算向上取整，同分者一起入选，横坐标为实际预算。随机基线分别为实际预算与真实正例率。
+goal=min 表示小于等于 cutoff 入选，max 表示大于等于。recovery 与 yield 按预测值排序，分别给出筛选预算下的召回率和精确率。按已解析预算的十进制表示计算人数并向上取整，再将边界处同分者一起入选；横坐标为实际筛选比例。例如 625 个候选的 1.12% 恰好是 7 个，无并列时不多取第 8 个。随机基线分别为实际预算与真实正例率。
 
 其余视图按分组比较，支持 mae、rmse、bias、precision、recall、f1。group_names 可将数字编码对应到组名，group_kind 默认 scatter，有自然顺序时可用 line_symbol。以视图名加 _axes 指定轴标题，以 _colors 指定系列颜色，预算图的首个系列是随机基线。
 
