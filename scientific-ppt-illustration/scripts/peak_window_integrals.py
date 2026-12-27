@@ -68,6 +68,19 @@ def _agree(which, *units):
     return next(iter(known),None)
 
 
+_DONE = re.compile(
+    r"(?<![a-z])(?:baseline[- ]?(?:corrected|subtracted)|blank[- ]?subtracted)(?![a-z])"
+    r"|(?:已(?:经)?(?:扣除?|减去)了?(?:基线|空白)|(?:基线|空白)已(?:经)?(?:扣除|校正)|基线校正后)", re.I)
+_NEGATED = re.compile(r"(?:\b(?:not(?: yet)?|never|non|without)[ -]*|(?:尚未|未经|没有|未))$", re.I)
+
+
+def _corrected_heading(label):
+    if not isinstance(label, str):
+        return False
+    label = re.sub("[‐‑–]", "-", label)
+    return any(not _NEGATED.search(label[:m.start()]) for m in _DONE.finditer(label))
+
+
 def _binding(job,axes):
     baseline=job.get("baseline",DEFAULT)
     if baseline not in (DEFAULT,"zero","column","endpoints"):
@@ -84,8 +97,13 @@ def _binding(job,axes):
     if (isinstance(mapping,dict) and any(v is None for v in heads)) or len(set(heads))!=len(heads):
         raise ValueError("Ambiguous physical integration columns")
     heads=[None if type(h) is int else h for h in heads]
-    if baseline in ("column","endpoints") and re.search(r"baseline[- ]?(?:corrected|subtracted)|blank[- ]?subtracted|(?:已扣|扣除)基线",axes[1],re.I):
-        raise ValueError("Integration corrects the areas, not the displayed raw source curve; choose an unambiguous raw signal title")
+    if baseline in ("column", "endpoints"):
+        if _corrected_heading(heads[1]):
+            raise ValueError(f"Selected source signal {heads[1]!r} declares prior baseline/blank correction. "
+                             "Cannot distinguish a second correction from repeating the first; "
+                             "bind the raw signal or integrate the supplied corrected trace without another subtraction.")
+        if re.search(r"baseline[- ]?(?:corrected|subtracted)|blank[- ]?subtracted|(?:已扣|扣除)基线", axes[1], re.I):
+            raise ValueError("Integration corrects the areas, not the displayed raw source curve; choose an unambiguous raw signal title")
     xu=_agree("coordinate",_unit(heads[0]),_unit(axes[0]))
     yu=_agree("signal/blank",_unit(heads[1]),_unit(axes[1]),_unit(heads[2]) if len(heads)>2 else None)
     return {"baseline":baseline,"coordinate_field":fields[0],"signal_field":fields[1],

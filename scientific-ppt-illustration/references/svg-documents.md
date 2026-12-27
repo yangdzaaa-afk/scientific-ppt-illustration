@@ -20,12 +20,14 @@ CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；�
 | 变换 | matrix/translate/scale/rotate/skewX/skewY | 完整 CSS transform 语法、奇异矩阵 |
 | 颜色 | #RGB/#RRGGBB、原有基本色、currentColor/inherit、受限逗号 rgb()/rgba() 数值/百分数；独立 alpha 与 fill-opacity 合成 | CSS4 空格/slash 语法、HSL/颜色配置文件、未知颜色 token |
 | 渐变 | 默认 strict 拒绝；显式 native-approximation 可解析本地线性/受限径向渐变与 stop/href 并编码原生填充，显示误差未认证 | SVG 显示等价性、外部 paint server、重复/循环/悬空引用、渐变描边、pad 以外扩展、不合几何约束的径向场 |
-| 样式 | presentation 属性继承、局部 inline style 覆盖、stop-opacity/fill-opacity 合成、描边宽度/端帽/连接/miter limit；裁剪适配器中的 nonzero/evenodd 填充与 clip-rule；未裁剪源的有界直边复合填充（见下） | CSS 样式表、class、未支持的复合曲线规则、dash、vector-effect、非1对象/组 opacity |
+| 样式 | presentation 属性继承、局部 inline style 覆盖、stop-opacity/fill-opacity 合成、描边宽度/端帽/连接/miter limit；裁剪适配器中的 nonzero/evenodd 填充与 clip-rule；未裁剪源的有界直边复合填充及显式 evenodd 嵌套曲线通孔（见下） | CSS 样式表、class、未支持的复合曲线规则、dash、vector-effect、非1对象/组 opacity |
 | 裁剪 | 根级 defs 中的本地 clipPath、直接基本几何/use 子项的并集、嵌套交集、显式 symbol 视口的静态裁剪、纯色填充与受支持纯色描边实体的孔岛轮廓 | 被裁渐变、dash/markers/vector-effect/paint-order/context paint、零长度点端帽、mask/filter、任意交叉/相接填充环、live clip 关系 |
 
 **重叠和真孔。** 将作者 SVG 作为唯一附件，说“按参考图重建可编辑PPT”。当普通未裁剪的实色复合路径在源 SVG 显式声明 `fill-rule="nonzero"` 或 `evenodd`（含继承及 inline 覆盖）时，求每个区域按源绕向叠加后的填充，输出**一个**带原来源 ID 的原生可编辑轮廓。相反绕向可能确实抵消，不应一律合并。保持孔、各岛和原填充透明度；后续可按 `svg:原id` 定位改色。这是已计算的边界，不是 PPT 中可实时重算的原始布尔历史。源有明确规则但无法验证时直接报错，不给错误的候选。
 
-只求各环自身简单、直边、无可见描边/渐变的路径；只有填充可按 SVG 规则将末点连回起点，此操作绝不补画描边；若同一轴上所有子路径的控制点包围盒严格分开，nonzero 源沿用各自原生轮廓/描边，不因同属一个 d 而重画；这不是单条自交验证。求解时每路径最多 16 环、128 条输入命令、1024 个区域，另有文档累计和原生精度限制。空填充、量化后无法区分的孔、原生不支持的点接触岛等拒绝。SVG 标准默认 nonzero 且填充可隐式闭合，见 [SVG 2](https://www.w3.org/TR/SVG2/painting.html#FillRuleProperty)；此入口**不把缺省规则当作用户显式授权改写轮廓**。没有显式规则的复合源照旧保留原几何，回执 `compound_fills.unbound_legacy_paths` 非零意味着交叠和孔尚需人工比较，而不是已通过图像复验。只提供像素或手填 `svg_path.d` 时也不会推测填充规则。带渐变、曲线或描边的真实参考可能仍需经审阅的独立轮廓/描边计划。
+直边区域运算只求各环自身简单、无可见描边/渐变的路径；只有填充可按 SVG 规则将末点连回起点，此操作绝不补画描边；若同一轴上所有子路径的控制点包围盒严格分开，nonzero 源沿用各自原生轮廓/描边，不因同属一个 d 而重画；这不是单条自交验证。求解时每路径最多 16 环、128 条输入命令、1024 个区域，另有文档累计和原生精度限制。空填充、量化后无法区分的孔、原生不支持的点接触岛等拒绝。SVG 标准默认 nonzero 且填充可隐式闭合，见 [SVG 2](https://www.w3.org/TR/SVG2/painting.html#FillRuleProperty)；此入口**不把缺省规则当作用户显式授权改写轮廓**。没有显式规则的复合源照旧保留原几何，回执 `compound_fills.unbound_legacy_paths` 非零意味着交叠和孔尚需人工比较，而不是已通过图像复验。只提供像素或手填 `svg_path.d` 时也不会推测填充规则。带渐变、曲线或描边的真实参考可能仍需经审阅的独立轮廓/描边计划。
+
+**曲线通孔。** 对显式 `evenodd`、未裁剪、无描边的实色复合路径，若各环显式闭合、至少一个环嵌套、曲线为二次或三次 Bézier（不含 SVG `A/a` 弧），可在同一原生路径上保留曲线孔和岛；孔内随原图层序显示下层，没有铺背景色模拟孔。算法须验证每环径向单调、各环控制包络可证分离或嵌套，并在真实路径局部整数网格复验。只按深度调整绕向，不细分输出控制点、不裁切下层。不能证明时拒绝；不推断未画的背面、任意像素图中的孔或相交曲线的布尔关系。改 `svg:面层id` 只改变此面；改原生下层会透过孔显示。无改变孔数量的动态布尔关系；另存后仍应核对目标宿主的渲染。
 
 **点状标记。** 一个显式的等端点直线段（例如 `M79 136 h0` 或等端点的 `line`）若使用可见实色圆端帽，在无裁剪的相似变换下对应一个圆盘。转换保留源 ID、顺序、颜色与透明度，输出一个原生椭圆；其可编辑参数是填充与直径，不是动态描边线宽。不会把只有移动命令、闭合/复合退化路径或一个短而非零的路径猜作圆点。方头、被裁点端帽、非均匀变换仍不在这个转换范围。
 

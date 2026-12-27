@@ -756,7 +756,13 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
                     # Bound arrangement work across expanded use instances, before GEOS.
                     compound_work+=len(parsed)**2
                     if compound_work>131072:raise ValueError('SVG compound fill document work budget exceeded')
-                    rows,record=resolve_fill(parsed,current,rule,max_path_commands)
+                    if (compound and rule=='evenodd' and 'A' not in data.upper() and
+                            any(row[0] in ('Q','C') for row in parsed)):
+                        # Never infer topology of original A arcs from their cubic approximation.
+                        from svg_nested_curves import resolve_nested_curves
+                        rows,record=resolve_nested_curves(parsed,current,max_path_commands)
+                    else:
+                        rows,record=resolve_fill(parsed,current,rule,max_path_commands)
                     result.update(type='path',geometry={'commands':rows})
                     result['metadata']['svg_compound_fill']=record
                     resolved_fills+=1
