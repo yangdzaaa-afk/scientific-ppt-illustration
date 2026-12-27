@@ -120,7 +120,9 @@ def _matrix(canvas, panel, values, info, w, h):
     job, result = info["input"], info.get("results", {})
     quantity = result.get("quantity", job.get("quantity", job.get("z", "")))
     unit = job.get("unit", "")
-    if panel["id"] == "Sq" and job.get("mode") == "afm":
+    # Rows of this source field run down from the top-left AFM tile center.
+    image_rows = panel["id"] == "Sq" and job.get("mode") == "afm"
+    if image_rows:
         quantity, unit = "Sq", job["height_unit"]
     a, b, c, d = panel["xymap"]
     grid = ScalarGrid2D(
@@ -130,7 +132,7 @@ def _matrix(canvas, panel, values, info, w, h):
     )
     left = max(110, 0.20 * w)
     right = w - max(140, 0.23 * w)
-    region = {"origin": (left, 0.83 * h), "size": (right - left, 0.65 * h)}
+    region = {"origin": (left, 0.83 * h), "size": (right - left, 0.65 * h), "y_down": image_rows}
     name = panel["id"]
     title = quantity + (f" ({unit})" if unit else "") if quantity else name
     _label(canvas, name + " / title", title, 0.1 * w, 0.018 * h, 0.8 * w, 0.08 * h)

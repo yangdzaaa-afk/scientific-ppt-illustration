@@ -303,18 +303,19 @@ def heatmap_scales(grids, *, colors=None, **options):
     return {k:ColorScale(*p.domain,colors,p) for k,p in plans.items()}
 
 
-def _mapping(grid,origin,size):
+def _mapping(grid,origin,size,*,y_down=False):
+    if type(y_down) is not bool:raise ValueError("y_down must be an explicit boolean")
     if not isinstance(grid,ScalarGrid2D):raise ValueError('grid must be ScalarGrid2D')
     origin=_pair(origin,'origin');size=_pair(size,'size')
     if min(size)<=0:raise ValueError('size must be positive')
     def point(x,y):
         result=(origin[0]+(x-grid.x[0])/(grid.x[-1]-grid.x[0])*size[0],
-                origin[1]-(y-grid.y[0])/(grid.y[-1]-grid.y[0])*size[1])
+                origin[1]-((grid.y[-1]-y) if y_down else (y-grid.y[0]))/(grid.y[-1]-grid.y[0])*size[1])
         finite_numbers(result,'mapped grid coordinate')
         return result
     x_encoded=tuple(_emu(point(x,grid.y[0])[0]) for x in grid.x)
     y_encoded=tuple(_emu(point(grid.x[0],y)[1]) for y in grid.y)
-    if any(b<=a for a,b in zip(x_encoded,x_encoded[1:])) or any(b>=a for a,b in zip(y_encoded,y_encoded[1:])):
+    if any(b<=a for a,b in zip(x_encoded,x_encoded[1:])) or any((b<=a if y_down else b>=a) for a,b in zip(y_encoded,y_encoded[1:])):
         raise ValueError('grid coordinates collapse at the requested display precision')
     _rectangle_bounds(origin[0],origin[1]-size[1],*size)
     return origin,size,point
@@ -343,15 +344,16 @@ def _mean(values):
 
 
 def draw_heatmap(canvas,name,grid,*,origin=(0,0),size=(400,300),mode='cell_mean',
-                 color_scale=None,show_colorbar=True,bar_steps=32,max_shapes=5000):
+                 color_scale=None,show_colorbar=True,bar_steps=32,max_shapes=5000,y_down=False):
     """Return native rectangles/labels grouped as one field.
 
-    origin is the display bottom-left; x increases right, y increases up.
+    origin is the display bottom-left; x increases right, y increases up unless
+    explicitly displaying an image-row coordinate (y_down=True).
     cell_mean colors each grid cell by its four-node arithmetic mean. node
     uses midpoint-bounded tiles for each input node, clipped to axis extents.
     No data interpolation, smoothing, extrapolation or automatic clipping occurs.
     """
-    origin,size,point=_mapping(grid,origin,size)
+    origin,size,point=_mapping(grid,origin,size,y_down=y_down)
     _name(name)
     if mode not in ('cell_mean','node'):raise ValueError('mode must be cell_mean or node')
     if not isinstance(show_colorbar,bool):raise ValueError('show_colorbar must be bool')
@@ -373,6 +375,7 @@ def draw_heatmap(canvas,name,grid,*,origin=(0,0),size=(400,300),mode='cell_mean'
         samples=((i,j,grid.values[j][i]) for j in range(len(grid.y)) for i in range(len(grid.x)))
     for i,j,value in samples:
         left,top=point(xb[i],yb[j+1]);right,bottom=point(xb[i+1],yb[j])
+        if y_down:top,bottom=bottom,top
         if right<=left or bottom<=top:raise ValueError('grid tiles collapse at the requested display precision')
         rectangles.append((f'{name} / {mode} {i},{j}',left,top,right-left,bottom-top,scale.color(value)))
     if show_colorbar:
@@ -420,13 +423,14 @@ def _axis_ticks(axis,count):
 
 def draw_axes(canvas,name,grid,*,origin=(0,0),size=(400,300),ticks=(5,5),
               labels=('x','y'),units=('',''),color='354F66',width=.8,
-              font_size=9,tick_length=5,max_shapes=5000):
+              font_size=9,tick_length=5,max_shapes=5000,y_down=False):
     """Draw native axes and uniform numeric ticks over the grid's true extent.
 
     Axis names include explicit units; scalar units are never inferred.
+    y_down places the first Y coordinate at the top; the X axis stays below the field.
     Label precision increases from four significant digits until distinct.
     """
-    origin,size,point=_mapping(grid,origin,size)
+    origin,size,point=_mapping(grid,origin,size,y_down=y_down)
     _name(name)
     ticks=_bounded(ticks,2,'ticks')
     if len(ticks)!=2:raise ValueError('ticks must have two counts')
@@ -452,7 +456,7 @@ def draw_axes(canvas,name,grid,*,origin=(0,0),size=(400,300),ticks=(5,5),
     texts=[]
     for dimension,(axis,count) in enumerate(zip((grid.x,grid.y),ticks)):
         values,formatted=_axis_ticks(axis,count)
-        positions=tuple(point(value,grid.y[0]) if dimension==0 else point(grid.x[0],value) for value in values)
+        positions=tuple(point(value,grid.y[-1] if y_down else grid.y[0]) if dimension==0 else point(grid.x[0],value) for value in values)
         if len({_emu(position[dimension]) for position in positions})!=count:
             raise ValueError('axis ticks collapse at the requested display precision')
         for index,((x,y),text) in enumerate(zip(positions,formatted)):
