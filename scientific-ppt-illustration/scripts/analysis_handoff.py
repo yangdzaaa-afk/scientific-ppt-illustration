@@ -92,6 +92,7 @@ def requested_mode(text):
     if re.match(_CAL_HEADER,compact):return "calibration"
     if re.match(_LCF_HEADER,compact):return 'xanes_lcf'
     if re.match(_XPS_HEADER,compact):return 'xps_peak_track'
+    if re.match(r'(?:请)?(?:只|仅)执行这份exafs傅里叶变换配置',compact):return 'exafs_ft'
     if re.match(_WT_HEADER,compact):return 'wt_exafs'
     return 'pca' if re.match(_PCA_HEADER,compact) else None
 
@@ -138,6 +139,11 @@ def check_modes(text, jobs):
             raise ValueError("请求点名已校正结合能；所选列或声明没有可核实的已校正状态。")
         if re.search(_XPS_NO_SHIFT,''.join(unicodedata.normalize("NFKC",text).split())) and any(j["xps_peak_track"]["nonzero_offsets"] for j in jobs):
             raise ValueError("请求明确不平移结合能，但配置有非零偏移；未执行")
+    if mode=="exafs_ft":
+        from exafs_fourier import requested
+        scope=requested(text)
+        if not scope or not jobs or any(j.get("ft_contract")!=scope or j["mode"]!="exafs_ft" for j in jobs):
+            raise ValueError("The requested k-grid, weights, taper, FFT or convention conflicts with the declared Fourier job")
     if mode=='wt_exafs' and (not jobs or any(j['mode']!='wt_exafs' for j in jobs)):
         raise ValueError('WT-EXAFS-only request needs a matching configuration; other analysis jobs will not be mixed in')
     if mode=='pca' and (not jobs or any(j['mode']!='pca' for j in jobs)):
@@ -147,6 +153,9 @@ def intent(text):
     """None = another task; False = scope needs review; True = bound operation."""
     t = ''.join(unicodedata.normalize('NFKC', text).lower().split()).strip('。.!')
     if mode:=requested_mode(t):
+        if mode=="exafs_ft":
+            from exafs_fourier import requested
+            return requested(text) is not None
         if mode=="xrd_waterfall":
             tail=t[re.match(_WATERFALL_HEADER,t).end():]
             clauses=[v for v in re.split(r"[,;。]",tail) if v]
@@ -216,7 +225,7 @@ def inputs(config, supplied=(), *, bind_wt=False, request=""):
     if any(not isinstance(k,str) or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{0,60}',k) for k in ids) or len({k.lower() for k in ids})!=len(ids):
         raise ValueError('Analysis jobs require unique short IDs')
     rels = []
-    wt = {}
+    wt = {};fourier={}
     xps = {}
     lcf = {}
     calibrations = {}
@@ -229,6 +238,9 @@ def inputs(config, supplied=(), *, bind_wt=False, request=""):
             level=job.get("confidence")
             if type(level) in (int,float) and 0 < level < 1:
                 replicate_levels[job["id"]]=level
+        if job['mode']=='exafs_ft':
+            from exafs_fourier import settings as fourier_settings
+            fourier[job['id']]=fourier_settings(job,cfg)
         if bind_wt and job['mode'] == 'wt_exafs':
             from wt_exafs_contract import settings, location
             location(cfg)
@@ -312,7 +324,7 @@ def inputs(config, supplied=(), *, bind_wt=False, request=""):
     declared = [config.parent/p for p in rels]
     if any(Path(x).resolve() not in {f.resolve() for f in declared} for x in supplied):
         raise ValueError('An attached file is not used by the declared analysis jobs')
-    return declared, [{'id':j['id'],'mode':j['mode'], **({'waterfall':waterfall} if waterfall else {}), **({'tauc_signal_binding':tauc[j['id']]} if j['id'] in tauc else {}), **({'pointwise_confidence':replicate_levels[j['id']]} if j['id'] in replicate_levels else {}), **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {}), **({'lcf_source':lcf[j['id']]} if j['id'] in lcf else {}), **({'calibration_contract':calibrations[j['id']]} if j['id'] in calibrations else {})} for j in cfg['jobs']]
+    return declared, [{'id':j['id'],'mode':j['mode'], **({'waterfall':waterfall} if waterfall else {}), **({'tauc_signal_binding':tauc[j['id']]} if j['id'] in tauc else {}), **({'pointwise_confidence':replicate_levels[j['id']]} if j['id'] in replicate_levels else {}), **({'ft_contract':fourier[j['id']]} if j['id'] in fourier else {}), **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {}), **({'lcf_source':lcf[j['id']]} if j['id'] in lcf else {}), **({'calibration_contract':calibrations[j['id']]} if j['id'] in calibrations else {})} for j in cfg['jobs']]
 
 
 def peak_fit_summary(jobs, report):

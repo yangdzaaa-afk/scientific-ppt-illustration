@@ -6,6 +6,10 @@
 
 **原始 XLSX 可直接附给入口，不用复制 CSV 或查行号。** 例：`用这份计时电流表，工作表“Sheet1”，第2行是单位，A列为时间(s)，B列为电流(µA)，选取时间窗0–120 s和240–360 s作为展示窗口，计算观测区间的有符号电荷积分，并生成原生可编辑 I–t PPT。` 明确选 Excel 物理行也可写“选取原表第3–1203行和第2403–3603行作为展示窗口”。时间窗在单位行之后的整条时间列上核严格单调，起止都须有实测点；不自动补极限点。列角色由用户指定并与同表明示单位行核对，不从第一张图、活动页或缓存公式推断。隐藏或合并的所选单元格、可改变数值显示的条件/样式、时间回退或单位不一致需另行核实。输出的 `selected-readings.csv` 可复用（保留源XML数值文字），`source-selection.csv` 给出每个观测的原工作表行及两个单元格地址；来源哈希和原表窗也留在图内对象元数据和报告中。只分析选窗，不以此声称全程总电荷或仪器缺测。
 
+## 已提取 EXAFS 的有约定复数傅里叶变换
+
+在分析 jobs JSON 中使用 `mode: exafs_ft`（`id,source,k,chi,k_unit,input_weight,kweight,k_range,delta_k,window,convention,nfft`）。直接选择 UTF-8 CSV/TSV 的物理列，如 `k (Å⁻¹)`、`k^3*chi(k)`；也接受明示未加权的 `χ(k)`。给出实测k步长与两个有采样点的范围端点。示例自然调用：“只执行这份 EXAFS 傅里叶变换配置，k 为 2–12 Å⁻¹，原权重3、目标权重3，Δk=0.05 Å⁻¹，使用全区间 Hann 窗，FFT 2048点，采用exp(−2ikR)和Δk/√π，输出派生表和报告，不启动 Origin。” `window=full_symmetric_hann`，`convention=negative_2ikR_dk_over_sqrt_pi`。此窗不是带任意边缘宽度的 Athena Hanning 预设。权重只补差，不默乘或除掉k权重；保留未窗化/窗化的 k 表及复数变换的 R、幅值、实部和虚部。零填充只细化输出网格；不从 μ(E) 估计背景、E₀或任何相位校正，不把 R 峰赋为键长或物种。提取参数未知时保留原作者说明，不能由曲线倒推。
+
 ## One condition, one mean (no figure)
 
 Use the unified brief with an original UTF-8 CSV and literal column/value names, e.g. `--request '只取“condition”列等于“wet”的行，计算“potential (V)”列的算术平均值；只给一个 CSV 汇总表，不画图。' --source readings.csv --brief`. Add `--execute --output new-summary.csv` for exactly one editable table, or request `只报告数值，不画图` and omit `--output`. For XLSX start with `只取工作表“测试二”中…`. Selection is case-sensitive; the mean uses stored numeric measurements in the named column’s units, never Excel formulas, imputation or unit conversion. No jobs JSON or plotting host is needed. General analysis jobs do **not** implement a `where` key; for XLSX row intervals bind the source columns as well.

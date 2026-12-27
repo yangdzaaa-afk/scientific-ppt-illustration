@@ -385,6 +385,9 @@ def derive(job, names, data, *, rrde_config=None, eis_headers=None, rrde_headers
             values = np.column_stack([values, reference])
         graphs.append((suffix, h, values, dict(axes=axes, curves=curves, **options)))
 
+    if mode == "exafs_ft":
+        from exafs_fourier import transform
+        return graphs,transform(job,col,graph)
     if mode == "peaks":
         from xps_source_identity import fit_candidate, fit_binding
         axis_basis = fit_binding(job) if fit_candidate(job) else None
@@ -764,6 +767,9 @@ def analyze(config, folder):
     check_selection(cfg)
     from calibration_contract import settings as calibration_settings
     for job in cfg["jobs"]:
+        if job.get("mode")=="exafs_ft":
+            from exafs_fourier import settings as ft_settings
+            ft_settings(job,cfg)
         if job.get("mode")=="calibration":calibration_settings(job,cfg)
     if "cdl_units" in cfg:
         raise ValueError("Declare cdl_units only on its individual Cdl job, not globally")
