@@ -546,9 +546,14 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 bind_enhancement_request(spec.get("style_policy"),plan["request"])
                 if "chart_figure" in spec:
                     from reference_chart_figure import bind_live_legend
-                    spec=bind_live_legend(spec,plan["request"])
+                    from chart_source_columns import bind as bind_source_columns
+                    spec=bind_source_columns(bind_live_legend(spec,plan["request"]),plan["request"])
                     if isinstance(spec["chart_figure"],dict) and "native_legend" in spec["chart_figure"]:
                         parameters={"native_legend":spec["chart_figure"]["native_legend"]}
+                    panels=spec["chart_figure"].get("panels") if isinstance(spec["chart_figure"],dict) else None
+                    if isinstance(panels,list) and any(isinstance(p,dict) and "workbook_layout" in p for p in panels):
+                        parameters={**(parameters or {}),"panel_workbooks":[{"id":p.get("id"),"layout":p["workbook_layout"]}
+                                    for p in panels if isinstance(p,dict) and "workbook_layout" in p]}
                 if "portable_spheres" in spec:
                     from reference_reconstruction import _normalise_request
                     normalized=_normalise_request(spec)

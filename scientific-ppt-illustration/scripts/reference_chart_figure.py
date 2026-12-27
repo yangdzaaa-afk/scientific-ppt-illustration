@@ -194,9 +194,10 @@ def _prepare(request,spec):
         raise ValueError("Use positive physical body_pt, line_pt and mark_pt up to 72pt")
     panels=config.get("panels")
     if not isinstance(panels,list) or not 1<=len(panels)<=16:raise ValueError("Expected 1–16 editable chart panels")
+    from chart_source_columns import validate as validate_layout
     seen=set(); compiled=[]; total=0
     for p in panels:
-        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","colors","table","ranges","frame","line_styles"}:
+        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","colors","table","ranges","frame","line_styles","workbook_layout"}:
             raise ValueError("Unknown chart panel setting")
         if (not isinstance(p.get("id"),str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",p["id"])
                 or seen.intersection((p["id"],p["id"]+"_mark"))):
@@ -213,6 +214,7 @@ def _prepare(request,spec):
                     or not math.isfinite(v) for v in vals) or not vals[0]<vals[1] or vals[2]<=0
                     or (vals[1]-vals[0])/vals[2]>1000):
                 raise ValueError("Ranges require an ascending finite numeric range and a positive tick increment")
+        validate_layout(p)
         header,rows=_read_table(p["table"]);total+=len(rows)*(len(header)-1)
         if total>100_000:raise ValueError("Chart figure point budget exceeded")
         if not isinstance(p.get("colors"),list) or len(p["colors"])!=len(header)-1 or any(
@@ -255,6 +257,7 @@ def _summary(ref,width,entries,legend,native_legend=None):
             "delivery_mode":"Native","panels":[{"id":p["id"],"mark":p["mark"],"kind":p["kind"],
                "series":headers[1:],"rows":len(data),"table_sha256":p["table"]["sha256"],
                "provenance":p["table"]["provenance"],"box":p["box"],
+               **({"workbook_layout":p["workbook_layout"]} if "workbook_layout" in p else {}),
                **({"line_styles":p["line_styles"]} if "line_styles" in p else {})} for p,headers,data in entries],
             **({"native_legend":{"position":native_legend["each"] if isinstance(native_legend,dict) else native_legend,
                 **({"scope":"one per chart","panels":[p["id"] for p,_,_ in entries]} if isinstance(native_legend,dict) else {}),
@@ -293,7 +296,11 @@ def build_chart_reference(request,output,spec):
         if min(pw,ph)<80:raise ValueError("Panel too small for a chart, labels and native workbook")
         inputs={"id":p["id"],"kind":p["kind"],"axes":p["axes"],"colors":p["colors"],
                 "legend":"hide" if legend else "auto","drawing":{k+"lim":v for k,v in p.get("ranges",{}).items()}}
-        chart_shape=_chart(c,inputs,header,np.array(rows),pw,ph)
+        xy_data=None
+        if p.get("workbook_layout")=="source_columns":
+            from shared_axis_xy import SharedAxisXY
+            xy_data=SharedAxisXY(header[0])
+        chart_shape=_chart(c,inputs,header,np.array(rows),pw,ph,xy_data=xy_data)
         chart_shape.left,chart_shape.top=round(x*U),round(y*U)
         chart_shape.width,chart_shape.height=round(pw*U),round(ph*U)
         chart=chart_shape.chart
@@ -393,20 +400,24 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
     shapes=[sh for sh in prs.slides[0].shapes if sh.has_chart]
     if [s.name for s in shapes]!=[p["id"] for p,_,_ in entries]:
         raise ValueError("Native chart panel order or identities changed")
+    books=[sh.chart.part.chart_workbook.xlsx_part for sh in shapes]
     results={}
     for shape,(p,header,rows) in zip(shapes,entries,strict=True):
         chart=shape.chart
+        x_title=header[0] if p.get("workbook_layout")=="source_columns" else shared_x_title
+        if x_title is not None and books.count(chart.part.chart_workbook.xlsx_part)!=1:
+            raise ValueError("Each chart needs its own independent source workbook")
         if [s.name for s in chart.series]!=header[1:]:raise ValueError("Series bindings changed")
         with BytesIO(chart.part.chart_workbook.xlsx_part.blob) as f:
             book=load_workbook(f,read_only=False,data_only=False)
-            if shared_x_title is not None and (book.sheetnames != ["Sheet1"] or
+            if x_title is not None and (book.sheetnames != ["Sheet1"] or
                     book.active.max_row != len(rows)+1 or book.active.max_column != len(header) or
-                    book.active["A1"].value != shared_x_title):
+                    book.active["A1"].value != x_title):
                 raise ValueError("Shared-X workbook header or table shape differs from its source binding")
             for n,series in enumerate(chart.series,1):
                 ct="{http://schemas.openxmlformats.org/drawingml/2006/chart}"
                 label_formula=series._element.findtext(ct+"tx/"+ct+"strRef/"+ct+"f")
-                if shared_x_title is not None:
+                if x_title is not None:
                     from openpyxl.utils.cell import get_column_letter
                     y_col = get_column_letter(n+1)
                     if label_formula != f"Sheet1!${y_col}$1":
@@ -418,10 +429,10 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                 for role,col in zip(keys,(0,n),strict=True):
                     ref=series._element.xpath("./c:"+role+"/*")[0]
                     formula=ref.findtext(ct+"f")
-                    if shared_x_title is not None:
+                    if x_title is not None:
                         target = "A" if role=="xVal" else y_col
                         if formula != f"Sheet1!${target}$2:${target}${len(rows)+1}":
-                            raise ValueError("Expected one shared energy range and a separate Y column for each series")
+                            raise ValueError("Expected one shared X range and a separate Y column for each series")
                     sheet,cell_range=formula.split("!",1)
                     col1,row1,col2,row2=range_boundaries(cell_range)
                     if col1!=col2 or row2-row1+1!=len(rows):raise ValueError("Workbook range changed")
@@ -437,4 +448,6 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                             raise ValueError("Native workbook/cache differs from supplied data")
             book.close()
         results[p["id"]]={"rows":len(rows),"series":len(header)-1,"cache_and_workbook_rows_match":True}
+        if p.get("workbook_layout")=="source_columns":
+            results[p["id"]].update(x_header=x_title,x_range=f"Sheet1!$A$2:$A${len(rows)+1}",workbook_layout="source_columns")
     return results
