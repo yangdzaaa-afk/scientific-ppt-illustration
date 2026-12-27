@@ -119,3 +119,39 @@ def test_no_threshold_assumed_for_inventory_or_vector_pdf(tmp_path):
         r = result["artifacts"]["result_1"]["metadata"]["report"]
         assert r["min_ppi"] == limit and not r["pages"][0]["images"] and r["pages"][0]["vector_paths"] == 1
         assert all(m["issue"] != "image_resolution" for m in r["review"])
+
+
+def test_zero_area_rank_one_image_is_unmeasurable_but_rotation_and_reflection_are_not(tmp_path, capsys):
+    """The same XObject and axis lengths do not imply the same placed area."""
+    from pypdf import PdfReader
+    from pypdf.generic import ContentStream
+    path = tmp_path / "rank.pdf"
+    png = BytesIO()
+    Image.new("RGB", (150, 75), "seagreen").save(png, "PNG")
+    matrices = [(24, 18, 12, 9, 20, 30), (24, 18, -9, 12, 100, 30),
+                (24, 18, 9, -12, 160, 50)]
+    with pymupdf.open() as doc:
+        page = doc.new_page(width=216, height=144)
+        page.insert_image((20, 30, 50, 45), stream=png.getvalue())
+        resource = page.get_images()[0][7]
+        stream = "\n".join("q " + " ".join(map(str, m)) + " cm /" + resource + " Do Q" for m in matrices)
+        doc.update_stream(page.get_contents()[0], stream.encode())
+        doc.save(path)
+    pin = sha256(path.read_bytes()).hexdigest()
+    raw = PdfReader(path)
+    authored = [tuple(map(float, args)) for args, op in ContentStream(raw.pages[0]["/Contents"], raw).operations if op == b"cm"]
+    assert authored == matrices
+    assert [a*d-b*c for a,b,c,d,*_ in authored] == [0, 450, -450]
+    main(["--request", Q, "--source", str(path), "--brief", "--execute"])
+    result = json.loads(capsys.readouterr().out)
+    assert result["status"] == "succeeded"
+    report = result["result"]["metadata"]["report"]
+    images = report["pages"][0]["images"]
+    assert len(images) == 3 and len({i["xref"] for i in images}) == 1
+    assert [i["ppi"] for i in images] == [[None, None], [360, 360], [360, 360]]
+    flags = [i for i in report["review"] if i["issue"] == "image_resolution"]
+    assert len(flags) == 1 and flags[0]["image"] == images[0]
+    assert flags[0]["effective_ppi_unrounded"] == [None, None]
+    assert sha256(path.read_bytes()).hexdigest() == pin
+    # A nonzero but strongly oblique placement is not rejected by an arbitrary angle gate.
+    assert paper_pdf_review.effective_ppi((150, 75), (24, 18, 12, 9.0001, 0, 0))[0] == 360

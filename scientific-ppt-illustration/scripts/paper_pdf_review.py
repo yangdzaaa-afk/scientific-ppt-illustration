@@ -23,6 +23,10 @@ def _normal(text):
 def effective_ppi(pixels, transform):
     """Measure along the placed image axes; never apply a limit to rounded labels."""
     a, b, c, d, *_ = transform
+    # Nonzero but parallel image axes still collapse the two-dimensional
+    # placement. Do not report a usable resolution for a zero-area image.
+    if not all(math.isfinite(v) for v in (a, b, c, d)) or a * d == b * c:
+        return [None, None]
     return [n * 72 / size if size else None for n, size in
             zip(pixels, (math.hypot(a, b), math.hypot(c, d)))]
 
