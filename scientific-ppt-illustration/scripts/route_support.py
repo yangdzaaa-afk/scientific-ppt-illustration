@@ -2390,6 +2390,9 @@ def xrd_peak_figure_parameters(request, *, native=False):
         if _XRD_CARD_NAME.fullmatch(clause) or _XRD_CARD_ID.fullmatch(clause):
             continue
         rad_part = re.sub(r"^(?:使用|采用|用|辐射为|辐射[:=])\s*", "", clause, flags=re.I)
+        if single:=re.fullmatch(r"(.+?)\s*单线",rad_part):
+            component=_RADIATION.fullmatch(single[1].strip())
+            if component and component[2] in ("1","2"):rad_part=single[1].strip()
         if (_DOUBLET.fullmatch(rad_part) or _RADIATION.fullmatch(rad_part)
                 or re.fullmatch(r"(?:λ|波长|wavelength)\s*[:=]?\s*[.0-9]+\s*(?:Å|埃|nm|angstroms?)", rad_part, re.I)):
             try:
@@ -2409,6 +2412,8 @@ def xrd_peak_figure_parameters(request, *, native=False):
             rest = re.sub(r"(?:并)?(?:生成|建立|新建|绘制)(?:带晶面标注(?:和参考棒图)?的)?(?:可编辑)?(?:origin(?:pro)?(?:原生)?工程|opju)$", "", rest)
             rest = re.sub(r"(?:在|用)?origin(?:pro)?(?:中|里)?", "", rest)
             rest = rest.replace("读取", "").replace("核对候选峰位", "").replace("自动识别物相", "").replace("参考棒图","")
+        # Bounded creation phrase: accepting a measured scan is not permission to change scan conditions.
+        if not native and re.fullmatch(r"(?:请)?(?:用|从|把)(?:这份)?(?:原始)?xrd扫描(?:做|做成|生成)(?:一张)?(?:可编辑的?|原生的?)(?:pptx?|powerpoint)(?:曲线图|谱图)",rest):continue
         words = (r"不启动origin|不使用origin|不用origin|无需origin|不打开origin|"
                  r"自动寻峰|自动标注|原始数据|寻峰|作图|绘图|曲线|图表|谱图|"
                  r"可编辑|原生|powerpoint|pptx?|xrd|hkl|标注|晶面|从|请|帮我|把|用|这份|数据|"
@@ -2875,17 +2880,26 @@ def _candidate_scan_conditions(names, requested):
     check_xrd_observation(names[1], require_named=True)
 
 
-def xrd_chart_source_table(scan, *, native=False, radiation=None):
+def xrd_chart_source_table(scan, *, native=False, radiation=None, allow_windows=False):
     """Validate one explicitly labeled measured trace, without matching or charting."""
     scan = Path(scan)
     if scan.suffix.lower() not in ({".csv", ".tsv", ".txt", ".xy", ".dat"} | ({".xlsx"} if native else set())):
         raise ValueError("Supply a two-column delimited scan with a 2theta/degree header and named intensity")
     table = _read_raw_table(scan)
     names, cols = table["header"], table["columns"]
+    if allow_windows and not native and len(cols)==3 and names[2]=="scan_window":
+        from xrd_windows import spans,verify_window_codes
+        verify_window_codes(scan,cols[2])
+        table["scan_windows"]=spans(cols[0],cols[2])
+        names,cols=names[:2],cols[:2]
     if len(cols) != 2 or (not native and table["rows"] > 20000) or names[0].casefold() == "x":
         raise ValueError("Specify one 2theta/degree and one intensity column (up to 20,000 measured rows)")
     _candidate_scan_conditions(names, radiation)
     x = cols[0]
+    if allow_windows and "scan_windows" not in table:
+        from xrd_windows import ambiguous_jump
+        if ambiguous_jump(x):
+            raise ValueError("Unusually large step between locally regular XRD runs: supply a reviewed scan_window per row (one ID explicitly confirms a continuous acquisition); no gaps inferred or connected")
     if not 0 < min(x) < max(x) < 180:
         raise ValueError("2theta must be within (0, 180) degrees")
     return table

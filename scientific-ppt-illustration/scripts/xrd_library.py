@@ -163,6 +163,10 @@ def reflections(row, spec):
     low, high = spec.get("range", DEFAULT_RANGE)
     if not 0 <= low < high < 180:
         raise ValueError("Check 2θ range")
+    windows=spec.get("coverage_windows")
+    if windows is not None:
+        from xrd_windows import checked_intervals
+        windows=checked_intervals(windows)
     out = []
     for lam, ratio in radiation(spec):
         lines, reference = row["lines"], 1.54056
@@ -176,7 +180,7 @@ def reflections(row, spec):
             if lam >= 2 * d:
                 continue
             angle = math.degrees(2 * math.asin(lam / (2 * d)))
-            if not low <= angle <= high:
+            if not low <= angle <= high or (windows is not None and not any(a<=angle<=b for a,b in windows)):
                 continue
             if row["kind"] == "simulation":
                 weight *= _lp(angle) / _lp(math.degrees(2 * math.asin(reference / (2 * d))))
@@ -328,6 +332,9 @@ def identify(peaks, spec=None, base=Path(".")):
     spec = dict(spec or {})
     if not isinstance(peaks, list) or not peaks:
         raise ValueError("Provide observed peaks as [{angle, intensity}, ...]")
+    if spec.get("coverage_windows") is not None:
+        if spec.get("shift",0)!=0:raise ValueError("Fit shifts only on a continuously assessed scan")
+        spec["shift"]=0.0
     observed = []
     for item in peaks:
         angle = float(item["angle"])
@@ -361,7 +368,7 @@ def identify(peaks, spec=None, base=Path(".")):
     results = []
     for row in phases:
         refs = [
-            r for r in reflections(row, {"radiation": spec.get("radiation", "CuKa"), "range": span})
+            r for r in reflections(row, {"radiation": spec.get("radiation", "CuKa"), "range": span, "coverage_windows":spec.get("coverage_windows")})
             if r["intensity"] >= 1.0
         ]
         if not refs:

@@ -617,12 +617,12 @@ def _substrate_definition(spec):
 
 
 def _candidate_evidence(
-    candidate, obs, row, *, radiation, span, tolerance, zero_shift, substrate_lines, substrate_assigned
+    candidate, obs, row, *, radiation, span, tolerance, zero_shift, substrate_lines, substrate_assigned, coverage_windows=None
 ):
     from xrd_library import reflections
 
     refs = [
-        r for r in reflections(row, {"radiation": radiation, "range": span})
+        r for r in reflections(row, {"radiation": radiation, "range": span, "coverage_windows":coverage_windows})
         if r["intensity"] >= 1.0
     ]
     if not refs:
@@ -656,7 +656,7 @@ def _candidate_evidence(
         sub_overlap = any(abs(ang - zero_internal - s["angle"]) <= tolerance for s in substrate_lines)
         entries.append({
             "observed": round(ang, 4),
-            "hkl": hkl,
+            "hkl": hkl, "hkl_families":list(rline["hkl"]),
             "reference": round(ref_angle, 4),
             "residual": round(residual, 4),
             "ref_intensity": round(float(rline["intensity"]), 2),
@@ -956,6 +956,9 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
     from xrd_library import identify, reference_peaks, select
 
     spec = dict(spec or {})
+    if spec.get("coverage_windows") is not None and (spec.get("shift",0)!=0 or zero_shift!=0 or _substrate_definition(spec)):
+        raise ValueError("Window coverage requires fixed coordinates and no substrate expansion")
+    if spec.get("coverage_windows") is not None:spec["shift"]=0.0
     if not isinstance(observed, list) or not observed:
         raise ValueError("Provide observed peaks as [{angle, intensity}, ...]")
     obs = []
@@ -999,7 +1002,7 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
 
     id_spec = {
         k: spec[k] for k in ("phases", "composition", "cifs", "libraries", "radiation",
-                             "tolerance", "shift", "range", "min_intensity")
+                             "tolerance", "shift", "range", "min_intensity", "coverage_windows")
         if k in spec
     }
     id_spec.update(tolerance=tolerance, shift=shift_limit, radiation=radiation, top=max(top, 12))
@@ -1038,7 +1041,7 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
         evidence = _candidate_evidence(
             c, obs, rows[0], radiation=radiation, span=span, tolerance=tolerance,
             zero_shift=zero_shift, substrate_lines=substrate_lines,
-            substrate_assigned=substrate_assigned,
+            substrate_assigned=substrate_assigned, coverage_windows=spec.get("coverage_windows"),
         )
         if evidence is None:
             continue
@@ -1084,7 +1087,7 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
         if len(residual_peaks) >= 2:
             res_spec = {
                 k: spec[k] for k in ("phases", "composition", "cifs", "libraries", "radiation",
-                                     "tolerance", "shift", "range", "min_intensity")
+                                     "tolerance", "shift", "range", "min_intensity", "coverage_windows")
                 if k in spec
             }
             res_spec.update(tolerance=tolerance, shift=shift_limit, radiation=radiation, top=6)
@@ -1109,6 +1112,7 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
                 ev = _candidate_evidence(
                     c, residual_obs, rows[0], radiation=radiation, span=span,
                     tolerance=tolerance, zero_shift=0.0, substrate_lines=[], substrate_assigned=set(),
+                    coverage_windows=spec.get("coverage_windows"),
                 )
                 if ev is None or ev["matched_count"] < 2 or ev["status"] == "insufficient_evidence":
                     continue
@@ -1212,12 +1216,20 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
     }
 
 
-def identify_scan(x, y, spec=None, base=Path(".")):
+def identify_scan(x, y, spec=None, base=Path("."), *, scan_windows=None):
     """Find peaks in a raw XRD scan and evaluate candidate phases with evidence."""
     spec = dict(spec or {})
     pf_keys = ("smoothing", "polyorder", "baseline_lambda", "baseline_p", "sigmas", "min_snr",
                "confirm_sigmas", "min_separation", "min_fwhm", "broad_fwhm", "shoulders", "shoulder_sigmas")
-    scan = find_xrd_peaks(x, y, **{k: spec[k] for k in pf_keys if k in spec})
+    options={k:spec[k] for k in pf_keys if k in spec}
+    if scan_windows is None:
+        scan=find_xrd_peaks(x,y,**options)
+    else:
+        from xrd_windows import local_peaks
+        scan,coverage=local_peaks(x,y,scan_windows,options,find_xrd_peaks,float(spec.get("tolerance",.25)))
+        if spec.get("shift",0)!=0 or spec.get("zero_shift",0)!=0 or _substrate_definition(spec):
+            raise ValueError("Window-aware screening currently uses explicit candidates with no fitted shift or substrate")
+        spec.update(coverage_windows=coverage,shift=0.0)
     zero_shift = _number(spec.get("zero_shift", 0.0), -5.0, 5.0, "zero_shift")
     include = bool(spec.get("include_shoulders", False))
     source_peaks = scan["peaks"] + (scan["shoulders"] if include else [])
@@ -1244,7 +1256,9 @@ def identify_scan(x, y, spec=None, base=Path(".")):
     result = screen_peaks(observed, spec, base, zero_shift=zero_shift)
     result["peaks"] = scan["peaks"]
     result["shoulders"] = scan["shoulders"]
-    result["peak_finding"] = {k: scan[k] for k in ("noise", "background", "smoothing", "metadata")}
+    result["peak_finding"] = ({"per_window":scan["per_window"],"coverage_windows_deg":coverage,
+        "scope":"Each declared scan window is searched separately. Only reference centers at least one matching tolerance from an acquired edge are assessed; gaps and edges are not missing reflections. No shift fitted."}
+        if scan_windows is not None else {k:scan[k] for k in ("noise","background","smoothing","metadata")})
     result["zero_shift_deg"] = zero_shift
     return result
 

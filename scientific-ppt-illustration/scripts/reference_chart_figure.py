@@ -513,18 +513,8 @@ def build_chart_reference(request,output,spec):
         chart=chart_shape.chart
         _set_log_axes(chart,p.get("log_axes",{}))
         if "xy_tables" in p:
-            # Some chart readers allocate their cache as series arrive. Growing
-            # the grid late has erased previously read unequal-length series.
-            # Put the largest cache first *physically*, retaining semantic
-            # c:idx/c:order, names, source/workbook order and all original points.
-            plot = chart.plots[0]._element
-            nodes = plot.xpath("./c:ser")
-            first = plot.index(nodes[0])
-            for node in nodes:
-                plot.remove(node)
-            for i in sorted(range(len(nodes)), key=lambda i: -len(rows[i])):
-                plot.insert(first, nodes[i])
-                first += 1
+            from shared_axis_xy import longest_cache_first
+            longest_cache_first(chart,rows)
         if "title" in p:
             chart.has_title=True
             tf=chart.chart_title.text_frame;tf.text=p["title"]

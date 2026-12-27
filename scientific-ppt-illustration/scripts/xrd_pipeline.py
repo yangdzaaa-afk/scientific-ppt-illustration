@@ -242,13 +242,14 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
         raise ValueError("Supply a new output directory, not a PPTX to overwrite")
     if sha256(scan.read_bytes()).hexdigest() != expected_sha256:
         raise ValueError("Frozen scan changed")
-    table = xrd_chart_source_table(scan, radiation=spec["radiation"])
-    names, cols = table["header"], table["columns"]
+    table = xrd_chart_source_table(scan, radiation=spec["radiation"], allow_windows=True)
+    names, cols = table["header"][:2], table["columns"][:2]
+    windows=table.get("scan_windows")
     candidates, unknown = select({"phases": spec["phases"]})
     if unknown or not candidates or len(candidates) > 12:
         raise ValueError("Select 1–12 identified library phases, not an unbounded material search")
     x, y = cols
-    found = identify_scan(x, y, spec)
+    found = identify_scan(x,y,spec,scan_windows=windows) if windows else identify_scan(x,y,spec)
     offered = {}
     for candidate in found["candidates"]:
         for m in candidate["matched"]:
@@ -261,7 +262,7 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
         if len(matches) != 1 or len(labels) >= 8:
             continue
         c, m = matches[0]
-        if (c["status"] != "supported" or m["shared_with"] or not peak["confirmed"]
+        if (c["status"] != "supported" or m["shared_with"] or len(m.get("hkl_families",[m["hkl"]]))!=1 or not peak["confirmed"]
                 or m["observed_shoulder"] or m["observed_overlap"] or m["substrate_overlap"]):
             continue
         if abs(peak["angle"] - m["observed"]) > .001:
@@ -274,6 +275,11 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
         label = (c["name"] + " " if len(candidates)>1 else "") + m["hkl"]
         labels.append({"data_index": idx, "source_angle_deg": x[idx], "source_intensity": y[idx],
                        "fitted_apex_deg": peak["angle"], "phase": c["id"], "hkl": m["hkl"], "text": label})
+    if windows:
+        for label in labels:
+            idx=label["data_index"]
+            pos,next_run=next((n,v) for n,v in enumerate(windows) if v[1]<=idx<v[2])
+            label.update(series_index=pos,series_point_index=idx-next_run[1],scan_window=next_run[0])
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as tmp:
         stage = Path(tmp)/"figure"; stage.mkdir()
@@ -286,16 +292,26 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
         if len(refs) > 70:
             refs = f"{len(candidates)} candidates (see xrd-report.json)"
         cv.text("Assignment status", status + "  |  " + refs, 45, 66, 855, 32, size=14, font_name="Arial")
+        if windows:
+            cv.text("Acquired windows",f"{len(windows)} sampled angular windows | Gaps not measured",45,95,855,26,size=12,font_name="Arial")
         chart_id = "measured_xrd"
         panel = {"id": chart_id, "kind": "line", "axes": ["2θ (°)", names[1]], "colors":["#205491"],
                  "workbook_layout":"source_columns"}
         data = np.column_stack(cols)
-        shape = _chart(cv, panel, names, data, 940, 600, xy_data=SharedAxisXY(names[0]))
+        if windows:
+            from shared_axis_xy import IndependentAxisXY
+            header=[names[0],*[f"{names[1]} | window {k}" for k,a,b in windows]]
+            plotted=[data[a:b] for k,a,b in windows]
+            panel.pop("workbook_layout");panel.update(legend="hide",xy_tables=True)
+            shape=_chart(cv,panel,header,None,940,600,xy_rowsets=plotted,xy_data=IndependentAxisXY(header[0]))
+        else:
+            header,plotted=names,data
+            shape=_chart(cv,panel,names,data,940,600,xy_data=SharedAxisXY(names[0]))
         set_semantic_metadata(shape, {"id": chart_id, "role": "quantitative_chart",
                                       "source_file": scan.name, "source_sha256": expected_sha256,
                                       "candidate_phase_ids": [p["id"] for p in candidates]})
-        shape.left,shape.top = round(40*U),round(105*U)
-        shape.width,shape.height = round(850*U),round(455*U)
+        shape.left,shape.top = round(40*U),round((128 if windows else 105)*U)
+        shape.width,shape.height = round(850*U),round((432 if windows else 455)*U)
         chart = shape.chart
         for axis, bounds in ((chart.category_axis, (min(x), max(x))),
                              (chart.value_axis, (min(y), max(y) + .18*(max(y)-min(y))))):
@@ -304,19 +320,26 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
             if step:
                 axis.minimum_scale, axis.maximum_scale = math.floor(a/step)*step, math.ceil(b/step)*step
                 axis.major_unit = step
-        curve = chart.series[0]
-        curve.format.line.width = Pt(1.2)
+        for curve in chart.series:curve.format.line.width = Pt(1.2)
         for item in labels:
-            label = curve.points[item["data_index"]].data_label
+            curve=chart.series[item.get("series_index",0)]
+            label=curve.points[item.get("series_point_index",item["data_index"])].data_label
             label.text_frame.text = item["text"]
             label.text_frame.paragraphs[0].font.size = Pt(11)
-            label.position = XL_DATA_LABEL_POSITION.ABOVE
+            # At an end of the measured domain, a centered label can cross the Y ticks.
+            fraction=(item["source_angle_deg"]-min(x))/(max(x)-min(x))
+            label.position=(XL_DATA_LABEL_POSITION.RIGHT if fraction<.035 else
+                            XL_DATA_LABEL_POSITION.LEFT if fraction>.965 else XL_DATA_LABEL_POSITION.ABOVE)
+        if windows:
+            from shared_axis_xy import longest_cache_first
+            longest_cache_first(chart,plotted)
         deck = stage/"figure.pptx"; cv.save(deck)
-        checked = verify_chart_tables(deck, [(panel, names, data)])
+        checked = verify_chart_tables(deck, [(panel, header, plotted)])
+        if windows:checked[chart_id]["rows"]=sum(checked[chart_id]["series_rows"])
         reopened = next(s.chart for s in Presentation(deck).slides[0].shapes if s.has_chart)
-        native = reopened.series[0]._element.xpath("./c:dLbls/c:dLbl")
-        got = {int(d.xpath("./c:idx")[0].get("val")): "".join(t.text or "" for t in d.xpath("./c:tx/c:rich//a:t")) for d in native}
-        if got != {p["data_index"]:p["text"] for p in labels}:
+        got={(n,int(d.xpath("./c:idx")[0].get("val"))):"".join(t.text or "" for t in d.xpath("./c:tx/c:rich//a:t"))
+             for n,curve in enumerate(reopened.series) for d in curve._element.xpath("./c:dLbls/c:dLbl")}
+        if got!={(p.get("series_index",0),p.get("series_point_index",p["data_index"])):p["text"] for p in labels}:
             raise ValueError("Native data-label text/index is not bound to the supplied curve")
         report = {"source": scan.name, "source_sha256": expected_sha256, "source_columns": names,
                   "source_rows": len(x), "figure_sha256": sha256(deck.read_bytes()).hexdigest(),
@@ -325,6 +348,9 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
                   "labels":labels, "screening":found, "review_required":True,
                   "label_scope":"Unambiguous, supported measured peaks only, strongest first with slide spacing. All peaks, shoulders and unassigned signals remain in the report and raw chart. No phase fractions or automatic phase confirmation.",
                   "host_started":False, "origin_ole":False, "visual_validation":"not_run"}
+        if windows:
+            report.update(source_columns=table["header"],acquired_windows=found["peak_finding"]["per_window"],
+                          window_scope="Native XY series are separated at explicit scan_window boundaries; adjacent X/Y columns per window. No reference absence credited in unsampled gaps or tolerance-wide window edges.")
         (stage/"xrd-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False), "utf8")
         if sha256(scan.read_bytes()).hexdigest() != expected_sha256:
             raise ValueError("Source changed during build")

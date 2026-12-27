@@ -557,7 +557,7 @@ def describe_binding(mode, plan, args, *, inspect_content):
             from route_support import xrd_chart_source_table
             parameters = {k:v for k,v in (args.get("xrd_chart") or {}).items() if k != "missing"}
             if inspect_content and path:
-                t = xrd_chart_source_table(path, radiation=parameters.get("radiation"))
+                t = xrd_chart_source_table(path, radiation=parameters.get("radiation"), allow_windows=True)
                 receipt["table"] = {"columns":t["header"],"rows":t["rows"]}
         elif mode in {"manuscript_semantics", "manuscript_lint"}:
             if issue := args.get("source_role_issue"):

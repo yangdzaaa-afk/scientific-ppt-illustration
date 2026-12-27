@@ -70,3 +70,16 @@ class IndependentAxisXY(XyChartData):
                 sheet.write_column(1, col, series.x_values)
                 sheet.write_column(1, col + 1, series.y_values)
         return out.getvalue()
+
+
+def longest_cache_first(chart,rowsets):
+    """Some readers allocate per-series caches up to the first length encountered.
+    Retain semantic idx/order, labels, formula bindings and workbook order; only
+    physical XML order changes. A later, longer independent window must not erase an earlier trace.
+    """
+    plot=chart.plots[0]._element;nodes=plot.xpath("./c:ser")
+    if len(nodes)!=len(rowsets):raise ValueError("Expected one saved chart series per rowset")
+    first=plot.index(nodes[0])
+    for n in nodes:plot.remove(n)
+    for i in sorted(range(len(nodes)),key=lambda i:-len(rowsets[i])):
+        plot.insert(first,nodes[i]);first+=1
