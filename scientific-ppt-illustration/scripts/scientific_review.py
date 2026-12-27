@@ -156,6 +156,31 @@ def _samples(doc, root, paragraphs, rules):
         }
 
 
+_DOI_ASCII_FOLD = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+_DOI_URL = re.compile(r"https?://(?:dx\.)?doi\.org/", re.I | re.ASCII)
+_DOI_LABEL = re.compile(r"doi:[ \t]*", re.I | re.ASCII)
+
+
+def _doi_identity(text):
+    """Offline comparison of stored DOI names, not an existence or source lookup."""
+    raw = text.strip()
+    name = raw
+    if url := _DOI_URL.match(raw):
+        name = raw[url.end():]
+        # Only a literal resolver path: do not discard query/fragment, interpret
+        # percent-encoding, or treat URL-normalized dot segments as DOI text.
+        if any(c in name for c in "%?#\\") or any(p in {"", ".", ".."} for p in name.split("/")):
+            return ("literal", raw)
+    elif label := _DOI_LABEL.match(raw):
+        name = raw[label.end():]
+    if (not re.fullmatch(r"10\.[0-9]+(?:\.[0-9]+)*/.+", name) or
+            any(not c.isprintable() or c.isspace() for c in name)):
+        return ("literal", raw)
+    # DOI Handbook 3.2.5 specifies ASCII-only case folding; don't collapse
+    # distinct Unicode characters in a name (e.g. ß into ss).
+    return ("doi", name.translate(_DOI_ASCII_FOLD))
+
+
 def _zotero(code, row, metadata):
     try:
         data = json.loads(code[code.index("{") :])
@@ -186,7 +211,7 @@ def _zotero(code, row, metadata):
             for key in ("DOI", "title"):
                 value = details.get(key)
                 if isinstance(value, str) and value.strip():
-                    normalized = " ".join(value.casefold().split())
+                    normalized = _doi_identity(value) if key == "DOI" else " ".join(value.split())
                     for uri in uris:
                         entries.append(((uri, key), normalized))
     except (ValueError, TypeError, RecursionError):
@@ -251,9 +276,12 @@ def _citations(roots, options, previous):
         results.append({"document": doc, "fields": rows, "issues": issues})
     for (_, key), values in metadata.items():
         if len(values) > 1:
+            # Casing can be ordinary title styling OR a different scientific
+            # term (CO vs Co). Request review; never choose one spelling.
+            issue = ("title_case_difference" if key == "title" and len({t.casefold() for t in values}) == 1
+                     else "conflicting_" + key)
             for group in values.values():
                 for row in group:
-                    issue = "conflicting_" + key
                     if issue not in row["issues"]:
                         row["issues"].append(issue)
     for result in results:

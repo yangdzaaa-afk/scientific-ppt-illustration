@@ -224,3 +224,48 @@ def test_same_codes_and_values_different_field_binding(tmp_path, material):
             baseline = evaluate(material, root=tmp_path)
     report = evaluate(material, root=tmp_path, previous=baseline)
     assert report["review"][0]["issues"] == ["changed_field_cache_pair"]
+
+
+@pytest.mark.parametrize("left,right,title_left,title_right,owner,expected",[
+    ("10.9999/ABC.7","https://doi.org/10.9999/abc.7","Carbon uptake","Carbon   uptake","same",[]),
+    ("doi: 10.9999/ABC.7","http://dx.doi.org/10.9999/abc.7","Measured response","Measured response","same",[]),
+    ("10.9999/ABC.7","10.9999/abc.7","Binding to CO","Binding to Co","same",["title_case_difference"]),
+    ("10.9999/ABC.7","10.9999/abc.7","Metal growth","Oxide growth","same",["conflicting_title"]),
+    ("10.9999/ABC.7","https://doi.org/10.9999/DEF.7","Same title","Same title","same",["conflicting_DOI"]),
+    ("10.9999/Straße","10.9999/STRASSE","Same title","Same title","same",["conflicting_DOI"]),
+    ("10.9999/Ä","https://doi.org/10.9999/ä","Same title","Same title","same",["conflicting_DOI"]),
+    ("10.9999/ABC.7","https://doi.org.example.invalid/10.9999/ABC.7","Same title","Same title","same",["conflicting_DOI"]),
+    ("10.9999/ABC.7","https://doi.org/10.9999/ABC.7?x=1","Same title","Same title","same",["conflicting_DOI"]),
+    ("10.9999/ABC.7","https://doi.org/10.9999/ABC.7#fragment","Same title","Same title","same",["conflicting_DOI"]),
+    ("10.9999/ABC.7","https://doi.org/10.9999/%41BC.7","Same title","Same title","same",["conflicting_DOI"]),
+    ("10.9999/abc/../a","https://doi.org/10.9999/abc/../a","Same title","Same title","same",["conflicting_DOI"]),
+    ("10.9999/ABC.7","https://doi.org/10.9999/DEF.7","Binding to CO","Binding to Co","different",[]),
+])
+def test_saved_citation_metadata_integrity_by_item_not_universal_casefold(tmp_path,left,right,title_left,title_right,owner,expected):
+    from hashlib import sha256
+    from zipfile import ZipFile
+    from scientific_ppt import run_request
+    refs={}
+    for role,doi,title in [("Main",left,title_left),("SI",right,title_right)]:
+        path=tmp_path/(role+".docx");doc=Document()
+        doc.add_paragraph(role+" study record",style="Title")
+        table=doc.add_table(2,2);table.cell(0,0).text="Replicate";table.cell(0,1).text="Signal (nA)"
+        table.cell(1,0).text="A";table.cell(1,1).text="-0.075"
+        data={"citationID":role,"citationItems":[{"uris":["urn:synthetic:"+("different" if owner=="different" and role=="SI" else "shared")],"itemData":{"DOI":doi,"title":title}}]}
+        field(doc," ADDIN ZOTERO_ITEM CSL_CITATION "+json.dumps(data,ensure_ascii=False),"[7]")
+        doc.save(path);refs[role]=path.name
+        with ZipFile(path) as archive:
+            root=etree.fromstring(archive.read("word/document.xml"))
+            code="".join(root.itertext(W+"instrText"))
+            assert json.loads(code[code.index("{"):])==data
+    cfg=tmp_path/"manifest.json";cfg.write_text(json.dumps({"sources":refs,"objects":{"comparison":{"inputs":list(refs)}},
+        "documents":{k:{"source":v} for k,v in refs.items()},"citations":{"documents":list(refs)}}))
+    files=list(tmp_path.iterdir());before={p:sha256(p.read_bytes()).hexdigest() for p in files}
+    state=run_request("按稿件清单联合审查正文和 SI 的引文域及书目元数据，不修改原稿。",sources=[cfg])
+    assert state["status"]=="succeeded" and state["metadata"]["route"]=="manuscript_review"
+    report=state["artifacts"]["result_1"]["metadata"]["report"]
+    for row in report["checks"]["citations"]:
+        assert row["status"]==("review" if expected else "found") and row["fields"][0]["issues"]==expected
+        assert row["fields"][0]["paragraph"]==6  # header, 4 cells, then the actual Zotero field
+    assert set(tmp_path.iterdir())==set(before) and before=={p:sha256(p.read_bytes()).hexdigest() for p in files}
+    assert "urn:synthetic:" not in json.dumps(report) and "10.9999" not in json.dumps(report)

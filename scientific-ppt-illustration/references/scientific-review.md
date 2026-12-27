@@ -66,6 +66,8 @@ python scripts/manuscript_review.py checks.json --previous first.json --output s
 
 仅对 `citations.documents` 指定的 Word 主文档盘点可读的 Zotero、CSL 和 EndNote ADDIN 引用与文献表域。检查显示缓存为空、同文档 Zotero 引用 ID 重复、无法解析的 Zotero 元数据，以及同一 Zotero 条目 URI 的题名或 DOI 在不同引用间冲突。仅在 `require_bibliography` 为真时要求有文献表域。`--previous` 可对照域代码和缓存文字的指纹及其配对变化。正常新增引用或刷新引文也会引起变化。报告不复制整段域代码或条目 URI，不连接文献库，不判断参考文献是否支持论点。
 
+同一条目内，裸 DOI、`doi:` 前缀和常见的 `doi.org` / `dx.doi.org` 直链只比较 DOI 名，按 [DOI 手册 §3.2.5](https://www.doi.org/doi-handbook/DOI_Handbook_Final.pdf) 仅折叠 ASCII 大小写。不访问链接、不解码百分号、不丢弃查询或片段来推断等价。题名仅大小写不同时标记 `title_case_difference` 请作者核对（如 CO 与 Co）；不由题名相似或相同 DOI 自动合并不同条目。
+
 ### Excel 百分比与正文/SI 的对应
 
 逐个量值比较以已保存的单元格为证据。Excel 原生百分比格式把存储的分数显示为百分数：原值 `0.42`、格式 `0.00%`、单位栏 `Selectivity (%)` 对应 **42%**，不是 0.42%。普通数值 `42`、格式 General、声明单位 % 同样对应 42%；引用单位若明确为 `fraction`，原生百分比单元格仍按存储分数比较。引号或反斜杠转义的字面 % 不是乘 100 的运算符。审查记录保留原值、静态格式及用来比较的值，不根据数值是否小于 1 推测，也不把格式显示小数位数当作测量舍入；容差始终在声明的参考单位中。参见[微软的百分比格式说明](https://support.microsoft.com/en-us/excel/format-numbers-as-percentages-in-excel)。
