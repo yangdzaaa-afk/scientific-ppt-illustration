@@ -1505,6 +1505,7 @@
           "test_reference_label_family.py",
           "test_reference_relations.py",
           "test_reference_ruled_plane.py",
+          "test_reference_scene_required_labels.py",
           "test_reference_shared_depth.py",
           "test_reference_visible_disks.py",
           "test_reference_workflow.py",
@@ -1553,7 +1554,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 125,
+        "file_count": 126,
         "run_request_examples": [
           {
             "test": "test_chart_source_refresh.py",
@@ -1936,6 +1937,10 @@
           {
             "test": "test_entry_gaps_round2.py",
             "request": "联合审查正文和 SI"
+          },
+          {
+            "test": "test_scientific_review.py",
+            "request": "按稿件清单联合审查正文和 SI 的引文域及书目元数据，不修改原稿。"
           }
         ]
       }
@@ -3363,6 +3368,7 @@
           "test_reference_radial_tone.py",
           "test_reference_relations.py",
           "test_reference_review_panels.py",
+          "test_reference_scene_required_labels.py",
           "test_reference_shared_depth.py",
           "test_reference_style.py",
           "test_reference_style_route.py",
@@ -3379,7 +3385,7 @@
           "test_task_router.py",
           "test_workflow_context_efficiency.py"
         ],
-        "file_count": 39,
+        "file_count": 40,
         "run_request_examples": [
           {
             "test": "test_attached_connector_markers.py",
@@ -3448,6 +3454,14 @@
           {
             "test": "test_reference_open_path_marker.py",
             "request": "把第1页箭头“Flow”的线色改为 #883355"
+          },
+          {
+            "test": "test_reference_scene_required_labels.py",
+            "request": "按参考图原样重绘成可编辑的 PPT，保留所有原标签和组件。"
+          },
+          {
+            "test": "test_reference_scene_required_labels.py",
+            "request": "请按参考图原样重建可编辑的 PPT，保留全部英文原标签。"
           },
           {
             "test": "test_reference_style.py",
@@ -3731,6 +3745,7 @@
           "test_task_router.py",
           "test_tracked_edits.py",
           "test_word_caption_directory_scope.py",
+          "test_word_literal_script_identity.py",
           "test_word_revisions.py",
           "test_word_scientific_objects.py",
           "test_word_table_position_scope.py",
@@ -3738,7 +3753,7 @@
           "test_word_version_picture_bindings.py",
           "test_word_version_repeated_refs.py"
         ],
-        "file_count": 20,
+        "file_count": 21,
         "run_request_examples": []
       }
     },
@@ -4681,6 +4696,7 @@
           "test_tracked_edits.py",
           "test_word_caption_directory_scope.py",
           "test_word_figure_image_entry.py",
+          "test_word_literal_script_identity.py",
           "test_word_revisions.py",
           "test_word_scientific_objects.py",
           "test_word_table_position_scope.py",
@@ -4688,7 +4704,7 @@
           "test_word_version_picture_bindings.py",
           "test_word_version_repeated_refs.py"
         ],
-        "file_count": 22,
+        "file_count": 23,
         "run_request_examples": [
           {
             "test": "test_scientific_ppt.py",

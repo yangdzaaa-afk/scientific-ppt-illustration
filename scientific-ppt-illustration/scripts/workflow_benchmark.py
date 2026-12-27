@@ -147,6 +147,10 @@ def main(argv=None):
     if known.repeats < 1:
         parser.error("--repeats must be positive")
 
+    if not DOCS_BENCHMARK.is_file():
+        parser.error("This maintenance benchmark needs the full repository checkout, not the installed skill bundle. "
+                     "Run python scientific-ppt-illustration/scripts/workflow_benchmark.py from the checkout. "
+                     "Ordinary installed skill workflows do not require the benchmark.")
     previous = sys.argv
     sys.argv = [str(DOCS_BENCHMARK), *arguments]
     try:

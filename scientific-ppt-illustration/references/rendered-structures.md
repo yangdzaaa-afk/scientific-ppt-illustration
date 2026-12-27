@@ -26,4 +26,4 @@ Scene IR 提供三个图片适配器。它们都接受 `x`、`y`、`width`、`he
 
 ## Native 与作品库
 
-Native 周期结构继续使用 `scene_periodic_structure` 的原生晶胞、原子、标签、Miller 面和截面对象。Native 吸附图保留独立原生球、路径和类型元数据。VTK 结构主体在 PPT 中是一个图片对象，外围文字、箭头和图例仍然可编辑。代表性成品见 [`docs/gallery/3d-structures`](../../docs/gallery/3d-structures/README.md)。
+Native 周期结构继续使用 `scene_periodic_structure` 的原生晶胞、原子、标签、Miller 面和截面对象。Native 吸附图保留独立原生球、路径和类型元数据。VTK 结构主体在 PPT 中是一个图片对象，外围文字、箭头和图例仍然可编辑。代表性成品见 [`docs/gallery/3d-structures`](../docs/gallery/3d-structures/README.md)。

@@ -62,7 +62,7 @@ eferences/semantic-palette.md |
 | 场景工作流：读取 Scene IR 和可选的真实手改 PPTX（不制造模拟编辑）→三方差异→有限更新或真实冲突解析；仅显式接受才生成新基线；`scene_workflow` 路由 | `scripts/scene_workflow.py`、`scripts/scene_update.py`、`scripts/scene_resolution.py`、`scripts/scene_baseline.py` | `references/scene-compiler.md`、`references/scene-baseline.md`、`references/scene-resolution.md` |
 | VTK 分子、晶体、吸附、Cube | `scripts/rendered_structure.py`、`scripts/rendered_structures.py`、`scripts/rendered_fields.py` | `references/rendered-3d.md` |
 | 其他几何或材料插图 | `scripts/query_capabilities.py --query "关键词"` | 只读查询结果指向的文档 |
-| 记录语义色板、联合分析和代表性工作流的端到端耗时与源代码 Token 估计 | `docs/benchmarks/workflow_measure.py` | `references/performance-benchmark.md` |
+| 记录语义色板、联合分析和代表性工作流的端到端耗时与源代码 Token 估计 | 完整仓库根目录：`python docs/benchmarks/workflow_measure.py`（维护基准） | `references/performance-benchmark.md` |
 | 科研数据筛选、PCA、UMAP、t-SNE、SHAP、SISSO 与模型诊断图 | `scripts/origin_screening.py`，按用户提供的表格结果绘制，不训练模型 | `assets/capabilities.json` 中的 C121 |
 | 实验装置、H 型电解池、流动池、MEA 与反应器示意 | `scripts/apparatus_detail.py`、`scripts/visual_scenes.py` | 先查询 C091 对应入口和限制 |
 | 实验装置与材料图的水平、垂直工程尺寸标注 | `scripts/dimension_annotations.py` | `references/dimension-annotations.md` |

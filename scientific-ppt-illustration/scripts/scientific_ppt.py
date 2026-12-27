@@ -2228,6 +2228,11 @@ def _brief_result(state):
                 # or an existing scientific/Office warning for a larger quoted set.
                 summary.update({k:report[k] for k in ("source_sha256","output_sha256","changed_parts","changes",
                                     "validation","untouched_parts","limitations") if k in report})
+            if report.get("backend")=="scene_ir" and report.get("required_labels"):
+                verified=(report.get("quality_gate") or {}).get("native_labels")
+                if verified:
+                    ids=verified["verified_ids"]
+                    summary["native_labels"]={"verified_count":len(ids),"id_examples":ids[:4],"visibility":verified["visibility"]}
             if "native_gradient_stop" in report:summary["native_gradient_stop"]=report["native_gradient_stop"]
             if "shared_opaque_depth" in report:summary["shared_opaque_depth"]=report["shared_opaque_depth"]
             if any(k in (report.get("face_paint") or {}) for k in ("centered_radial_count","unresolved_ellipse_count")):

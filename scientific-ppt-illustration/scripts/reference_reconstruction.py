@@ -141,7 +141,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
              "doc": "references/figure-reconstruction.md"},
             {"visual_feature": "causal arrows, transport trails, labels bound to objects",
              "entry": "scripts/reference_reconstruction.py", "parameters": ["relations", "trail", "anchor_id", "relation_field", "composition"],
-             "reviewed_components":"Basic objects may use component_groups [{name,members}] for contiguous IDs and required_labels {id: exact native text}. Check visibility and arrow direction separately.",
+             "reviewed_components":"Basic objects may use component_groups for contiguous IDs. Basic objects and Native scene_ir text nodes can pin required_labels {id: exact native text}. Check visibility, position and arrow direction separately.",
              "attached_native_markers":"For one reviewed attached scene_ir.connections edge, head is its source/start marker (default none), tail its target/end marker (default triangle). Set both from the reference without swapping the endpoints or duplicating the line. Use none for a known unmarked end; do not infer direction from subject matter. See references/native-connections.md.",
              "simple_native_direction":{"scene_ir":"path.geometry.commands: one open path; geometry.end_marker: triangle, stealth or arrow, or {type,width,length} with sm/med/lg size classes; style.fill:null plus explicit visible RGB stroke and positive line_width",
                   "use":"Keeps the marker on the last path point, even inside a semantic group. Later edit that named arrow's stroke on a saved slide. Plain legacy objects.path uses arrow:true for a triangular end.",
@@ -305,6 +305,9 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
                     'review':'Measure an exposed cross-section in the PNG; check a second unobscured section. Keep only visible curves, holes and occlusion notches. Leave flat faces flat; inconsistent sections do not justify a common ramp.',
                     'boundary':'An optional fixed 2D tone, not a detected cylinder, hidden cap, lighting estimate or 3D reconstruction.'}
                 break
+    if re.search(r'(?:全部|所有|逐字|英文|原始).{0,9}(?:原标签|标签原文|标签|标注原文)|(?:exact|original) (?:native )?labels',request,re.I):
+        packet['review_required_native_labels']={'declaration':'required_labels: {reviewed text object ID: exact source text}; basic objects or explicit Native scene_ir text nodes, including group children.',
+            'boundary':'Verify the saved text; still compare the rendered position, visibility and arrow direction. Not OCR or a check on hidden scientific meaning.'}
     from scene_oblique_tube import request_guide
     guide=request_guide(request)
     if guide:packet['reviewed_oblique_frustum']=guide
@@ -348,9 +351,12 @@ def _normalise_request(data) -> dict:
             "Use the image-placement workflow for a Rendered-only delivery."
         )
     data["delivery_mode"] = mode
-    if ("component_groups" in data or "required_labels" in data) and (
+    if "component_groups" in data and (
             "scene_ir" in data or "chart_figure" in data or "objects" not in data):
-        raise ValueError("component_groups and required_labels need a basic objects plan")
+        raise ValueError("component_groups need a basic objects plan")
+    if "required_labels" in data and ("chart_figure" in data or ("scene_ir" in data and (mode!="Native" or "objects" in data))
+            or ("objects" not in data and "scene_ir" not in data)):
+        raise ValueError("required_labels needs basic objects or a single reviewed Native scene_ir")
     if 'shared_opaque_depth' in data and (not isinstance(data.get('scene_ir'),dict) or 'objects' in data or 'chart_figure' in data):
         raise ValueError('shared_opaque_depth requires a reviewed native mesh scene, not raster or chart inference')
     if 'line_profiles' in data and (not isinstance(data.get('scene_ir'),dict) or 'objects' in data or 'chart_figure' in data):
@@ -533,11 +539,20 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
     if stored.get("figure_sha256") and stored["figure_sha256"] != sha256(pptx.read_bytes()).hexdigest():
         raise ValueError("Report belongs to a different deck")
     if "required_labels" in stored or required_labels is not None:
-        from figure_reconstruction import verify_required_labels
+        from figure_reconstruction import verify_saved_label_rows
+        from edit_native import read_inventory
+        scene=stored.get('backend')=='scene_ir'
+        # A Scene IR leaf carries its compiler's digest, not the PNG's.
+        # The source-bound report links these to the exact saved deck.
+        if scene and (not stored.get('figure_sha256') or not re.fullmatch('[a-f0-9]{64}',str(stored.get('sha256','')))
+                      or stored.get('source_sha256')!=stored.get('sha256')):
+            raise ValueError('Scene IR label checks need a bound reference, scene and saved-deck report')
+        digest=stored.get('scene_source_sha256') if scene else stored["sha256"]
+        rows=read_inventory(pptx,slide=1)['slides'][0]['shapes']
         if "required_labels" in stored:
-            result["native_labels"] = verify_required_labels(pptx, stored["required_labels"], stored["sha256"])
+            result["native_labels"]=verify_saved_label_rows(rows,stored["required_labels"],digest,scene=scene)
         if required_labels is not None:
-            result["additional_native_labels"] = verify_required_labels(pptx, required_labels, stored["sha256"])
+            result["additional_native_labels"]=verify_saved_label_rows(rows,required_labels,digest,scene=scene)
     if stored.get("delivery_mode") not in MODES:
         result["quality_findings"].append("missing Native/Hybrid/Rendered declaration")
     elif stored["delivery_mode"] != result["delivery_mode"]:

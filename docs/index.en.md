@@ -34,7 +34,7 @@ Omit `--execute` and `--output` to inspect the inputs first. See the [execution 
 
 Copy the entire inner folder containing [SKILL.md](../scientific-ppt-illustration/SKILL.md), `scripts`, `assets` and `references` to `~/.codex/skills/scientific-ppt-illustration/` and restart Codex. Preserve local changes if you already have a copy. You can also use the CLI independently. Neither route requires MCP registration.
 
-For clients displaying only skill names, run `python tools/skill_bundle.py --zip skills.zip` at the repository root. Install all three folders side by side in the skills directory. Review local changes first. Run `python tools/skill_bundle.py --check ~/.codex/skills` from the release tree to verify the installation. A main-only installation still works but lacks the two discovery shortcuts. Verification is read-only.
+For clients displaying only skill names, run `python tools/skill_bundle.py --zip skills.zip` at the repository root. Install all three folders side by side in the skills directory. Review local changes first. Run `python tools/skill_bundle.py --check ~/.codex/skills` from the release tree to verify the installation. A main-only installation still works but lacks the two discovery shortcuts. Verification is read-only. This is the full release file set, including gallery, tests and verification material. Catalog validation requires some of those examples and evidence files; do not remove those directories. This check verifies the listed files, not client-side selection.
 
 ### Dependencies by task
 

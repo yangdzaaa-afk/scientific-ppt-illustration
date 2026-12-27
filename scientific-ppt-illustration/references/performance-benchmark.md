@@ -1,6 +1,6 @@
 # Performance and token benchmark
 
-Run `docs/benchmarks/workflow_measure.py` to measure cold subprocess and warm in-process costs for capability lookup, semantic palette planning, evidence-aware layout, Graphical Abstract assembly, native annotations, path text and VESTA planning.
+This is a repository maintenance tool, not a prerequisite for using the installed skill. Use the full checkout: the separate reference driver is not included in the three-folder skill installation. From the repository root, run `python docs/benchmarks/workflow_measure.py` to measure cold subprocess and warm in-process costs for capability lookup, semantic palette planning, evidence-aware layout, Graphical Abstract assembly, native annotations, path text and VESTA planning.
 
 The report stores wall-clock medians, Python version, commit and a source-token estimate. If `tiktoken` with `o200k_base` is available, it records that exact tokenizer. Otherwise it records a UTF-8 character estimate. Model billing tokens remain `null` because local execution has no model invoice.
 

@@ -515,20 +515,41 @@ def component_operations(items, groups):
     return operations
 
 
-def verify_required_labels(deck, required, source_hash):
-    """Read actual native text, including children. This cannot certify visibility."""
-    from edit_native import read_inventory
-    if not isinstance(required, dict) or not required or any(
-        not isinstance(s, str) or not s.strip() for pair in required.items() for s in pair
+def checked_label_map(required, *, scene=False):
+    if not isinstance(required,dict) or not required or any(
+        not isinstance(s,str) or not s.strip() for pair in required.items() for s in pair
     ):
         raise ValueError("required_labels must map object IDs to exact nonempty native text")
-    rows = read_inventory(deck, slide=1)["slides"][0]["shapes"]
-    for key, text in required.items():
-        hits = [row for row in rows if row["metadata"].get("id") == key]
-        if (len(hits) != 1 or hits[0]["group"] or hits[0]["text"] != text
-                or hits[0]["metadata"].get("source_sha256") != source_hash):
+    if scene and (len(required)>128 or any(len(k)>128 or len(v)>2048 for k,v in required.items())
+                  or sum(map(len,required.values()))>8192):
+        raise ValueError("Reviewed Scene IR label list exceeds its bounded scope")
+    return required
+
+
+def verify_required_labels(deck, required, source_hash, *, scene=False):
+    """Verify actual saved text; neither IDs nor this check prove visibility."""
+    from edit_native import read_inventory
+    checked_label_map(required,scene=scene)
+    return verify_saved_label_rows(read_inventory(deck,slide=1)["slides"][0]["shapes"],required,source_hash,scene=scene)
+
+
+def verify_saved_label_rows(rows,required,source_hash,*,scene=False):
+    checked_label_map(required,scene=scene)
+    if scene and (not isinstance(source_hash,str) or len(source_hash)!=64
+                  or any(c not in '0123456789abcdef' for c in source_hash)):
+        raise ValueError('A Scene IR label check needs the exact saved scene digest')
+    key_field='scene_id' if scene else 'id';by_id={k:[] for k in required}
+    for row in rows:
+        key=row['metadata'].get(key_field)
+        if isinstance(key,str) and key in by_id:by_id[key].append(row)
+    for key,text in required.items():
+        hits=by_id[key]
+        if (len(hits)!=1 or hits[0]["group"] or hits[0]["text"]!=text
+                or hits[0]["metadata"].get("source_sha256")!=source_hash
+                or (scene and (hits[0]['type']!='sp' or hits[0]['metadata'].get('scene_type')!='text'))):
             raise ValueError(f"Required native label missing, ambiguous or changed: {key}")
-    return {"verified_ids": list(required), "visibility": "requires_visual_review"}
+    return {"verified_ids":list(required),"visibility":"requires_visual_review",
+            **({'identity':'source_bound_scene_text'} if scene else {})}
 
 
 def reconstruct(config, output, *, spec=None, scene=None, candidates=None, _get_review_app=None):

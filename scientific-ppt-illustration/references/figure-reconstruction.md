@@ -57,6 +57,9 @@ python scripts/reference_reconstruction.py assess rebuilt/figure.pptx --referenc
 
 ## 高级 Scene IR 直接接入参考图重建与再编辑
 
+对于带多个材料、方向箭头及文字的审定参考，可在一个 **Native** `scene_ir` 计划顶层列出独立核过的 `required_labels`，例如 `{"inlet-label":"IN","sensor-label":"SENSOR"}`。键是实际 `type:"text"` 的场景 ID，可以位于组内；值是源图审过的精确原文，不要从待验输出自动抄回。生成时重读原生文本、按场景摘要和唯一 ID 核验；错字、漏项、重复身份或移成轮廓不能算通过。后续 `assess` 可用原报告复验。文字存在**不证明**可见、位置正确或箭头方向正确：还要看真实导出及局部改稿。图表内置标签及非文本适配器不在此合同内。
+
+
 当图像含多种复杂空间部件、球体、管道、晶胞或复杂自由曲线时，可在同一源图重建计划里声明 `scene_ir`，而不是退回平面对象或仅另行调用独立编译器。先看图并选择实际适配器（`python scripts/scene_compiler.py --list-kinds`），由 Agent 编排场景协议，参见[场景协议](scene-compiler.md)。下例仅演示语法，球体在参考图里的位置、半径、光照和成分需要单独审阅。
 
 ~~~json

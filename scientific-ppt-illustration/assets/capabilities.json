@@ -6143,7 +6143,7 @@
         "workflow benchmark",
         "source token benchmark"
       ],
-      "command": "python docs/benchmarks/workflow_measure.py",
+      "command": "python scripts/workflow_benchmark.py --repeats 3",
       "trigger": "需要比较科研工作流冷启动、热调用和文档上下文成本时使用。",
       "native_support": "local-benchmark",
       "implementation_status": "implemented",
@@ -6171,7 +6171,7 @@
         "libreoffice": "not-tested"
       },
       "editability": "只生成基准 JSON，不改科研文件。",
-      "limitations": "模型账单 Token 不由本地脚本提供。桌面软件启动和视觉验收需要单独实测。",
+      "limitations": "维护工具需要完整仓库，独立技能安装包不含仓库基准驱动；不影响日常图文工作流。模型账单 Token 不由本地脚本提供。桌面软件启动和视觉验收需要单独实测。",
       "validation": "local-regression-and-wall-clock-run"
     },
     {

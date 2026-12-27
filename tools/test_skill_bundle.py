@@ -54,3 +54,30 @@ def test_installed_entry_names_and_shared_runner():
             assert f"../{MAIN}/SKILL.md" in skill
             assert not (folder / "scripts").exists()
     assert len(labels) == len(PACKAGES)
+
+
+def test_packaged_guides_resolve_their_relative_markdown_file_links():
+    """Check ordinary inline file links against installed siblings, not the repository."""
+    from pathlib import PurePosixPath
+    import posixpath
+    import re
+    from urllib.parse import unquote, urlsplit
+    from skill_bundle import ROOT
+
+    manifest = files(ROOT)
+    directories = {str(parent) for name in manifest for parent in PurePosixPath(name).parents}
+    broken = []
+    for name in sorted(manifest):
+        if not name.lower().endswith(".md"):
+            continue
+        text = (ROOT/name).read_text(encoding="utf8")
+        text = re.sub(r"^`{3}[^\n]*\n.*?^`{3}\s*$|^~{3}[^\n]*\n.*?^~{3}\s*$", "", text,
+                      flags=re.M | re.S)
+        for match in re.finditer(r"\]\(([^\s()<>`]*)\)", text):
+            url = urlsplit(match.group(1))
+            if url.scheme or url.netloc or not url.path:
+                continue
+            target = posixpath.normpath(posixpath.join(posixpath.dirname(name), unquote(url.path)))
+            if target not in manifest and target not in directories:
+                broken.append((name, match.group(1)))
+    assert not broken, broken

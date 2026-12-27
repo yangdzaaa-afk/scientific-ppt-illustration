@@ -34,7 +34,7 @@ python scripts/scientific_ppt.py --brief --execute --request "画一张 H 型电
 
 将包含 [SKILL.md](../scientific-ppt-illustration/SKILL.md)、`scripts`、`assets` 和 `references` 的整个内层目录复制到 `~/.codex/skills/scientific-ppt-illustration/`，重启 Codex。已安装过时先保留本地修改。也可独立使用 CLI。两种方式都无需注册 MCP。
 
-如需让只显示技能名的客户端更容易找到 Word 和 Origin，请在仓库根目录运行 `python tools/skill_bundle.py --zip skills.zip`。把压缩包里的三个目录并排安装到技能目录，勿把入口嵌入主包。升级前先核对本地修改，安装后从仓库运行 `python tools/skill_bundle.py --check ~/.codex/skills`（Windows PowerShell 用 `--check "$HOME/.codex/skills"`）。旧版单目录可直接使用主入口，但缺少两个按任务命名的发现入口。校验只读，不覆盖任何文件。
+如需让只显示技能名的客户端更容易找到 Word 和 Origin，请在仓库根目录运行 `python tools/skill_bundle.py --zip skills.zip`。把压缩包里的三个目录并排安装到技能目录，勿把入口嵌入主包。升级前先核对本地修改，安装后从仓库运行 `python tools/skill_bundle.py --check ~/.codex/skills`（Windows PowerShell 用 `--check "$HOME/.codex/skills"`）。旧版单目录可直接使用主入口，但缺少两个按任务命名的发现入口。校验只读，不覆盖任何文件。这是完整的版本清单包，含随包图库、测试和核验材料；能力目录会读取其中部分实例与证据，不要单独删除这些目录。检查只核对清单内的文件，不证明客户端已自动选中技能。
 
 ### 按任务选择依赖
 

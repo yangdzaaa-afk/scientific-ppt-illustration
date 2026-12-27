@@ -25,7 +25,7 @@ def plan_scene_reference(request, spec):
 
     request = Path(request)
     allowed = {'source','sha256','scene_ir','width_mm','region_px','review_regions',
-               'delivery_mode','require_split','embed_reference','visual_review','style_policy','portable_spheres','face_paint','line_profiles','shared_opaque_depth'}
+               'delivery_mode','require_split','embed_reference','visual_review','style_policy','portable_spheres','face_paint','line_profiles','shared_opaque_depth','required_labels'}
     if set(spec)-allowed or not isinstance(spec.get('source'),str) or not isinstance(spec.get('scene_ir'),dict):
         raise ValueError('Scene IR reference plan needs source, sha256 and one explicit scene_ir; do not mix legacy objects or composition')
     if spec.get('embed_reference'):
@@ -65,13 +65,14 @@ def plan_scene_reference(request, spec):
     for block in regions.values():_box(block,region)
     faces=scene_font_faces(scene) or {}
     registry=extended_registry(fonts=faces)
-    used=set(); identities=[]
+    used=set(); identities=[]; text_ids=set()
     def visit(nodes,depth=0,inherited=None):
         if depth>16:raise ValueError('Scene IR nesting depth exceeds budget')
         for node in nodes:
             if not isinstance(node,dict) or not isinstance(node.get('id'),str) or not isinstance(node.get('type'),str):
                 raise ValueError('Every Scene IR object needs an id and type')
             kind=node['type'];used.add(kind);identities.append(node['id'])
+            if kind=='text':text_ids.add(node['id'])
             from reference_style import check_reviewed_scene_look
             local=style_policy if inherited is None else inherited
             check_reviewed_scene_look(node,local)
@@ -88,6 +89,13 @@ def plan_scene_reference(request, spec):
     if spec['delivery_mode']=='Native' and any(k.startswith('rendered_') for k in used):
         raise ValueError('Rendered Scene IR nodes require explicit Hybrid mode')
     face_declaration = {}
+    if 'required_labels' in spec:
+        from figure_reconstruction import checked_label_map
+        labels=checked_label_map(spec['required_labels'],scene=True)
+        if spec['delivery_mode']!='Native' or not set(labels)<=text_ids:
+            raise ValueError('Each required label must identify a declared Native Scene IR text object')
+        face_declaration['required_labels']=dict(labels)
+
     if 'shared_opaque_depth' in spec:
         from reference_shared_depth import declaration
         face_declaration['shared_opaque_depth']=declaration(spec)
@@ -115,7 +123,8 @@ def build_scene_reference(request, output, spec, *, expected_plan_sha256=None, r
     if output.exists() or output.is_symlink():raise FileExistsError(output)
     portable=spec.get("portable_spheres") is True
     shared="shared_opaque_depth" in spec
-    if portable or shared:
+    label_contract='required_labels' in spec
+    if portable or shared or label_contract:
         # A stored plan digest must refer to the actual authored file, not a
         # caller-supplied replacement dict. Only missing host-review defaults may differ.
         from reference_reconstruction import _normalise_request
@@ -217,6 +226,12 @@ def build_scene_reference(request, output, spec, *, expected_plan_sha256=None, r
                                 'scientific_fidelity':'requires_human_review'},
                 'scene_source':'scene.source.json','scene_record':'scene.record.json',
                 'scene_sidecar':'scene.sidecar.json' if (stage/'scene.sidecar.json').exists() else None}
+        if label_contract:
+            if sha256(request.read_bytes()).hexdigest()!=reviewed_sha:raise ValueError('Required-label reviewed plan changed during build')
+            report['reviewed_plan_sha256']=reviewed_sha
+            from figure_reconstruction import verify_saved_label_rows
+            report['quality_gate']['native_labels']=verify_saved_label_rows(
+                index['slides'][0]['shapes'],spec['required_labels'],compiled['source_sha256'],scene=True)
         if shared:
             if sha256(request.read_bytes()).hexdigest()!=reviewed_sha:raise ValueError('Shared-depth reviewed plan changed during build')
             report['native_editability']['shared_mesh_visibility']='Visible faces stay within their original named member groups. Fully hidden faces remain in the reviewed 3D model only.'
