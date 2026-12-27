@@ -38,7 +38,7 @@ _THEN = re.compile(r"[,，;；。]?\s*(?:然后|随后|接着|再把|[,，;；]\
 _PARALLEL = re.compile(r"[,，;；。]\s*(?:同时|并且|另行)\s*")
 _PARALLEL_COMMAND = re.compile(r"^(?:请|再)?\s*(?:检查|核对|核查|审查|修改|设置|绘制|生成|导出|输出|格式化|分析|绘出|更新|制作|创建|将|把|给|统一修改)")
 _SCOPED_EDITS = ("optical_liquid_edit", "native_arrow_edit", "native_label_edit", "native_group_move",
-                 "native_shape_fill", "portable_sphere_edit", "saved_panel_order","native_grouping")
+                 "native_shape_fill", "portable_sphere_edit", "saved_panel_order","native_grouping","native_layer_order")
 _PPTX_PRINT_PRODUCERS = {"scene_compile", "crystal_structure", "template_style", "figure_reflow",
                          "localized_style_edit", "figure_local_revision", "powerpoint_motion",
                          "scientific_text_formatting", "microscopy"}
@@ -291,8 +291,11 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         manifest_pair = {"issue": "请只提供一次已绑定的稿件审查清单。"}
     from vtk_profile_request import requested as vtk_profile_intent
     vtk_profile = vtk_profile_intent(request)
+    from named_layer_order import requested as requested_layer_order
+    layer_order=requested_layer_order(request)
+    if layer_order and repeated_attachments:layer_order={"issue":"Attach the saved PPTX exactly once"}
     native_grouping=requested_grouping(request)
-    parts = [request] if vtk_profile is not None or manifest_pair is not None or native_grouping or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
+    parts = [request] if vtk_profile is not None or manifest_pair is not None or native_grouping or layer_order or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
                                       for t in parts[1:])
@@ -632,8 +635,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed=route("按参考图重建可编辑 PPT")
         routed.update(query=request,source_context="saved_shared_chart_series_edit")
         source_role_issue=None;reference_inspection=None
-    if native_grouping:
-        routed=route('局部样式修改');routed.update(query=request,source_context='named_saved_native_grouping')
+    if native_grouping or layer_order:
+        routed=route('局部样式修改');routed.update(query=request,source_context='named_saved_layer_order' if layer_order else 'named_saved_native_grouping')
         source_role_issue=None;reference_inspection=None
     from saved_panel_order import requested as requested_panel_order
     panel_order=(edits.get("panel") if one_deck else requested_panel_order(request)) if not chain and not pending_chain else None
@@ -799,6 +802,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"optical_liquid_edit":liquid_edit} if liquid_edit else {}),
         **({"native_group_move":group_move} if group_move else {}),
         **({"native_grouping":native_grouping} if native_grouping else {}),
+        **({"native_layer_order":layer_order} if layer_order else {}),
         **({"native_shape_fill":shape_fill} if shape_fill else {}),
         **({"portable_sphere_issue":True} if portable_issue else {}),
         **({"portable_sphere_edit":sphere_edit} if sphere_edit else {}),
@@ -1070,17 +1074,22 @@ def _source_args(plan):
             args[mode.replace('_review','_binding')] = type_source(paths[0],plan['workflow']['artifacts']['source_1']['sha256'])
         except (OSError,ValueError) as error:args['source_role_issue']=str(error)
         return args
-    if plan.get("native_grouping"):
-        from named_native_grouping import bind
+    if plan.get("native_grouping") or plan.get("native_layer_order"):
+        if plan.get("native_layer_order"):
+            from named_layer_order import bind
+            mode="native_layer_order"
+        else:
+            from named_native_grouping import bind
+            mode="native_grouping"
         from lxml.etree import XMLSyntaxError
         from zipfile import BadZipFile
-        edit=plan["native_grouping"]
+        edit=plan[mode]
         if edit.get("issue"):return {**args,"source_role_issue":edit["issue"]}
         if len(paths)!=1 or Path(paths[0]).suffix.lower()!=".pptx":return {"source_role_issue":"Attach exactly one saved PPTX"}
         try:
             receipt=bind(paths[0],edit)
-            if receipt["source_sha256"]!=plan["workflow"]["artifacts"]["source_1"]["sha256"]:raise ValueError("Grouping source changed")
-            args.update(operations=receipt.pop("operations"),expected_sha256=receipt["source_sha256"],native_grouping_binding=receipt)
+            if receipt["source_sha256"]!=plan["workflow"]["artifacts"]["source_1"]["sha256"]:raise ValueError("Saved layer source changed")
+            args.update(operations=receipt.pop("operations"),expected_sha256=receipt["source_sha256"],**{mode+"_binding":receipt})
         except (ValueError,OSError,KeyError,TypeError,BadZipFile,XMLSyntaxError) as err:args["source_role_issue"]=str(err)
         return args
     if plan.get("saved_panel_order"):
@@ -1486,7 +1495,7 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/origin-curves.md","references/origin-changes.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
-            if mode == "native_grouping":
+            if mode in {"native_grouping","native_layer_order"}:
                 routed["parameters"]=binding.get("parameters",{});routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
             if mode == "native_group_move":
@@ -1605,8 +1614,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if (plan.get("native_shape_fill") or {}).get("gradient_stop") and (assemble or renderer or allow_host):
         args["source_role_issue"]="A single native gradient stop edit cannot include assembly, a renderer or a host action"
         operations,assemble,renderer,allow_host=None,False,None,False
-    if plan.get("native_grouping") and (operations is not None or assemble or renderer or allow_host):
-        args["source_role_issue"]="Grouping cannot include other operations, assembly, renderer or host authorization"
+    if (plan.get("native_grouping") or plan.get("native_layer_order")) and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="A named layer edit cannot include other operations, assembly, renderer or host authorization"
         operations,assemble,renderer,allow_host=None,False,None,False
     if "finite_molecule_file" in plan["route"].get("matched_triggers",()) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="Finite molecule conversion cannot combine external rendering, host execution, assembly or additional operations"
@@ -2084,11 +2093,12 @@ def main(argv=None):
         if args.limit < 1:
             parser.error("limit must be positive")
         from named_native_grouping import requested as native_grouping_request
+        from named_layer_order import requested as layer_order_request
         from shared_chart_series_edit import requested as shared_edit
         from reference_anchor_move import requested as anchor_request
         from route_support import pdf_source_threshold
         from quantity_ref_review import requested as manifest_pair_request
-        routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
+        routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         source_plan = None
         if routed is None or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)

@@ -675,6 +675,13 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             bound=group_bind(source,group_edit)
             if bound.pop("operations")!=args["operations"] or bound!=args.get("native_grouping_binding") or bound["source_sha256"]!=frozen[source]:
                 raise ValueError("Group/selected members changed after inspection")
+        from named_layer_order import requested as layer_request, bind as layer_bind
+        layer=layer_request(manifest.metadata.get("request_text",""))
+        if layer or args.get("native_layer_order_binding"):
+            if not layer or layer.get("issue") or set(frozen)!={source}:raise ValueError("No unique saved layer authorization")
+            checked=layer_bind(source,layer)
+            if checked.pop("operations")!=args["operations"] or checked!=args.get("native_layer_order_binding") or checked["source_sha256"]!=frozen[source]:
+                raise ValueError("Layer target, neighbor or direction changed after inspection")
         from coordination_group_move import requested as coordination_move
         declared = coordination_move(manifest.metadata.get("request_text", ""))
         receipt = args.get("native_group_binding") or {}
@@ -705,6 +712,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             if bound.pop("operations")!=args["operations"] or bound!=fill or bound["source_sha256"]!=frozen[source]:
                 raise ValueError("The source, selected stop or requested pigment/alpha changed after inspection")
         report = patch_pptx(source, target, args["operations"], expected_sha256=frozen[source])
+        if layer:report["native_layer_order"]=args["native_layer_order_binding"]
         if scoped:report["native_group_scoped_fill"]=fill["targets"][0]["group_scope"]
         if stop:report["native_gradient_stop"]=fill["targets"][0]
         if declared:
