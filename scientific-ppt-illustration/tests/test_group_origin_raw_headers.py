@@ -55,3 +55,28 @@ def test_named_coordinate_and_zero_numeric_condition_labels_keep_all_values(tmp_
 def test_whitespace_series_is_not_an_original_legend(tmp_path):
     src=save(tmp_path/'blank.csv',[('Energy (eV)','  ','C'),(1,2,3),(2,3,4),(3,4,5)])
     assert '非空表头' in str(plan_request(Q,sources=src)['source_binding']['missing_inputs'])
+
+
+def test_group_build_is_current_action_not_a_later_palette_password(tmp_path):
+    src=save(tmp_path/'other.csv',[('time (s)','A','B'),(0,2,4),(1,3,1)])
+    core='用 Origin 把两条曲线放在同一坐标轴上，做成一个可编辑的组，第一列为 X，其余列为 Y，纵轴为“counts”'
+    forms=[core+'。',core+'，建好后可以一起换色。',
+           '第一列是 X，后面两列是 Y。用 Origin 把两条谱画在一个框里，纵轴为“counts”，回去改颜色的时候我想一组一起换，不要逐条点。']
+    control=plan_request(core+'，建好后可以整组换色。',sources=src)['source_binding']
+    for q in forms:
+        bound=plan_request(q,sources=src)['source_binding']
+        assert bound['parameters']==control['parameters'] and bound['table']==control['table']
+        dst=tmp_path/'not-yet.opju'
+        r=run_request(q,sources=src,destination=dst)
+        assert r['status']=='needs_input' and not dst.exists()
+        assert list(r['action_registry']['missing_parameters'].values())==[['allow_host']]
+    blocked=[(forms[-1].replace('后面两列','后面三列'),[src]),(core+'，并拟合每条曲线。',[src]),
+             (core.replace('第一列为 X，其余列为 Y，',''),[src]),
+             (core+'。',[src,src]),(forms[-1].replace('不要逐条点','再把第一条线改成红色'),[src])]
+    for i,(q,paths) in enumerate(blocked):
+        with patch('origin_figures.build') as host:
+            dst=tmp_path/f'refused-{i}.opju';r=run_request(q,sources=paths,destination=dst,allow_host=True)
+        assert not host.called and not dst.exists() and r['status']!='succeeded'
+    existing=tmp_path/'existing.opju';existing.write_bytes(b'saved host fixture')
+    old=plan_request('在已有 Origin 工程修改曲线的配色。',sources=existing)
+    assert old['route']['route']!='scientific_data_plot' and old['route'].get('source_context')!='attached_common_x_group_creation'

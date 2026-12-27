@@ -97,13 +97,19 @@ def new_route_binding(text, paths):
     """One new authored route, optionally editable later, is not a revision of a saved CDX/PPTX."""
     if len(paths)!=1 or paths[0].suffix.lower()!='.json':return None
     q=''.join(unicodedata.normalize('NFKC',text).casefold().split())
-    count=r'([0-9]{1,3}|[一二两三四五六七八九])'
-    # All clauses must be consumed. A future capability names no present edit
-    # target or new bond order; never strip a modification or choose chemistry.
-    m=re.fullmatch(r'(?:请)?(?:(?:按|根据)(?:已核实的?)?(?:'+count+r'种)?结构'
-                   r'(?:[与和](双向平衡|反应|连接)关系)?[,]?)?'+_DRAW+
-                   r'(?:一[条张])?(?:可编辑的?)?(?:有机)?(?:反应|合成)路线(?:图|scheme)?'
-                   r'(?:[,;](?:(?:'+count+r'种)?结构)?(?:后续)?(?:可以?|能够?)在chemdraw中(?:改键|编辑))?[。.]?',q)
+    count=r'[0-9]{1,3}|[一二两三四五六七八九]'
+    # Preserve the roles of an attachment declaration, present drawing request
+    # and generic future capability. No identified bond or desired bond order
+    # can be consumed by the last clause as if it were merely editability.
+    declaration=re.match(r'(?P<n>'+count+r')种分子(?:和|与)(?:反应|连接)关系(?:我)?(?:都)?(?:放)?在附件(?:里|中)?(?:了)?[。，,;]',q)
+    if declaration:q=q[declaration.end():]
+    future=(r'(?:[,;](?:(?:(?P<after>'+count+r')种)?结构)?'
+            r'(?:(?:后续)?(?:可以?|能够?)在chemdraw中(?:改键|编辑)|'
+            r'(?:之后|后续)(?:我)?(?:想|希望|可以?|能)双击(?:回|进入|打开)chemdraw(?:中|里)?(?:改(?:其中一根)?键|编辑)))?')
+    m=re.fullmatch(r'(?:请|帮我)?(?:(?:按|根据)(?:已核实的?)?(?:(?P<before>'+count+r')种)?结构'
+                   r'(?:[与和](?P<relation>双向平衡|反应|连接)关系)?[,]?)?'+_DRAW+
+                   r'(?P<one>一[条张页])?(?:可编辑的?)?(?:有机)?(?:反应|合成)路线(?:图|scheme)?'
+                   +future+r'[。.]?',q)
     if not m:return None
     try:
         p=paths[0]
@@ -116,10 +122,11 @@ def new_route_binding(text, paths):
         if any(not isinstance(node,dict) or not isinstance(node.get('smiles'),str) or not node['smiles'].strip()
                for page in pages for node in page['nodes']):
             raise ValueError('Editable molecular structures need declared SMILES for every route node; a text label is not a ChemDraw object')
-        for n in (m[1],m[3]):
+        if m['one']=='一页' and len(pages)!=1:raise ValueError('Requested one page but the recipe contains multiple route pages')
+        for n in (declaration['n'] if declaration else None,m['before'],m['after']):
             if n and (len(pages)!=1 or len(pages[0]['nodes'])!=(int(n) if n.isascii() else '一二三四五六七八九'.index(n.replace('两','二'))+1)):
                 raise ValueError('Stated structure count does not match one declared route page')
-        if m[2]=='双向平衡' and any(not isinstance(e,dict) or e.get('relation')!='equilibrium' for page in pages for e in page['edges']):
+        if m['relation']=='双向平衡' and any(not isinstance(e,dict) or e.get('relation')!='equilibrium' for page in pages for e in page['edges']):
             raise ValueError('Requested equilibrium requires explicitly declared equilibrium edges')
     except (OSError,ValueError,RecursionError) as error:return {'issue':str(error)}
     return {}

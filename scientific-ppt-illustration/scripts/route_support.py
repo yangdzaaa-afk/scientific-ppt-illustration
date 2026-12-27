@@ -2619,8 +2619,32 @@ def _group_ppt_delivery(text):
 
 
 _EDITABLE_GROUP = re.compile(r"(?:做|建)成一个可编辑的(?:原生曲线)?组")
-_LATER_PALETTE = re.compile(r"(?:创建|建好)后(?:可以|能)整组换色")
+_LATER_PALETTE = re.compile(r"(?:创建|建好)后(?:可以|能)(?:整组|一起)换色")
 _CURVE_COUNT = re.compile(r"(?<![第0-9一二两三四五六七八九十])([1-9][0-9]?|[两一二三四五六七八九])条(?=(?:原生分组)?(?:曲线|折线))")
+
+
+_COUNT_Y=r"[1-9][0-9]?|[两一二三四五六七八九]"
+_GROUP_FRAME = re.compile(r"("+_COUNT_Y+r")条(?:谱|谱线|曲线)画在(?:同)?一个(?:图)?框里")
+_GROUP_EDIT_LATER = re.compile(r"(?:^|[,;。])\s*回(?:去|到origin)改颜色的时候(?:我)?(?:想|希望)(?:一组一起|整组)(?:换|改)(?:色)?(?:\s*[,;]\s*不要逐条点)?\s*(?=[,;。.]|$)", re.I)
+_FOLLOWING_Y=re.compile(r"后面\s*("+_COUNT_Y+r")\s*列\s*(?:均|都)?(?:是|为|作(?:为)?)\s*[Yy](?:轴)?")
+
+
+def source_group_creation(request):
+    """Source-aware supplement, called only for one raw table, never a saved graph."""
+    if 'origin' not in request.casefold():return False
+    try:_,rest=_group_fields(request)
+    except ValueError:return False
+    text=rest.casefold()
+    if 'origin' not in text or not re.search(r'(?:第[一1]列|首列)\s*(?:为|是|作为|做)?\s*x',text):return False
+    # A current, explicit group + shared axes doesn't depend on a future edit slogan.
+    # A pair of plotted spectra alone does not establish grouping; in the second
+    # form the separately declared group-level editing requirement supplies it.
+    return bool((_EDITABLE_GROUP.search(text) and '同一坐标轴' in text) or
+                (_GROUP_FRAME.search(text) and _GROUP_EDIT_LATER.search(text)))
+
+
+def _series_count(token):
+    return int(token) if token.isascii() else "一二三四五六七八九".index(token.replace("两","二"))+1
 
 
 def origin_group_build_intent(request):
@@ -2763,6 +2787,12 @@ def grouped_raw_request(request, source):
     if palette:
         colors=[v.upper() for v in re.findall(rgb,palette[1])]
         rest=rest[:palette.start()]+","+rest[palette.end():]
+    following=list(_FOLLOWING_Y.finditer(rest))
+    if len(following)>1:return {"missing":"请明确唯一的一组 Y 列。"}
+    expected_y=_series_count(following[0][1]) if following else None
+    if following:rest=_FOLLOWING_Y.sub("其余列为 Y",rest)
+    rest=_GROUP_FRAME.sub(lambda m:m[1]+"条曲线放在同一坐标轴上",rest)
+    rest=_GROUP_EDIT_LATER.sub(",原生曲线组",rest)
     mapping = re.search(r"(?:第[一1]列|首列)\s*(?:作[为]?|[做当用]作|为|是|当|做|用)?\s*[Xx](?:轴)?\s*[,、;: ]*"
                         r"(?:其余|其他|剩余)(?:各|所有|数据)?列\s*(?:均|全|都)?(?:作[为]?|[做当用]作|为|是|当|做|用)?\s*[Yy](?:轴)?", rest)
     if not mapping:
@@ -2774,7 +2804,7 @@ def grouped_raw_request(request, source):
     if len(counts)>1:return {"missing":"请只指定一个原生曲线组及其成员数。"}
     count=None
     if counts:
-        n=counts[0];count=int(n) if n.isdigit() else "一二三四五六七八九".index(n.replace("两","二"))+1
+        count=_series_count(counts[0])
         rest=_CURVE_COUNT.sub("",rest,count=1)
     rest = _EDITABLE_GROUP.sub("原生曲线组", _LATER_PALETTE.sub("组内批量换色", rest))
     # Any additional scientific transformation or other unbound action must not
@@ -2797,6 +2827,8 @@ def grouped_raw_request(request, source):
         return {"missing": "原始表无法作为共享 X 数值表读取：" + str(exc)}
     if values.shape[1] < 3 or len(set(headers)) != len(headers):
         return {"missing": "原生组需要一列 X、至少两列 Y 和各不相同的表头。"}
+    if expected_y is not None and expected_y!=len(headers)-1:
+        return {"missing":f"声明 X 后面有 {expected_y} 个 Y 列，但原表实际为 {len(headers)-1}；不猜选或丢弃额外的列。"}
     if count is not None and len(headers)-1!=count:
         return {"missing":f"要求 {count} 条曲线，但源表有 {len(headers)-1} 个 Y 列；请明确成员，不自动增减。"}
     from hashlib import sha256

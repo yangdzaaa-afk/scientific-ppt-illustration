@@ -386,3 +386,26 @@ def test_new_route_recipe_vs_saved_chemdraw_revision(tmp_path):
     src.write_text(json.dumps({'pages':[page]}))
     assert 'SMILES' in plan_request(q+future,sources=[src])['source_role_issue']
     assert run_request(q+future,sources=[src],destination=dst)['status']!='succeeded' and not dst.exists()
+
+
+def test_new_route_with_future_desktop_edit_not_an_instruction_to_change_any_bond(tmp_path):
+    import json
+    from scientific_ppt import run_request
+    src=tmp_path/'declared.json'
+    page={'kind':'route','nodes':[{'id':'a','smiles':'CC=O'},{'id':'b','smiles':'C=CO'}],
+          'edges':[{'source':'a','target':'b','relation':'equilibrium'}]}
+    src.write_text(json.dumps({'pages':[page]}))
+    future='之后我想双击回 ChemDraw 改其中一根键。'
+    q='两种分子和反应关系我都放在附件里了。帮我画成一页反应路线，'+future
+    for v in (q,'画一条有机反应路线，之后我想双击回 ChemDraw 改键。'):
+        p=plan_request(v,sources=src)
+        assert p['route']['source_context']=='declared_new_organic_route' and not p.get('source_role_issue')
+    dst=tmp_path/'no.pptx'
+    for v in (q.replace('两种','三种'),):
+        assert run_request(v,sources=src,destination=dst)['status']!='succeeded' and not dst.exists()
+    for v in (q.replace('之后我想双击回','现在用'),q.replace('改其中一根键','把指定的 C1–C2 单键改成双键'),
+              q+'然后导出PNG。','不要'+q):
+        assert plan_request(v,sources=src)['route'].get('source_context')!='declared_new_organic_route'
+        assert run_request(v,sources=src,destination=dst)['status']!='succeeded' and not dst.exists()
+    src.write_text(json.dumps({'pages':[page,page]}))
+    assert plan_request(q.removeprefix('两种分子和反应关系我都放在附件里了。'),sources=src).get('source_role_issue')

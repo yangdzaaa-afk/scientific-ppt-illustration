@@ -790,6 +790,14 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if shape_fill and 'within_group' in shape_fill and repeated_attachments:
         from scoped_shape_fill import ONE_FILE
         shape_fill={**shape_fill,'issue':ONE_FILE}
+    if (not pending_chain and not chain and len(source_paths)==1 and source_paths[0].suffix.lower() in ('.csv','.tsv','.txt','.xlsx')
+            and routed['route'] in ('origin_curve_style','scientific_ppt_illustration','scientific_data_plot')):
+        from route_support import source_group_creation
+        if 'native_grouped_raw_lines' not in routed.get('matched_triggers',()) and source_group_creation(request):
+            routed=route('用 Origin 在同一图框绘制原生曲线组')
+            routed.update(query=request, source_context='attached_common_x_group_creation')
+        if 'native_grouped_raw_lines' in routed.get('matched_triggers',()) and repeated_attachments:
+            source_role_issue='请只提供一次原始表，不猜测重复来源。'
     if pigment:
         shape_fill = pigment
         if not one_deck or repeated_attachments:
