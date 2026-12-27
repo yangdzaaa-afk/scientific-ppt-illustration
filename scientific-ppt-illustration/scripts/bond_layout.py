@@ -18,12 +18,8 @@ def bond_order_counts(structure):
     return {str(order): counts[order] for order in sorted(counts)}
 
 
-def ring_path(structure, bond):
-    """Return a shortest explicit cycle through ``bond``, or ``None``.
-
-    This is a topological presentation helper. It does not classify aromatic
-    systems and never creates or removes a bond.
-    """
+def _shortest_ring(structure, bond):
+    """Return one alternate path and whether the shortest path is unique."""
     adjacency = {}
     for edge in structure.bonds:
         if (edge.a, edge.b) in ((bond.a, bond.b), (bond.b, bond.a)):
@@ -32,29 +28,44 @@ def ring_path(structure, bond):
         adjacency.setdefault(edge.b, []).append(edge.a)
     queue = deque([bond.a])
     parent = {bond.a: None}
+    depth = {bond.a: 0}
+    unique = {bond.a: True}
     while queue:
         node = queue.popleft()
+        if node == bond.b:
+            # All nodes one level closer have now contributed. An earlier
+            # fork may have rejoined before b, so propagate multiplicity.
+            path = [node]
+            while parent[path[-1]] is not None:
+                path.append(parent[path[-1]])
+            return path[::-1], unique[node]
         for neighbor in sorted(adjacency.get(node, ())):
-            if neighbor in parent:
-                continue
-            parent[neighbor] = node
-            if neighbor == bond.b:
-                path = [neighbor]
-                while parent[path[-1]] is not None:
-                    path.append(parent[path[-1]])
-                return path[::-1]
-            queue.append(neighbor)
-    return None
+            if neighbor not in parent:
+                parent[neighbor] = node
+                depth[neighbor] = depth[node] + 1
+                unique[neighbor] = unique[node]
+                queue.append(neighbor)
+            elif depth[neighbor] == depth[node] + 1:
+                unique[neighbor] = False
+    return None, False
 
 
-def ring_centroid(structure, bond):
-    path = ring_path(structure, bond)
-    if path is None or len(path) < 3:
-        return None
+def ring_path(structure, bond):
+    """Return a representative shortest explicit cycle, not a preferred side."""
+    return _shortest_ring(structure, bond)[0]
+
+
+def _path_centroid(structure, path):
     atoms = {atom.index: atom for atom in structure.atoms}
     points = [atoms[index].position for index in path]
     n = float(len(points))
     return tuple(sum(point[i] for point in points) / n for i in range(3))
+
+
+def ring_centroid(structure, bond):
+    """Only a unique shortest cycle supplies an inward layout reference."""
+    path, unique = _shortest_ring(structure, bond)
+    return _path_centroid(structure, path) if unique else None
 
 
 def screen_perpendicular(axis, viewer):
@@ -97,9 +108,10 @@ def bond_offsets(structure, bond, radius, multiple_spacing, side, *, endpoint_ra
     margin = float("inf") if endpoint_radius is None else endpoint_radius - radius - extent
     if margin <= 1e-8:
         raise ValueError(f"bond {bond.index} endpoint cylinder disc must lie strictly inside both display spheres")
-    centroid = ring_centroid(structure, bond) if bond.order == 2 else None
+    path, unique = _shortest_ring(structure, bond) if bond.order == 2 else (None, False)
     bias = 0.
-    if centroid is not None:
+    if unique:
+        centroid = _path_centroid(structure, path)
         atoms = {atom.index: atom.position for atom in structure.atoms}
         a, b = atoms[bond.a], atoms[bond.b]
         inward = sum((centroid[i] - (a[i] + b[i]) / 2) * side[i] for i in range(3))
@@ -107,7 +119,15 @@ def bond_offsets(structure, bond, radius, multiple_spacing, side, *, endpoint_ra
         bias = min(extent, margin * .8, abs(inward) * .4)
         if inward < 0:
             bias = -bias
-    return tuple(bias + i * spacing - extent for i in range(bond.order)), centroid is not None
+    offsets = tuple(bias + i * spacing - extent for i in range(bond.order))
+    if path is not None and not unique:
+        # No distinguished ring interior. Keep a centred pair, and keep each
+        # named strand on the same side if the source reverses an undirected
+        # edge or renumbers its atoms (side reverses with the endpoint axis).
+        positions = {atom.index: atom.position for atom in structure.atoms}
+        if positions[bond.a] > positions[bond.b]:
+            offsets = offsets[::-1]
+    return offsets, path is not None
 
 
 def automatic_view(structure):

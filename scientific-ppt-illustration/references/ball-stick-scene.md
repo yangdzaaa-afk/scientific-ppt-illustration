@@ -221,3 +221,15 @@ covalent or van der Waals measurements.
 示例：“把这份 3D SDF 按给定原子坐标、键表和键级画成一页原生可编辑的 Jmol 哑光球棍图，坐标单位为 Å，采用方位角 36°、仰角 24°（中心指向观察者，方位从 +X 向 +Y、仰角从 XY 面向 +Z），不补键、不优化结构，保留按源编号单独改原子基色。” 明确的 XY 基准表示朝观察者的单位方向 `(cos(e) cos(a), cos(e) sin(a), sin(e))`，图像向右为方位切向，向上为投影的 +Z；极点由明示方位确定滚转，原子世界坐标不旋转。未指定这个约定的既有请求保持旧的 native 相机约定，其旧计划摘要不变。不要把两个约定的相同数字混用。
 
 当下一步需要在**保存的**稿里逐个原子换色，初次写稿即加“保留按源编号单独改原子基色”，复用[可移植原生球体签发](portable-native-spheres.md)的既有数量/字节预算，超过时拒绝而不降质。未请求时不增加凭证或宣称已签发。下一次例如：“请在已保存的 PPTX 副本中，只把第 1 页“Molecule”组内源原子 14（Cl）的基色改为 RGB(162, 103, 191)，其他原子及所有键保持不变。” 同时核对源编号和元素，错误时不改同色邻居；只改基色/相关着色，不改元素/键序、坐标、光源或球材质。原件保留，渲染像素不等于 XML 基色。没有签发凭证的旧稿不能事后伪造来源；请用真实结构另存新稿。
+
+
+### Undirected shared double bonds
+
+A double bond on a unique shortest explicit cycle can be drawn towards that
+cycle's interior, subject to the endpoint-sphere clearance. If two or more
+alternate routes tie for shortest, the topology does not select a particular
+ring: draw the two rods symmetrically about the source axis. In this ambiguous
+case, reversing the endpoint record or consistently renumbering the same
+coordinates at the same camera does not swap the two named native cylinders.
+This is a drawing convention, not inference of aromaticity, a chemical
+direction, a hidden ring, or a change to the source bond order.
