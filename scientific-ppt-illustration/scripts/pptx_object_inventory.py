@@ -27,11 +27,20 @@ def intent(text):
     if match:
         if match["page"] and match.groupdict().get("across"):return None
         return {"slide":int(match["page"]) if match["page"] else None}
+    # Alternate clause order is still one explicitly numbered page and one read-only list.
+    charts=r"(?:原生|可编辑)图表"
+    pair=rf"(?:{charts}(?:和|与|、)图片|图片(?:和|与|、){charts})"
+    check=re.fullmatch(rf"(?:请)?只读(?:检查|查看){scope},(?:分别)?列出{pair}{tail}",compact)
+    if check and check["page"]:return {"slide":int(check["page"])}
     obj=r"(?:editable (?:figures?|charts?|shapes?|objects?)|native (?:shapes?|groups?|charts?)|vector paths?|pictures?|(?:embedded )?origin (?:ole )?(?:objects?|charts?|figures?)|embedded ole objects?)"
+    source=r"(?:this|the|my|the attached) (?:pptx|powerpoint(?: presentation)?|slide deck)"
+    read_only=r"(?:[,;]? (?:read[- ]only|(?:do not|don't) (?:edit|modify|change)(?: it| the file)?|without (?:editing|modifying)(?: it| the file)?))?"
     en=(rf"(?:please )?(?:list|inventory|enumerate) (?:the |all )?{obj}(?:(?:, | and |, and ){obj})*"
-        rf" (?:(?:in|from) |on slide {page} of )(?:this|the|my|the attached) (?:pptx|powerpoint(?: presentation)?|slide deck)"
-        r"(?:[,;]? (?:read[- ]only|(?:do not|don't) (?:edit|modify|change)(?: it| the file)?|without (?:editing|modifying)(?: it| the file)?))?")
-    match=re.fullmatch(en," ".join(s.split()))
+        rf" (?:(?:in|from) |on slide {page} of ){source}{read_only}")
+    pair_en=r"(?:(?:native|editable) charts? and pictures?|pictures? and (?:native|editable) charts?)"
+    deck_first=rf"(?:please )?(?:list|inventory|enumerate) (?:the |all )?{pair_en} in {source} on slide {page}{read_only}"
+    words=" ".join(s.split())
+    match=re.fullmatch(en,words) or re.fullmatch(deck_first,words)
     return {"slide":int(match["page"]) if match["page"] else None} if match else None
 
 

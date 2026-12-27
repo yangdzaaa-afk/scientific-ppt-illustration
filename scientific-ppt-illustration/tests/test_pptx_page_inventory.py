@@ -123,3 +123,34 @@ def test_existing_ole_declarations_and_verified_package_rows_not_sampled():
     assert p['packaged_compound_objects']==f['packaged_compound_objects'] and all(
         v['host_edit_verified'] is False for v in p['packaged_compound_objects'])
     assert full['editability_boundary']==sel['editability_boundary']
+
+@pytest.mark.parametrize('words',[
+    'List the native charts and pictures in the attached PPTX on slide 2 without editing it.',
+    'Please list all pictures and editable charts in my PowerPoint presentation on slide 2; read-only.',
+    '请只读检查这份PPTX的第2页，分别列出原生图表和图片，不改文件。',
+    '只读查看当前幻灯片第２页，列出图片与可编辑图表。'])
+def test_deck_first_inventory_reuses_existing_scoped_public_readback(words,tmp_path,capsys):
+    src=fixture(tmp_path/'source.pptx');old=src.read_bytes()
+    probe=lambda q: main(['--source',str(src),'--request',q,'--brief','--execute'])
+    probe(words);actual=json.loads(capsys.readouterr().out)
+    probe(Q);control=json.loads(capsys.readouterr().out)
+    assert actual==control and actual['status']=='succeeded'
+    meta=actual['result']['metadata'];assert not meta['host_started'] and actual['result']['path'] is None
+    p,=meta['report']['slides'];assert p['slide']==2
+    assert p['chart_frame_examples']==[{'name':'p2-chart','shape_id':12}]
+    assert p['picture_examples']==[{'name':'p2-picture','shape_id':13}]
+    assert src.read_bytes()==old and list(tmp_path.iterdir())==[src]
+
+
+@pytest.mark.parametrize('words',[
+    'List native charts and pictures in my PPTX on slide without editing it.',
+    'List native charts and pictures in my PPTX on slides 2 and 3.',
+    'List native charts and pictures in my PPTX on slide 2, then export them.',
+    'Do not list native charts and pictures in my PPTX on slide 2.',
+    '只读检查这份PPTX，分别列出原生图表和图片，不改文件。',
+    '只读检查这份PPTX的第2至4页，分别列出原生图表和图片。',
+    '请只读检查这份PPTX的第2页和第3页，分别列出原生图表和图片。',
+    '不要只读检查这份PPTX的第2页，分别列出原生图表和图片。',
+    '请只读检查这份PPTX的第2页，分别列出原生图表和图片，然后合并图片。'])
+def test_deck_first_inventory_does_not_invent_scope_or_drop_a_clause(words):
+    assert intent(words) is None and 'pptx_object_inventory' not in route(words).get('matched_triggers',[])
