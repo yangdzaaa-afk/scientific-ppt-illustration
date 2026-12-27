@@ -108,6 +108,37 @@ def _picture(canvas, panel, folder, w, h):
         )
 
 
+def _matrix_bound_labels(low, high, options):
+    """Format only the two generated matrix legend numbers, never the field data."""
+    from math import isfinite
+
+    bounds = low, high
+    exact = tuple(map(str, bounds))
+    if not isinstance(options, dict) or options.keys() - {"decimals"}:
+        raise ValueError("Only decimals is supported for host-free matrix color scales")
+    if "decimals" in options:
+        places = options["decimals"]
+        if type(places) is not int or not 0 <= places <= 12:
+            raise ValueError("Specify 0 to 12 decimal places")
+        labels = tuple(format(v, f".{places}f") for v in bounds)
+        if low < high and float(labels[0]) >= float(labels[1]):
+            raise ValueError("Increase decimals to distinguish the colorbar bounds")
+        return labels
+    if low == high:
+        return exact
+    # Measure rounding against the range, not just the size of a large common offset.
+    span = high - low
+    tolerance = 0.005 * span if isfinite(span) else 0.005 * high - 0.005 * low
+    for precision in range(4, 18):
+        candidates = tuple(format(v, f".{precision}g") for v in bounds)
+        # Leave ordinary, already short numbers alone, including zero and its sign.
+        labels = tuple(c if len(c) + 3 < len(e) else e for c, e in zip(candidates, exact))
+        numbers = tuple(map(float, labels))
+        if numbers[0] < numbers[1] and all(abs(n - v) <= tolerance for n, v in zip(numbers, bounds)):
+            return labels
+    return exact
+
+
 def _matrix(canvas, panel, values, info, w, h):
     """Display measured nodes on true coordinates. Leave explicit contour levels to Origin."""
     import numpy as np
@@ -136,9 +167,19 @@ def _matrix(canvas, panel, values, info, w, h):
     name = panel["id"]
     title = quantity + (f" ({unit})" if unit else "") if quantity else name
     _label(canvas, name + " / title", title, 0.1 * w, 0.018 * h, 0.8 * w, 0.08 * h)
+    bounds = grid.minimum, grid.maximum
+    labels = _matrix_bound_labels(*bounds, panel.get("color_scale", job.get("color_scale", {})))
+    legend = {f"{name} / colorbar {key}": (str(value), label)
+              for key, value, label in zip(("minimum", "maximum"), bounds, labels)}
     heat = draw_heatmap(canvas, name, grid, mode="node", **region)
     # The default colorbar label boxes can extend past narrow microscopy pages.
     for shape in heat.shapes:
+        if shape.name in legend:
+            exact, label = legend[shape.name]
+            if label != exact:
+                # Keep the native run/style, and the round-trip value on the label itself.
+                shape.text_frame.paragraphs[0].runs[0].text = label
+                shape._element.nvSpPr.cNvPr.set("descr", "Unrounded colorbar value: " + exact)
         if shape.has_text_frame and shape.text:
             shape.width = min(shape.width, round((w - 5) * U) - shape.left)
             shape.text_frame.auto_size = MSO_AUTO_SIZE.TEXT_TO_FIT_SHAPE

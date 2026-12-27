@@ -835,6 +835,7 @@
       "tests": {
         "files": [
           "test_afm_sq_row_direction.py",
+          "test_matrix_bound_labels.py",
           "test_neb_path_measurements.py",
           "test_panel_delivery.py",
           "test_scientific_ppt.py",
@@ -842,7 +843,7 @@
           "test_vtk_cell_profiles.py",
           "test_vtk_profile_request.py"
         ],
-        "file_count": 7,
+        "file_count": 8,
         "run_request_examples": [
           {
             "test": "test_direct_execution.py",
