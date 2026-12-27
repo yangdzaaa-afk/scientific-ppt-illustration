@@ -6,7 +6,17 @@ import re
 from edit_native import _identity, _metadata, set_semantic_metadata
 from projected_illustration import _new_shapes_transaction
 from scene_sphere_material import _projected_plan, _emit_projected
-from sphere_material import SphereBudget, _keys
+from sphere_material import SphereBudget, SphereFrame, _keys
+
+
+def flat_site_mode(geometry):
+    """Only an explicit unlit site declaration can opt out of optical paint."""
+    app=geometry.get('appearance') if isinstance(geometry,dict) else None
+    if not isinstance(app,dict) or 'mode' not in app:return False
+    if (app['mode']!='flat' or set(app)-{'mode','gloss'} or
+            app.get('gloss',False) is not False or 'material' in geometry):
+        raise ValueError('Flat projected sites accept only an opaque palette and no material, highlights or lighting')
+    return True
 
 
 def register_projected_surface_scene(registry, PreparedGeometry, *, kind='projected_surface'):
@@ -32,12 +42,14 @@ def register_projected_surface_scene(registry, PreparedGeometry, *, kind='projec
             def cross(a,b,c):return (b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0])
             turns=[cross(corners[i-1],corners[i],corners[(i+1)%4]) for i in range(4)]
             if not (min(turns)>0 or max(turns)<0):raise ValueError('Use a convex screen-space quadrilateral')
-        mat=g.get('material',{'material':'ceramic'})
-        _keys(mat,('material','opacity','roughness','specular_strength','edge_darkening'),('material',),'surface material')
-        values={k:(v if k=='material' else ctx.numeric(v)) for k,v in mat.items()}
-        app=g.get('appearance',{})
-        _keys(app,('light_from','gloss','rim_fraction','rim_light_from','rim_light_opacity'),(),'surface appearance')
-        app={'kind':'projected_gloss','gloss':False,**app}
+        flat=flat_site_mode(g)
+        if not flat:
+            mat=g.get('material',{'material':'ceramic'})
+            _keys(mat,('material','opacity','roughness','specular_strength','edge_darkening'),('material',),'surface material')
+            values={k:(v if k=='material' else ctx.numeric(v)) for k,v in mat.items()}
+            app=g.get('appearance',{})
+            _keys(app,('light_from','gloss','rim_fraction','rim_light_from','rim_light_opacity'),(),'surface appearance')
+            app={'kind':'projected_gloss','gloss':False,**app}
         def lerp(a,b,w):return tuple(x*(1-w)+y*w for x,y in zip(a,b))
         nsites=0;count=1+len(rows);commands=0
         output=[];bounds=[]
@@ -72,8 +84,17 @@ def register_projected_surface_scene(registry, PreparedGeometry, *, kind='projec
             for j in (reversed(range(len(sites))) if reverse else range(len(sites))):
                 px,py=lerp(start,end,j/(len(sites)-1));dx,dy=vec(offsets[str(j)],'site offset') if str(j) in offsets else (0,0)
                 frame={'center':ctx.point(px+dx,py+dy),'radius':rx*ctx.scale};key=sites[j]
-                bead=_projected_plan({**app,'aspect_y':ry/rx},frame,{**values,'base_rgb':palette[key]},
-                                     ctx,SphereBudget(),PreparedGeometry)
+                if flat:
+                    # Use the same reviewed centers, radii, transform and paint order as
+                    # the material path; only the native representation of the site differs.
+                    f=SphereFrame.from_record(frame)
+                    if not .1<=ry/rx<=4:raise ValueError('Projected site aspect must be 0.1..4')
+                    x,y=f.center;r=f.radius;h=ry*ctx.scale
+                    box=(x-r,y-h,x+r,y+h)
+                    bead=PreparedGeometry({'flat_site':(x-r,y-h,2*r,2*h,palette[key])},box,0,2)
+                else:
+                    bead=_projected_plan({**app,'aspect_y':ry/rx},frame,{**values,'base_rgb':palette[key]},
+                                         ctx,SphereBudget(),PreparedGeometry)
                 data.append((j,key,bead.payload));bounds.append(bead.bounds)
                 count+=bead.shape_count;commands+=bead.path_commands
                 if count>ctx.max_shapes or commands>ctx.max_path_commands:
@@ -88,7 +109,12 @@ def register_projected_surface_scene(registry, PreparedGeometry, *, kind='projec
             for i,data in enumerate(rows):
                 rid=f'{identity}/row-{i+1}';cells=[]
                 for j,key,payload in data:
-                    sid=f'{rid}/site-{j+1}';site=_emit_projected(canvas,sid,payload)
+                    sid=f'{rid}/site-{j+1}'
+                    if 'flat_site' in payload:
+                        body=canvas.ellipse(sid+' / body',*payload['flat_site'])
+                        set_semantic_metadata(body,{'kind':'flat_projected_site_layer','role':'body'})
+                        site=canvas.group(sid,[body])
+                    else:site=_emit_projected(canvas,sid,payload)
                     address={'row':i+1,'column':j+1,'palette_key':key}
                     set_semantic_metadata(site,{'id':sid,'role':'projected_site',**address})
                     # Preserve the material layer role while exposing its

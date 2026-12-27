@@ -222,7 +222,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         packet["next_action"] = ("Use chemistry_handoff: distinguish a redrawn appearance from atom/bond "
                                  "editing, and use the author source for scientific identities. " + packet["next_action"])
     from reference_style import reviewed_enhancement_candidate
-    from reference_finish_intent import constraints
+    from reference_finish_intent import clauses, constraints, _negative
     keep=constraints(request)
     if keep:packet['reference_finish_constraints']=keep
     change=reviewed_enhancement_candidate(request)
@@ -242,6 +242,19 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         deferred=[r for r in all_routes if optical.intersection(r.get('parameters',()))]
         packet['capability_handoffs']=[r for r in all_routes if r not in deferred]
         packet['optional_for_changed_style_or_separate_data']=[r['entry'] for r in deferred]
+    # Antialiasing or a varied palette can leave the image finish unreviewed.
+    # Offer this recipe only for named site arrays and source/plain intent;
+    # the hint itself does not approve the match or supply any landmarks.
+    site_term=re.compile(r'位点阵列|站点阵列|投影[位站]点|表面[位站]点|读出点阵|检测点阵|\b(?:projected sites?|site arrays?|readout arrays?)\b',re.I)
+    flat_term=re.compile(r'(?:纯色|实色)椭圆|\b(?:unlit|flat|solid[- ]colou?r(?:ed)?)\s+(?:sites?|ellipses?|arrays?)\b',re.I)
+    parts=clauses(request)
+    site_array=any(site_term.search(part) and not _negative(part) for part in parts)
+    flat_words=[part for part in parts if flat_term.search(part)]
+    if site_array and not change and not any(_negative(p) for p in flat_words) and (style['plain_native_guard'] or flat_words):
+        packet['capability_handoffs'].append({'visual_feature':'Explicit flat site array with reviewed row/column landmarks',
+            'entry':'reviewed scene_ir projected_surface with appearance.mode=flat',
+            'parameters':['projected_surface','appearance.mode=flat','rows','radii','palette'],
+            'doc':'references/projected-surface.md','boundary':'Only if flat sites match the author reference. Supply the observed centers and row/column identities; no generated glow, hidden sites or inferred lattice.'})
     layered_leader=(re.search(r'引线|标注线|leader',request,re.I) and re.search(r'遮挡|叠放|前后|occlu|paint order',request,re.I))
     grouped_link=(re.search(r'引线|标注线|连接符|连接线|箭头|leader|connector|arrow',request,re.I) and
                   re.search(r'同一组|同组|成组|一起分组|组内|同一个组|same group|group together|grouped (?:arrow|connector|leader)',request,re.I))

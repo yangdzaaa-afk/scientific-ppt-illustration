@@ -8,7 +8,7 @@
   },
   "summary": {
     "script_files": 437,
-    "handler_closure_scripts": 392,
+    "handler_closure_scripts": 394,
     "uncatalogued_scripts": 211,
     "capabilities_total": 130,
     "capabilities_by_status": {
@@ -980,7 +980,7 @@
           "named_shape_fill",
           "scoped_shape_fill"
         ],
-        "closure_size": 392
+        "closure_size": 394
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1144,7 +1144,7 @@
           "named_shape_fill",
           "scoped_shape_fill"
         ],
-        "closure_size": 392
+        "closure_size": 394
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1404,7 +1404,7 @@
           "named_shape_fill",
           "scoped_shape_fill"
         ],
-        "closure_size": 392
+        "closure_size": 394
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1426,6 +1426,7 @@
           "test_figure_reconstruction.py",
           "test_figure_reflow.py",
           "test_figure_source.py",
+          "test_flat_projected_sites.py",
           "test_goal_commands_routing.py",
           "test_group_scoped_fill.py",
           "test_literal_textbox_request.py",
@@ -1526,7 +1527,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 114,
+        "file_count": 115,
         "run_request_examples": [
           {
             "test": "test_coordination_bond_geometry.py",
@@ -2708,7 +2709,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 302
+        "closure_size": 304
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3278,7 +3279,7 @@
           "reference_visible_disks",
           "shared_chart_series_edit"
         ],
-        "closure_size": 308
+        "closure_size": 310
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3291,6 +3292,7 @@
           "test_entry_gaps_round2.py",
           "test_figure_reconstruction.py",
           "test_figure_source.py",
+          "test_flat_projected_sites.py",
           "test_named_connected_leader.py",
           "test_query_capabilities.py",
           "test_raster_crystal_route.py",
@@ -3323,7 +3325,7 @@
           "test_task_router.py",
           "test_workflow_context_efficiency.py"
         ],
-        "file_count": 37,
+        "file_count": 38,
         "run_request_examples": [
           {
             "test": "test_author_scheme_svg.py",
@@ -3744,6 +3746,7 @@
           "test_curved_sweep.py",
           "test_cylinder_bonds.py",
           "test_declared_method_flow.py",
+          "test_flat_projected_sites.py",
           "test_hollow_revolution.py",
           "test_hollow_surface.py",
           "test_indirect_capability_report.py",
@@ -3805,7 +3808,7 @@
           "test_variable_arrows.py",
           "test_visual_region.py"
         ],
-        "file_count": 68,
+        "file_count": 69,
         "run_request_examples": [
           {
             "test": "test_material_roll_field.py",
@@ -5584,7 +5587,7 @@
         "modules": [
           "word_xanes_report"
         ],
-        "closure_size": 302
+        "closure_size": 304
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -5719,7 +5722,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 302
+        "closure_size": 304
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -6429,6 +6432,7 @@
       "scripts_in_handler_closure": [
         "scripts/material_compiler.py",
         "scripts/optical_layers.py",
+        "scripts/scene_sphere_material.py",
         "scripts/sphere_material.py"
       ],
       "tier": "B_indirect"

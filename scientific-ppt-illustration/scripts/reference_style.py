@@ -311,7 +311,11 @@ def check_reviewed_scene_look(node,policy):
     if (flat and kind=='mesh_scene' and isinstance(geometry,dict) and 'porous_shell' in geometry
             and (type(geometry.get('ambient')) not in (int,float) or geometry['ambient']!=1)):
         raise ValueError('Preserve reference style: flat profiled shells require literal ambient=1 (no facet shading)')
-    if (node.get('native3d') or kind in ('sphere_material','projected_surface','planar_shadows','shadow_feather')
+    flat_sites=False
+    if kind=='projected_surface':
+        from scene_projected_surface import flat_site_mode
+        flat_sites=flat_site_mode(geometry)
+    if (node.get('native3d') or kind in ('sphere_material','planar_shadows','shadow_feather') or (kind=='projected_surface' and not flat_sites)
             or (flat and isinstance((node.get('style') or {}).get('fill'),dict))):
         raise ValueError(f"Preserve reference style: node {node['id']} asks for a material effect not present in the declared plain/gentle treatment; use matching native paths and fills")
 
