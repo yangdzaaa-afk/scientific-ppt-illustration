@@ -439,7 +439,7 @@ def _reference(row, root, sources, books, stack):
     return record
 
 
-def _observation(row, root, documents, cache, *, binding=None):
+def _observation(row, root, documents, cache, *, binding=None, formula=None):
     text = _fields(row, {"document", "prefix"}, {"suffix"})
     table = _fields(row, {"document", "table", "row", "column", "unit_row"})
     named = _fields(row, {"document","table","unit_row","match"}) and row["match"] == "source_labels"
@@ -471,7 +471,11 @@ def _observation(row, root, documents, cache, *, binding=None):
         item = _text_value(row,groups)
         if binding is not None:item["evidence_scope"]="author_declared_literal_text_anchor"
         return item
-    return _table_value(row,word,groups)
+    record = _table_value(row,word,groups)
+    if formula and record["status"] == "read" and _unit(record["unit"])[0] == _unit("%")[0]:
+        from derived_percent_heading import inspect
+        record["formula_heading"] = inspect(row, word, groups, cache, formula)
+    return record
 
 
 def _compare(reference, observation, tolerance):
@@ -506,6 +510,10 @@ def _compare(reference, observation, tolerance):
                     "metric_headings":{"source":reference["source_header"],"observation":observation["table_header"]},
                     "reason":"Different saved metric headings; these converted values compare coordinates only, not the same physical metric."}
             status="unverified_table_metric_heading"
+    if "formula_heading" in observation and observation["formula_heading"]["status"] != "same_formula_family":
+        detail = {"coordinate_comparison": status,
+                  "reason": "The numeric comparison at the declared Word cell does not establish the derived formula or its denominator. No other column was selected."}
+        status = "unverified_derived_metric_heading"
     return dict(
         observation, **detail,
         status=status,
@@ -611,7 +619,8 @@ def check_quantities(checks, *, root, sources, documents):
             reference = reader(spec, root, sources, books, stack)
             observations = [
                 _compare(
-                    reference, _observation(item, root, documents, cache, binding=reference.get("source_identity")), tolerance
+                    reference, _observation(item, root, documents, cache, binding=reference.get("source_identity"),
+                                             formula=reference.get("formula") if reference["status"] == "read" else None), tolerance
                 )
                 for item in row["observations"]
             ]
