@@ -525,9 +525,10 @@ def reprepare_crystal(c):
         source_fractions=getattr(c,"source_fractions",None))
 
 
-def emit_crystal(canvas, name, prepared):
+def emit_crystal(canvas, name, prepared, *, literal_site_labels=False):
     """Replay finite preparation, then emit one native group transactionally."""
     _text(name,'crystal group name')
+    if type(literal_site_labels) is not bool:raise CrystalError('literal_site_labels requires an explicit boolean')
     if not is_prepared_crystal(prepared):raise CrystalError('expected exact PreparedCrystal')
     budget=_canonical(prepared.budget,CrystalBudget,'prepared budget')
     if type(prepared.primitives) is not tuple or len(prepared.primitives)+1>budget.max_shapes:
@@ -550,7 +551,8 @@ def emit_crystal(canvas, name, prepared):
             if p.commands:
                 shape=canvas.path(label,p.commands,(p.color,p.opacity) if p.role=='miller_section' else None,p.stroke or None,p.width)
             elif p.text:
-                shape=canvas.text(label,p.text,*p.box,prepared.style.label_size_pt,hex_color=p.color)
+                shape=canvas.text(label,p.text,*p.box,prepared.style.label_size_pt,hex_color=p.color,
+                                  literal_text=literal_site_labels and p.role=='atom_label')
             else:
                 fill=p.color if p.role=='atom_point' else None
                 shape=canvas.ellipse(label,*p.box,fill,p.stroke or None,p.width)

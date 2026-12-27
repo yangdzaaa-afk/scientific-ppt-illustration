@@ -344,3 +344,15 @@ layout or font calibration guarantee.
 > 只把第1页“distance-contacts”内的第2号原子的基色改为 #704694。
 
 这里的 **2 是显示编号**，不是 CIF 原始行号或源位点编号。场景记录的 `cell_image_map` 用“显示编号 → 展开位点、整数晶胞像平移”区分同位点的多个显示像；只改所选显示像，不批量改等价位点。原子或圆柱已被手工更改、记录不匹配时不强行重放。不包含自由旋转模型或真实化学键推断。
+
+### Literal site identities in editable crystal labels
+
+An imported CIF `_atom_site_label` is an identifier, not a formula. Native crystal
+point labels and the optional fixed-view site callouts preserve its printable
+ASCII punctuation (for example `M_{ap}` and `V_RHE`); a symmetry-generated image
+suffix, when present, retains its existing meaning. User-authored crystal text
+outside file-bound site labels still uses its usual scientific formatting.
+A named one-run label may receive an explicit display-text replacement on a
+saved copy; that does not rename the source site or move its point. Existing
+scientifically formatted/multi-run labels are not automatically repaired, and
+a fixed-view leader is not a live connector.

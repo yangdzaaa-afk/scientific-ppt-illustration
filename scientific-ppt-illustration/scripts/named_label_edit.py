@@ -40,6 +40,44 @@ def _explicit_formula(markup):
         raise ValueError('Use explicit base text and complete _{sub}/^{sup} markers; no inferred chemistry, Unicode-script conversion or nested markup')
 
 
+def _literal_periodic_source_label(node, text):
+    """Recognize the intact, single-run periodic display, not arbitrary markup."""
+    from edit_native import N, _identity, _metadata
+    from periodic_structure import PeriodicStructure
+    md=_metadata(_identity(node)); site=md.get('source_site'); cell=md.get('cell')
+    if (md.get('role')!='atom_label' or not isinstance(site,dict)
+            or not re.fullmatch('[0-9a-f]{64}',str(md.get('source_sha256','')))
+            or not isinstance(cell,list) or len(cell)!=3 or any(type(i) is not int for i in cell)):
+        return False
+    ident=site.get('identity');occ=site.get('occupancy')
+    if (not isinstance(ident,str) or ident!=md.get('periodic_site') or
+            not any(v in ident for v in ('_{','^{')) or type(occ) not in (int,float)):
+        return False
+    parent=node.getparent()
+    if parent is None or parent.tag!='{'+N['p']+'}grpSp':return False
+    owner=_metadata(_identity(parent)); record=owner.get('periodic_structure')
+    if owner.get('role')!='periodic_structure' or owner.get('periodic_protocol')!=1:return False
+    try: structure=PeriodicStructure.from_record(record)
+    except (ValueError,TypeError):return False
+    if (structure.source_format not in ('cif1-p1','cif1-expanded') or
+            structure.source_sha256!=md['source_sha256'] or site not in record['sites']):return False
+    expected=f"{site.get('element')}:{ident} occ={occ:g} [{','.join(map(str,cell))}]"
+    if 'label_callout' not in md:return text==expected
+    seq,rank=md['label_callout'],md.get('front_to_back_rank')
+    if type(seq) is not int or type(rank) is not int:return False
+    name=f"{_identity(parent).get('name')} / site label leader {seq}"
+    guides=[_metadata(_identity(s)) for s in parent.findall('p:sp',N) if _identity(s).get('name')==name]
+    if len(guides)!=1 or guides[0].get('role')!='periodic_site_label_leader' or guides[0].get('source_sha256')!=md['source_sha256']:return False
+    members=guides[0].get('front_to_back')
+    if not isinstance(members,list) or not 1<=rank<=len(members)<=24:return False
+    member=members[rank-1]
+    if not isinstance(member,dict) or (member.get('site'),member.get('cell'),member.get('front_to_back_rank'))!=(ident,cell,rank):return False
+    if len(members)>1:
+        tag='near' if rank==1 else 'far' if rank==len(members) else 'depth'
+        expected+=f'  [{tag} {rank}/{len(members)}]'
+    return text==expected
+
+
 def _preflight(node,op,field):
     from lxml import etree as E
     from edit_native import N,_replace_runs
@@ -63,7 +101,8 @@ def _preflight(node,op,field):
         ts=r.findall('a:t',N);rps=r.findall('a:rPr',N);rp=rps[0] if rps else None
         if (len(ts)!=1 or not ts[0].text or not ts[0].text.strip() or len(rps)>1 or r.attrib or
                 any(el.tag not in {A+'t',A+'rPr'} for el in r) or len(ts[0]) or has_scripts(ts[0].text)
-                or any(s in ts[0].text for s in ('_{','^{'))):
+                or (any(s in ts[0].text for s in ('_{','^{'))
+                    and not (field=='text' and len(runs)==1 and _literal_periodic_source_label(node,ts[0].text)))):
             raise ValueError('Existing scientific scripts, run metadata or structured text require a reviewed run-specific edit')
         if rp is not None:rp_nodes.append(rp)
         source_runs.append((ts[0].text,rp.get('baseline') if rp is not None else None))

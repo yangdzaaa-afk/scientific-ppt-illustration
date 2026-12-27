@@ -27,6 +27,8 @@ def requested(text):
 
 def affected(crystal):
     """Use the native text rectangles, not apparent closeness of atom centers."""
+    # This adapter measures file-bound site IDs as plain glyphs, including
+    # literal ASCII underscores, carets and braces; it does not parse formulae.
     labels=[p for p in crystal.primitives if p.role=='atom_label']
     if len(labels)>64:raise ValueError('Site callouts support at most 64 displayed sites')
     def emu(p):
@@ -42,7 +44,7 @@ def affected(crystal):
     font=_font();ink={}
     for i in {i for pair in possible for i in pair}:
         p=labels[i]
-        if not p.text.isascii() or any(v in p.text for v in ('^{','_{')):
+        if not p.text.isascii() or not p.text.isprintable():
             raise ValueError('Rich site labels need explicit measured runs; never flatten them')
         metric=measure_text(p.text,font,size=crystal.style.label_size_pt,padding=(0,0,0,0))
         a,b,d,e=metric.ink_bounds;x,y=p.box[:2]
@@ -127,7 +129,7 @@ def prepare(base,page):
         own={f'atom_point:{i}' for i in ids};dims=[]
         for k,i in enumerate(ids,1):
             original=labels[i].text
-            if not original.isascii() or any(v in original for v in ('^{','_{')):
+            if not original.isascii() or not original.isprintable():
                 raise ValueError('Site callouts require simple source site labels; no scientific rich run is flattened')
             tag='near' if k==1 else 'far' if k==len(ids) else 'depth'
             text=original+(f'  [{tag} {k}/{len(ids)}]' if len(ids)>1 else '')

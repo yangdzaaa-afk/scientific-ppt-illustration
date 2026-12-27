@@ -121,7 +121,9 @@ def emit_periodic_scene(canvas,name,plan,*,sidecar=False):
     record=embedded if embedded is not None else plan.structure.record()
     root=canvas.slide._element;state=_snapshot(root)
     try:
-        group=emit_crystal(canvas,name,plan.crystal)
+        # Atom-site IDs are file data, not formula shorthand. Other authored
+        # annotations still follow the normal scientific text conventions.
+        group=emit_crystal(canvas,name,plan.crystal,literal_site_labels=True)
         ns={'p':'http://schemas.openxmlformats.org/presentationml/2006/main'}
         for shape in group.shapes:
             match=shape.name.split(' / ',1)[-1].split(' ')

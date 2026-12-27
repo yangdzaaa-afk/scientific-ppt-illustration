@@ -1391,6 +1391,7 @@
           "test_archived_sphere_plan_contract.py",
           "test_atom_recolor_compatibility.py",
           "test_author_scheme_svg.py",
+          "test_cif_literal_site_labels.py",
           "test_coordination_bond_geometry.py",
           "test_coordination_group_move.py",
           "test_edit_native.py",
@@ -1496,7 +1497,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 107,
+        "file_count": 108,
         "run_request_examples": [
           {
             "test": "test_coordination_bond_geometry.py",
