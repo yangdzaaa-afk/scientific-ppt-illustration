@@ -2175,6 +2175,19 @@ def _brief_result(state):
     if artifact and artifact.get("path"):
         meta = dict(artifact["metadata"])
         report = meta.get("report")
+        if (state["metadata"]["route"] == "xrd_peak_figure" and isinstance(report, dict)
+                and report.get("backend") == "native_pptx_xy_chart"):
+            # Use the builder's reopened native workbook/label evidence. It has already
+            # published the complete screen beside the deck; don't ask for a second run.
+            book = report["workbook_readback"]["measured_xrd"]
+            report = {**{k: report[k] for k in ("backend", "source_sha256", "source_rows",
+                    "source_order_preserved", "visual_validation", "review_required")},
+                "workbook_rows": book["rows"], "cache_and_workbook_rows_match": book["cache_and_workbook_rows_match"],
+                "observed_peaks": len(report["screening"]["peaks"]), "native_labels_added": len(report["labels"]),
+                "phase_confirmation": report["screening"]["assessment"]["confirmation"],
+                "report_file": "xrd-report.json", "details": "Complete evidence in report_file beside the delivered PPTX."}
+            meta["report"] = report
+            artifact = dict(artifact, metadata=meta)
         if isinstance(report,dict) and "finite_molecule" in report:
             report={k:report[k] for k in ("mode","object_count","finite_molecule") if k in report}
             meta["report"]=report;artifact=dict(artifact,metadata=meta)

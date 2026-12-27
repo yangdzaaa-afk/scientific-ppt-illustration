@@ -15,7 +15,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"scripts"))
 from origin_spectra import find_xrd_peaks
 from route_support import _radiation_key
-from scientific_ppt import run_request, plan_request
+from scientific_ppt import run_request, plan_request, _brief_result
 from xrd_library import reference_peaks, select
 
 REQ = "从 XRD 数据自动寻峰，标注晶面，做成可编辑 PPT，候选物相为 Fe，使用 Cu Kα 双线。"
@@ -70,13 +70,31 @@ def test_one_request_builds_identified_xy_with_labels_bound_to_measured_rows(tmp
         assert len([n for n in z.namelist() if n.startswith("ppt/embeddings/")])==1
         assert not [n for n in z.namelist() if n.startswith("ppt/media/")]
         assert digest.encode() in z.read("ppt/slides/slide1.xml")
+    brief = _brief_result(result)["result"]["metadata"]["report"]
+    assert brief["source_rows"] == brief["workbook_rows"] == len(numbers)
+    assert brief["cache_and_workbook_rows_match"] and brief["source_order_preserved"]
+    assert brief["native_labels_added"] == len(saved)
+    assert brief["observed_peaks"] == len(report["screening"]["peaks"])
+    assert brief["phase_confirmation"] == "none" and brief["visual_validation"] == "not_run"
+    assert brief["source_sha256"] == digest and brief["report_file"] == "xrd-report.json"
+    assert (deck.parent/brief["report_file"]).is_file()
+    # The generic length gate must not delete evidence merely because an output path is long.
+    from copy import deepcopy
+    relocated = deepcopy(result)
+    relocated["artifacts"]["result_1"]["path"] = str(out/("nested/"*220)/"figure.pptx")
+    assert _brief_result(relocated)["result"]["metadata"]["report"] == brief
+    assert "labels" not in brief and "screening" not in brief
     assert hashlib.sha256(source.read_bytes()).hexdigest()==digest
 
 
 def test_one_peak_never_identifies_a_material(tmp_path):
     raw=tmp_path/"one.csv";trace(raw,one=True)
     out=tmp_path/"out"
-    assert run_request(REQ,sources=[raw],destination=out)["status"]=="succeeded"
+    result = run_request(REQ,sources=[raw],destination=out)
+    assert result["status"]=="succeeded"
+    brief = _brief_result(result)["result"]["metadata"]["report"]
+    assert brief["observed_peaks"] == 1 and brief["native_labels_added"] == 0
+    assert brief["phase_confirmation"] == "none" and brief["review_required"]
     r=json.loads((out/"xrd-report.json").read_text())
     assert r["labels"]==[] and not r["screening"]["assessment"]["supported"] and r["source_rows"]>1000
 
