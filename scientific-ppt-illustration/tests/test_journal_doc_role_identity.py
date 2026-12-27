@@ -38,7 +38,8 @@ def test_exact_both_names_bind_in_plan_and_in_candidate(tmp_path):
     assert Document(out/"main.docx").paragraphs[0].text == Document(main).paragraphs[0].text
     with ZipFile(main) as a, ZipFile(out/"main.docx") as b:
         assert set(a.namelist()) == set(b.namelist())
-        assert all(a.read(n)==b.read(n) for n in a.namelist() if n not in ("word/document.xml","word/styles.xml"))
+        from test_word_generated_style_variants import assert_only_generated_style_definitions
+        assert_only_generated_style_definitions(a, b)
         before, after = [E.fromstring(z.read("word/document.xml")) for z in (a,b)]
         for tag in ("ins","fldSimple","bookmarkStart","bookmarkEnd","oMath","drawing"):
             def segments(root):

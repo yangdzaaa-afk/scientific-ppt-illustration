@@ -170,18 +170,23 @@ def _xml(node):
     return etree.tostring(node, method="c14n", exclusive=True)
 
 
-def _verify(original, candidate, changed, created):
+def _verify(original, candidate, changed, created, effects_part=None):
     """Reject just this pass in memory and compare every document node and package part."""
+    parts = (*_PARTS, effects_part) if effects_part else _PARTS
     with ZipFile(BytesIO(original)) as before, ZipFile(BytesIO(candidate)) as after:
         if before.namelist() != after.namelist() or any(
-                before.read(k) != after.read(k) for k in before.namelist() if k not in _PARTS):
+                before.read(k) != after.read(k) for k in before.namelist() if k not in parts):
             raise ValueError("Unexpected package change")
-        for part in _PARTS:
+        for part in parts:
             old, new = (etree.fromstring(z.read(part)) for z in (before, after))
-            if part == "word/styles.xml":
+            if part != "word/document.xml":
+                installed = []
                 for node in list(new.findall(W + "style")):
                     if node.get(W + "styleId") in created:
+                        installed.append(node.get(W + "styleId"))
                         new.remove(node)
+                if len(installed) != len(created) or set(installed) != created:
+                    raise ValueError(f"Generated native styles missing or duplicated in {part}")
             else:
                 for tag in ("pPrChange", "rPrChange"):
                     for mark in list(new.iter(W + tag)):
@@ -234,6 +239,7 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
     default = document.styles.default(WD_STYLE_TYPE.PARAGRAPH)
     used = {s.style_id for s in document.styles}
     fresh = {}
+    effects = None
     revisions = {}
     serial = max((int(e.get(W + "id")) for e in root.iter() if (e.get(W + "id") or "").isdigit()), default=0)
     date = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -330,8 +336,14 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
             continue
         key = role, base.style_id, repr(sorted(rule.items()))
         if key not in fresh:
+            if not fresh:
+                from word_generated_styles import linked
+                with ZipFile(BytesIO(raw)) as src:
+                    effects = linked(src, document.styles.element)
+                if effects:
+                    used.update(effects.reserved)
             name = "SPI " + re.sub("[^a-zA-Z0-9]", "", role) + " " + str(len(fresh) + 1)
-            while name in document.styles or name.replace(" ", "") in used:
+            while name in document.styles or name.replace(" ", "") in used or (effects and name.casefold() in effects.names):
                 name += "X"
             style = document.styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH)
             if style.style_id in used:
@@ -353,6 +365,8 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
                         level, "w:divId", "w:cnfStyle", "w:rPr", "w:sectPr", "w:pPrChange"
                     )
                 level.set(W + "val", desired_outline)
+            if effects:
+                effects.append(style.element)
             fresh[key] = style.style_id
         existed = p.pPr is not None
         props = p.get_or_add_pPr()
@@ -386,10 +400,12 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
             if key in _PARTS:
                 element = root if key == _PARTS[0] else document.styles.element
                 data = etree.tostring(element, encoding="UTF-8", xml_declaration=True, standalone=True)
+            elif effects and key == effects.path:
+                data = etree.tostring(effects.root, encoding="UTF-8", xml_declaration=True, standalone=True)
             else:
                 data = src.read(key)
             dst.writestr(deepcopy(src.getinfo(key)), data)
-    _verify(raw, buf.getvalue(), revisions, set(fresh.values()))
+    _verify(raw, buf.getvalue(), revisions, set(fresh.values()), effects.path if effects else None)
     candidate = buf.getvalue() if revisions else raw
     refreshed = bool(layout and selected["layout"].get("refresh_chapter_toc"))
     if layout and layout["toc"] and request_text is not None:

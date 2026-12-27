@@ -141,7 +141,8 @@ def test_tracked_style_preserves_objects_and_field_extents(tmp_path):
     assert Document(out).paragraphs[0].runs[0].italic
     with ZipFile(src) as a, ZipFile(out) as b:
         xml = "word/document.xml"
-        assert all(a.read(k) == b.read(k) for k in a.namelist() if k not in {xml, "word/styles.xml"})
+        from test_word_generated_style_variants import assert_only_generated_style_definitions
+        assert_only_generated_style_definitions(a, b)
         old, new = (etree.fromstring(z.read(xml)) for z in (a, b))
         for tag in ("instrText", "fldChar", "vertAlign", "drawing", "tbl"):
             assert [etree.tostring(n) for n in old.iter(W + tag)] == [etree.tostring(n) for n in new.iter(W + tag)]

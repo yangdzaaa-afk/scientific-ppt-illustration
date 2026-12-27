@@ -125,7 +125,8 @@ def test_cli_review_candidate_preserves_existing_markup_and_pins_all_inputs(tmp_
     assert all(x==sha(p) for x,p in zip(old,src)) and (dst/"SI.docx").read_bytes()==src[1].read_bytes()
     with ZipFile(src[0]) as a, ZipFile(dst/"main.docx") as b:
         assert a.namelist()==b.namelist()
-        assert all(a.read(k)==b.read(k) for k in a.namelist() if k not in ("word/document.xml","word/styles.xml"))
+        from test_word_generated_style_variants import assert_only_generated_style_definitions
+        assert_only_generated_style_definitions(a, b)
         ra,rb=[etree.fromstring(z.read("word/document.xml")) for z in (a,b)]
         for tag in ("ins","fldSimple","bookmarkStart","bookmarkEnd","vertAlign","drawing","sectPr","oMath"):
             nodes=lambda r:[etree.tostring(el,method="c14n",exclusive=True) for el in r.iter() if etree.QName(el).localname==tag]
