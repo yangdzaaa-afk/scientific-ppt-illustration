@@ -814,7 +814,22 @@ def sc_optical_window(work: Path) -> dict:
             "destination": work / "optical-window.pptx"}
 
 
+def sc_progressive_catalog(work):
+    from indirect_discovery_checks import REQUEST
+    return {"request": REQUEST["C080"], "sources": [_deck_atoms(work / "oxygen.pptx", 6)],
+            "destination": work / "chosen.pptx"}
+
+
+def sc_technique_lookup(work):
+    from indirect_discovery_checks import REQUEST
+    spec = _write_json(work / "taper.json", {"page": [210,140], "labels": [{"id":"transfer",
+        "points":[[20,68],[178,68]], "color":"B86C37", "ribbon":{"width":18,"tip_width":4,"samples":6}}]})
+    return {"request": REQUEST["C108"], "sources":[spec], "destination":work / "taper.pptx"}
+
+
 SCENARIOS = {
+    "progressive_catalog": sc_progressive_catalog,
+    "technique_lookup": sc_technique_lookup,
     "optical_window": sc_optical_window,
     "h_cell": sc_h_cell,
     "template_style": sc_template_style,
@@ -894,6 +909,8 @@ PROBES = {
                            "sphere_material", "scene_sphere_material", "visual_region",
                            "scene_visual", "procedural_texture", "surface_texture"]),
     "C028": ("scene_ir", ["projected_illustration"]),
+    "C080": ("progressive_catalog", ["query_capabilities"]),
+    "C108": ("technique_lookup", ["query_capabilities","scientific_ppt"]),
     "C029": ("optical_window", ["optical_layers", "scene_optical"]),
     "C031": ("render3d_field", ["cube_data", "volume_geometry", "mesh_processing"]),
     "C032": ("h_cell", ["scientific_components"]),
@@ -1112,7 +1129,7 @@ ASSIGNED_TIER_B = (
 
 # Later entrants have their own dated receipts: they do not alter either the
 # membership or the environment/acceptance counts of the frozen 64-row run.
-SUPPLEMENTAL_AUDITS = {"C029": "8453e44"}
+SUPPLEMENTAL_AUDITS = {"C029": "8453e44", "C080": "8369e02", "C108": "8369e02"}
 
 
 def _supplement_path(cap_id):
@@ -1259,7 +1276,7 @@ def _loaded_module_files() -> set[str]:
 def _snapshot():
     # Commit ids alone do not distinguish a developer's uncommitted fixes.
     digest = hashlib.sha256()
-    for path in sorted([Path(__file__).resolve(), AUDIT, *SCRIPTS.glob("*.py")]):
+    for path in sorted([Path(__file__).resolve(), REPO/"tools/indirect_discovery_checks.py", AUDIT, *SCRIPTS.glob("*.py")]):
         digest.update(str(path.relative_to(REPO)).encode("utf8") + b"\0")
         digest.update(hashlib.sha256(path.read_bytes()).digest())
     return digest.hexdigest()
@@ -1318,6 +1335,15 @@ def _optical_window_assertions(path, calls):
             "liquid_first_stop": list(liquid[0]), "front_glass_stops": [list(st) for st in glass]}
 
 
+def _base_revision():
+    try:
+        base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, timeout=5,
+                              capture_output=True, text=True, check=False)
+        return base.stdout.strip() if base.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
 def _runtime_evidence(result, state, destination):
     """Distinguish a traced entry, a produced artifact and a tested feature."""
     if result["run_status"] != "succeeded" or result["node_errors"]:
@@ -1335,6 +1361,25 @@ def _runtime_evidence(result, state, destination):
     if not result["characteristic_executed"]:
         return "feature_not_reached", "no", "no characteristic module executed"
     cap_id = result["id"]
+    if cap_id in ("C080","C108"):
+        from indirect_discovery_checks import ROUTE, artifact as reopen, digest, validate
+        checks=result["artifact_checks"]
+        src=state["artifacts"]["source_1"]
+        if (result["route"]!=ROUTE[cap_id] or checks["source_before"]!=src["sha256"] or
+                checks["source_before"]!=digest(Path(src["path"])) or digest(path)!=artifact["sha256"] or
+                artifact["metadata"]["host_started"] is not False):
+            return "feature_assertion_failed","no","source/route/output binding or host boundary mismatch"
+        if cap_id=="C080":checks["original_native"]=reopen(cap_id, Path(src["path"]))
+        checks["native"]=reopen(cap_id,path)
+        validate(cap_id,checks,result["entered_functions"])
+        result["source_base_revision"]=_base_revision()
+        if not result["source_base_revision"]:
+            return "feature_assertion_failed","no","record this supplemental audit from an identifiable source checkout"
+        result["module_sha256"]={m:digest(_module_file(m)) for m in result["implementation_modules"]}
+        if cap_id=="C108":result["linked_module_sha256"]={"path_algorithms":digest(_module_file("path_algorithms"))}
+        result["catalog_sha256"]=digest(SKILL/"assets"/("capabilities.json" if cap_id=="C080" else "techniques.json"))
+        return "verified","yes",("cold scoped discovery and freshness-checked warm reuse; reopened five native fills and the protected O / 3"
+                if cap_id=="C080" else "explicit technique CLI hit and category miss; separate unified execution entered the advertised function and emitted its 12-vertex taper")
     if cap_id == "C029":
         src = destination.parent / "optical-window.json"
         bound = artifact.get("metadata", {}).get("report", {}).get("authored_native_export", {})
@@ -1344,14 +1389,7 @@ def _runtime_evidence(result, state, destination):
             return "feature_assertion_failed", "no", "source binding, typed emission or saved artifact digest mismatch"
         result["artifact_checks"] = dict(_optical_window_assertions(path, result["entered_functions"]),
                                          source_sha256=bound["input_sha256"])
-        # Per-module hashes plus the probe snapshot identify local changes. HEAD
-        # is the base revision only, not a claim that the probe file was clean.
-        try:
-            base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, timeout=5,
-                                  capture_output=True, text=True, check=False)
-            result["source_base_revision"] = base.stdout.strip() if base.returncode == 0 else None
-        except (OSError, subprocess.TimeoutExpired):
-            result["source_base_revision"] = None
+        result["source_base_revision"] = _base_revision()
         result["optical_module_sha256"] = {
             module: hashlib.sha256(_module_file(module).read_bytes()).hexdigest() for module in PROBES[cap_id][1]
         }
@@ -1440,6 +1478,12 @@ def worker(cap_id: str, work: Path) -> int:
         if path.is_file():
             target_files[_norm(path)] = module
 
+    discovery=None
+    if cap_id in ("C080","C108"):
+        from indirect_discovery_checks import observe
+        discovery=observe(cap_id,task,SCRIPTS,_start_monitor)
+    if cap_id=="C108":
+        target_files[_norm(_module_file("path_algorithms"))]="path_algorithms"
     hits, import_hits, stop = _start_monitor(target_files)
     started = time.perf_counter()
     state = None
@@ -1455,6 +1499,10 @@ def worker(cap_id: str, work: Path) -> int:
         error = f"{type(exc).__name__}: {exc}"
     elapsed = round(time.perf_counter() - started, 3)
     stop()
+    if cap_id=="C108":
+        discovery["linked_execution"]={"path_algorithms":sorted(hits.pop("path_algorithms", ()))}
+        import_hits.pop("path_algorithms", None)
+        del target_files[_norm(_module_file("path_algorithms"))]
     loaded = _loaded_module_files()
 
     status = state["status"] if state else "exception"
@@ -1505,7 +1553,7 @@ def worker(cap_id: str, work: Path) -> int:
         **({"historical_feature_rating": FEATURES[cap_id][0], "historical_basis": FEATURES[cap_id][1]}
            if cap_id in FEATURES else {"tier_source_revision": SUPPLEMENTAL_AUDITS[cap_id]}),
         "snapshot": _snapshot(),
-
+        **({"artifact_checks":discovery} if discovery is not None else {}),
     }
     try:
         verdict, level, basis = _runtime_evidence(result, state, destination)
@@ -1720,7 +1768,7 @@ def render_markdown(report: dict) -> str:
             f"另行比对 {context['independent_file_size_and_sha256_matches']} 个实际产物的字节数和 SHA-256。"
             "此计数不是图稿视觉质量或宿主渲染的鉴定。")
         add("")
-    add("**后续新增 B 档（不并入以上旧快照计数）**：[C029 光学窗实跑记录](indirect-capability-C029.json)。"
+    add("**后续新增 B 档（不并入以上旧快照计数）**：[C029 光学窗实跑记录](indirect-capability-C029.json)。[C080 冷、热发现与定向编辑](indirect-capability-C080.json)；[C108 显式技法检索与另行统一执行](indirect-capability-C108.json)。"
         "单项补测单列；不要将它的运行日期或验收结果套用到旧批次的 64 项。")
     add("")
     actual = runtime_summary(entries)
@@ -1882,6 +1930,26 @@ def _supplement_ids(problems):
         try:
             r = json.loads(_supplement_path(cap_id).read_text(encoding="utf8"))
             art, checks = r["observed_artifact"], r["artifact_checks"]
+            if cap_id in ("C080","C108"):
+                from indirect_discovery_checks import FILENAMES, REQUEST, ROUTE, validate
+                source,output=FILENAMES[cap_id]
+                task=r["task"];modules=r["implementation_modules"];core=PROBES[cap_id][1]
+                if (r["id"]!=cap_id or r["scenario"]!=PROBES[cap_id][0] or r["tier_source_revision"]!=tier_rev or
+                        r["tier_at_audit"]!="B_indirect" or r["tier_now"]!="B_indirect" or r["verdict"]!="executed" or
+                        r["runtime_verdict"]!="verified" or r["run_status"]!="succeeded" or r["feature_evidence"]!="yes" or
+                        r["node_errors"] or r["route"]!=ROUTE[cap_id] or r["characteristic_modules"]!=core or
+                        not set(core)<=set(r["characteristic_executed"]) or not set(core)<=set(r["entered_functions"]) or
+                        "historical_feature_rating" in r or set(r["module_sha256"])!=set(modules) or
+                        not re.fullmatch("[0-9a-f]{40}", r["source_base_revision"]) or
+                        not all(re.fullmatch("[0-9a-f]{64}",x) for x in [r["snapshot"],r["catalog_sha256"],art["sha256"],*r["module_sha256"].values()]) or
+                        task!={"request":REQUEST[cap_id],"sources":[source],"destination":output,"allow_host":False,"assemble":False,"operations":False} or
+                        art["name"]!=output or art["bytes"]<=0):
+                    raise ValueError("missing task, trace, tier or native-output evidence")
+                if cap_id=="C108" and not re.fullmatch("[0-9a-f]{64}",r["linked_module_sha256"]["path_algorithms"]):
+                    raise ValueError("missing linked implementation provenance")
+                validate(cap_id,checks,r["entered_functions"])
+                valid.add(cap_id)
+                continue
             if (r["id"] != cap_id or r["tier_source_revision"] != tier_rev or
                     not re.fullmatch("[0-9a-f]{64}", checks["source_sha256"]) or
                     not all(re.fullmatch("[0-9a-f]{64}", r["optical_module_sha256"][m]) for m in PROBES[cap_id][1]) or
@@ -1901,7 +1969,7 @@ def _supplement_ids(problems):
                     checks["liquid_box_emu"] != [934720, 1117600, 1584960, 812800]):
                 raise ValueError("missing source, call or saved-artifact proof")
             valid.add(cap_id)
-        except (OSError, ValueError, TypeError, KeyError) as exc:
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
             problems.append(f"{cap_id}: invalid supplemental evidence: {exc}")
     return valid
 

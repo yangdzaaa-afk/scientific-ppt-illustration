@@ -1,0 +1,163 @@
+{
+ "id": "C080",
+ "name": "渐进加载与调度",
+ "category": "quality",
+ "status": "workflow",
+ "tier_at_audit": "B_indirect",
+ "tier_now": "B_indirect",
+ "routes_now": [],
+ "scenario": "progressive_catalog",
+ "task": {
+  "request": "把6个氧原子改为#3978A3，保留O/3不变",
+  "sources": [
+   "oxygen.pptx"
+  ],
+  "destination": "chosen.pptx",
+  "allow_host": false,
+  "assemble": false,
+  "operations": false
+ },
+ "route": "localized_style_edit",
+ "run_status": "succeeded",
+ "node_errors": [],
+ "missing_parameters": {},
+ "error": null,
+ "seconds": 0.169,
+ "implementation_modules": [
+  "query_capabilities"
+ ],
+ "characteristic_modules": [
+  "query_capabilities"
+ ],
+ "entered_functions": {
+  "query_capabilities": [
+   "_catalog_digest",
+   "_fingerprint",
+   "_validated_snapshot",
+   "catalog_generation"
+  ]
+ },
+ "import_time_functions": {},
+ "modules_executed": [
+  "query_capabilities"
+ ],
+ "modules_imported_not_executed": [],
+ "modules_not_imported": [],
+ "verdict": "executed",
+ "characteristic_executed": [
+  "query_capabilities"
+ ],
+ "characteristic_missing": [],
+ "tier_source_revision": "8369e02",
+ "snapshot": "4e6e451cfe9edc45a2ff508eee1c075f77ee7742c8ce604832f9db06dd81fda3",
+ "artifact_checks": {
+  "source_before": "72bc7bec32c82182ec384a3182c1b091eaf54a14be7bf1e29f8ef4b69665f890",
+  "phases": {
+   "cold": {
+    "route": "localized_style_edit",
+    "entry": "scripts/edit_native.py",
+    "documents": [
+     "references/local-editing.md",
+     "references/semantic-palette.md"
+    ],
+    "load_order": [
+     "task_router.py",
+     "query_capabilities.py",
+     "scripts/edit_native.py",
+     "references/local-editing.md",
+     "references/semantic-palette.md"
+    ],
+    "functions": [
+     "_catalog_digest",
+     "_catalog_units",
+     "_check_reference",
+     "_discovery_fragments",
+     "_discovery_units",
+     "_expanded_terms",
+     "_fingerprint",
+     "_rank",
+     "_read_catalog_uncached",
+     "_record_paths",
+     "_relevance",
+     "_route_hints",
+     "_route_score",
+     "_scoped_native_pointer",
+     "_semantic_candidates",
+     "_summary",
+     "_term_in",
+     "_validate_powerpoint_evidence",
+     "_validated_snapshot",
+     "_workflows",
+     "catalog_generation",
+     "discover",
+     "origin_pie_request",
+     "query",
+     "read_catalog",
+     "route_constraints",
+     "route_task"
+    ],
+    "catalog_and_reference_opens": {
+     "assets/capabilities.json": 3
+    }
+   },
+   "warm": {
+    "route": "localized_style_edit",
+    "entry": "scripts/edit_native.py",
+    "documents": [
+     "references/local-editing.md",
+     "references/semantic-palette.md"
+    ],
+    "load_order": [
+     "task_router.py",
+     "query_capabilities.py",
+     "scripts/edit_native.py",
+     "references/local-editing.md",
+     "references/semantic-palette.md"
+    ],
+    "functions": [
+     "_catalog_digest",
+     "_fingerprint",
+     "_validated_snapshot",
+     "catalog_generation"
+    ],
+    "catalog_and_reference_opens": {
+     "assets/capabilities.json": 1
+    }
+   }
+  },
+  "original_native": {
+   "fills": {
+    "O / 1": "8899AA",
+    "O / 2": "8899AA",
+    "O / 3": "8899AA",
+    "O / 4": "8899AA",
+    "O / 5": "8899AA",
+    "O / 6": "8899AA"
+   }
+  },
+  "native": {
+   "fills": {
+    "O / 1": "3978A3",
+    "O / 2": "3978A3",
+    "O / 3": "8899AA",
+    "O / 4": "3978A3",
+    "O / 5": "3978A3",
+    "O / 6": "3978A3"
+   }
+  }
+ },
+ "source_base_revision": "f8c3421e6fa6aa45da2ecf04ea7187de121636fe",
+ "module_sha256": {
+  "query_capabilities": "ea08ba76fb55abbfae62481857d8e4c0e0e535196b7b8f16efa1b81997c86fdd"
+ },
+ "catalog_sha256": "395023b1c96abd480bcc1b82cda7a76af1f410512e18b74311bdc49a18e71b48",
+ "observed_artifact": {
+  "name": "chosen.pptx",
+  "bytes": 28447,
+  "sha256": "aac23e271a061ed8c735fc82b2ad1a7f4cc2478df2d009257e1398551f06a521"
+ },
+ "runtime_verdict": "verified",
+ "feature_evidence": "yes",
+ "feature_evidence_basis": "cold scoped discovery and freshness-checked warm reuse; reopened five native fills and the protected O / 3",
+ "note": "cold scoped discovery and freshness-checked warm reuse; reopened five native fills and the protected O / 3"
+}

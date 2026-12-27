@@ -1,0 +1,284 @@
+{
+ "id": "C108",
+ "name": "技法检索",
+ "category": "quality",
+ "status": "partial",
+ "tier_at_audit": "B_indirect",
+ "tier_now": "B_indirect",
+ "routes_now": [],
+ "scenario": "technique_lookup",
+ "task": {
+  "request": "按照路径文字配置中的折线路径，生成可编辑变宽带，不加文字。",
+  "sources": [
+   "taper.json"
+  ],
+  "destination": "taper.pptx",
+  "allow_host": false,
+  "assemble": false,
+  "operations": false
+ },
+ "route": "path_text_edit",
+ "run_status": "succeeded",
+ "node_errors": [],
+ "missing_parameters": {},
+ "error": null,
+ "seconds": 0.42,
+ "implementation_modules": [
+  "query_capabilities",
+  "task_router",
+  "scientific_ppt",
+  "workflow_actions"
+ ],
+ "characteristic_modules": [
+  "query_capabilities",
+  "scientific_ppt"
+ ],
+ "entered_functions": {
+  "query_capabilities": [
+   "_catalog_digest",
+   "_catalog_units",
+   "_check_reference",
+   "_discovery_fragments",
+   "_discovery_units",
+   "_expanded_terms",
+   "_fingerprint",
+   "_rank",
+   "_read_catalog_uncached",
+   "_record_paths",
+   "_relevance",
+   "_route_hints",
+   "_route_score",
+   "_scoped_native_pointer",
+   "_semantic_candidates",
+   "_summary",
+   "_term_in",
+   "_validate_powerpoint_evidence",
+   "_validated_snapshot",
+   "_workflows",
+   "catalog_generation",
+   "discover",
+   "origin_pie_request",
+   "query",
+   "read_catalog",
+   "route_constraints",
+   "route_task",
+   "suggest"
+  ],
+  "scientific_ppt": [
+   "_chain_parts",
+   "_describe_source",
+   "_discover",
+   "_normalise_sources",
+   "_source_args",
+   "_split_unquoted",
+   "_workflow_plan",
+   "execute_plan",
+   "run_request"
+  ],
+  "task_router": [
+   "_advice",
+   "_assets_stamp",
+   "_catalog_matches",
+   "_journal_blocked",
+   "_linked_caption_edit",
+   "_local_route",
+   "_manuscript_figure_target",
+   "_normalise",
+   "_present",
+   "_route_summary",
+   "_route_uncached",
+   "_signal_ids",
+   "_source_task",
+   "route"
+  ],
+  "workflow_actions": [
+   "ActionRegistry.__init__",
+   "ActionRegistry._ensure_route_handoffs",
+   "ActionRegistry.bind",
+   "ActionRegistry.execute",
+   "ActionRegistry.inspect_plan",
+   "ActionRegistry.register",
+   "ActionRegistry.required_actions",
+   "_delivery_gate",
+   "_freeze_sources",
+   "_is_patch",
+   "_missing_parameters",
+   "_resolve_entities",
+   "_route_handoff",
+   "_value_artifact",
+   "source_fields"
+  ]
+ },
+ "import_time_functions": {},
+ "modules_executed": [
+  "query_capabilities",
+  "scientific_ppt",
+  "task_router",
+  "workflow_actions"
+ ],
+ "modules_imported_not_executed": [],
+ "modules_not_imported": [],
+ "verdict": "executed",
+ "characteristic_executed": [
+  "query_capabilities",
+  "scientific_ppt"
+ ],
+ "characteristic_missing": [],
+ "tier_source_revision": "8369e02",
+ "snapshot": "4e6e451cfe9edc45a2ff508eee1c075f77ee7742c8ce604832f9db06dd81fda3",
+ "artifact_checks": {
+  "source_before": "9bbb23c8d439929a794f993120c12127e306908639d41cc69904fcfcde5f73bb",
+  "phases": {
+   "hit": {
+    "arguments": [
+     "--techniques",
+     "--query",
+     "变宽 笔刷",
+     "--category",
+     "geometry",
+     "--exact",
+     "--limit",
+     "1"
+    ],
+    "rows": [
+     {
+      "id": "variable-width-band",
+      "name": "中心线转变宽闭合带",
+      "entry": "scripts/path_algorithms.py:variable_width_outline",
+      "validation": "powerpoint-case-passed",
+      "example": "examples/build_capability_benchmark.py",
+      "doc": "references/techniques.md",
+      "limitations": "二维宽带，不是圆管，不承诺尖弯下所有自交可修复。"
+     }
+    ],
+    "functions": [
+     "_catalog_digest",
+     "_fingerprint",
+     "_rank",
+     "_read_techniques_uncached",
+     "_record_paths",
+     "_relevance",
+     "_route_score",
+     "_summary",
+     "_term_in",
+     "_validate_powerpoint_evidence",
+     "_validated_snapshot",
+     "main",
+     "read_techniques"
+    ],
+    "catalog_and_reference_opens": {
+     "assets/techniques.json": 2
+    }
+   },
+   "category_miss": {
+    "arguments": [
+     "--techniques",
+     "--query",
+     "变宽 笔刷",
+     "--category",
+     "workflow",
+     "--exact",
+     "--limit",
+     "1"
+    ],
+    "rows": [],
+    "functions": [
+     "_catalog_digest",
+     "_fingerprint",
+     "_rank",
+     "_validated_snapshot",
+     "main",
+     "read_techniques"
+    ],
+    "catalog_and_reference_opens": {
+     "assets/techniques.json": 1
+    }
+   }
+  },
+  "linked_execution": {
+   "path_algorithms": [
+    "_budget",
+    "_interpolate",
+    "_lengths",
+    "_points",
+    "_proper_intersection",
+    "resample_polyline",
+    "variable_width_outline"
+   ]
+  },
+  "native": {
+   "shape": "transfer / ribbon",
+   "fill": "B86C37",
+   "outline_emu": [
+    [
+     203200,
+     782320
+    ],
+    [
+     524256,
+     768096
+    ],
+    [
+     845312,
+     753872
+    ],
+    [
+     1166368,
+     739648
+    ],
+    [
+     1487424,
+     725424
+    ],
+    [
+     1808480,
+     711200
+    ],
+    [
+     1808480,
+     670560
+    ],
+    [
+     1487424,
+     656336
+    ],
+    [
+     1166368,
+     642112
+    ],
+    [
+     845312,
+     627888
+    ],
+    [
+     524256,
+     613664
+    ],
+    [
+     203200,
+     599440
+    ]
+   ]
+  }
+ },
+ "source_base_revision": "f8c3421e6fa6aa45da2ecf04ea7187de121636fe",
+ "module_sha256": {
+  "query_capabilities": "ea08ba76fb55abbfae62481857d8e4c0e0e535196b7b8f16efa1b81997c86fdd",
+  "task_router": "5ac3e0e1e044e39262054ba87ecb7415b667cb56a1c62e9b5557c9e77506b09f",
+  "scientific_ppt": "8179757253baebaaa088a71049f2729518878a182907c344edc66cfa2c556760",
+  "workflow_actions": "c0e7ea2f06bab04f91559236db0c6c549c50a5293a5b6ce03c79a22ddf12c9fe"
+ },
+ "linked_module_sha256": {
+  "path_algorithms": "cd6cf42b1d34da0e860bcb02e3bcd10ba1d5040a8cedefcad8ef0369f570e66a"
+ },
+ "catalog_sha256": "58e7d096a774bc420be8dad59ceab66a77698fe15ecb817b41f2f4a047362875",
+ "observed_artifact": {
+  "name": "taper.pptx",
+  "bytes": 28485,
+  "sha256": "7b7745eaadc8a2cf44360a1bf409d77751391ca544eb2cc2f8d1efe489b2fb10"
+ },
+ "runtime_verdict": "verified",
+ "feature_evidence": "yes",
+ "feature_evidence_basis": "explicit technique CLI hit and category miss; separate unified execution entered the advertised function and emitted its 12-vertex taper",
+ "note": "explicit technique CLI hit and category miss; separate unified execution entered the advertised function and emitted its 12-vertex taper"
+}

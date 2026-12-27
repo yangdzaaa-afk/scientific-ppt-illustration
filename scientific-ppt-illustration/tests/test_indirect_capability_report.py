@@ -344,3 +344,50 @@ def test_optical_probe_missing_author_level_does_not_fabricate_a_deck(tmp_path):
         sys.path.remove(str(probe.SCRIPTS))
     assert state["status"] != "succeeded"
     assert not task["destination"].exists() and src.read_bytes() == raw
+
+
+def test_catalog_supplements_trace_each_stage_and_reopen_native_artifacts(tmp_path):
+    import subprocess
+    from indirect_discovery_checks import artifact, digest, validate, FILENAMES
+    cmd=[sys.executable,str(TOOLS/"indirect_capability_probe.py"),"--only","C080,C108","--workroot",str(tmp_path)]
+    result=subprocess.run(cmd,capture_output=True,text=True)
+    assert result.returncode==0, result.stderr+result.stdout
+    for cid in ("C080","C108"):
+        run=tmp_path/cid
+        row=load_json(run/"result.json");stored=load_json(probe._supplement_path(cid))
+        src,out=[run/n for n in FILENAMES[cid]]
+        assert row["runtime_verdict"]==stored["runtime_verdict"]=="verified"
+        assert "historical_feature_rating" not in row and cid not in {r["id"] for r in rows()}
+        assert row["tier_source_revision"]==stored["tier_source_revision"]=="8369e02"
+        assert row["observed_artifact"]["sha256"]==digest(out)
+        proof=row["artifact_checks"]
+        assert proof["source_before"]==digest(src) and proof["native"]==artifact(cid,out)
+        assert proof["native"]==stored["artifact_checks"]["native"]
+        assert set(row["entered_functions"])<=set(row["implementation_modules"])
+        if cid=="C080":assert proof["original_native"]==artifact(cid,src)
+        validate(cid,proof,row["entered_functions"])
+
+
+def test_catalog_supplements_reject_false_discovery_or_wrong_native_output(tmp_path,monkeypatch):
+    from copy import deepcopy
+    import pytest
+    from indirect_discovery_checks import validate
+    real=probe._supplement_path
+    for cid in ("C080","C108"):
+        row=load_json(real(cid))
+        def fails(change):
+            altered=deepcopy(row);change(altered["artifact_checks"])
+            with pytest.raises(ValueError):validate(cid,altered["artifact_checks"],altered["entered_functions"])
+            bad=tmp_path/(cid+".json");bad.write_text(json.dumps(altered))
+            monkeypatch.setattr(probe,"_supplement_path",lambda key:bad if key==cid else real(key))
+            issues=[]
+            assert cid not in probe._supplement_ids(issues) and any(cid in issue for issue in issues)
+        if cid=="C080":
+            fails(lambda x:x["phases"]["warm"]["functions"].append("_read_catalog_uncached"))
+            fails(lambda x:x["phases"]["cold"]["catalog_and_reference_opens"].update({"references/techniques.md":1}))
+            fails(lambda x:x["native"]["fills"].update({"O / 3":"3978A3"}))
+        else:
+            fails(lambda x:x["phases"]["category_miss"]["rows"].extend(x["phases"]["hit"]["rows"]))
+            fails(lambda x:x["phases"]["hit"]["rows"][0].update({"entry":"scripts/unrelated.py"}))
+            fails(lambda x:x["linked_execution"]["path_algorithms"].clear())
+            fails(lambda x:x["native"]["outline_emu"][5].__setitem__(1,123))
