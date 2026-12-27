@@ -53,11 +53,12 @@ def table(path, item, *, _polar_prepared=False):
             if item.get("group_curves")=="require" and "sheet" in item and sheet not in {ws.title for ws in book.worksheets}:
                 raise ValueError(f"未找到指定的数值工作表 {sheet!r}；不改选活动表或近似名称。")
             axes = item.get("axes")
-            if (not matrix and item.get("group_curves") == "require"
+            combo = item if item.get("kind") == "stacked_combo" else None
+            if (not matrix and (item.get("group_curves") == "require" or combo is not None)
                     and isinstance(axes, (tuple, list)) and len(axes) == 2
                     and type(item.get("header_row", 1)) is int):
                 from workbook_percent import grouped_axis_rows
-                rows = list(grouped_axis_rows(book[sheet], axes, item.get("header_row", 1)))
+                rows = list(grouped_axis_rows(book[sheet], axes, item.get("header_row", 1), combo=combo))
             else:
                 rows = list(book[sheet].values)
         finally:

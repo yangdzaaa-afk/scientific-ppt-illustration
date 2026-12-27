@@ -10,7 +10,8 @@ import numpy as np
 KINDS = {"line": "l", "scatter": "s", "line_symbol": "y"}
 
 
-def organization(headers, data, item):
+def column_roles(headers, item):
+    """Resolve stack and right overlay columns by the same physical headers for reading and drawing."""
     stack, overlays = item.get("stack"), item.get("right")
     if (
         not isinstance(stack, list)
@@ -43,18 +44,22 @@ def organization(headers, data, item):
         raise ValueError(
             "Each distinct Y header must appear exactly once in stack or right"
         )
-    indices = [headers.index(name) for name in order]
+    return [headers.index(name) for name in stack], [headers.index(p["column"]) for p in overlays]
+
+
+def organization(headers, data, item):
+    stack, right = column_roles(headers, item)
     dx = np.diff(data[:, 0])
     if (
         not np.isfinite(data).all()
         or not len(dx)
         or (not (dx > 0).all() and not (dx < 0).all())
-        or (data[:, indices[: len(stack)]] < 0).any()
+        or (data[:, stack] < 0).any()
     ):
         raise ValueError(
             "Use distinct monotone numeric X, finite values and non-negative stacked quantities"
         )
-    return indices
+    return stack + right
 
 
 def draw(sheet, graph, item, headers, data):

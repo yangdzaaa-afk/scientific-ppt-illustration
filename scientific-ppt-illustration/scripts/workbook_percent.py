@@ -134,7 +134,7 @@ def read_percent(record, cell, unit_info):
     return result
 
 
-def grouped_axis_rows(sheet, axes, header_row):
+def grouped_axis_rows(sheet, axes, header_row, *, combo=None):
     """Read shared-X rows unchanged; reject a displayed percent axis on stored fractions.
 
     Only a declared percentage axis is in scope. Normal measured numbers, including
@@ -151,12 +151,21 @@ def grouped_axis_rows(sheet, axes, header_row):
             r"|(?<=[^\d\s])\s+%$|(?:百分比|百分数|百分点)$", title, re.I))
 
     columns = ()
+    roles = {}
     bases = {}  # The active numeric section depends only on format and sign.
     for n, cells in enumerate(sheet.iter_rows(), 1):
         row = tuple(cell.value for cell in cells)
         if n == header_row and row:
             first = (0,) if percentage_axis(axes[0] or row[0]) else ()
-            columns = first + (tuple(range(1, len(row))) if percentage_axis(axes[1]) else ())
+            if combo is None:
+                columns = first + (tuple(range(1, len(row))) if percentage_axis(axes[1]) else ())
+            else:
+                from origin_combo import column_roles
+                left, right = column_roles(list(map(str, row)), combo)
+                roles = {i: side for side, indices, title in (
+                    ("X 轴", first, axes[0] or row[0]), ("左轴", left, axes[1]),
+                    ("右轴", right, combo["right_title"])) if percentage_axis(title) for i in indices}
+                columns = roles
         elif n > header_row:
             for j in columns:
                 if j >= len(cells):
@@ -164,6 +173,7 @@ def grouped_axis_rows(sheet, axes, header_row):
                 cell = cells[j]
                 if cell.value is None or cell.data_type != "n" or isinstance(cell.value, bool):
                     continue
+                graph = "原生堆叠双轴图" + roles[j] if combo is not None else "原生曲线组"
                 try:
                     override = _possible_format_override(cell)
                     if override:
@@ -173,7 +183,7 @@ def grouped_axis_rows(sheet, axes, header_row):
                         bases[key] = percent_basis(key[0], cell.value)[0]
                     basis = bases[key]
                 except ValueError as exc:
-                    raise ValueError(f"{sheet.title}!{cell.coordinate}: 原生组百分比坐标轴的 Excel 数值格式无法核实：{exc}。请在副本中明确百分数数值。") from exc
+                    raise ValueError(f"{sheet.title}!{cell.coordinate}: {graph}百分比坐标轴的 Excel 数值格式无法核实：{exc}。请在副本中明确百分数数值。") from exc
                 if basis == "stored_fraction_as_percent":
-                    raise ValueError(f"{sheet.title}!{cell.coordinate}: Excel 将存储分数 {cell.value} 显示为百分比；原生曲线组保留原值，不直接标成 %。若需百分比轴，请在副本中提供百分数数值；若全部存储值确为分数，请明确用分数轴。")
+                    raise ValueError(f"{sheet.title}!{cell.coordinate}: Excel 将存储分数 {cell.value} 显示为百分比；{graph}保留原值，不直接标成 %。若需百分比轴，请在副本中提供百分数数值；若全部存储值确为分数，请明确用分数轴。")
         yield row
