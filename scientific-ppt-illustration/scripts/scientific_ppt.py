@@ -219,7 +219,7 @@ def _authored_svg_request(request):
     return conversion_mode(request) is not None
 
 
-def _saved_edits(text):
+def _saved_edits(text,group=None):
     """Parse the complete producer clause once, without opening a file or choosing a target."""
     from coordination_group_move import requested as coordination
     from named_group_move import requested_move
@@ -229,7 +229,7 @@ def _saved_edits(text):
     from optical_liquid_edit import requested_edit as liquid
     from saved_panel_order import requested as order
     from sphere_portable import request_edit as sphere
-    return {k:v for k,v in (("panel",order(text)), ("group",coordination(text) or requested_move(text)),
+    return {k:v for k,v in (("panel",order(text)), ("group",group or coordination(text) or requested_move(text)),
                             ("fill",requested_fill(text)), ("arrow",arrow(text)), ("label",label(text)),
                             ("liquid",liquid(text)), ("sphere",sphere(text))) if v}
 
@@ -308,12 +308,16 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             and (len(source_paths) == 1 or source_paths[1].suffix.lower() == ".json")):
         from reference_version_chain import intent, pair_intent
         reference_versions = intent(request) or pair_intent(request,source_paths[0].name)
-    parts = [request] if reference_versions or vtk_profile is not None or manifest_pair is not None or native_grouping or layer_order or digit_edit or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
+    from named_group_move import requested_vector
+    vector = requested_vector(request) if any(p.suffix.lower()=='.pptx' for p in source_paths) else None
+    if vector and (len(source_paths)!=1 or repeated_attachments):
+        vector={'issue':'Supply the one saved PPTX exactly once for this group translation'}
+    parts = [request] if vector or reference_versions or vtk_profile is not None or manifest_pair is not None or native_grouping or layer_order or digit_edit or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
                                       for t in parts[1:])
     if mesh_edge:parts,has_print_tail=[request],False
-    edits = _saved_edits(parts[0] if has_print_tail else request) if one_deck else {}
+    edits = _saved_edits(parts[0] if has_print_tail else request,group=vector) if one_deck else {}
     # Route the actual scoped edit, not a generic text-only route inferred from
     # the print suffix. Never let a caller's old operations file replace it.
     whole, tail = request, parts[1:] if has_print_tail and edits else []
@@ -744,7 +748,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     liquid_edit=edits.get('liquid') if saved_scope else None
     arrow_edit=edits.get('arrow') if saved_scope else None
     from coordination_group_move import requested as requested_coordination_move
-    group_move = (edits.get("group") if saved_scope else requested_coordination_move(request)
+    group_move = vector or (edits.get("group") if saved_scope else requested_coordination_move(request)
                   if not chain and not pending_chain else None)
     coordination_move = group_move if group_move and group_move.get("coordination") else None
     if coordination_move and (coordination_move.get("issue") or not saved_scope):
@@ -940,6 +944,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
 
 def _source_args(plan):
     """Bind positional files and natural-language request inputs; never run an action."""
+    if issue:=(plan.get("native_group_move") or {}).get("issue"):
+        return {"source_role_issue":issue}
     paths = plan["sources"]
     route_id = plan["route"]["route"]
     request = plan.get("source_request", plan["request"])
@@ -1633,7 +1639,7 @@ def _describe_source(plan, args=None):
             if mode=="analysis_jobs_prepare":
                 routed["parameters"]=binding.get("parameters",{})
                 if "condition_mean" in plan:
-                    support.update(host_boundary=binding["delivery_boundary"],produces=["one editable CSV" if plan["condition_mean"].get("delivery")=="csv" else "numeric stdout only"])
+                    support.update(host_boundary=binding["delivery_boundary"],produces={"csv":["one editable CSV"],"pptx":["one PPTX with native chart and table"],"stdout":["numeric stdout only"]}.get(plan["condition_mean"].get("delivery"),[]))
                 if "ordered_xrd_offset_csv" in routed.get("matched_triggers",()):
                     support.update(host_boundary=binding["delivery_boundary"],produces=["one derived offset CSV"])
             if mode == "word_figure_image":
@@ -2209,7 +2215,7 @@ def _brief_result(state):
                     summary["typography_source"] = report["format"]["typography_source"]
                 summary["journal_checks"] = {role: {k: item[k] for k in ("spec","status","summary")}
                     for role, item in (("main",report["lint"]), ("si",report["lint"]["companion"]))}
-            if state["metadata"]["route"]=="analysis_jobs_prepare" and "arithmetic_mean" in report:summary.update(report)
+            if state["metadata"]["route"]=="analysis_jobs_prepare" and ("arithmetic_mean" in report or "group_summaries" in report):summary.update(report)
             if state["metadata"]["route"]=="analysis_jobs_prepare" and report.get("delivery")=="offset_csv_only":
                 offsets=report["ordered_offsets"]
                 summary.update({k:v for k,v in report.items() if k!="ordered_offsets"})

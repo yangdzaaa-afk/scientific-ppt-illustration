@@ -132,7 +132,7 @@ _DESCRIPTIONS = {
     "native_layer_order": ("edit_native.patch_pptx","new .pptx",["one saved PPTX","slide and one uniquely named native shape; direct parent group when nested","forward/backward one layer"]),
     "native_grouping": ("edit_native.patch_pptx","new .pptx",["one saved PPTX","one slide, exact member names/IDs and a new group name; for ungroup, one plain original group"]),
     "native_group_move": ("edit_native.patch_pptx","new .pptx",
-                          ["saved PPTX","explicit slide and one unique native group","direction and distance in mm"]),
+                          ["saved PPTX","explicit slide and one unique native group","one direction in mm, or a horizontal and vertical displacement each in pt/mm"]),
     "native_arrow_edit": ("edit_native.patch_pptx","new .pptx",
                           ["saved PPTX","explicit slide and unique arrow name/semantic ID","one RGB or width in pt"]),
     "optical_liquid_edit": ("edit_native.patch_pptx","new .pptx",
@@ -297,11 +297,11 @@ def describe_binding(mode, plan, args, *, inspect_content):
             parameters = args.get("analysis_jobs",{})
             receipt.update(source_sha256=digest,delivery_boundary="Only numerical results, derived tables and reusable request.json; no Origin project, native Office graphic or manuscript has been created.")
             if "condition_mean" in args:
-                from condition_mean import BOUNDARY
+                from condition_mean import BOUNDARY, GROUP_BOUNDARY
                 parameters=args["condition_mean"]
-                receipt.update(executor="condition_mean.run",delivery_boundary=BOUNDARY,
+                receipt.update(executor="condition_mean.run",delivery_boundary=GROUP_BOUNDARY if parameters.get("delivery")=="pptx" else parameters.get("issue") or BOUNDARY,
                                required_inputs=["one original CSV or explicitly named XLSX worksheet"],
-                               run_output="--output <one new .csv>" if parameters.get("delivery")=="csv" else "stdout; no --output")
+                               run_output={"csv":"--output <one new .csv>","pptx":"--output <one new .pptx>","stdout":"stdout; no --output"}.get(parameters.get("delivery"),"not bound"))
                 if args.get("source_role_issue") and path:receipt["input_issue"]=args["source_role_issue"]
             if "ordered_xrd_offset_csv" in plan["route"].get("matched_triggers",()):
                 from analysis_handoff import WATERFALL_BOUNDARY

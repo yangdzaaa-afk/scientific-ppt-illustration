@@ -355,3 +355,9 @@ choose a new output path. The old text must match the complete text of one ordin
 explicitly named **Title** or **Slide title** on that slide. This does not choose a caption by appearance or
 edit chart titles, placeholders, chart data or themes. If the box is differently named, inspect its identity
 and explicitly request that named text-box edit instead.
+
+### 同一原生组合的一次双轴平移
+
+只附一份已保存的 PPTX，写明页码、带引号的准确组名（或作者语义 ID）、一个水平与一个垂直位移。例如「请把第 1 张幻灯片的“采样标注 B”组合整体向右移动 32 pt、向上移动 16 pt，保持“采样标注 A”组合不动。」无需另外制作操作 JSON；本来就支持的单轴毫米移动不变。
+
+主位移必须写物理单位 pt/磅或 mm/毫米，两个轴的顺序可交换。若另附 `dx / dy` 或本场景 90 逻辑像素/英寸的换算，所有数字必须与主位移精确一致；不会把任意截图像素当物理长度。写明固定组时，也从同页实际原生组中唯一定位；不能一边要求平移、一边保护同一组或其祖先/子组。指明面板字母时须与组或其父组的作者标识相符，不从位置猜面板。「同名文字」需两个组确有唯一共享的原生标签；若明确写“箭头和文字一起平移”，这一有限核验复用原生分件箭头/文字检查。不认识的附加改动、矛盾或模糊的单位不执行。只产生一条组移动操作，仍按原文件 SHA、实际组 ID 和已有连接/位置保护核验，另存新副本。

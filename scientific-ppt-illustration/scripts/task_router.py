@@ -1069,7 +1069,7 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                        constraints, matches, "明确要求新建原生折线组：共用 X 表加已知纵轴，可直接构建 "
                        "group_curves=require。格式、列角色或其他操作不明时停在待补充，而不是逐线着色。")
     from analysis_handoff import intent as analysis_only, requested_mode as analysis_mode
-    from condition_mean import requested as mean_request, BOUNDARY as mean_boundary
+    from condition_mean import requested as mean_request, BOUNDARY as mean_boundary, GROUP_BOUNDARY
     selected_mean = mean_request(query_text)
     if (selected_mean is not None or analysis_only(query_text) is not None) and "analysis_jobs_prepare" not in blocked:
         guide = {"replicate_ci":"references/origin-advanced.md","tauc":"references/general-scientific-visualization.md"}.get(analysis_mode(query_text),"references/origin-research.md")
@@ -1079,7 +1079,8 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 "forbid_full_slide_picture":False, "capability_ids":("C017","C121")}
         if selected_mean is not None:
             item.update(primary="scripts/condition_mean.py", secondary=())
-            return _advice(query_text,[_route_summary(item,["condition_mean"],8700)],constraints,matches,mean_boundary)
+            boundary=GROUP_BOUNDARY if selected_mean.get("delivery")=="pptx" else selected_mean.get("issue") or mean_boundary
+            return _advice(query_text,[_route_summary(item,["condition_mean"],8700)],constraints,matches,boundary)
         if analysis_mode(query_text)=="xrd_waterfall":
             from analysis_handoff import WATERFALL_BOUNDARY
             return _advice(query_text,[_route_summary(item,["ordered_xrd_offset_csv"],8700)],constraints,matches,WATERFALL_BOUNDARY)

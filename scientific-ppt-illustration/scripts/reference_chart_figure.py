@@ -472,6 +472,10 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                         raise ValueError("Chart cache indices changed")
                     for data_row,cell,pt in zip(rows,actual,pts,strict=True):
                         wanted=data_row[col]
+                        if role=="cat" and isinstance(wanted,str):
+                            if cell!=wanted or pt.findtext(ct+"v")!=wanted or ref.tag!=ct+"strRef":
+                                raise ValueError("Native text category differs in workbook or chart cache")
+                            continue
                         if not all(math.isclose(float(v),wanted,rel_tol=2e-14,abs_tol=1e-15)
                                    for v in (cell,pt.findtext(ct+"v"))):
                             raise ValueError("Native workbook/cache differs from supplied data")

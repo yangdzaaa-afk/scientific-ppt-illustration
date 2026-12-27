@@ -78,9 +78,12 @@ def _touches(point,triangle):
 
 def verify_saved(figure,contract):
     from lxml import etree as E
-    from edit_native import N
     with ZipFile(figure) as z:
-        root=E.fromstring(z.read('ppt/slides/slide1.xml'))
+        return verify_named(E.fromstring(z.read('ppt/slides/slide1.xml')),contract)
+
+def verify_named(root,contract):
+    from lxml import etree as E
+    from edit_native import N
     receipt=[]
     for name in contract['names']:
         hits=root.xpath('./p:cSld/p:spTree/p:grpSp[p:nvGrpSpPr/p:cNvPr[@name=$n]]',namespaces=N,n=name)

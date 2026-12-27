@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""One literal condition, one measured-column mean, one explicitly requested delivery."""
+"""Measured-column summaries for literal text conditions and an explicit delivery."""
 import csv
 from decimal import Decimal
 import hashlib
@@ -17,18 +17,37 @@ BOUNDARY = "One arithmetic mean of exact matching rows in original column units.
 HELP = "Specify one exact quoted text condition, one quoted measurement and either numeric stdout or a CSV summary; no other operation."
 QUOTE = re.compile(r'“([^”\n]{1,120})”|"([^"\n]{1,120})"')
 CLAUSE = re.compile(r"(?:请)?(?:只取|仅取|只选|筛选)(?:工作表@中)?@列(?:等于|为)@的行[,，](?:计算|求)@列的(?:算术)?平均值[；;,，](只(?:给|输出)(?:一个|一张)?CSV汇总表|只报告数值)[,，]不画图[。.]?", re.I)
+GROUP_BOUNDARY = "Two named conditions in requested order; mean as a native column chart and n, mean and sample SD (n−1) as an editable table. No error bars, Origin, external workbook or sidecar."
+GROUP_HELP = "For this one-slide delivery name two literal text conditions and one measurement; ask for mean columns and n, mean and sample SD in a table. Error bars, line charts or other operations are not bound."
+_GROUP_PREFIX = r"(?:请)?按(?:工作表@中)?@列分别(?:统计|计算)@(?:和|与)@两组@的"
+_MEAN = r"(?:均值|(?:算术)?平均值)"
+_SD = r"(?:样本标准差|样本SD)"
+_SEP = r"[,，;；:：。]"
+_SLIDE = r"(?:仅|只)(?:输出|要)一页(?:原生)?可编辑(?:PPTX?|PowerPoint)"
+_CHART = rf"(?:用柱状图(?:对比|比较){_MEAN}|柱状图只画{_MEAN})"
+_TABLE = rf"(?:在)?图下(?:用)?(?:可编辑)?表格(?:列出|列明)(?:各|每)组(?:的)?n[、,，]{_MEAN}和{_SD}"
+_NO_BARS = r"(?:不画|不要)误差棒"
+_GROUP = re.compile(_GROUP_PREFIX+rf"{_MEAN}和{_SD}{_SEP}(?:{_SLIDE}{_SEP}{_CHART}{_SEP}{_TABLE}{_SEP}{_NO_BARS}|{_CHART}{_SEP}{_TABLE}{_SEP}{_NO_BARS}{_SEP}{_SLIDE})[。.]?",re.I)
 LIMIT = 20_000
 DECIMAL = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
 
 def requested(text):
-    if "平均值" not in text or not any(x in text for x in ("只取","仅取","只选","筛选")):
+    grouped = any(k in text.casefold() for k in ("ppt","powerpoint")) and "分别" in text and any(k in text for k in ("柱状图","折线图"))
+    if not grouped and ("平均值" not in text or not any(x in text for x in ("只取","仅取","只选","筛选"))):
         return None
     labels = []
     def quoted(match):
         labels.append(next(x for x in match.groups() if x is not None))
         return "@"
     grammar = re.sub(r"\s+", "", QUOTE.sub(quoted, text))
+    if grouped and (re.match(_GROUP_PREFIX,grammar) or re.match(r"(?:请)?按@列的@和@分别计算各自@的平均值",grammar)):
+        if (not _GROUP.fullmatch(grammar) or "@" in QUOTE.sub("",text) or len(labels) not in (4,5)
+                or any(not s.strip() or len(s)>48 or any(ord(c)<32 for c in s) or s.lstrip().lower().startswith(("=","{=","http:","https:","ftp:","mailto:","external:","internal:")) for s in labels)):
+            return {"issue":GROUP_HELP}
+        sheet, (column,first,second,measure) = (labels[0],labels[1:]) if len(labels)==5 else (None,labels)
+        if first.strip()==second.strip() or column==measure:return {"issue":GROUP_HELP}
+        return dict(sheet=sheet,condition_column=column,conditions=[first,second],measurement_column=measure,delivery="pptx")
     if not re.match(r"(?:请)?(?:只取|仅取|只选|筛选)(?:工作表@中)?@列(?:等于|为)@的行", grammar):
         return None
     m = CLAUSE.fullmatch(grammar)
@@ -50,8 +69,9 @@ def output_issue(spec, output):
     if not output:
         return "destination"
     p = Path(output)
-    if p.suffix.lower() != ".csv" or p.exists() or p.is_symlink() or not p.parent.is_dir():
-        return "Use one new .csv in an existing directory; never overwrite"
+    suffix = ".pptx" if spec["delivery"]=="pptx" else ".csv"
+    if p.suffix.lower() != suffix or p.exists() or p.is_symlink() or not p.parent.is_dir():
+        return f"Use one new {suffix} in an existing directory; never overwrite"
 
 
 def _source(path):
@@ -109,13 +129,8 @@ def validate(path, spec):
         fields(it,excel,spec)
 
 
-def run(path, expected_sha, text, output=None):
-    spec = requested(text)
-    if not spec or "issue" in spec: raise ValueError(HELP)
-    if issue := output_issue(spec, output): raise ValueError(issue)
-    data = _source(path)
-    if hashlib.sha256(data).hexdigest()!=expected_sha:raise ValueError("Source table changed since binding")
-    vals, examples = [], []
+def selected(path, data, spec, wanted):
+    groups = {k:([],[]) for k in wanted}
     with rows(path,data,spec["sheet"]) as (it,excel):
         width,ci,mi = fields(it,excel,spec)
         for i,row in enumerate(it,2):
@@ -129,7 +144,8 @@ def run(path, expected_sha, text, output=None):
                 condition = condition.value
             if not isinstance(condition,str) or not condition.strip():
                 raise ValueError(f"Source row {i}: missing text condition")
-            if condition != spec["condition_value"]: continue
+            if condition not in groups:continue
+            vals, examples = groups[condition]
             v = row[mi] if mi<len(row) else None
             if excel:
                 if v is None or v.data_type!="n" or type(v.value) not in (int,float):
@@ -146,6 +162,28 @@ def run(path, expected_sha, text, output=None):
             if not math.isfinite(value):raise ValueError(f"Source row {i}: selected measurement is not finite")
             vals.append(value)
             if len(examples)<8:examples.append(i)
+    return groups
+
+
+def run(path, expected_sha, text, output=None):
+    spec = requested(text)
+    if not spec or "issue" in spec: raise ValueError((spec or {}).get("issue",HELP))
+    if issue := output_issue(spec, output): raise ValueError(issue)
+    data = _source(path)
+    if hashlib.sha256(data).hexdigest()!=expected_sha:raise ValueError("Source table changed since binding")
+    wanted = spec["conditions"] if spec["delivery"]=="pptx" else [spec["condition_value"]]
+    groups = selected(path,data,spec,wanted)
+    if spec["delivery"]=="pptx":
+        if any(len(vals)<2 for vals,_ in groups.values()):
+            raise ValueError("Sample SD (n−1) requires at least two measured rows in each named group; no slide produced")
+        summaries=[dict(condition=k,n=len(vals),mean=statistics.mean(vals),sample_sd=statistics.stdev(vals),first_matching_rows=ex)
+                   for k,(vals,ex) in groups.items()]
+        if not all(math.isfinite(g["sample_sd"]) for g in summaries):raise ValueError("Sample SD is not finite")
+        from condition_mean_slide import build
+        target,verification=build(path,expected_sha,Path(output),spec,summaries)
+        return target,{**spec,"group_summaries":summaries,"verification":verification,"source_sha256":expected_sha,
+                       "host_started":False,"figure_created":True,"powerpoint_validation":"not_run","visual_validation":"not_run"}
+    vals,examples = groups[wanted[0]]
     if not vals:raise ValueError("No source rows match the exact condition; no mean or file produced")
     report = {**spec, "n":len(vals), "arithmetic_mean":statistics.mean(vals), "source_sha256":expected_sha,
               "first_matching_rows":examples, "host_started":False, "figure_created":False}

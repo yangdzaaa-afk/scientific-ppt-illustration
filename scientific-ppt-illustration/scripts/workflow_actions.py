@@ -2007,6 +2007,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                         completion_claim="numerical_results_and_plot_inputs_only")
         if report.get("delivery")=="offset_csv_only":metadata.update(bundle=False,completion_claim="offset_table_only")
         if "arithmetic_mean" in report:metadata.update(bundle=False,completion_claim="selected_arithmetic_mean_only")
+        if "group_summaries" in report:metadata.update(bundle=False,status="candidate_written",completion_claim="grouped_chart_and_table_candidate")
     if route == "figure_print":
         metadata.update(bundle=True, review_required=True)
     if route == "template_style":
