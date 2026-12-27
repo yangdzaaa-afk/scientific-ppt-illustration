@@ -147,3 +147,45 @@ def test_missing_receipt_noop_and_existing_directory_do_not_write(tmp_path):
     out.mkdir();marker=out/"existing.txt";marker.write_text("keep this")
     state=run_request(q,sources=src,destination=out)
     assert state["status"]!="succeeded" and list(out.iterdir())==[marker] and marker.read_text()=="keep this"
+
+
+def issued_names(tmp_path,names):
+    # A legacy issued chart is the input, not a manufactured Office rewrite.
+    _,cfg,spec=fixture(tmp_path)
+    for p in spec['chart_figure']['panels']:
+        raw=p['table']['csv'].replace('Blue,Amber',','.join(names))
+        p['table'].update(csv=raw,sha256=sha256(raw.encode()).hexdigest())
+    cfg.write_text(json.dumps(spec));out=tmp_path/'issued';build(cfg,out)
+    return [out/'figure.pptx',out/'reconstruction.json']
+
+
+@pytest.mark.parametrize('names,alias',[
+    (['Fe^{2+}','Fe^{3+}'],'Fe³⁺'),
+    (['TiO₂','TiO₂₋ₓ'],'TiO2−x'),
+    (['T_{ref}','Tref'],'T_REF'), # subscript letters must remain distinct from a baseline word
+])
+def test_exact_source_and_formatted_native_shared_label(tmp_path,names,alias):
+    src=issued_names(tmp_path,names)
+    def q(name):return f'请把所有面板和共享图例中系列“{name}”的颜色改为#783477。'
+    out=tmp_path/'edit';assert run_request(q(names[1]),sources=src,destination=out)['status']=='succeeded'
+    assert_scoped(src[0],out/'figure.pptx',names,names[1],['line','column'],'rgb','783477')
+    denied=tmp_path/'wrong'
+    assert run_request(q(alias),sources=src,destination=denied)['status']=='needs_input' and not denied.exists()
+
+
+@pytest.mark.parametrize('names',[['Fe^{3+}','Fe³⁺'],['TiO₂₋ₓ','TiO₂_{−x}']])
+def test_different_workbook_names_same_native_shared_label_blocked(tmp_path,names):
+    src=issued_names(tmp_path,names);out=tmp_path/'edit'
+    q=f'请把所有面板和共享图例中系列“{names[0]}”的颜色改为#783477。'
+    assert run_request(q,sources=src,destination=out)['status']=='needs_input' and not out.exists()
+
+
+def test_shared_key_requires_real_subscript_not_same_plain_letters(tmp_path):
+    from shared_chart_series_edit import _issued_label_key,_label_key
+    from native_scripts import A
+    p=E.Element(A+'p');r=E.SubElement(p,A+'r');E.SubElement(r,A+'t').text='T'
+    r=E.SubElement(p,A+'r');style=E.SubElement(r,A+'rPr',baseline='-25000');E.SubElement(r,A+'t').text='ref'
+    assert _label_key(p)==_issued_label_key('T_{ref}')
+    style.set('baseline','0')
+    assert _label_key(p)!=_issued_label_key('T_{ref}')
+    assert _label_key(p)==_issued_label_key('Tref')

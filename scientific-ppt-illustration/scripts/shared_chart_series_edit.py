@@ -82,13 +82,38 @@ def _sample(shapes,ordinal,kind):
     return (rgbs[0].get("val").upper(),dash),rgbs,key
 
 
+def _label_key(paragraph):
+    """Ordered native glyphs + baseline, not a text-only chemical alias."""
+    from native_scripts import A
+    chars=[]
+    for node in paragraph:
+        if node.tag in (A+"pPr",A+"endParaRPr"):continue
+        if node.tag!=A+"r" or len(node.findall(A+"t"))!=1:
+            raise ValueError("Expected ordinary text runs in the issued shared key")
+        props=node.find(A+"rPr")
+        baseline=int(props.get("baseline","0")) if props is not None else 0
+        chars.extend((c,baseline) for c in node.findtext(A+"t",""))
+    return tuple(chars)
+
+
+def _issued_label_key(name):
+    # Use the same scientific text writer as the original figure. This is only
+    # an independent expectation for its visible label, never a series lookup.
+    from lxml import etree as E
+    from native_scripts import A, normalize_runs
+    p=E.Element(A+"p")
+    E.SubElement(E.SubElement(p,A+"r"),A+"t").text=name
+    normalize_runs(p,braced=True)
+    return _label_key(p)
+
+
 def _inspect(data,report,edit,apply=False,allow_same=False):
     from lxml import etree as E
     from pptx import Presentation
     from openpyxl.utils.cell import column_index_from_string
     from openpyxl import load_workbook
     from edit_native import _identity,_metadata,_patch_input
-    from formula_identity_text import drawing_identity_text
+    from native_scripts import A
     from reference_chart_figure import _apply_dash,_key_kind
     with ZipFile(BytesIO(data)) as z:
         if len(z.infolist())>1500 or sum(n.file_size for n in z.infolist())>256*1024**2:raise ValueError("Chart package exceeds inspection budget")
@@ -111,9 +136,12 @@ def _inspect(data,report,edit,apply=False,allow_same=False):
     if "line_style" in edit and kind not in ("line","line_symbol"):
         raise ValueError("A point, column or mixed-kind color-only key cannot represent a shared line-style edit")
     idx=names.index(edit["series"]);keys=[];targets=[];parts={};books=set()
-    for i,name in enumerate(names,1):
+    label_keys=[_issued_label_key(name) for name in names]
+    if len(set(label_keys))!=len(names):raise ValueError("Different source series render as the same shared key label")
+    for i,key in enumerate(label_keys,1):
         lab=shapes[f"legend {i} label"]
-        if drawing_identity_text(lab._element.txBody,"{http://schemas.openxmlformats.org/drawingml/2006/main}")!=name:
+        paragraphs=lab._element.txBody.findall(A+"p")
+        if len(paragraphs)!=1 or _label_key(paragraphs[0])!=key:
             raise ValueError("Shared key label differs from actual named series; do not guess")
         keys.append(_sample(shapes,i,kind))
     for sh,p in zip(charts,panels,strict=True):
