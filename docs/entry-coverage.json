@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 430,
-    "handler_closure_scripts": 385,
-    "uncatalogued_scripts": 204,
+    "script_files": 431,
+    "handler_closure_scripts": 386,
+    "uncatalogued_scripts": 205,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -161,6 +161,7 @@
       "manuscript_spec",
       "material_identity",
       "math_argument_visibility",
+      "mesh_face_winding",
       "method_flow",
       "miller_section_request",
       "molecular_file_request",
@@ -449,7 +450,7 @@
           "periodic_display_contacts",
           "scene_delivery"
         ],
-        "closure_size": 260
+        "closure_size": 261
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -742,7 +743,7 @@
           "scene_delivery",
           "visual_scenes"
         ],
-        "closure_size": 247
+        "closure_size": 248
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -822,7 +823,7 @@
           "visual_fields",
           "visual_micro"
         ],
-        "closure_size": 234
+        "closure_size": 235
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -963,7 +964,7 @@
           "named_shape_fill",
           "scoped_shape_fill"
         ],
-        "closure_size": 385
+        "closure_size": 386
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1123,7 +1124,7 @@
           "named_shape_fill",
           "scoped_shape_fill"
         ],
-        "closure_size": 385
+        "closure_size": 386
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1379,7 +1380,7 @@
           "named_shape_fill",
           "scoped_shape_fill"
         ],
-        "closure_size": 385
+        "closure_size": 386
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -1403,6 +1404,7 @@
           "test_group_scoped_fill.py",
           "test_material_identity.py",
           "test_mesh_component_edit.py",
+          "test_mesh_face_winding.py",
           "test_metal_flow_endpoints.py",
           "test_micrograph_scale.py",
           "test_molecular_file_request.py",
@@ -1492,7 +1494,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 105,
+        "file_count": 106,
         "run_request_examples": [
           {
             "test": "test_coordination_bond_geometry.py",
@@ -1992,7 +1994,7 @@
           "visual_fields",
           "visual_micro"
         ],
-        "closure_size": 234
+        "closure_size": 235
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2109,7 +2111,7 @@
           "scene_delivery",
           "visual_scenes"
         ],
-        "closure_size": 247
+        "closure_size": 248
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2668,7 +2670,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 296
+        "closure_size": 297
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2927,7 +2929,7 @@
           "palette_apply",
           "semantic_palette"
         ],
-        "closure_size": 249
+        "closure_size": 250
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3237,7 +3239,7 @@
           "reference_visible_disks",
           "shared_chart_series_edit"
         ],
-        "closure_size": 300
+        "closure_size": 301
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3474,7 +3476,7 @@
           "panel_delivery",
           "rendered_scientific_3d"
         ],
-        "closure_size": 234
+        "closure_size": 235
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3683,7 +3685,7 @@
           "svg_conversion_request",
           "svg_import"
         ],
-        "closure_size": 258
+        "closure_size": 259
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -3763,6 +3765,10 @@
           {
             "test": "test_material_roll_field.py",
             "request": "按这份场景方案原样生成可编辑的 PPT"
+          },
+          {
+            "test": "test_mesh_face_winding.py",
+            "request": "按这份场景方案原样导出可编辑PPT，保留几何和遮挡关系"
           },
           {
             "test": "test_native_metal_layout.py",
@@ -3909,7 +3915,7 @@
         "modules": [
           "scene_workflow"
         ],
-        "closure_size": 249
+        "closure_size": 250
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4459,7 +4465,7 @@
         "modules": [
           "vesta_si"
         ],
-        "closure_size": 215
+        "closure_size": 216
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -4910,7 +4916,7 @@
         "modules": [
           "native_cube_surface"
         ],
-        "closure_size": 249
+        "closure_size": 250
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -5523,7 +5529,7 @@
         "modules": [
           "word_xanes_report"
         ],
-        "closure_size": 297
+        "closure_size": 298
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -5657,7 +5663,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 296
+        "closure_size": 297
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,

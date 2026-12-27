@@ -11,6 +11,7 @@ from math import cos, sin, radians, sqrt, isfinite, hypot
 from numbers import Real
 
 from drawingml import finite_numbers
+from mesh_face_winding import oriented as _boundary_normal
 
 
 def _vector(value, length, label):
@@ -281,6 +282,9 @@ def _clip_near(points, camera):
     if camera.projection == 'orthographic':
         return points
     limit = camera.focal_distance-camera.near
+    inside = [p[2] < limit for p in points]
+    if sum(a != b for a,b in zip(inside,inside[1:]+inside[:1])) > 2:
+        raise ValueError('Multiple near-plane spans may split a concave face; triangulate the authored face first')
     output = []
     for a, b in zip(points, points[1:]+points[:1]):
         inside_a, inside_b = a[2] < limit, b[2] < limit
@@ -323,10 +327,11 @@ def draw_mesh(canvas, name, mesh, camera, *, fill='AAB8C4', light=(-1, 1, 2),
         raise ValueError('ambient must be in [0,1]; cull_backfaces must be bool')
     if isinstance(max_shapes, bool) or not isinstance(max_shapes, int) or max_shapes < 1:
         raise ValueError('max_shapes must be a positive integer')
-    prepared = []
+    prepared = []; winding_budget = [2_000_000]
     for index, face in enumerate(mesh.faces):
         vertices = [mesh.vertices[item] for item in face]
         normal = _unit(_cross(_subtract(vertices[1], vertices[0]), _subtract(vertices[2], vertices[0])))
+        normal = _boundary_normal(vertices, normal, winding_budget)
         if cull_backfaces:
             direction = camera.view_direction
             if camera.projection == 'perspective':
@@ -441,7 +446,7 @@ def prepare_mesh_scene(layers,camera,*,light=(-1,1,2),ambient=.35,
     try:light=tuple(islice(iter(light),4))
     except TypeError as error:raise ValueError('light must contain three coordinates') from error
     light=_scene_unit(_vector(light,3,'light'))
-    prepared=[];bounds=[];path_count=0
+    prepared=[];bounds=[];path_count=0;winding_budget=[2_000_000]
     for layer_index,layer in enumerate(layers):
         rgb=tuple(int(layer.fill[index:index+2],16) for index in (0,2,4))
         for face_index,face in enumerate(layer.mesh.faces):
@@ -449,7 +454,7 @@ def prepare_mesh_scene(layers,camera,*,light=(-1,1,2),ambient=.35,
             u=_subtract(vertices[1],vertices[0]);v=_subtract(vertices[2],vertices[0])
             finite_numbers((*u,*v),'scene face vectors')
             # Scale each edge before crossing to avoid squared-length overflow.
-            normal=_scene_unit(_cross(_scene_unit(u),_scene_unit(v)))
+            normal=_boundary_normal(vertices,_scene_unit(_cross(_scene_unit(u),_scene_unit(v))),winding_budget)
             if cull_backfaces:
                 direction=camera.view_direction
                 if camera.projection=='perspective':
