@@ -29,6 +29,9 @@ def requested_edit(text):
     if current:
         pg,old_c,old_a,new_c,new_a=current.groups()
         return {'slide':int(pg) if pg else None,'text_equals':old_c or old_a,'text':new_c or new_a}
+    from named_script_digit import requested as script_digit
+    run=script_digit(text)
+    if run:return run
     from named_label_move import requested_move
     return requested_move(text,prefix)
 
@@ -170,6 +173,7 @@ def _preflight(node,op,field):
 
 def bind_saved_label(source,edit):
     from edit_native import N,_patch_input,_SlideIndex,_local,_identity
+    if edit.get('issue'):raise ValueError(edit['issue'])
     by_text='text_equals' in edit
     if by_text and (not edit.get('slide') or set(edit)!={'slide','text_equals','text'}):
         raise ValueError('Specify one slide, complete current label text and one literal replacement')
@@ -194,6 +198,11 @@ def bind_saved_label(source,edit):
             _identity(n).get('hidden','0') not in ('0','false') for n in (node,*node.iterancestors())
             if _local(n) in ('sp','grpSp') and _identity(n) is not None):
         raise ValueError('Hidden label, group or slide; no visible label was bound')
+    if 'script_digit' in edit:
+        from named_script_digit import bind
+        op,target=bind(root,node,row,edit)
+        return {'operations':[op],'source_sha256':sha256(data).hexdigest(),'parameters':dict(edit),
+                'target_count':1,'targets':[target]}
     key='name' if row['name']==name else 'semantic_id'
     if 'move_mm' in edit:
         from named_label_move import preflight_label_move

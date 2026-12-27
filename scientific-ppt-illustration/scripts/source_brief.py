@@ -378,6 +378,11 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 if not path:receipt["missing_inputs"]=["one saved native PPTX"]
                 elif not parameters.get("slide"):receipt["missing_inputs"]=["explicit slide number"]
                 receipt["delivery_boundary"]="Match exact current text on the selected slide only. No object-name fallback, substring replacement, chart/data edit or automatic resizing."
+            if 'script_digit' in parameters:
+                from named_script_digit import BOUNDARY
+                receipt["required_inputs"]=["one saved PPTX","explicit slide and unique native label","existing complete explicitly raised or lowered digits and replacement digits"]
+                receipt["delivery_boundary"]=BOUNDARY
+                if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
             if 'move_mm' in parameters:
                 receipt["required_inputs"]=["saved PPTX","explicit slide and unique standalone native label","direction and distance in mm"]
                 receipt["delivery_boundary"]="Only this in-page text-box offset changes; no layout, connector, source plan or sidecar is updated."

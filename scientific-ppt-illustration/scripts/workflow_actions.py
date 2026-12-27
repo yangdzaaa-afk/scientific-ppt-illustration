@@ -682,6 +682,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             checked=layer_bind(source,layer)
             if checked.pop("operations")!=args["operations"] or checked!=args.get("native_layer_order_binding") or checked["source_sha256"]!=frozen[source]:
                 raise ValueError("Layer target, neighbor or direction changed after inspection")
+        from named_script_digit import requested as digit_request
+        digit=digit_request(manifest.metadata.get("request_text",""))
+        digit_binding=args.get("native_label_binding") or {}
+        if digit or "script_digit" in digit_binding.get("parameters",{}):
+            from named_label_edit import bind_saved_label
+            if not digit or digit.get("issue") or set(frozen)!={source}:raise ValueError("No unique saved native script-digit authorization")
+            checked=bind_saved_label(source,digit)
+            if checked.pop("operations")!=args["operations"] or checked!=digit_binding or checked["source_sha256"]!=frozen[source]:
+                raise ValueError("Selected label, native baseline or target digits changed")
         from coordination_group_move import requested as coordination_move
         declared = coordination_move(manifest.metadata.get("request_text", ""))
         receipt = args.get("native_group_binding") or {}
@@ -713,6 +722,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 raise ValueError("The source, selected stop or requested pigment/alpha changed after inspection")
         report = patch_pptx(source, target, args["operations"], expected_sha256=frozen[source])
         if layer:report["native_layer_order"]=args["native_layer_order_binding"]
+        if digit:report["native_script_digit"]=digit_binding["targets"][0]
         if scoped:report["native_group_scoped_fill"]=fill["targets"][0]["group_scope"]
         if stop:report["native_gradient_stop"]=fill["targets"][0]
         if declared:

@@ -294,8 +294,10 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     from named_layer_order import requested as requested_layer_order
     layer_order=requested_layer_order(request)
     if layer_order and repeated_attachments:layer_order={"issue":"Attach the saved PPTX exactly once"}
+    from named_script_digit import requested as requested_digit
+    digit_edit=requested_digit(request)
     native_grouping=requested_grouping(request)
-    parts = [request] if vtk_profile is not None or manifest_pair is not None or native_grouping or layer_order or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
+    parts = [request] if vtk_profile is not None or manifest_pair is not None or native_grouping or layer_order or digit_edit or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
                                       for t in parts[1:])
@@ -688,6 +690,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if label_request and 'text_equals' in label_request and (not saved_scope or repeated_attachments):
         label_edit=label_request
         source_role_issue='Attach exactly one saved native PPTX once for this whole-text label edit'
+    if digit_edit:
+        label_edit=dict(digit_edit)
+        if not saved_scope or repeated_attachments:label_edit["issue"]="Attach one saved native PPTX exactly once for this digit edit"
     if not saved_scope and label_request and 'move_mm' in label_request:
         source_role_issue='Specify exactly one saved PPTX for the named label move; no file was selected.'
     if liquid_edit or arrow_edit or label_edit:
@@ -1193,6 +1198,7 @@ def _source_args(plan):
         else:
             from named_arrow_edit import bind_saved_arrow as bind
             edit=plan["native_arrow_edit"]; key="native_arrow_binding"
+        if "script_digit" in edit and edit.get("issue"):return {**args,"source_role_issue":edit["issue"]}
         if (edit.get("coordination") or "text_equals" in edit) and plan.get("source_role_issue"):
             args["source_role_issue"] = plan["source_role_issue"]
             return args
@@ -1472,7 +1478,7 @@ def _describe_source(plan, args=None):
             if mode == "native_label_edit":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
-                support["host_boundary"]=(binding["delivery_boundary"] if "move_mm" in binding["parameters"] else
+                support["host_boundary"]=(binding["delivery_boundary"] if {"move_mm","script_digit"}.intersection(binding["parameters"]) else
                                           "Inspect a single saved native text box; only explicitly supplied glyphs and requested native script runs change.")
 
             if mode in ("portable_sphere_edit","portable_sphere_issue"):
@@ -1619,6 +1625,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_shape_fill") or {}).get("gradient_stop") and (assemble or renderer or allow_host):
         args["source_role_issue"]="A single native gradient stop edit cannot include assembly, a renderer or a host action"
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if "script_digit" in (plan.get("native_label_edit") or {}) and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="A one-run digit edit cannot include external operations, assembly, renderer or host options"
         operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_grouping") or plan.get("native_layer_order")) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A named layer edit cannot include other operations, assembly, renderer or host authorization"
@@ -2100,11 +2109,12 @@ def main(argv=None):
             parser.error("limit must be positive")
         from named_native_grouping import requested as native_grouping_request
         from named_layer_order import requested as layer_order_request
+        from named_script_digit import requested as digit_request
         from shared_chart_series_edit import requested as shared_edit
         from reference_anchor_move import requested as anchor_request
         from route_support import pdf_source_threshold
         from quantity_ref_review import requested as manifest_pair_request
-        routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
+        routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         source_plan = None
         if routed is None or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
