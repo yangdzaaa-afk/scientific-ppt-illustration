@@ -493,7 +493,7 @@ def _paragraphs(root, styles, cascade, default, *, citation_scope=True):
     excluded, unclosed = managed_nodes(root) if citation_scope else ({}, {})
     provisional_directory=any(mask & DIRECTORY for mask in unclosed.values())
     native_prefixes = None
-    bibliography = False
+    bibliography_sections = {}
     abstract_block = False
     for number, paragraph in enumerate(root.iter(W + "p"), 1):
         ranges={LITERATURE:[],DIRECTORY:[]}
@@ -557,14 +557,19 @@ def _paragraphs(root, styles, cascade, default, *, citation_scope=True):
                 if not ranges[DIRECTORY]:local=local_object_text({"text":text,**source_scope})
                 if local[:native_caption["prefix_end"]]!=text[:native_caption["prefix_end"]]:native_caption=None
             if native_caption:role,confidence,basis=native_caption["kind"],0.98,native_caption["basis"]
+        # A heading in a data cell may delimit entries inside that cell, not
+        # in the following article paragraph or a sibling cell. A table in
+        # the actual References section still inherits that surrounding scope.
+        owners = [a for a in ancestors if a.tag in (W+"tc", W+"body")] or [root]
+        bibliography = next((bibliography_sections[a] for a in owners if a in bibliography_sections), False)
         if role == "references_heading":
-            bibliography = True
+            bibliography_sections[owners[0]] = bibliography = True
         elif role in {"text_box","directory_cache"}:
             pass
         elif bibliography and _REF_ITEM.match(role_text.strip()) and basis == "section numbering":
             role, confidence, basis = "reference_item", 0.95, "numbered bibliography"
         elif role.startswith("heading") or role in {"acknowledgement", "abstract_heading"}:
-            bibliography = False
+            bibliography_sections[owners[0]] = bibliography = False
         elif bibliography and role == "body" and (_REF_ITEM.match(role_text.strip()) or _attr(props, "numPr/numId")):
             role, confidence, basis = "reference_item", 0.95, "numbered bibliography"
         # Strong evidence only: a bibliography paragraph style or a numbered

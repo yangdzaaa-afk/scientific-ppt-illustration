@@ -1937,12 +1937,13 @@
           "test_manuscript_semantics_lint.py",
           "test_native_caption_declaration.py",
           "test_readonly_front_fields.py",
+          "test_word_bibliography_cell_scope.py",
           "test_word_bound_origin_copy.py",
           "test_word_caption_directory_scope.py",
           "test_word_scientific_objects.py",
           "test_word_table_position_scope.py"
         ],
-        "file_count": 16,
+        "file_count": 17,
         "run_request_examples": [
           {
             "test": "test_readonly_front_fields.py",
