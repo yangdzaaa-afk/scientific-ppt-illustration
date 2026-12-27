@@ -158,10 +158,12 @@ def _bound_ids(text, names, pattern):
 
 def lookup(request, *, stage=None, part=None, article_type=None, template=None, catalog=CATALOG,
            exact_name=False):
-    cat,names,pattern=_catalog(catalog)
     text=_normal(request)
     if re.search(r"不要用|不按|不要按|不用该|不采用|do not (use|apply)|instead of",text):
+        if catalog != CATALOG:  # Caller-supplied catalogs keep their validation behavior.
+            _catalog(catalog)
         return None
+    cat,names,pattern=_catalog(catalog)
     if exact_name and text not in names:
         return None
     hits=_bound_ids(text,names,pattern)

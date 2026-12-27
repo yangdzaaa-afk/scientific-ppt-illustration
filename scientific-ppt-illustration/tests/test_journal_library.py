@@ -248,3 +248,18 @@ def test_unfamiliar_prefix_extension_resolves_only_after_being_registered(tmp_pa
     p=tmp_path/"catalog.json";p.write_text(json.dumps(cat))
     assert jl.lookup("按 JACS Au 的 Article 要求检查",catalog=p)["id"]=="fixture"
     assert jl.lookup("Custom Au",catalog=p,exact_name=True)["id"]=="fixture"
+
+
+def test_explicit_exclusion_does_not_open_bundled_catalog(monkeypatch, tmp_path):
+    calls=[]
+    def unreadable(path):
+        calls.append(path)
+        raise ValueError("Unreadable caller-supplied catalog")
+    monkeypatch.setattr(jl, "_catalog", unreadable)
+    assert jl.lookup("只读核查主文和 SI 的图表引用；不按期刊规范。") is None
+    assert calls == []
+    # Do not silently change the input-validation contract for custom catalogs.
+    custom=tmp_path / "catalog.json"
+    with pytest.raises(ValueError, match="caller-supplied"):
+        jl.lookup("不按期刊规范。",catalog=custom)
+    assert calls == [custom]
