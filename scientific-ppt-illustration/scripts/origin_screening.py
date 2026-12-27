@@ -36,6 +36,12 @@ def evaluate(job, col, graph, graphs):
         if m == "confusion":
             pred = get("predicted")
             labels = np.union1d(y, pred)
+            # Numeric table readers store binary64. Beyond its consecutive-integer
+            # range different source classes may already have become one number.
+            if (not np.isfinite(labels).all() or np.any(labels != np.trunc(labels))
+                    or np.any(labels <= -(2**53)) or np.any(labels >= 2**53)):
+                raise ValueError("Use finite integer class codes with magnitude below 2**53; class identity cannot be guaranteed otherwise")
+            class_names = [str(int(v)) for v in labels]
             z = metrics.confusion_matrix(y, pred, labels=labels)
             graphs.append(
                 matrix(
@@ -43,8 +49,8 @@ def evaluate(job, col, graph, graphs):
                     z,
                     heatmap=True,
                     cells=dict(
-                        columns=[f"{v:g}" for v in labels],
-                        rows=[f"{v:g}" for v in labels],
+                        columns=class_names.copy(),
+                        rows=class_names,
                         numbers=True,
                     ),
                 )
