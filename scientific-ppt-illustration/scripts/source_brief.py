@@ -151,7 +151,7 @@ _DESCRIPTIONS = {
     "explicit_single_lint": ("manuscript_lint.lint", None, ["one saved DOCX in the explicitly requested role; no companion required"]),
     "explicit_joint_lint": ("manuscript_lint.lint", None, ["two distinct main/SI DOCX, ordered or explicitly named", "at most one optional rule JSON"]),
     "xrd_candidate_report": ("origin_spectra.identify_scan",None,["one labeled 2theta in degrees and observed intensity scan","exact candidate phases and stated radiation"]),
-    "xanes_report": ("origin_spectra.raw_xanes_report",None,["one energy/absorption table with known unit"]),
+    "xanes_report": ("origin_spectra.raw_xanes_report",None,["one energy/absorption table with known unit, or one XDI 1.x energy scan with explicitly selected signal"]),
     "crystal_structure": ("periodic_display_contacts.build_scene","new .pptx or output directory",
                           ["supported CIF or POSCAR/CONTCAR coordinates", "explicit periodic display-contact rule"]),
     "reference_figure_reconstruction": ("reference_reconstruction.build","new output directory",
@@ -605,8 +605,9 @@ def describe_binding(mode, plan, args, *, inspect_content):
             from route_support import xanes_source_table
             parameters = args.get("xanes") or {}
             if inspect_content and path:
-                t, factor = xanes_source_table(path,**{k:v for k,v in parameters.items() if k in ("energy_unit","declared_absorption","question","sample_count")})
+                t, factor = xanes_source_table(path,**{k:v for k,v in parameters.items() if k in ("energy_unit","declared_absorption","question","sample_count","xdi_mode")})
                 receipt["table"] = {"columns":t["header"],"rows":t["rows"], "energy_scale_to_eV":factor}
+                if t.get("xdi_binding"): receipt["xdi_binding"]=t["xdi_binding"]
         elif mode == "crystal_structure":
             parameters = plan.get("contact_policy") or {}
             receipt["source_sha256"]=digest

@@ -1329,6 +1329,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         declared = xanes_report_parameters(manifest.metadata["request_text"])
         if declared is None:
             raise ValueError("Separate read-only XANES edge analysis from any figure edits")
+        if source.suffix.lower()==".xdi" and (set(frozen)!={source} or any(args.get(k) for k in ("operations","allow_host","renderer","assemble"))):
+            raise ValueError("Bind one XDI scan with its named signal; do not silently substitute a reference or activate a host")
         report = raw_xanes_report(source, expected_sha256=frozen[source], **declared)
     elif route == "figure_source_inspection":
         from pptx_object_inventory import intent, inspect as inspect_objects

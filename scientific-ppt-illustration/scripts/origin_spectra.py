@@ -4382,14 +4382,14 @@ def edit(source, spec, output):
 # ---------------------------------------------------------------------------
 
 
-def raw_xanes_report(source, *, expected_sha256, energy_unit=None, declared_absorption=False, question="edge_shift", sample_count=None):
+def raw_xanes_report(source, *, expected_sha256, energy_unit=None, declared_absorption=False, question="edge_shift", sample_count=None, xdi_mode=None):
     """Use the existing numerical solver on a frozen *absorption* trace, not detector counts."""
     report, _ = raw_xanes_report_with_table(source, expected_sha256=expected_sha256, energy_unit=energy_unit,
-                        declared_absorption=declared_absorption, question=question, sample_count=sample_count)
+                        declared_absorption=declared_absorption, question=question, sample_count=sample_count, xdi_mode=xdi_mode)
     return report
 
 
-def raw_xanes_report_with_table(source, *, expected_sha256, energy_unit=None, declared_absorption=False, question="edge_shift", sample_count=None):
+def raw_xanes_report_with_table(source, *, expected_sha256, energy_unit=None, declared_absorption=False, question="edge_shift", sample_count=None, xdi_mode=None):
     """Report and the same validated input table for source-bound native charts."""
     from hashlib import sha256
     from route_support import xanes_source_table
@@ -4397,7 +4397,10 @@ def raw_xanes_report_with_table(source, *, expected_sha256, energy_unit=None, de
     if sha256(source.read_bytes()).hexdigest() != expected_sha256:
         raise ValueError("Source changed since the workflow was frozen")
     table, factor = xanes_source_table(source, energy_unit=energy_unit, declared_absorption=declared_absorption,
-                                       question=question, sample_count=sample_count)
+                                       question=question, sample_count=sample_count, xdi_mode=xdi_mode)
+    if "xdi_binding" in table and table["xdi_binding"]["source_sha256"] != expected_sha256:
+        raise ValueError("XDI source changed between freezing and channel selection")
+    binding = {"xdi_binding":table["xdi_binding"]} if "xdi_binding" in table else {}
     if question == "half_height":
         energy, *signals = table["columns"]
         step = 1 if energy[0] < energy[-1] else -1
@@ -4438,14 +4441,14 @@ def raw_xanes_report_with_table(source, *, expected_sha256, energy_unit=None, de
         result=xanes_zoom(np.asarray(xs)*factor,ys,{"question":question})
     except XanesUnsupportedEdge as exc:
         if sha256(source.read_bytes()).hexdigest()!=expected_sha256:raise ValueError("Source changed during analysis")
-        return {"scope":"numerical_report_only","question":question,"source":source.name,"source_sha256":expected_sha256,
+        return {**binding,"scope":"numerical_report_only","question":question,"source":source.name,"source_sha256":expected_sha256,
                 "columns":[x_name,y_name],"source_rows":len(xs),"source_x_unit":"keV" if factor==1000 else "eV",
                 "analysis_unit":"eV","energy_scale_to_eV":factor,"edge_eV":None,"recommended_lens_region":None,
                 "derivative_feature_eV":exc.evidence.get("local_derivative_feature_eV"),
                 "feature_evidence":exc.evidence,"region_reason":str(exc),"review_required":True},table
     if sha256(source.read_bytes()).hexdigest() != expected_sha256:
         raise ValueError("Source changed during analysis")
-    return {"scope": "numerical_report_only", "question": question, "source": source.name, "source_sha256": expected_sha256,
+    return {**binding,"scope": "numerical_report_only", "question": question, "source": source.name, "source_sha256": expected_sha256,
             "columns": [x_name, y_name], "source_rows": len(xs), "energy_scale_to_eV": factor,
             "source_x_unit": "keV" if factor == 1000 else "eV", "analysis_unit": "eV",
             "edge_eV": (None if result["analysis"]["edge"].get("feature_review") else result["analysis"]["edge"]["energy"]),

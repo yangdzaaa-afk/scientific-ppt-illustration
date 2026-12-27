@@ -77,7 +77,7 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "missing_defaults":["one original two-column scan plus stated candidates and radiation"],
     },
     "xanes_report": {
-        "implementation_status": "partial", "required_inputs": ["energy/absorption table with known units (shared X for half-height, otherwise one spectrum)"],
+        "implementation_status": "partial", "required_inputs": ["energy/absorption table with known units; alternatively a single XDI 1.x energy scan with explicit signal selection (not normalized half-height)"],
         "produces": ["source-bound edge/white-line analysis or conditional half-height crossings, not an Origin or PowerPoint file"],
         "execution": "origin_spectra.raw_xanes_report", "host_boundary": "只读数值分析，不启动桌面宿主，不从位图估数。",
         "evidence_level": "numerical report", "missing_defaults": ["energy/absorption table"],
@@ -2453,6 +2453,20 @@ def _normalized_crossings(text):
 def xanes_report_parameters(request):
     """Accept an analysis-only request; never satisfy extra edits with a report."""
     text = re.sub(r"\s+", "", unicodedata.normalize("NFKC", request).casefold())
+    xdi = "xdi" in text or any(k in text for k in ("ln(i0/itrans)","mutrans","mufluor"))
+    xdi_mode = None
+    if xdi:
+        # Match the whole channel clause: negation, competing modes, arbitrary
+        # formulas and extra operations must never collapse to one projection.
+        parts = re.split(r"[，,。.;；]+", text)
+        for i,part in enumerate(parts):
+            m = re.fullmatch(r"(?:使用|采用|按|用)?(?:透射(?:用|为|按)?)?(ln\(i0/itrans\))|(?:直接)?读取(mutrans|mufluor)列", part)
+            if m:
+                if xdi_mode is not None: return None
+                xdi_mode = m[1] or m[2]
+                parts[i] = ""
+        text = ",".join(parts).replace("xdi","")
+        if "半高" in text: return None  # A raw signal is not an edge-normalized trace.
     if "半高交点" in text:
         return _normalized_crossings(text)
     edge = bool(re.search(r"吸收边|边位|边能", text))
@@ -2491,7 +2505,7 @@ def xanes_report_parameters(request):
     if re.sub(r"[，,。.;；:：?？]+", "", re.sub(words, "", text)):
         return None
     return {"energy_unit": units[0] if units else None, "declared_absorption": stated_absorption,
-            "question": "white_line" if white else "edge_shift"}
+            "question": "white_line" if white else "edge_shift", **({"xdi_mode": xdi_mode or "not_selected"} if xdi else {})}
 
 
 def _unresolved_origin_palette(text, token):
@@ -2797,11 +2811,18 @@ def grouped_raw_request(request, source):
     return result
 
 
-def xanes_source_table(source, *, energy_unit=None, declared_absorption=False, question=None, sample_count=None):
+def xanes_source_table(source, *, energy_unit=None, declared_absorption=False, question=None, sample_count=None, xdi_mode=None):
     """Check the actual table contract, without running the numerical analysis."""
     from spectral_inputs import energy_scale
 
     source = Path(source)
+    if source.suffix.lower() == ".xdi":
+        from xdi_transmission import source_table
+        if declared_absorption or question == "half_height" or sample_count is not None:
+            raise ValueError("Do not assume XDI detector positions or normalization; bind the named signal and transform")
+        return source_table(source, xdi_mode, energy_unit)
+    if xdi_mode is not None:
+        raise ValueError("Explicit XDI signal binding requires the original XDI file")
     if source.suffix.lower() not in {".csv", ".tsv", ".txt", ".dat", ".xy"}:
         raise ValueError("Supply a two-column delimited energy/absorption table (not a bitmap or project)")
     table = _read_raw_table(source, quoted_series=True)
