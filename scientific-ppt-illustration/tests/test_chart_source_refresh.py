@@ -26,13 +26,14 @@ W = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 digest = lambda b: sha256(b).hexdigest()
 
 
-def inputs(folder, layout=True):
+def inputs(folder, layout=True, y_range=None):
     ref=folder/"guide.png";Image.new("RGB",(720,360),"#eeeded").save(ref)
     cfg=folder/"plan.json";spec={"source":ref.name,"sha256":digest(ref.read_bytes()),"delivery_mode":"Native","visual_review":False,"chart_figure":{"panels":[],"shared_legend":[.2,.01,.6,.1]}}
     for i,(key,s) in enumerate([("south",OTHER),("north",OLD)]):
         p={"id":key,"mark":"ab"[i],"kind":"line_symbol","box":[.02+.50*i,.14,.46,.82],"axes":["Coordinate (mm)","Response (mV)"],
            "colors":["#3377A1","#943D52","#388468"],"line_styles":["dot","dash","solid"],
            "table":{"csv":s,"sha256":digest(s.encode()),"provenance":"synthetic"}}
+        if y_range is not None:p["ranges"]={"y":y_range}
         if layout:p["workbook_layout"]="source_columns"
         spec["chart_figure"]["panels"].append(p)
     cfg.write_text(json.dumps(spec));out=folder/"issued"
@@ -198,3 +199,18 @@ def test_existing_output_and_duplicate_registered_panel_refused(tmp_path):
     rep=json.loads(src[3].read_bytes());rep["panels"][0]["id"]="north";src[3].write_text(json.dumps(rep))
     assert run_request(Q,sources=src,destination=tmp_path/"not-written")["status"]=="needs_input"
     assert not (tmp_path/"not-written").exists()
+
+@pytest.mark.parametrize("y_range", [None, [0,150,25]])
+def test_review_separates_saved_y_bounds_from_rendered_trace_positions(tmp_path,capsys,y_range):
+    src=inputs(tmp_path,y_range=y_range)
+    args=["--request",EN,"--brief",*[x for f in src for x in ("--source",str(f))]]
+    main(args);plan=json.loads(capsys.readouterr().out)
+    bound=plan["source_binding"]["saved_y_bounds"]
+    assert {k:float(v) if v is not None else None for k,v in bound.items()}==dict(
+        min=None if y_range is None else 0, max=None if y_range is None else 150)
+    assert "values" in plan["boundary"] and "Automatic Y bounds" in plan["boundary"]
+    main([*args,"--execute","--output",str(tmp_path/"revised")])
+    result=json.loads(capsys.readouterr().out)["result"]["metadata"]["report"]
+    receipt=json.loads((tmp_path/"revised"/"reconstruction.json").read_bytes())
+    assert result["chart_source_refresh"]["saved_y_bounds"]==receipt["chart_source_refresh"]["saved_y_bounds"]==bound
+    assert "all curves" in receipt["review_required"][0] and result["visual_validation"]=="not_run"

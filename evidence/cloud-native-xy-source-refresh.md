@@ -15,3 +15,18 @@ python -m pytest -q scientific-ppt-illustration/tests/test_chart_source_refresh.
 ```
 
 Coverage includes stale sources, a workbook/cache mismatch, the wrong column with identical values, duplicate or shared bindings, a locked frame and a protected worksheet, stale/duplicate reports, protected other columns, fixed-axis clipping, contradictory requests, existing output and successive edits. Only plain issued `source_columns` XY panels and finite numeric measurements are accepted; no imported Origin project, formulas, scientific inference, arbitrary legacy chart, desktop Office or live link is claimed.
+
+## Visual check: unchanged values need not keep the same position
+
+On `256fcf7fe69b2d79a8c1adb824c8f97e4974c2f1`, the CLI said “other series, styles and unrelated parts stay unchanged” and the receipt asked to review only the selected curve. That was true of the other series' **data**, not its rendered position.
+
+Two new one-panel decks used the same two synthetic series: `Control=[7,7,7,7]` and `Signal=[14,12,18,16]` at X=0,1,2,3. The unified CLI issued each deck, then revised only the second Signal observation from 12 to 120. Both decks had the same fixed X range. LibreOfficeDev 26.8.0.0.alpha0 rendered the actual PPTX files to PDF; Poppler 26.05.0 rasterized at 144 dpi (1021 × 613 px).
+
+| Saved Y settings | Printed ticks, before → after | Unchanged Control line at x=510 px, before → after |
+|---|---|---|
+| 0–150, step 25 | 0…150 by 25 → identical | rows 462–464 → identical |
+| No min, max or major unit | 0…20 by 2 → 0…140 by 20 | rows 340–342 → 461–463 (121 px down) |
+
+PDF text and vector coordinates independently corroborated the raster check. In both PPTX files all chart XML except the one Y cache leaf was unchanged, including both axes, styles and the entire Control series. In the embedded workbooks, only C3 changed; in slide XML, only the source digest changed. Both original CSVs and both original decks were preserved.
+
+The revised receipt records the **saved** Y limits (null for automatic; no guessed displayed bounds). The review prompt now asks for the rendered ticks and all curves before re-registering to Word. Replaying both revisions on the identical inputs produced byte-identical output decks and identical pixels to the baseline. This is a reporting change, not a new gate or an axis edit. For each case, a separate read-only registry inspection flagged the same panel and the two registered drawings; the main/SI DOCX files still contained the original preview bytes. There was no Word re-registration, document update, native PowerPoint/Origin session, or universal claim about other renderers' scale choices.

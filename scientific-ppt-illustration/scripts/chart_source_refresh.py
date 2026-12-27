@@ -10,8 +10,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import BadZipFile, ZipFile
 
-BOUNDARY = ("New native figure and receipt only: one panel's named Y column. X, other series, styles and "
-            "unrelated parts stay unchanged. No live Origin, Office render, or Word-image synchronization.")
+BOUNDARY = ("Only one panel's named Y column is revised in a new native figure. X values, other series' data, "
+            "styles and saved axis settings are preserved. Automatic Y bounds can move ticks and traces with "
+            "unchanged data. No live Origin, Office render, or Word-image synchronization.")
 HELP = ("Provide the issued native PPTX, matching reconstruction.json, the original full CSV and a revised "
         "full CSV. Name one source_columns panel ID and one exact Y header; do not change X or another series.")
 
@@ -208,9 +209,12 @@ def _inspect(blob, report, edit, table_sha, header, rows, update=None, *, apply=
     if len(axis_ids)!=2 or len(set(axis_ids))!=2:raise ValueError("Ambiguous XY axes")
     y_axis=_only([ax for ax in plot.getparent().xpath("c:valAx") if ax.xpath("c:axId/@val")==axis_ids[1:]],"Missing Y axis")
     scale=_one(y_axis,"c:scaling")
+    receipt["saved_y_bounds"] = {}
     for cut,conflicts in (("min",lambda n,b:n<b),("max",lambda n,b:n>b)):
         limits=[n.get("val") for n in scale.findall("c:"+cut,ns)]
-        if limits and any(conflicts(n,Decimal(_only(limits,"Ambiguous Y range"))) for n in changes.values()):
+        bound = _only(limits,"Ambiguous Y range") if limits else None
+        receipt["saved_y_bounds"][cut] = bound  # absent = host-selected, not an observed rendered limit
+        if limits and any(conflicts(n,Decimal(bound)) for n in changes.values()):
             raise ValueError("Revised value outside the saved Y axis; review axis range separately")
     if scale.findall("c:logBase",ns) and min(changes.values())<=0:raise ValueError("Nonpositive value on saved log axis")
     if not apply:return receipt,None
@@ -256,7 +260,8 @@ def _capture(paths, edit, frozen, *, apply=False):
         if not apply:return receipt
         data=_rewrite(blobs[ppt],parts);rep.update(figure_sha256=_sha(data),chart_source_refresh=receipt,visual_validation="not_run",
             powerpoint_validation="not_run",powerpoint_review=None,delivery_status="draft_pending_visual_review",
-            review_required=["Review the selected curve at print size and any affected scientific claims. Linked Word images were not updated."])
+            review_required=["Compare the rendered ticks and all curves at print size, including series whose data did not change. "
+                             "Review any affected claims before re-registering linked Word images; they were not updated."])
         panel.update(table_sha256=frozen[new],provenance="provided")
         _inspect(data,rep,edit,frozen[new],names,rows2)  # independently parse the candidate; no cache-only success
         return receipt,rep,data
