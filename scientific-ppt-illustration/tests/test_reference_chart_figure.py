@@ -292,3 +292,67 @@ def test_independent_xy_reopens_both_stores_and_rejects_unbound_ranges(tmp_path,
             b.writestr(i,blob)
     entries=[(p,*_panel_tables(p)[:2]) for p in spec["chart_figure"]["panels"]]
     with pytest.raises(ValueError):verify_chart_tables(broken,entries)
+
+
+def test_category_line_has_real_text_positions_and_unconnected_missing_observations(tmp_path):
+    from io import BytesIO
+    from openpyxl import load_workbook
+    from reference_chart_figure import _read_category_table
+    from pptx.enum.chart import XL_CHART_TYPE,XL_MARKER_STYLE
+    import shutil,subprocess
+    ref,cfg,spec=fixture(tmp_path)
+    raw="Stage,Film 01,Film 02,Film 03\n01,4,2,\n02,5,,3\n03,6,4,\n"
+    p={"id":"paired","mark":"","kind":"category_line","box":[.02,.02,.96,.96],
+       "axes":["Stage","Strength (MPa)"],"colors":["#555555","#B25B2D","#337799"],
+       "markers":["circle","diamond","square"],"legend":"hide","ranges":{"y":[0,8,2]},
+       "table":{"csv":raw,"sha256":hashlib.sha256(raw.encode()).hexdigest(),"provenance":"synthetic"}}
+    spec["chart_figure"]={"panels":[p]};spec["require_split"]=False
+    cfg.write_text(json.dumps(spec));out=tmp_path/"paired"
+    report=build(cfg,out)
+    assert not report["split_editable"] and report["panels"][0]["missing_by_series"]["Film 02"]==["02"]
+    assert report["panels"][0]["categories"]==["01","02","03"]
+    deck=out/"figure.pptx";c=Presentation(deck).slides[0].shapes[0].chart
+    assert c.chart_type==XL_CHART_TYPE.LINE_MARKERS and not c.has_legend
+    assert [s.marker.style for s in c.series]==[XL_MARKER_STYLE.CIRCLE,XL_MARKER_STYLE.DIAMOND,XL_MARKER_STYLE.SQUARE]
+    assert c._chartSpace.xpath(".//c:dispBlanksAs/@val")==["gap"]
+    with ZipFile(deck) as z:
+        assert not [n for n in z.namelist() if n.startswith("ppt/media/")]
+        xlsx=next(n for n in z.namelist() if n.startswith("ppt/embeddings/"))
+        book=load_workbook(BytesIO(z.read(xlsx)))
+        assert list(book.active.values)==[("Stage","Film 01","Film 02","Film 03"),("01",4,2,None),("02",5,None,3),("03",6,4,None)]
+        book.close()
+    changed=tmp_path/"wrong.pptx"
+    with ZipFile(deck) as a,ZipFile(changed,"w") as b:
+        for n in a.namelist():
+            data=a.read(n)
+            if n==xlsx:
+                book=load_workbook(BytesIO(data));book.active["C3"]=0;buf=BytesIO();book.save(buf);data=buf.getvalue();book.close()
+            b.writestr(n,data)
+    with pytest.raises(ValueError,match="Missing observation"):verify_chart_tables(changed,[(p,*_read_category_table(p["table"]))])
+    fitz=pytest.importorskip("fitz")
+    exe=shutil.which("soffice") or shutil.which("libreoffice")
+    if not exe:pytest.skip("optional host-free renderer unavailable")
+    subprocess.run([exe,"-env:UserInstallation="+(tmp_path/"profile").as_uri(),"--headless","--convert-to","pdf","--outdir",str(tmp_path),str(deck)],check=True,capture_output=True,timeout=120)
+    with fitz.open(tmp_path/"figure.pdf") as pdf:
+        page=pdf[0];drawings=page.get_drawings()
+        def color(c,target):
+            return c and all(abs(a-b/255)<.003 for a,b in zip(c,target))
+        # The same incomplete series has observed endpoints around an empty
+        # middle stage. Ensure the host did not draw a bridge or zero marker.
+        for target,expected in [((178,91,45),2),((51,119,153),1)]:
+            marks=[d for d in drawings if color(d["fill"],target)]
+            assert len(marks)==expected
+            assert not any(color(d["color"],target) and d["rect"].width>20 for d in drawings)
+        lines=[d for d in drawings if color(d["color"],(85,85,85)) and d["fill"] is None and d["rect"].width>20]
+        assert lines  # continuous measured series really rendered as a line
+
+
+@pytest.mark.parametrize("bad",["duplicate","all_missing","nonfinite","label_formula"])
+def test_category_table_rejects_ambiguous_labels_or_empty_series(bad):
+    from reference_chart_figure import _read_category_table
+    raw="Stage,A,B\n01,1,2\n02,3,4\n"
+    if bad=="duplicate":raw=raw.replace("02,3","01,3")
+    if bad=="all_missing":raw=raw.replace(",2\n",",\n").replace(",4\n",",\n")
+    if bad=="nonfinite":raw=raw.replace(",4\n",",NaN\n")
+    if bad=="label_formula":raw=raw.replace("01,1","=1+1,1")
+    with pytest.raises(ValueError):_read_category_table({"csv":raw,"sha256":hashlib.sha256(raw.encode()).hexdigest(),"provenance":"synthetic"})

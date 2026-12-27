@@ -217,7 +217,7 @@ def _chart(canvas, panel, names, values, w, h, *, xy_data=None, xy_rowsets=None)
     from pptx.util import Pt
 
     if xy_rowsets is not None and (values is not None or panel.get("column_map")
-            or panel["kind"] == "column" or len(xy_rowsets) != len(names)-1):
+            or panel["kind"] in ("column","category_line") or len(xy_rowsets) != len(names)-1):
         raise ValueError("Use independent XY rowsets only for separately measured X/Y pairs")
     curves = panel.get("column_map") or [
         {"x": 0, "y": i, "rows": len(values) if xy_rowsets is None else len(xy_rowsets[i-1]), "kind": panel["kind"]}
@@ -229,13 +229,15 @@ def _chart(canvas, panel, names, values, w, h, *, xy_data=None, xy_rowsets=None)
     kind = kinds.pop()
     types = {
         "column": ChartType.COLUMN_CLUSTERED,
+        "category_line": ChartType.LINE_MARKERS,
         "line_symbol": ChartType.XY_SCATTER_LINES,
         "line": ChartType.XY_SCATTER_LINES_NO_MARKERS,
         "scatter": ChartType.XY_SCATTER,
     }
-    if xy_data is not None and kind == "column":
+    categorical=kind in ("column","category_line")
+    if xy_data is not None and categorical:
         raise ValueError("An XY workbook cannot back a category chart")
-    data = CategoryChartData() if kind == "column" else (XyChartData() if xy_data is None else xy_data)
+    data = CategoryChartData() if categorical else (XyChartData() if xy_data is None else xy_data)
     for curve in curves:
         x, y = curve["x"], curve["y"]
         name = names[y]
@@ -245,7 +247,7 @@ def _chart(canvas, panel, names, values, w, h, *, xy_data=None, xy_rowsets=None)
             rows = values[: curve["rows"]]
         else:
             rows, y = xy_rowsets[y-1], 1
-        if kind == "column":
+        if categorical:
             data.categories = rows[:, x].tolist()
             data.add_series(name, rows[:, y].tolist())
         else:
@@ -262,6 +264,21 @@ def _chart(canvas, panel, names, values, w, h, *, xy_data=None, xy_rowsets=None)
     )
     shape.name = panel["id"]
     chart = shape.chart
+    if kind=="category_line":
+        # Explicit missing measurements are gaps, never implicit zeros.
+        plot_chart=chart._chartSpace.chart
+        nodes=plot_chart.xpath("./c:dispBlanksAs")
+        blank=nodes[0] if nodes else OxmlElement("c:dispBlanksAs")
+        if not nodes:plot_chart.insert_element_before(blank,"c:showDLblsOverMax","c:extLst")
+        blank.set("val","gap")
+        from io import BytesIO
+        from openpyxl import load_workbook
+        native=chart.part.chart_workbook
+        book=load_workbook(BytesIO(native.xlsx_part.blob))
+        try:
+            book.active["A1"]=names[0]
+            stream=BytesIO();book.save(stream);native.update_from_xlsx_blob(stream.getvalue())
+        finally:book.close()
     chart.font.name = "Arial"
     chart.has_legend = len(curves) > 1 and panel.get("legend") != "hide"
     style = min(1, w / 900, h / 650)
@@ -279,7 +296,7 @@ def _chart(canvas, panel, names, values, w, h, *, xy_data=None, xy_rowsets=None)
         axis.axis_title.text_frame.paragraphs[0].font.size = Pt(22 * style)
         axis.tick_labels.font.size = Pt(18 * style)
         axis.tick_label_position = XL_TICK_LABEL_POSITION.LOW
-        if kind != "column":
+        if not categorical:
             axis.crosses = XL_AXIS_CROSSES.MINIMUM
         axis.has_major_gridlines = False
         axis.major_tick_mark = XL_TICK_MARK.OUTSIDE
@@ -311,7 +328,7 @@ def _chart(canvas, panel, names, values, w, h, *, xy_data=None, xy_rowsets=None)
             if kind != "scatter":
                 series.format.line.color.rgb = rgb
                 series.format.line.width = Pt(3 * style)
-            if kind in ("line_symbol", "scatter"):
+            if kind in ("line_symbol", "scatter", "category_line"):
                 series.marker.style = XL_MARKER_STYLE.CIRCLE
                 series.marker.size = max(2, round(9 * style))
                 series.marker.format.fill.solid()

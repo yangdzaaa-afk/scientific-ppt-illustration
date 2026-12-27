@@ -83,15 +83,51 @@ def _read_table(table, *, seen=None):
     return header,rows
 
 
+def _read_category_table(table):
+    """Original ordered categorical positions; empty response cell means missing."""
+    if not isinstance(table,dict) or set(table)!={"csv","sha256","provenance"}:
+        raise ValueError("Supply a source-bound category table")
+    raw=table["csv"]
+    if (table["provenance"] not in ("provided","public","synthetic") or not isinstance(raw,str)
+            or len(raw)>2_000_000 or sha256(raw.encode()).hexdigest()!=table["sha256"]):
+        raise ValueError("Chart table provenance or SHA256 mismatch")
+    reader=csv.reader(StringIO(raw.lstrip("\ufeff"),newline=""),strict=True)
+    header=next(reader,[])
+    if not 2<=len(header)<=25 or len(set(header))!=len(header) or any(
+            _text(x).lstrip().startswith(("=","{=")) for x in header):
+        raise ValueError("Use a category header and unique source series names")
+    rows=[];labels=set();seen={}
+    for row in reader:
+        if len(row)!=len(header) or len(rows)>=1000:
+            raise ValueError("Expected a bounded category table with the original columns")
+        label=_text(row[0])
+        if label in labels or label.lstrip().startswith(("=","{=")):
+            raise ValueError("Use unique literal category labels, not formula-like text")
+        labels.add(label);values=[]
+        for j,v in enumerate(row[1:],1):
+            if v=="":values.append(None);continue
+            try:original=Decimal(v);number=float(v)
+            except (InvalidOperation,ValueError) as exc:raise ValueError("A category response must be numeric or empty") from exc
+            if not original.is_finite() or not math.isfinite(number) or (number==0 and not original.is_zero()):
+                raise ValueError("Invalid or unrepresentable measured response")
+            _preserve_distinctions(seen,number,original,f"{header[j]} / {label}")
+            values.append(number)
+        rows.append([label,*values])
+    if len(rows)<2 or any(not any(row[j] is not None for row in rows) for j in range(1,len(header))):
+        raise ValueError("Need at least two categories and one measured response per series")
+    return header,rows
+
+
 def _panel_tables(panel):
     """Read either one rectangular table or one measured XY table per named trace."""
     if ("table" in panel) == ("xy_tables" in panel):
         raise ValueError("Supply either one shared-X table or independent xy_tables, not both")
     if "table" in panel:
-        header, rows = _read_table(panel["table"])
+        header, rows = (_read_category_table(panel["table"]) if panel["kind"]=="category_line"
+                        else _read_table(panel["table"]))
         return header, rows, len(rows) * (len(header) - 1)
     tables = panel["xy_tables"]
-    if (panel["kind"] == "column" or "workbook_layout" in panel
+    if (panel["kind"] in ("column","category_line") or "workbook_layout" in panel
             or not isinstance(tables, list) or not 2 <= len(tables) <= 24):
         raise ValueError("Independent X requires 2–24 numeric XY tables in separate X/Y column pairs")
     header, rowsets, seen = [], [], [{}, {}]
@@ -116,7 +152,12 @@ def _binding(panel):
 
 def _source_summary(panel, header, data):
     if "table" in panel:
-        return {**_binding(panel), "rows": len(data), "provenance": panel["table"]["provenance"]}
+        result={**_binding(panel), "rows": len(data), "provenance": panel["table"]["provenance"]}
+        if panel["kind"]=="category_line":
+            result.update(categories=[r[0] for r in data],missing_by_series={
+                name:[data[i][0] for i,row in enumerate(data) if row[j] is None]
+                for j,name in enumerate(header[1:],1)},missing_policy="gap; no zero, interpolation or pairing inference")
+        return result
     return {**_binding(panel), "x_header": header[0], "series_sources": [
         {"name": name, "rows": len(rows), "sha256": table["sha256"], "provenance": table["provenance"]}
         for name, rows, table in zip(header[1:], data, panel["xy_tables"], strict=True)]}
@@ -145,11 +186,11 @@ def _draw_key(canvas, name, kind, color, dash, box, line_pt, marker_pt):
     from pptx_primitives import U
     x, y, w, h = box
     mid = x + w/2
-    if kind in ("line","line_symbol"):
+    if kind in ("line","line_symbol","category_line"):
         key = canvas.path(name,[("M",x,y),("L",x+w,y)],None,color)
         key.line.width = Pt(line_pt)
         _apply_dash(key.line, dash)
-    if kind in ("scatter", "line_symbol"):
+    if kind in ("scatter", "line_symbol","category_line"):
         diam = min(float(Pt(marker_pt))/U, w, .8*h)
         canvas.ellipse(name if kind=="scatter" else name+" marker",
                        mid-diam/2,y-diam/2,diam,diam,color)
@@ -295,20 +336,24 @@ def _prepare(request,spec):
     from chart_source_columns import validate as validate_layout
     seen=set(); compiled=[]; total=0
     for p in panels:
-        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","title","colors","table","xy_tables","ranges","frame","line_styles","workbook_layout"}:
+        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","title","colors","table","xy_tables","ranges","frame","line_styles","workbook_layout","legend","markers"}:
             raise ValueError("Unknown chart panel setting")
         if (not isinstance(p.get("id"),str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",p["id"])
                 or seen.intersection((p["id"],p["id"]+"_mark"))):
             raise ValueError("Use unique chart panel IDs")
-        seen.update((p["id"],p["id"]+"_mark")); _text(p["mark"]); _box(p["box"])
-        if p.get("kind") not in {"line","line_symbol","scatter","column"}:raise ValueError("Unsupported native chart type")
+        seen.update((p["id"],p["id"]+"_mark"))
+        if p["mark"]!="" or len(panels)!=1:_text(p["mark"])
+        _box(p["box"])
+        if p.get("kind") not in {"line","line_symbol","scatter","column","category_line"}:raise ValueError("Unsupported native chart type")
         if p.get("frame","axes") not in ("axes","box"):raise ValueError("Use axes or box")
+        if p.get("legend","auto") not in ("auto","hide") or (p.get("legend")=="hide" and ("native_legend" in config or config.get("shared_legend") is not None)):
+            raise ValueError("Explicitly hidden legend conflicts with a requested native/shared legend")
         if not isinstance(p.get("axes"),list) or len(p["axes"])!=2:raise ValueError("Supply both axis labels with known units")
         for name in p["axes"]:_text(name)
         if "title" in p:_text(p["title"])
         if not isinstance(p.get("ranges",{}),dict):raise ValueError("Ranges must be an axis mapping")
         for dim,vals in p.get("ranges",{}).items():
-            if (dim not in ("x","y") or (dim=="x" and p["kind"]=="column") or
+            if (dim not in ("x","y") or (dim=="x" and p["kind"] in ("column","category_line")) or
                     not isinstance(vals,list) or len(vals)!=3 or any(type(v) not in (int,float)
                     or not math.isfinite(v) for v in vals) or not vals[0]<vals[1] or vals[2]<=0
                     or (vals[1]-vals[0])/vals[2]>1000):
@@ -319,7 +364,11 @@ def _prepare(request,spec):
         if not isinstance(p.get("colors"),list) or len(p["colors"])!=len(header)-1 or any(
                 not isinstance(s,str) or not re.fullmatch("#[A-Fa-f0-9]{6}",s) for s in p["colors"]):
             raise ValueError("Supply one explicit RGB color per measured series")
-        if "line_styles" in p and (p["kind"] not in ("line","line_symbol")
+        if "markers" in p and (p["kind"]!="category_line" or config.get("shared_legend") is not None
+                or not isinstance(p["markers"],list) or len(p["markers"])!=len(header)-1
+                or any(k not in ("circle","diamond","square","triangle") for k in p["markers"])):
+            raise ValueError("Use one explicit native marker per category-line series, without detached shared legend")
+        if "line_styles" in p and (p["kind"] not in ("line","line_symbol","category_line")
                 or not isinstance(p["line_styles"],list) or len(p["line_styles"])!=len(header)-1
                 or any(not isinstance(k,str) or k not in _DASH for k in p["line_styles"])):
             raise ValueError("Supply one solid/dash/dot/dash_dot per line series only")
@@ -357,7 +406,9 @@ def _summary(ref,width,entries,legend,native_legend=None):
                "series":headers[1:],**_source_summary(p,headers,data),"box":p["box"],
                **({"title":p["title"]} if "title" in p else {}),
                **({"workbook_layout":p["workbook_layout"]} if "workbook_layout" in p else {}),
-               **({"line_styles":p["line_styles"]} if "line_styles" in p else {})} for p,headers,data in entries],
+               **({"line_styles":p["line_styles"]} if "line_styles" in p else {}),
+               **({"markers":p["markers"]} if "markers" in p else {}),
+               **({"legend":"hide"} if p.get("legend")=="hide" else {})} for p,headers,data in entries],
             **({"native_legend":{"position":native_legend["each"] if isinstance(native_legend,dict) else native_legend,
                 **({"scope":"one per chart","panels":[p["id"] for p,_,_ in entries]} if isinstance(native_legend,dict) else {}),
                 "style_source":"chart series","layout":"inside chart; host lays out key and plot"}} if native_legend else {}),
@@ -394,7 +445,7 @@ def build_chart_reference(request,output,spec):
         x,y,pw,ph=diagram_box(p["box"])
         if min(pw,ph)<80:raise ValueError("Panel too small for a chart, labels and native workbook")
         inputs={"id":p["id"],"kind":p["kind"],"axes":p["axes"],"colors":p["colors"],
-                "legend":"hide" if legend else "auto","drawing":{k+"lim":v for k,v in p.get("ranges",{}).items()}}
+                "legend":"hide" if legend else p.get("legend","auto"),"drawing":{k+"lim":v for k,v in p.get("ranges",{}).items()}}
         xy_data=None
         if p.get("workbook_layout")=="source_columns":
             from shared_axis_xy import SharedAxisXY
@@ -403,7 +454,7 @@ def build_chart_reference(request,output,spec):
             from shared_axis_xy import IndependentAxisXY
             chart_shape=_chart(c,inputs,header,None,pw,ph,xy_data=IndependentAxisXY(header[0]),xy_rowsets=rows)
         else:
-            chart_shape=_chart(c,inputs,header,np.array(rows),pw,ph,xy_data=xy_data)
+            chart_shape=_chart(c,inputs,header,np.array(rows,dtype=object if p["kind"]=="category_line" else None),pw,ph,xy_data=xy_data)
         chart_shape.left,chart_shape.top=round(x*U),round(y*U)
         chart_shape.width,chart_shape.height=round(pw*U),round(ph*U)
         chart=chart_shape.chart
@@ -454,19 +505,24 @@ def build_chart_reference(request,output,spec):
                     run.font.name="Arial";run.font.size=Pt(body_pt);run.font.bold=False
                     run.font.color.rgb=RGBColor.from_string("202020")
             normalize_runs(frame._txBody,braced=True)
-        if p["kind"] in ("line","line_symbol"):
+        if p["kind"] in ("line","line_symbol","category_line"):
             for series,dash in zip(chart.series,_line_styles(p),strict=True):
                 series.format.line.width=Pt(line_pt)
                 if "line_styles" in p:_apply_dash(series.format.line,dash)
-        if p is panels[0][0] and p["kind"] in ("line_symbol","scatter"):
+        if "markers" in p:
+            from pptx.enum.chart import XL_MARKER_STYLE
+            for series,marker in zip(chart.series,p["markers"],strict=True):
+                series.marker.style=XL_MARKER_STYLE[marker.upper()]
+        if p is panels[0][0] and p["kind"] in ("line_symbol","scatter","category_line"):
             marker_pt=chart.series[0].marker.size
         set_semantic_metadata(chart_shape,{"id":p["id"],"role":"quantitative_chart",**_binding(p)})
         if p.get("frame","axes")=="axes":
             frame=chart_shape.chart._chartSpace.chart.plotArea
             for prop in frame.xpath("./c:spPr"):frame.remove(prop)
-        mark=c.text(p["id"]+" / panel mark",p["mark"],x,y,pw*.13,ph*.095,
-                    size=style.get("mark_pt",body_pt*1.34),bold=True,font_name="Arial")
-        set_semantic_metadata(mark,{"id":p["id"]+"_mark","role":"panel_mark"})
+        if p["mark"]:
+            mark=c.text(p["id"]+" / panel mark",p["mark"],x,y,pw*.13,ph*.095,
+                        size=style.get("mark_pt",body_pt*1.34),bold=True,font_name="Arial")
+            set_semantic_metadata(mark,{"id":p["id"]+"_mark","role":"panel_mark"})
     if legend:
         x,y,lw,lh=diagram_box(legend);p,header,_=panels[0]
         slot=lw/(len(header)-1)
@@ -489,7 +545,7 @@ def build_chart_reference(request,output,spec):
         verified = verify_chart_tables(deck,panels)
         report=_summary(ref,width,panels,legend,spec["chart_figure"].get("native_legend"))
         report.update(sha256=ref["sha256"],figure_sha256=sha256(deck.read_bytes()).hexdigest(),
-                      reference_image_used=False,split_editable=True,delivery_status="draft_pending_visual_review",
+                      reference_image_used=False,split_editable=all(s["editable_leaves"]>=2 for s in audit["slides"] if not s["hidden"]),delivery_status="draft_pending_visual_review",
                       powerpoint_validation="not_run",visual_validation="not_run",
                       data_boundary="Supplied numerical tables only. Excel workbooks embedded; no Origin OLE or inferred points.")
         report.update(region_px=[0,0,*ref["size_px"]],
@@ -497,7 +553,9 @@ def build_chart_reference(request,output,spec):
                                       for p,_,_ in panels},
                       delivery_boundary={"mode":"Native","chart_count":len(panels),
                                          "reference_image_used":False,"rendered_components":[]},
-                      native_workbook_readback=verified, numeric_precision=precision_scope(), objects=[],powerpoint_review=None,
+                      native_workbook_readback=verified, numeric_precision=({**precision_scope(),
+                          "source_decimal_distinctions":"verified for numerical responses/XY axes; literal categories and empty positions checked separately"}
+                          if any(p["kind"]=="category_line" for p,_,_ in panels) else precision_scope()), objects=[],powerpoint_review=None,
                       review_required=["Compare native chart labels, frame spacing, data and legend against the reference"],
                       quality_gate={"visual_risks":[],"label_feedback":{"status":"not_run"},
                                     "scientific_fidelity":"supplied data and chart caches verified; visual review required"})
@@ -539,6 +597,16 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                     book.active.max_row != len(rows)+1 or book.active.max_column != len(header) or
                     book.active["A1"].value != x_title):
                 raise ValueError("Shared-X workbook header or table shape differs from its source binding")
+            if p["kind"]=="category_line":
+                from pptx.enum.chart import XL_CHART_TYPE,XL_MARKER_STYLE
+                if (book.sheetnames!=["Sheet1"] or book.active["A1"].value!=header[0] or
+                        book.active.max_row!=len(rows)+1 or book.active.max_column!=len(header) or
+                        chart.chart_type!=XL_CHART_TYPE.LINE_MARKERS or
+                        chart._chartSpace.xpath(".//c:dispBlanksAs/@val")!=["gap"] or
+                        (p.get("legend")=="hide" and chart.has_legend)):
+                    raise ValueError("Category header, native chart type or missing-value display policy changed")
+                if "markers" in p and [s.marker.style for s in chart.series]!=[XL_MARKER_STYLE[k.upper()] for k in p["markers"]]:
+                    raise ValueError("Native category markers differ from reviewed series identities")
             seen = [[{}, {}], [{}, {}]]  # X / response; independently workbook / cache
             for n,series in enumerate(chart.series,1):
                 if independent:
@@ -547,6 +615,11 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                         raise ValueError("An independent XY series cannot share a source X column")
                 ct="{http://schemas.openxmlformats.org/drawingml/2006/chart}"
                 label_formula=series._element.findtext(ct+"tx/"+ct+"strRef/"+ct+"f")
+                if p["kind"]=="category_line":
+                    from openpyxl.utils.cell import get_column_letter
+                    category_yc=get_column_letter(n+1)
+                    if label_formula!=f"Sheet1!${category_yc}$1":
+                        raise ValueError("Category series label is not bound to its own column")
                 if independent:
                     from openpyxl.utils.cell import get_column_letter
                     xc, yc = get_column_letter(2*n-1), get_column_letter(2*n)
@@ -561,10 +634,15 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                 label_sheet,label_cell=label_formula.split("!",1)
                 if book[label_sheet.strip("'")][label_cell.replace("$","")].value != header[n]:
                     raise ValueError("Native workbook series label differs from chart cache")
-                keys=("cat","val") if p["kind"]=="column" else ("xVal","yVal")
+                categorical=p["kind"] in ("column","category_line")
+                keys=("cat","val") if categorical else ("xVal","yVal")
                 for role,col in zip(keys,(0,n),strict=True):
                     ref=series._element.xpath("./c:"+role+"/*")[0]
                     formula=ref.findtext(ct+"f")
+                    if p["kind"]=="category_line":
+                        wanted_column="A" if role=="cat" else category_yc
+                        if formula!=f"Sheet1!${wanted_column}$2:${wanted_column}${len(rows)+1}":
+                            raise ValueError("Category series is not bound to its own source column")
                     if independent:
                         target = xc if role=="xVal" else yc
                         if formula != f"Sheet1!${target}$2:${target}${1+len(rows)}":
@@ -583,10 +661,19 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                         if ref.tag!=ct+"numRef" or count_node is None or count_node.get("val")!=str(len(rows)):
                             raise ValueError("Independent XY cache count differs from its source")
                     pts=ref.findall("./*/"+ct+"pt")
-                    if [int(v.get("idx")) for v in pts]!=list(range(len(rows))):
+                    expected_indices=[i for i,row in enumerate(rows) if not (p["kind"]=="category_line" and role=="val" and row[col] is None)]
+                    if [int(v.get("idx")) for v in pts]!=expected_indices:
                         raise ValueError("Chart cache indices changed")
-                    for data_row,cell,pt in zip(rows,actual,pts,strict=True):
-                        wanted=data_row[1 if independent and col else col]
+                    if p["kind"]=="category_line":
+                        count_node=ref.find("./*/"+ct+"ptCount")
+                        if count_node is None or count_node.get("val")!=str(len(rows)):
+                            raise ValueError("Category cache length differs from original stages")
+                    by_idx={int(v.get("idx")):v for v in pts}
+                    for i,(data_row,cell) in enumerate(zip(rows,actual,strict=True)):
+                        wanted=data_row[1 if independent and col else col];pt=by_idx.get(i)
+                        if p["kind"]=="category_line" and role=="val" and wanted is None:
+                            if cell is not None or pt is not None:raise ValueError("Missing observation was replaced")
+                            continue
                         if role=="cat" and isinstance(wanted,str):
                             if cell!=wanted or pt.findtext(ct+"v")!=wanted or ref.tag!=ct+"strRef":
                                 raise ValueError("Native text category differs in workbook or chart cache")
