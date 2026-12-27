@@ -52,11 +52,11 @@
 | 规划中（planned）能力数 | 9 |
 | 实现文件缺失数（能力 implementation 列表） | 0 |
 | 声明路由数（task_router.ROUTES） | 46 |
-| 内联路由数（_local_route/_route_uncached） | 13 |
+| 内联路由数（_local_route/_route_uncached） | 14 |
 | route_task 顶层路由数 | 1 |
 | 仅建议回退（不可执行）路由数 | 1 |
-| 可执行路由总数 | 60 |
-| run_request 可接受的路由数 | 60 |
+| 可执行路由总数 | 61 |
+| run_request 可接受的路由数 | 61 |
 | 可被执行器接受但未在路由清单发现的路由数 | 0 |
 | 有派发分支但不可执行的路由数 | 0 |
 | 可执行但缺派发分支的路由数 | 0 |
@@ -70,9 +70,9 @@
 | 档位 B（经执行链间接导入）能力数 | 57 |
 | 档位 C（仅直接脚本）能力数 | 7 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
-| 路由执行链传递导入闭包脚本数 | 399 |
-| scripts 目录 Python 文件数 | 442 |
-| 未被任何能力 implementation 收录的脚本数 | 216 |
+| 路由执行链传递导入闭包脚本数 | 406 |
+| scripts 目录 Python 文件数 | 449 |
+| 未被任何能力 implementation 收录的脚本数 | 223 |
 | science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->
 
@@ -136,7 +136,7 @@
 | `template_style` | `scripts/template_profile.py` | ROUTES | 原生/文件；source, roles JSON or profile JSON, destination（按源后缀绑定 learn/apply/check/learn-apply；reuse-master 另需 allow_host） | L584: template_profile | 2 / 15 | 新增（WS14）：C102 从参考 PPT/POTX 学习统一字段并套用；冲突需 overrides，不写文件 |
 | `vesta_batch_si` | `scripts/vesta_si.py` | ROUTES | 宿主；source, destination, allow_host | L840: vesta_si | 8 / 1 | WS14：primary 改为实际执行的 vesta_si；vesta_plan（生成 job）列 secondary |
 | `word_document_revision` | `scripts/manuscript_objects.py` | ROUTES | 原生/文件；source, changes, destination | L522: manuscript_objects | 11 / 1 | primary 未被能力收录；capability_ids=C016+C126（WS14） |
-| `analysis_jobs_prepare` | `scripts/origin_analysis.py` | inline | 原生/文件；已明确的数值 jobs JSON 及工程内本地表、全新输出目录，无需 host | L1043: analysis_handoff（复用 origin_analysis.analyze） | 13 / 0 | C017+C121：分析报告、派生表和可迁移建图 request.json；不称已完成原生建图 |
+| `analysis_jobs_prepare` | `scripts/origin_analysis.py` / `scripts/condition_mean.py` | inline | 原生/文件；数值 jobs JSON 或明确源表、条件、指标及所需交付，无需 host | `analysis_handoff` / `condition_mean.run` | tests/test_condition_mean.py、tests/test_grouped_condition_slide.py | 一般 jobs 生成分析交接；明确双组均值请求可实际输出原生 PPT 柱状图及可编辑统计表，不称作 Origin 原生图 |
 | `chemdraw_revision` | `scripts/chemdraw_update.py` | inline | 宿主；source, cdx, changes, destination, allow_host | L645: check_chemdraw, chemdraw_update | 4 / 0 |  |
 | `figure_source_inspection` | `scripts/pptx_object_inventory.py` （其它源图意图保留 `scripts/origin_figures.py`） | inline | 只读；source | L1081: edit_native, origin_figures, pptx_object_inventory | 6 / 1 | 统一 CLI 接收只读 PPTX 盘点；仅凭包内结构不推断 Origin 分组、数据或宿主激活。其它既有源图意图仍分别派发。 |
 | `image_placement` | `scripts/graphical_abstract.py` | route_task | 原生/文件；source, destination | L834: graphical_abstract | 3 / 1 |  |
@@ -145,6 +145,7 @@
 | `origin_peer_style` | `scripts/origin_peer_style.py` | inline | 目标 OPJU、明确同类 peers（独立原生文件或同页唯一名称）、新 OPJU、allow_host | 实测有效绘图区和字号/线宽，保持原有数据分组 | tests/test_peer_sync_entry.py | 返回整页放置尺寸，不写回原 PPT 或以占位尺寸作规范 |
 | `word_xanes_briefing` | `scripts/word_xanes_report.py` | inline | 主文与 SI DOCX、共享能量轴 XANES、明确谱数/单位和新目录 | 只读核查 + 半高交点 + 原生 XY 图与表 | tests/test_word_xanes_report.py | 完整证据另存；可选私有 PowerPoint 验证，不启动 Word/Origin |
 | `xanes_report` | `scripts/origin_spectra.py` | inline | 只读；有明示轴单位的能量/吸收表 | raw_xanes_report → xanes_zoom | tests/test_xanes_report_workflow.py | 不启动 Origin；局部白线 FWHM 未独立解析时不报告数值 |
+| `xrd_candidate_report` | `scripts/xrd_readonly.py` | inline | 只读；单份实测扫描、明确候选物相与辐射参数 | `xrd_readonly.run` → stdout | tests/test_xrd_readonly_entry.py | 不生成图稿、不启动宿主；候选匹配不等于物相确证 |
 | `xrd_peak_figure` | `scripts/xrd_pipeline.py` | inline | 实测 2θ/强度、候选物相、辐射、新目录 | identify_scan → 原生 XY 图及点绑定 hkl | tests/test_xrd_native_chart.py | 无宿主；非 Origin OLE，无自动物相确证 |
 | `origin_lens` | `scripts/origin_lens.py` | inline | 宿主；source, destination, allow_host；可选 reference | L731: origin_lens, route_support | 7 / 6 |  |
 | `origin_pie` | `scripts/origin_pie.py` | inline | 宿主；source, destination, allow_host | L781: origin_pie | 1 / 0 |  |
