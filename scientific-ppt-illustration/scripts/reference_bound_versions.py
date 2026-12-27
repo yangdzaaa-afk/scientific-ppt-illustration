@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Execute exactly two reviewed scalar edits, on actual saved Native reference decks."""
+"""Execute one or two reviewed scalar edits, on actual saved Native reference decks."""
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -11,7 +11,7 @@ from lxml import etree as E
 
 from cli_runtime import publish_new_directory
 from edit_native import N, patch_pptx, read_inventory
-from reference_version_chain import intent
+from reference_version_chain import intent, pair_intent
 
 
 def require(yes, message):
@@ -35,12 +35,12 @@ def _json(raw):
     return json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
 
 
-def _step(s, i):
+def _step(s, i, *, pair=False):
     require(isinstance(s, dict) and set(s)=={"version","from","semantic_id","name","field","before","after"}, "Specify exactly one named scalar change per step")
     require(s["version"]==f"version_{i}" and s["from"] in (["version_1"] if i==2 else ["version_1","version_2"]), "Invalid earlier parent version")
     for k in ("name","semantic_id","before","after","field"):
         require(isinstance(s[k],str), k+" must be text")
-    require(re.fullmatch(r"[A-Za-z][A-Za-z0-9_.-]{0,63}",s["semantic_id"]), "Require a literal authored Scene IR id")
+    require(re.fullmatch(r"[\w][\w .-]{0,63}" if pair else r"[A-Za-z][A-Za-z0-9_.-]{0,63}",s["semantic_id"]), "Require a literal authored Scene IR id")
     def simple(v):
         return v==v.strip() and re.fullmatch(r"[\w -]{1,40}",v)
     require(simple(s["name"]) and s["before"]!=s["after"], "Require a simple literal name and an actual change")
@@ -67,17 +67,66 @@ def wording(steps, scope, zh=False):
             " version, "+phrase(steps[1])+". "+("Return all three files." if scope=="all_three" else "Return only the final deck."))
 
 
+def _authorize_pair(request, raster_name, step, scope):
+    """Match only the one genuine edit clause; the original producer is reviewed and hash-bound."""
+    parsed=pair_intent(request,raster_name,include_edit=True)
+    require(parsed and parsed[1]==scope and parsed[0][0]["input_from"]=="reviewed_reference_plan"
+            and parsed[0][1]["input_from"]==step["from"],"Unresolved reference, parent or delivery scope; no files written")
+    producer=parsed[0][0]["request"]
+    # Check every explicit filename, including names inside quotes and in Chinese.
+    # The attachment may also be identified as 'this figure' without a filename.
+    rest=re.sub(r'(?:^|(?<=[^\w.-])|(?<=按)|(?<=据)|(?<=将)|(?<=把))'+re.escape(raster_name)+r'(?![A-Za-z0-9_-]|\.[A-Za-z0-9])',' ',producer,flags=re.I)
+    require(not re.search(r'\.(?:png|jpe?g)(?![A-Za-z0-9_])',rest,re.I),"The literal request names a different raster")
+    # A reviewed scene is not authority to omit unknown original-stage actions.
+    # Restrict the producer's remaining words to reference reconstruction;
+    # edit and delivery verbs belong to the separately matched clauses below.
+    en=set("please recreate rebuild remake reconstruct reproduce redraw make the a an this my attached supplied provided reference figure image diagram slide as from into of in to one single use shapes and text editable fully native powerpoint ppt pptx matching match its original appearance style layout faithfully exactly".split())
+    zh=r"请|按|根据|照着|参照|把|将|这张|所附|提供的|参考图|附图|图像|图片|这幅|图示|图|原样|忠实|重建|重绘|复刻|重画|为|成|可编辑|的|原生|保持原貌"
+    for token in re.findall(r'[A-Za-z]+|[\u3400-\u9fff]+|[^\s.,;:!，。；：！“”「」"\']',rest):
+        require(token.casefold() in en or re.fullmatch('(?:'+zh+')+',token),
+                "Unbound original-stage wording; require only reference reconstruction")
+
+    def literal(value):
+        # Names and text are case-sensitive even though English command verbs are not.
+        v='(?-i:'+re.escape(value)+')'
+        return '(?:'+v+'|"'+v+'"|“'+v+'”|「'+v+'」|'+ "'"+v+"')"
+    n=literal(step["name"]); old=step["before"]; new=step["after"]
+    clause=parsed[0][1]["edit_clause"].strip(); zh=not clause[:1].isascii()
+    if zh:
+        prop=r'填充(?:颜?色)?' if step["field"]=='fill_rgb' else r'(?:文字|文本|标签文字)'
+        before,after=('#'+old,'#'+new) if step["field"]=='fill_rgb' else (literal(old),literal(new))
+        change=r'(?:只|仅)?(?:把|将)\s*(?:现有|已命名的|名为)?(?:原生)?(?:对象|图形|标签)?\s*'+n+r'\s*(?:的)?'+prop+r'\s*(?:(?:从|由)\s*'+before+r'\s*)?(?:改为|改成|更改为|换成|替换为)\s*'+after
+        keep=r'(?:[，,；;。]\s*(?:其他|其余)(?:内容|对象|元素|部分)?(?:均|都)?(?:保持)?(?:不变|不动))?'
+    else:
+        prop=r'(?:solid\s+)?fill(?:\s+colou?r)?' if step["field"]=='fill_rgb' else r'(?:label\s+text|text|label)'
+        before,after=('#'+old,'#'+new) if step["field"]=='fill_rgb' else (literal(old),literal(new))
+        target=r'(?:(?:(?:named|native)\s+){0,2}(?:object|shape)\s+)?'+n
+        obj=r'(?:the\s+)?(?:'+prop+r'\s+(?:of\s+(?:the\s+)?)?'+target+'|'+target+r"(?:['’]s)?\s+"+prop+')'
+        op=r'(?:changing|recolou?ring)' if step["field"]=='fill_rgb' else r'(?:changing|renaming|replacing)'
+        change=op+r'\s+(?:(?:just|only)\s+)?'+obj+r'\s+(?:from\s+'+before+r'\s+)?(?:to|with)\s+'+after
+        stated=r'in\s+which\s+the\s+only\s+change\s+is\s+'+obj+r'\s*[:,;]\s*(?:set|change)\s+it\s+(?:from\s+'+before+r'\s+)?to\s+'+after
+        change='(?:'+change+'|'+stated+')'
+        keep=r'(?:[.;,]\s*(?:please\s+)?(?:keep|leave)\s+(?:everything else|all other (?:objects|elements)|the rest)\s+(?:unchanged|as is))?'
+    require(re.fullmatch(change+keep+r'\s*[.。！!]?\s*',clause,re.I),
+            "Unbound scalar edit: require the exact object and requested RGB/text; extra actions or unsupported wording are not executed")
+
+
 def _bind(request, image, plan, binding):
     b=_json(binding)
     require(isinstance(b,dict) and set(b)=={"schema","image_sha256","reviewed_plan_sha256","request_sha256","deliver","steps"} and b["schema"]=="reviewed-native-versions-v1", "Expected reviewed-native-versions-v1 bindings")
     require((b["image_sha256"],b["reviewed_plan_sha256"],b["request_sha256"])==(digest(image[1]),digest(plan[1]),digest(request.encode())), "Reference image, reviewed plan or literal request hash conflict")
     steps=b["steps"]; scope=b["deliver"]
-    require(scope in ("all_three","final_only") and isinstance(steps,list) and len(steps)==2,"Provide a resolved output scope and two edits")
+    require(isinstance(steps,list) and len(steps) in (1,2),"Provide one or two reviewed scalar edits")
+    pair=len(steps)==1
+    require(scope in (("original_and_second","final_only") if pair else ("all_three","final_only")),"Output count does not match the authored edit steps")
     for i,s in enumerate(steps,2):
-        _step(s,i)
-    require(request in (wording(steps,scope),wording(steps,scope,zh=True)), "Request wording does not exactly authorize the bound names, values, parent and delivery scope")
-    parsed=intent(request)
-    require(parsed and parsed[1]==scope and parsed[0][-1]["input_from"]==steps[1]["from"],"Unresolved or conflicting delivery/parent; no files written")
+        _step(s,i,pair=pair)
+    if pair:
+        _authorize_pair(request,image[0].name,steps[0],scope)
+    else:
+        require(request in (wording(steps,scope),wording(steps,scope,zh=True)), "Request wording does not exactly authorize the bound names, values, parent and delivery scope")
+        parsed=intent(request)
+        require(parsed and parsed[1]==scope and parsed[0][-1]["input_from"]==steps[1]["from"],"Unresolved or conflicting delivery/parent; no files written")
     spec=_json(plan[1]); require(isinstance(spec,dict) and spec.get("source")==image[0].name and spec.get("sha256")==b["image_sha256"],"Reviewed scene does not bind this exact image")
     require(spec.get("delivery_mode")=="Native" and spec.get("visual_review") is False and not spec.get("embed_reference"),"A reviewed Native host-free scene plan with visual_review=false is required")
     require(set(spec)<= {"source","sha256","scene_ir","width_mm","region_px","review_regions","delivery_mode","require_split","embed_reference","visual_review","style_policy"},"Only a standalone reviewed scene is supported")
@@ -131,7 +180,8 @@ def run(request, sources, bindings, output=None, *, execute=False):
     require(len(set(p))==3 and p[0].suffix.lower() in {".png",".jpg",".jpeg"} and all(x.suffix.lower()==".json" for x in p[1:]),"Expected distinct image, reviewed plan and binding JSON")
     data=tuple(_read(f,cap) for f,cap in zip(p,(20<<20,2<<20,32<<10)))
     b=_bind(request,(p[0],data[0]),(p[1],data[1]),data[2])
-    versions=["version_1","version_2","version_3"] if b["deliver"]=="all_three" else ["version_3"]
+    work_versions=["version_1",*(step["version"] for step in b["steps"])]
+    versions=work_versions[-1:] if b["deliver"]=="final_only" else work_versions
     if not execute:
         require(output is None,"Planning does not take a destination")
         return {"status":"planned_not_executed","deliver":versions,"steps":b["steps"],"boundary":"Actual saved target state and package integrity checked during execution."}

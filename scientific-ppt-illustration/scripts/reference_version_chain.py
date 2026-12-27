@@ -105,12 +105,19 @@ def pending(request):
 
 # A shorter pair is not an instance of the three-copy grammar. Match only an
 # affirmative artifact boundary plus a concrete edit, never arbitrary "then".
-_PAIR_EN = re.compile(r'(?:[.;!]\s*|\s+and\s+)(?P<next>(?:then|next),?\s+(?:please\s+)?(?:make|create|save|provide|deliver)\s+(?:a|the)\s+(?:separate\s+)?second\s+(?:version|copy|deck|file)\s+(?:by\s+)?(?:changing|recolou?ring|renaming|moving|resizing|shortening|rotating|replacing)\b)', re.I)
-_PAIR_ZH = re.compile(r'[，,；;。！!]\s*(?P<next>(?:然后|接着|随后|再)(?:再)?(?:制作|做|生成|另存)(?:一份|一个)?第二(?:版|份(?:文件|副本))[，,：:]\s*(?:只|仅)?(?:把|将|修改|更改|移动|替换|缩短|旋转|调整))')
+_PAIR_EN = re.compile(r'(?:[.;!]\s*|\s+and\s+)(?P<next>(?:then|next),?\s+(?:please\s+)?(?:make|create|save|provide|deliver)\s+(?:a|the)\s+(?:separate\s+)?second\s+(?:version|copy|deck|file)\s+(?:by\s+)?(?P<action>changing|recolou?ring|renaming|moving|resizing|shortening|rotating|replacing|in\s+which\s+the\s+only\s+change\s+is)\b)', re.I)
+_PAIR_ZH = re.compile(r'[，,；;。！!]\s*(?P<next>(?:然后|接着|随后|再)(?:再)?(?:制作|做|生成|另存)(?:一份|一个)?第二(?:版|份(?:文件|副本))[，,：:]\s*(?P<action>(?:只|仅)?(?:把|将|修改|更改|移动|替换|缩短|旋转|调整)))')
 _PAIR_OTHER = re.compile(r'\b(?:third|fourth|instead|cancel|unless|if|hypothetical|example|later|optional)\b|[?？]|第三版|第四版|如果|取消|示例|日后|(?:[.;!]\s*|\band\s+)(?:then|next)\b|[。；！]\s*(?:然后|接着|随后)', re.I)
 
+# Only an explicit terminal deliverable clause can be removed from the edit
+# instruction. Never discard extra prose or extra edits after it.
+_PAIR_FINAL_EN = re.compile(r'(?:[.;!,]\s*|\band\s+)(?:please\s+)?(?:return|provide|deliver|send(?:\s+me)?)\s+(?:only|just)\s+(?:the\s+)?(?:final|revised|edited|second)\s+(?:file|copy|deck|version)\s*[.!]?\s*$',re.I)
+_PAIR_FINAL_ZH = re.compile(r'[，,。；;！!]\s*(?:最后[，,]?)?(?:请)?(?:只|仅)(?:需|要)?(?:交付|返回|给我|提供|发给我)(?:最终(?:版|版本)|最后一版|第二版|修改版|修改后的版本)(?:\s*(?:PPTX?|文件))?\s*[。！!]?\s*$',re.I)
+_PAIR_BOTH_EN = re.compile(r'(?:[.;!,]\s*|\band\s+)(?:please\s+)?(?:return|provide|deliver|send(?:\s+me)?)\s+(?:(?:both|(?:the\s+)?two)\s+(?:copies|decks|versions|files)|both\s+(?:the\s+)?(?:original|unchanged\s+reconstruction)\s+and\s+(?:the\s+)?(?:second|revised|edited)\s+(?:copy|file|version|deck))\s*[.!]?\s*$',re.I)
+_PAIR_BOTH_ZH = re.compile(r'[，,。；;！!]\s*(?:最后[，,]?)?(?:请)?(?:分别)?(?:交付|返回|给我|提供|发给我)(?:这)?(?:两|2)(?:份文件|个版本|份副本|版)\s*[。！!]?\s*$')
 
-def pair_intent(request, raster_name):
+
+def pair_intent(request, raster_name, *, include_edit=False):
     """For a named reference and requested second copy, keep work and deliveries separate."""
     from route_support import unquoted_text
     if not isinstance(request,str) or len(request)>4096:
@@ -121,7 +128,7 @@ def pair_intent(request, raster_name):
     if not m:
         return None
     i=m.start('next'); producer=s[:i]; tail=s[m.end():]
-    named=bool(re.search(r'(?<![\w.-])'+re.escape(raster_name)+r'(?![\w.-])',producer,re.I)) if not zh else raster_name in producer
+    named=bool(re.search(r'(?<![\w.-])'+re.escape(raster_name)+r'(?![\w-]|\.[A-Za-z0-9])',producer,re.I)) if not zh else raster_name in producer
     if zh:
         if (not all(re.search(p,producer,re.I) for p in ('可编辑','PowerPoint|PPTX?','重建|重绘|复刻|重画'))
                 or not (named or re.search('参考图|这张图',producer))
@@ -138,7 +145,7 @@ def pair_intent(request, raster_name):
     # different explicitly named raster to the attachment.
     names=re.findall(r'(?<![\w.-])([\w.-]+\.(?:png|jpe?g))(?=$|[^\w-])',producer,re.I) if not zh else []
     mismatched=any(name.casefold()!=raster_name.casefold() for name in names)
-    final=(_ZFINAL if zh else _FINAL).search(tail)
+    final=(_PAIR_FINAL_ZH if zh else _PAIR_FINAL_EN).search(tail) or (_ZFINAL if zh else _FINAL).search(tail)
     restricted=(_ZRESTRICT if zh else _RESTRICT).search(tail)
     withdrawn=re.search(r"\b(?:do not|don['’]t|never)\s+(?:actually\s+)?(?:make|create|write|produce)\b|(?:不要|不用|不必)(?:再)?(?:生成|制作|另存)",tail,re.I)
     if mismatched or _PAIR_OTHER.search(producer) or _PAIR_OTHER.search(tail) or withdrawn:
@@ -147,5 +154,10 @@ def pair_intent(request, raster_name):
         scope='final_only'
     elif restricted or re.search(r'\b(?:only|just)\s+(?:one|two|three|[123])\s+(?:files?|versions?|copies)\b|\b(?:three|four|[34])\s+(?:files|versions|copies)\b|(?:三|四|[34])份文件',tail,re.I):
         scope='confirm_requested_files'
+    end=len(request)
+    if include_edit:
+        closing=final if scope=='final_only' else (_PAIR_BOTH_ZH if zh else _PAIR_BOTH_EN).search(tail)
+        if closing: end=m.end()+closing.start()
     return ([dict(request=request[:i].strip(),route='reference_figure_reconstruction',version='version_1',input_from='confirm_named_reference' if mismatched else 'reviewed_reference_plan'),
-             dict(request=request[i:].strip(),route='figure_local_revision',version='version_2',input_from='version_1')],scope)
+             dict(request=request[i:].strip(),route='figure_local_revision',version='version_2',input_from='version_1',
+                  **({'edit_clause':request[m.start('action'):end]} if include_edit else {}))],scope)

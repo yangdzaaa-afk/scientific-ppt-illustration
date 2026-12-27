@@ -1529,10 +1529,11 @@ def _describe_source(plan, args=None):
             if stages[0].get("input_from") == "confirm_named_reference":
                 plan["route"]["support"]["missing_inputs"] = ["The named reference does not match the supplied raster; confirm the source before creating either version."]
         elif scope == "final_only":
-            plan["route"]["support"]["missing_inputs"] = ["Only the final edited copy is requested; build from the saved intermediates, not the unedited original. / 只交付最终版，但必须先完成中间修改。"]
+            plan["route"]["support"]["missing_inputs"] = (["Only the revised copy is requested; edit the saved original and deliver version_2 only. / 先编辑已保存的原稿，仅交付第二版。"] if len(stages)==2 else ["Only the final edited copy is requested; build from the saved intermediates, not the unedited original. / 只交付最终版，但必须先完成中间修改。"])
         plan["route"]["parameters"] = {"unbound_stages": stages, "state": "explicit_interstep_binding_required",
                                        "delivery_scope": scope,
-                                       **({"bounded_execution_guide": "references/reviewed-reference-versions.md"} if len(stages)==3 else {})}
+                                       **({"bounded_execution_guide": "references/reviewed-reference-versions.md"} if len(stages)==3 else {}),
+                                       **({"optional_pair_binding_guide":"references/reviewed-reference-versions.md"} if len(stages)==2 and scope in ("original_and_second","final_only") else {})}
         return
     if plan.get("unsupported_chain") and plan["route"]["route"] == "scene_workflow":
         # The executor refuses these exact unbound stages before inspecting or
@@ -2252,7 +2253,7 @@ def main(argv=None):
     parser.add_argument("--brief", action="store_true", help="show only relevant entries or execution results")
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--output", type=Path, help="new candidate path or new output directory")
-    parser.add_argument("--version-bindings",type=Path,help="reviewed-native-versions-v1: bind the two exact edits and delivery scope")
+    parser.add_argument("--version-bindings",type=Path,help="reviewed-native-versions-v1: bind one or two exact scalar edits and the delivery scope")
     parser.add_argument("--operations", type=Path, help="edit_native operations JSON list")
     parser.add_argument("--allow-host", action="store_true", help="permit trusted linked, talk, Origin, ChemDraw edits or VESTA jobs")
     parser.add_argument("--assemble", action="store_true", help="assemble field, microscopy or 3-D panels into a PPTX bundle")

@@ -18,6 +18,22 @@ def origin_text(value):
                    for part, level in scientific_segments(value))
 
 
+def grouped_long_names(headers):
+    """The literal native worksheet names used by a source-order linked group legend."""
+    names = [origin_text(header) for header in headers]
+    by_name = {}
+    for col, name in enumerate(names[1:], 2):  # X is not a series in the legend.
+        if name in by_name:
+            earlier = by_name[name]
+            raise ValueError(
+                f"源表第 {earlier} 列 {headers[earlier-1]!r} 和第 {col} 列 {headers[col-1]!r} "
+                f"会写入同一 Origin 系列长名称 {name!r}；请核对实验身份并在副本使用可区分的表头。"
+                "不会按颜色、列号或数值猜测或重命名系列。"
+            )
+        by_name[name] = col
+    return names
+
+
 def check_workbook_readings(rows, sheet, first_row, columns=None):
     """A native Excel logical is not a measured 0/1; inspect before NumPy coercion."""
     for num, row in enumerate(rows, first_row):
@@ -97,6 +113,7 @@ def table(path, item, *, _polar_prepared=False):
             raise ValueError("原生曲线组发现重复的显示表头；请提供可区分各实测条件的源系列名。")
         if any(not name.strip() for name in headers):
             raise ValueError("原生曲线组的每一列都需要非空表头；不猜测原始系列名。")
+        grouped_long_names(headers)  # distinct source spellings can encode to one native legend label
     if path.suffix.lower() == ".xlsx":
         check_workbook_readings(rows, sheet, h if matrix else h+1)
     data = np.asarray(rows, dtype=np.float64)

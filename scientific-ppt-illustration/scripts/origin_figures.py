@@ -1653,7 +1653,7 @@ def compare(before, after, *, preserve=False, edited=()):
 def _check_embedded_line_group(op, graph, panel, bound):
     """Strict check only for an explicitly requested new shared-X grouped OLE bundle."""
     from openpyxl.utils import get_column_letter
-    from origin_native import origin_text
+    from origin_native import grouped_long_names
     from origin_legend import legend_rows
     table=bound["table"]; cols=table["columns"]
     expected=["PanelData_"+get_column_letter(i) for i in range(2,len(cols)+1)]
@@ -1662,8 +1662,9 @@ def _check_embedded_line_group(op, graph, panel, bound):
             or group.get("datasets")!=expected or len(group.get("colors",[]))!=len(expected)
             or panel.get("sheet")!=table.get("sheet") or panel["check"].get("numbers_sha256")!=table["numbers_sha256"]):
         raise ValueError("Embedded grouped curve source, data or series binding differs from the declared table")
+    long_names=grouped_long_names(cols)  # stale bindings must not corroborate two identical legend names
     sheet=op.find_sheet("w","[PanelData]1")
-    if sheet is None or list(sheet.get_labels("L"))!=[origin_text(k) for k in cols]:
+    if sheet is None or list(sheet.get_labels("L"))!=long_names:
         raise ValueError("Embedded graph does not expose the original PanelData worksheet and source long names")
     graph.activate();layer=graph[0];layer.activate()
     label=layer.label("Legend")

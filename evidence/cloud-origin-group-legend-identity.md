@@ -1,0 +1,9 @@
+# Distinct measured columns must remain distinct linked Origin legend entries
+
+On base `70ffdea26b0b6fe70a52c9dd7a03a071f937d499`, the actual host-free CLI accepted the synthetic Y headers `Stage₁` and `Stage_{1}` in a shared-X line group. The series had different measurements and different planned colors. Yet the exact long-name encoder used by the native writer produces `Stage\-(1)` for both. The original embedded-group check compared the worksheet with that same duplicated expectation. This is a source-identity failure; assigning two dataset letters or colors does not establish two readable legend identities.
+
+The new bound-source check rejects exact native long-name collisions among Y series, names both 1-based source columns, and preserves the input. The embedded-group verifier also refuses such a declared pair. It does **not** reject a plain digit and a subscript, collapse case, merge measurements, synthesize labels or compare the X-axis title as a legend entry.
+
+**Repeat:** `python -m pytest -q scientific-ppt-illustration/tests/test_origin_group_legend_identity.py`. The focused tests exercise the actual CLI with CSV, TSV, and a real multi-sheet XLSX, including a numeric condition with an Excel display mask. A separate pair of base/candidate subprocess replays used identical inputs for 8 cases each (project/bundle × CSV/selected worksheet × collision/distinct). Every collision that previously exposed a bound table now reports the competing names and no table; every distinct control retains column order, palette, row count and the little-endian numeric hash. No source was changed; no OPJU or PPTX was issued.
+
+This is portable evidence of the **actual text encoding used by the writer**, not a font-equivalence proof or an Origin rendering. No native host, OLE activation, saved graph or inset behavior was exercised. Actual Origin and Office save/reopen and interaction remain separate desktop acceptance.
