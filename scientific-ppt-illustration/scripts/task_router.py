@@ -1070,7 +1070,7 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                        "group_curves=require。格式、列角色或其他操作不明时停在待补充，而不是逐线着色。")
     from analysis_handoff import intent as analysis_only, requested_mode as analysis_mode
     if analysis_only(query_text) is not None and "analysis_jobs_prepare" not in blocked:
-        guide = "references/origin-advanced.md" if analysis_mode(query_text)=="replicate_ci" else "references/origin-research.md"
+        guide = {"replicate_ci":"references/origin-advanced.md","tauc":"references/general-scientific-visualization.md"}.get(analysis_mode(query_text),"references/origin-research.md")
         item = {"route":"analysis_jobs_prepare", "primary":"scripts/origin_analysis.py",
                 "documents":(guide,), "secondary":("scripts/analysis_handoff.py",),
                 "verification":"scientific", "required_mode":"metadata_or_manual",

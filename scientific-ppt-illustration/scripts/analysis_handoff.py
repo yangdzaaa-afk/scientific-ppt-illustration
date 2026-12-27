@@ -45,8 +45,13 @@ _REPLICATE_CI = r"(?:计算|报告|输出)(?:重复测量)?均值(?:和|及|与)
 _REPLICATE_HALF = r"(?:用|以)(?:原生y)?误差棒表示(?:区间)?半宽"
 
 
+_TAUC_HEADER=(r"(?:请)?(?:按|按照|根据)(?:这份|该|提供的)?"+_CONFIG+
+              r"(?:对(?:(两|[1-9][0-9]{0,2})(?:片薄膜|个样品))?)?(?:做|执行|计算)tauc变换")
+_TAUC_KEEP=r"(?:按(?:原始|采集)顺序保留重复波长|不(?:拟合|估算|报告)带隙)"
+
 def requested_mode(text):
     compact=''.join(unicodedata.normalize('NFKC',text).lower().split())
+    if re.match(_TAUC_HEADER,compact):return "tauc"
     if re.match(_REPLICATE_HEADER,compact):return "replicate_ci"
     if re.match(_CAL_HEADER,compact):return "calibration"
     if re.match(_LCF_HEADER,compact):return 'xanes_lcf'
@@ -57,6 +62,14 @@ def requested_mode(text):
 
 def check_modes(text, jobs):
     mode=requested_mode(text)
+    if mode=="tauc":
+        compact="".join(unicodedata.normalize("NFKC",text).lower().split())
+        count=re.match(_TAUC_HEADER,compact)[1]
+        if not jobs or any(j["mode"]!="tauc" for j in jobs):
+            raise ValueError("Tauc-only preparation cannot mix in another calculation")
+        if count and (len(jobs)!=int("2" if count=="两" else count) or
+                      len({json.dumps(j["tauc_signal_binding"]) for j in jobs})!=len(jobs)):
+            raise ValueError("Requested specimen count differs from distinct configured Tauc signal bindings")
     if mode=="replicate_ci":
         from decimal import Decimal
         compact="".join(unicodedata.normalize("NFKC",text).lower().split())
@@ -104,13 +117,13 @@ def intent(text):
             return (sum(bool(re.fullmatch(_REPLICATE_CI,v)) for v in clauses)==1
                     and any(re.fullmatch(_BOUNDARY,v) for v in clauses)
                     and all(any(re.fullmatch(p,v) for p in (_REPLICATE_CI,_REPLICATE_HALF,_PRODUCTS,_BOUNDARY)) for v in clauses))
-        header,field={"calibration":(_CAL_HEADER,_CAL_FIELD),"xanes_lcf":(_LCF_HEADER,_LCF_FIELD),"wt_exafs":(_WT_HEADER,_WT_FIELD),"pca":(_PCA_HEADER,_PCA_FIELD),
+        header,field={"tauc":(_TAUC_HEADER,r"(?:分析报告|报告|派生表|绘图请求)"),"calibration":(_CAL_HEADER,_CAL_FIELD),"xanes_lcf":(_LCF_HEADER,_LCF_FIELD),"wt_exafs":(_WT_HEADER,_WT_FIELD),"pca":(_PCA_HEADER,_PCA_FIELD),
                       "xps_peak_track":(_XPS_HEADER,_XPS_FIELD)}[mode]
         tail=re.sub('^'+header,'',t,count=1)
         clauses=[v for v in re.split(r'[,;。]',tail) if v]
         report=rf'(?:保留|输出|保存|导出)(?:派生的)?{field}(?:(?:、|及|和|与){field})*'
         return bool(clauses and any(re.fullmatch(_BOUNDARY,v) for v in clauses)
-                    and all(re.fullmatch(_BOUNDARY,v) or re.fullmatch(report,v) or mode=="xps_peak_track" and (re.fullmatch(_XPS_NO_SHIFT,v) or re.fullmatch(_XPS_CORRECTED,v))
+                    and all(re.fullmatch(_BOUNDARY,v) or re.fullmatch(report,v) or mode=="tauc" and re.fullmatch(_TAUC_KEEP,v) or mode=="xps_peak_track" and (re.fullmatch(_XPS_NO_SHIFT,v) or re.fullmatch(_XPS_CORRECTED,v))
                             or mode=="calibration" and (re.fullmatch(_CAL_CI,v) or re.fullmatch(_CAL_MODEL,v))
                             or mode=="xanes_lcf" and (re.fullmatch(_LCF_UNIT,v) or re.fullmatch(_LCF_AS_IS,v)) for v in clauses))
     if not (re.search(_CONFIG, t) and '分析' in t and
@@ -147,6 +160,7 @@ def inputs(config, supplied=(), *, bind_wt=False):
     xps = {}
     lcf = {}
     calibrations = {}
+    tauc = {}
     replicate_levels = {}
     for job in cfg['jobs']:
         if not isinstance(job, dict) or not isinstance(job.get('mode'), str):
@@ -191,6 +205,9 @@ def inputs(config, supplied=(), *, bind_wt=False):
                 rels.append(rel)
             if len(rels)>256:
                 raise ValueError('Analysis exceeds 256 different source tables')
+        if job["mode"]=="tauc":
+            from spectral_inputs import tauc_inputs
+            tauc[job["id"]]=tauc_inputs(job,config.parent/job["source"])
         from dos_coordinates import location as dos_location
         dos_location(job,cfg)
         from mott_coordinates import location as mott_location
@@ -235,7 +252,7 @@ def inputs(config, supplied=(), *, bind_wt=False):
     declared = [config.parent/p for p in rels]
     if any(Path(x).resolve() not in {f.resolve() for f in declared} for x in supplied):
         raise ValueError('An attached file is not used by the declared analysis jobs')
-    return declared, [{'id':j['id'],'mode':j['mode'], **({'pointwise_confidence':replicate_levels[j['id']]} if j['id'] in replicate_levels else {}), **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {}), **({'lcf_source':lcf[j['id']]} if j['id'] in lcf else {}), **({'calibration_contract':calibrations[j['id']]} if j['id'] in calibrations else {})} for j in cfg['jobs']]
+    return declared, [{'id':j['id'],'mode':j['mode'], **({'tauc_signal_binding':tauc[j['id']]} if j['id'] in tauc else {}), **({'pointwise_confidence':replicate_levels[j['id']]} if j['id'] in replicate_levels else {}), **({'wt_declaration':wt[j['id']]} if j['id'] in wt else {}), **({'xps_peak_track':xps[j['id']]} if j['id'] in xps else {}), **({'lcf_source':lcf[j['id']]} if j['id'] in lcf else {}), **({'calibration_contract':calibrations[j['id']]} if j['id'] in calibrations else {})} for j in cfg['jobs']]
 
 
 def peak_fit_summary(jobs, report):

@@ -33,6 +33,47 @@ def energy_scale(header):
     return 1000.0 if match[1] == "kev" else 1.0
 
 
+# Tauc converts wavelength [nm] to photon energy [eV]. Reject conflicting
+# named coordinates, without guessing units from magnitudes or changing rows.
+_TAUC_UNITS = re.compile(r"(?<![a-z0-9])(?:[fpnumkgtμ]?ev|electron[ -]?volts?|[kmμunp]?m|"
+                         r"(?:nano|micro|milli|pico|kilo)?met(?:er|re)s?|å|ångströms?|angstroms?|"
+                         r"(?:[kmgt]?hz)|(?:k?j|joules?)|cm|nm|微米|纳米|埃)(?![a-z0-9])",re.I)
+_WAVELENGTH = re.compile(r"wave\s*length|波长|λ")
+_ENERGY = re.compile(r"(?<![a-z])(?:photon\s*)?energy(?![a-z])|光子能量|能量")
+_INVERSE = re.compile(r"wave\s*number|frequency|波数|频率|(?:1|2π)\s*/\s*(?:[a-zμ]*m|λ)|(?:cm|nm|μm|m|å)\s*(?:\^\s*\{?\s*)?-\s*1")
+def check_tauc_coordinate(label, *, output=False):
+    if not isinstance(label,str) or not label.strip():raise ValueError("Tauc needs a named source coordinate and output X axis")
+    text=unicodedata.normalize('NFKC',label).casefold().replace('_',' ').replace('−','-')
+    expected="output photon energy in eV" if output else "input wavelength in nm"
+    allowed={'ev','electronvolt','electronvolts'} if output else {'nm','nanometer','nanometers','nanometre','nanometres','纳米'}
+    units={w.replace(' ','').replace('-','') for w in _TAUC_UNITS.findall(text)}
+    if (_INVERSE.search(text) or (_WAVELENGTH if output else _ENERGY).search(text) or units-allowed):
+        raise ValueError(f"Tauc expects {expected}, not {label!r}. Convert and identify the coordinate explicitly.")
+    # If the quantity is spelled out and an otherwise unknown bracketed
+    # unit is given, do not allow the field name to conceal that unit.
+    if (_ENERGY if output else _WAVELENGTH).search(text):
+        for unit in re.findall(r'[(\[]([^()\[\]]+)[)\]]',text):
+            if unit.replace(' ','').replace('-','') not in allowed:
+                raise ValueError(f"Confirm {expected}; unrecognized or composite unit in {label!r}")
+
+
+def tauc_inputs(job, path=None):
+    field=job["wavelength_nm"];alpha=job["alpha"];cols=job.get("columns",{});axes=job.get("axes")
+    check_tauc_coordinate(field)
+    if not isinstance(axes,list) or len(axes)!=2:raise ValueError("Tauc needs two declared axis titles")
+    check_tauc_coordinate(axes[0],output=True)
+    projected=cols if isinstance(cols,dict) else {}
+    if path is not None and path.suffix.lower()==".xlsx" and "columns" in job:
+        from eis_units import positional_headers
+        headers=positional_headers(job,path,technique="Tauc")
+        if headers is None:raise ValueError("Specify the actual Tauc worksheet header_row for positional wavelength data")
+        check_tauc_coordinate(headers.get(field))
+    elif isinstance(projected.get(field),str):check_tauc_coordinate(projected[field])
+    signal=projected.get(alpha,alpha)
+    return [Path(job["source"]).as_posix() if job.get("source") else None,job.get("sheet"),job.get("rows"),
+            signal.strip() if isinstance(signal,str) else signal]
+
+
 def check_twotheta(header):
     """Q, d-spacing, theta and radian data are not 2theta in degrees."""
     key = _axis_key(header)

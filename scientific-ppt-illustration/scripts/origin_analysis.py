@@ -872,6 +872,10 @@ def analyze(config, folder):
                 elif job["mode"] == "rrde":
                     from eis_units import positional_headers
                     graphs, info = derive(job, names, data, rrde_config=cfg, rrde_headers=positional_headers(job, path, technique='RRDE'))
+                elif job["mode"]=="tauc" and path.suffix.lower()==".xlsx" and "columns" in job:
+                    from spectral_inputs import tauc_inputs
+                    tauc_inputs(job,path)  # physical header, not just the worksheet alias
+                    graphs,info=derive(job,names,data)
                 elif job["mode"] == "tga" and {"mass", "dtg", "dtg_axis"}.intersection(job):
                     from tga_derivative import prepare as prepare_dtg
                     options, readings, workbook = prepare_dtg(job, path, names, data)

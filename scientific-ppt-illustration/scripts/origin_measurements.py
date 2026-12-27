@@ -360,6 +360,8 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
         )
         return peaks
     if m == "tauc":
+        from spectral_inputs import tauc_inputs
+        tauc_inputs(job)
         energy = 1239.841984 / positive(get("wavelength_nm"))
         alpha = get("alpha")
         if min(alpha) < 0:
