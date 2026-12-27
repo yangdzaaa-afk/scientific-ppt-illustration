@@ -356,3 +356,5 @@ A named one-run label may receive an explicit display-text replacement on a
 saved copy; that does not rename the source site or move its point. Existing
 scientifically formatted/multi-run labels are not automatically repaired, and
 a fixed-view leader is not a live connector.
+
+**显式数值视角。** 给可编辑的 CIF/POSCAR 图指定 `azimuth 129 degrees, elevation −24 degrees` 或 `方位角（azimuth）129°，仰角（elevation）−24°`，两者都使用当前渲染路径既有的固定视角约定。正负号是有方向的，不用默认的 35° 方位代替已写出的角度。不指定的分量保留原默认值；范围、否定选择或冲突角请先改写成单个明确的度数。这里不指定滚转、屏幕新基准、倒易方向或可交互旋转；不修改源晶格与位点。

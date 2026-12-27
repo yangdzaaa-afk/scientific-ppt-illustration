@@ -130,16 +130,42 @@ def _parse_planes(text, structure):
 
 
 def _parse_angles(text):
-    compact = unicodedata.normalize("NFKC", str(text or "")).casefold()
-    azimuth = DEFAULT_AZIMUTH
-    elevation = DEFAULT_ELEVATION
-    match = re.search(r"方位角?\s*(?:为|是|:|：|=)?\s*(-?\d+(?:\.\d+)?)", compact)
-    if match:
-        azimuth = float(match.group(1))
-    match = re.search(r"(?:仰角|俯仰角|elevation)\s*(?:为|是|:|：|=)?\s*(-?\d+(?:\.\d+)?)", compact)
-    if match:
-        elevation = float(match.group(1))
-    return azimuth, elevation
+    """Bind explicit native-camera degrees, never a prefix of a range or a different unit."""
+    q=unicodedata.normalize("NFKC",str(text or "")).casefold().replace("−","-")
+    # A bilingual term is one name, not two independent preferences.
+    q=re.sub(r"方位角\s*\(\s*azimuth\s*\)","方位角",q)
+    q=re.sub(r"(俯仰角|仰角)\s*\(\s*elevation\s*\)",r"\1",q)
+    names=re.compile(r"(?<![a-z])(?:azimuth|elevation)(?![a-z])|方位角|俯仰角|仰角|方位(?=\s*[为是:=+\d-])")
+    value=re.compile(r"\s*(?:为|是|[:=]|设为|设成|to\b|of\b)?\s*([+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+))"
+                     r"\s*(?:°|度|deg(?:ree)?s?\b)?(?=$|[\s,;。!?、]|\.(?:\s|$))")
+    help_="Specify one affirmative numeric degree value per crystal camera angle (azimuth ±360°, elevation ±90°); no range, alternative or implied frame."
+    angles={}
+    for term in names.finditer(q):
+        key='azimuth' if term[0] in ('azimuth','方位角','方位') else 'elevation'
+        before=re.split(r'[;,。.!?]',q[:term.start()])[-1];tail=q[term.end():]
+        m=value.match(tail)
+        if m is None:
+            # No numerical choice was made in an explicit keep/default clause.
+            if (re.match(r"\s*(?:保持默认|使用默认|(?:at|as) (?:its |the )?default)",tail)
+                    or re.search(r"(?:不(?:明确)?指定|without specifying)\s*(?:方位角或|azimuth or )?$",before)):
+                continue
+            raise ValueError(help_)
+        after=tail[m.end():].lstrip()
+        # Require a complete declaration. A spaced exponent, radian suffix,
+        # interval, or other unit must not be truncated to its first number.
+        next_angle=re.sub(r"^(?:(?:only\s+)?and\s+(?:leave\s+)?|且|和|与|、)","",after).lstrip()
+        if after and after[0] not in ',;。.!' and not names.match(next_angle):
+            raise ValueError(help_)
+        if (re.search(r"不要|无需|别|不采用|不使用|禁止|忽略|只读|仅检查|只检查|不按|(?:\b(?:no|not|never|without|avoid|ignore|instead of|read.only|inspect only))\b",before)
+                or re.search(r"如果|是否|大约|大概|不确定|\b(?:if|whether|maybe|about)\b",before)
+                or re.search(r"[?？]",q)
+                or re.match(r"[,、]\s*[+\-\d.]",after)
+                or key in angles or abs(float(m[1]))>(360 if key=='azimuth' else 90)):
+            raise ValueError(help_)
+        angles[key]=float(m[1])
+    if angles and re.search(r"滚转|\broll\b|xy_from_x_toward_y|从\s*[+]?[xyz]\s*向\s*[+]?[xyz]|朝上|水平向右",q):
+        raise ValueError(help_)
+    return angles.get('azimuth',DEFAULT_AZIMUTH),angles.get('elevation',DEFAULT_ELEVATION)
 
 
 # Signed, source-bound observer directions, not an implicit plane annotation.

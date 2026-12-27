@@ -104,7 +104,10 @@ def measure(job, col, graph, graphs, *, rrde_config=None, rrde_headers=None, fe_
         return r
     if m == "kl":
         speed = positive(get("rpm")) * 2 * np.pi / 60
-        r = fit(speed ** (-0.5), 1 / positive(abs(get("current"))))
+        current = get("current")
+        if np.any(current > 0) and np.any(current < 0):
+            raise ValueError("K–L requires a single current polarity; cannot fit opposing currents as one magnitude branch")
+        r = fit(speed ** (-0.5), 1 / positive(abs(current)))
         r["kinetic_current_magnitude"] = (
             1 / r["intercept"] if r["intercept"] > 0 and r["slope"] > 0 else None
         )
