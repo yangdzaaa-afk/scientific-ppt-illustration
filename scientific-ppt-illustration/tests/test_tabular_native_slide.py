@@ -111,3 +111,86 @@ def test_absence_cannot_erase_separate_real_visual_or_host_request(tmp_path):
               "只读检查这张表，不要生成一页可编辑 PPT 图表。"]:
         b=plan_request(q,sources=[src])["source_binding"]
         assert "no slide will be written" in b["input_issue"]
+
+def precision_sources(folder, xs, control, heated):
+    import csv
+    data=folder/'detector.csv';plan=folder/'confirmed.json'
+    header=['Acquisition (ns)','A, 25 °C (pA)','B, 65 °C (pA)']
+    with data.open('w',newline='',encoding='utf8') as stream:
+        writer=csv.writer(stream);writer.writerow(header);writer.writerows(zip(xs,control,heated,strict=True))
+    plan.write_text(json.dumps({'native_xy_slide':dict(source_sha256=hashlib.sha256(data.read_bytes()).hexdigest(),
+        x=header[0],series=header[1:],axes=['Time (ns)','Current (pA)'],title='Two conditions',text='')}))
+    return [data,plan]
+
+
+@pytest.mark.parametrize('loses,x,a,b,reason',[
+    ('X-in-source',['1735000000000000000','1735000000000000001','1735000000000000002'],
+     ['3','6','9'],['21','11','31'],'distinct measured'),
+    ('X-in-workbook',['1','1.0000000000000002','1.0000000000000004'],
+     ['3','6','9'],['21','11','31'],'workbook'),
+    # Independent response columns, not merely a duplicate inside one series.
+    ('Y-in-source',['1','2','3'],['80000000000000000']*3,['80000000000000001']*3,'distinct measured'),
+    ('Y-in-workbook',['1','2','3'],['1.0000000000000002']*3,['1.0000000000000004']*3,'workbook'),
+    ('nonzero-underflow',['1','2','3'],['-1e-400']*3,['3','4','5'],'underflow'),
+])
+def test_distinct_observations_never_published_on_top_of_each_other(tmp_path,loses,x,a,b,reason):
+    inputs=precision_sources(tmp_path,x,a,b);original=[p.read_bytes() for p in inputs];dest=tmp_path/'none.pptx'
+    state=run_request(APPROVE,sources=inputs,destination=dest)
+    assert state['status']!='succeeded' and not dest.exists()
+    assert reason in json.dumps(state,ensure_ascii=False) and [p.read_bytes() for p in inputs]==original
+
+@pytest.mark.parametrize('xs',[
+    ['1735000000000000000','1735000000001280000','1735000000002560000'],
+    ['0','1.0','10e-1'],  # intentional repeat; two Y records at the same X
+    ['0','1','2'],       # explicitly supplied *relative* timeline; never auto-derived
+    ['3e-24','-1e-24','0'], # signed, decreasing/increasing tiny data; no absolute epsilon
+])
+def test_real_native_workbook_keeps_source_identities_rows_and_responses(tmp_path,xs):
+    from decimal import Decimal
+    from io import BytesIO
+    from openpyxl import load_workbook
+    from pptx import Presentation
+    a=['-.125','0.25','0.25'];b=['6e-27','-9e-27','1e-26']
+    inputs=precision_sources(tmp_path,xs,a,b);original=[p.read_bytes() for p in inputs];dest=tmp_path/'actual.pptx'
+    state=run_request(APPROVE,sources=inputs,destination=dest)
+    assert state['status']=='succeeded' and [p.read_bytes() for p in inputs]==original
+    with ZipFile(dest) as z:
+        charts=[n for n in z.namelist() if n.startswith('ppt/charts/') and n.endswith('.xml')]
+        books=[n for n in z.namelist() if n.startswith('ppt/embeddings/')]
+        assert len(charts)==len(books)==1 and books[0].endswith('.xlsx')
+        book=load_workbook(BytesIO(z.read(books[0])),read_only=True,data_only=False)
+        table=list(book.active.values);book.close()
+        assert table[0]==('Acquisition (ns)','A, 25 °C (pA)','B, 65 °C (pA)')
+        want=[tuple(map(Decimal,row)) for row in zip(xs,a,b,strict=True)]
+        assert [tuple(Decimal(str(v)) for v in row) for row in table[1:]]==want
+        series=ET.fromstring(z.read(charts[0])).findall('.//'+C+'scatterChart/'+C+'ser')
+        for j,ser in enumerate(series):
+            for role,k,col in [('xVal',0,'A'),('yVal',j+1,'BC'[j])]:
+                node=ser.find(C+role+'/'+C+'numRef')
+                assert node.findtext(C+'f')==f'Sheet1!${col}$2:${col}$4'
+                assert [Decimal(v.text) for v in node.findall('.//'+C+'pt/'+C+'v')]==[r[k] for r in want]
+    assert [s.name for s in next(s.chart for s in Presentation(dest).slides[0].shapes if s.has_chart).series]==list(table[0][1:])
+
+@pytest.mark.parametrize('alter',['workbook','cache'])
+def test_tiny_signal_changed_to_zero_cannot_pass_real_package_readback(tmp_path,alter):
+    from io import BytesIO
+    from openpyxl import load_workbook
+    from reference_chart_figure import verify_chart_tables
+    files=precision_sources(tmp_path,['1','3','2'],['-3e-25','6e-25','0'],['1e-25','2e-25','3e-25'])
+    fresh=tmp_path/'confirmed.pptx';assert run_request(APPROVE,sources=files,destination=fresh)['status']=='succeeded'
+    damaged=tmp_path/'desynced.pptx'
+    with ZipFile(fresh) as old, ZipFile(damaged,'w') as out:
+        for entry in old.infolist():
+            data=old.read(entry)
+            if alter=='workbook' and entry.filename.startswith('ppt/embeddings/'):
+                book=load_workbook(BytesIO(data));book.active['B2']=0
+                buf=BytesIO();book.save(buf);book.close();data=buf.getvalue()
+            elif alter=='cache' and entry.filename=='ppt/charts/chart1.xml':
+                chart=ET.fromstring(data)
+                node=chart.find('.//'+C+'ser/'+C+'yVal/'+C+'numRef/'+C+"numCache/"+C+"pt[@idx='0']/"+C+'v')
+                assert float(node.text)==-3e-25;node.text='0';data=ET.tostring(chart,encoding='utf-8')
+            out.writestr(entry,data)
+    header=['Acquisition (ns)','A, 25 °C (pA)','B, 65 °C (pA)']
+    entries=[(dict(id='Measured observations',kind='scatter',workbook_layout='source_columns'),header,
+              [[1.,-3e-25,1e-25],[3.,6e-25,2e-25],[2.,0.,3e-25]])]
+    with pytest.raises(ValueError,match='workbook|cache'):verify_chart_tables(damaged,entries)

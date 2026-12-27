@@ -171,7 +171,7 @@ def build(request, frozen, dest, expected):
     from pptx_primitives import Canvas,U
     from shared_axis_xy import SharedAxisXY
     from panel_delivery import _chart
-    from reference_chart_figure import _read_table,verify_chart_tables
+    from reference_chart_figure import _read_table,precision_scope,verify_chart_tables
     from pptx import Presentation
     from pptx.enum.text import MSO_AUTO_SIZE
     raw=_csv(paths).read_bytes()
@@ -196,5 +196,5 @@ def build(request, frozen, dest, expected):
         if _reviewed_state(Presentation(deck),info)!=reviewed:
             raise ValueError('Reviewed editable copy, owner or formatting changed')
         os.link(deck,dest)
-    return dest,{'mode':'native_xy_slide','source_sha256':info['table_sha256'],'verification':verified,
+    return dest,{'mode':'native_xy_slide','source_sha256':info['table_sha256'],'verification':verified,'numeric_precision':precision_scope(),
                  'visual_validation':'not_run','powerpoint_validation':'not_run'}

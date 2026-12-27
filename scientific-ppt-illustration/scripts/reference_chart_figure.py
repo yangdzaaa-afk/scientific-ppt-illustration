@@ -8,6 +8,7 @@ import csv
 import json
 import math
 import re
+from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 from io import StringIO
 from pathlib import Path
@@ -30,6 +31,24 @@ def _text(v):
     return v
 
 
+# Equal measured values (including differently written replicates) may repeat;
+# two different observations must not silently become one position or response.
+# X and the Y series belong to separate numerical axes. Do not compare the
+# numeric spelling of a time with that of an unrelated response.
+def _preserve_distinctions(seen, stored, original, location):
+    if seen.setdefault(stored, original) != original:
+        raise ValueError(f"{location}: distinct measured values collapse to one numeric value. "
+                         "Provide a reviewed representation, e.g. elapsed time with its original time origin; "
+                         "no values were automatically rebased.")
+
+
+def precision_scope():
+    return {"source_decimal_distinctions": "verified before conversion in X and across response series",
+            "native_numeric_distinctions": "verified in reopened chart caches and embedded Excel cells",
+            "scope": "No merged measurements or nonzero-to-zero conversion; ordinary numeric serialization "
+                     "tolerance still applies. This is not arbitrary decimal precision or a desktop application test."}
+
+
 def _read_table(table):
     if not isinstance(table,dict) or set(table) != {"csv","sha256","provenance"}:
         raise ValueError("Supply inline UTF-8 CSV, sha256 and provenance; do not infer data from pixels")
@@ -43,11 +62,21 @@ def _read_table(table):
             or any(_text(n).lstrip().startswith(("=", "{=")) for n in header)):
         raise ValueError("Use one named numeric X and distinct labeled numeric Y columns")
     rows = []
+    seen = [{}, {}]
     for row in reader:
         if len(row)!=len(header) or len(rows)>=10_000:
             raise ValueError("Expected a bounded rectangular CSV with no missing rows")
         nums = [float(x) for x in row]
         if not all(map(math.isfinite,nums)):raise ValueError("Original numeric rows must be finite, without gaps")
+        for j, (token, stored) in enumerate(zip(row, nums, strict=True)):
+            try:
+                original = Decimal(token)
+            except InvalidOperation as exc:
+                raise ValueError(f"Cannot verify the decimal value in {header[j]!r} at CSV row {reader.line_num}") from exc
+            location = f"Source {header[j]!r}, CSV row {reader.line_num}"
+            if stored == 0 and not original.is_zero():
+                raise ValueError(f"{location}: a nonzero measurement underflows to zero in the native numeric chart")
+            _preserve_distinctions(seen[min(j,1)], stored, original, location)
         rows.append(nums)
     if len(rows)<2:raise ValueError("A chart needs at least two numeric rows")
     return header,rows
@@ -403,7 +432,7 @@ def build_chart_reference(request,output,spec):
                                       for p,_,_ in panels},
                       delivery_boundary={"mode":"Native","chart_count":len(panels),
                                          "reference_image_used":False,"rendered_components":[]},
-                      native_workbook_readback=verified, objects=[],powerpoint_review=None,
+                      native_workbook_readback=verified, numeric_precision=precision_scope(), objects=[],powerpoint_review=None,
                       review_required=["Compare native chart labels, frame spacing, data and legend against the reference"],
                       quality_gate={"visual_risks":[],"label_feedback":{"status":"not_run"},
                                     "scientific_fidelity":"supplied data and chart caches verified; visual review required"})
@@ -443,6 +472,7 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                     book.active.max_row != len(rows)+1 or book.active.max_column != len(header) or
                     book.active["A1"].value != x_title):
                 raise ValueError("Shared-X workbook header or table shape differs from its source binding")
+            seen = [[{}, {}], [{}, {}]]  # X / response; independently workbook / cache
             for n,series in enumerate(chart.series,1):
                 ct="{http://schemas.openxmlformats.org/drawingml/2006/chart}"
                 label_formula=series._element.findtext(ct+"tx/"+ct+"strRef/"+ct+"f")
@@ -476,9 +506,14 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
                             if cell!=wanted or pt.findtext(ct+"v")!=wanted or ref.tag!=ct+"strRef":
                                 raise ValueError("Native text category differs in workbook or chart cache")
                             continue
-                        if not all(math.isclose(float(v),wanted,rel_tol=2e-14,abs_tol=1e-15)
-                                   for v in (cell,pt.findtext(ct+"v"))):
-                            raise ValueError("Native workbook/cache differs from supplied data")
+                        if type(cell) not in (float, int):
+                            raise ValueError("Expected a numeric native workbook cell for a measured value")
+                        for source, v, record in zip(("workbook","cache"), (cell,pt.findtext(ct+"v")),
+                                                     seen[int(col != 0)], strict=True):
+                            value = float(v)
+                            if not math.isclose(value, wanted, rel_tol=2e-14, abs_tol=0):
+                                raise ValueError(f"Native workbook/cache differs from supplied data ({source})")
+                            _preserve_distinctions(record, value, wanted, f"Native {source}, {header[col]!r}")
             book.close()
         results[p["id"]]={"rows":len(rows),"series":len(header)-1,"cache_and_workbook_rows_match":True}
         if p.get("workbook_layout")=="source_columns":
