@@ -33,6 +33,37 @@ _KINDS = {"figure":"Figure", "fig":"Figure", "图":"Figure", "table":"Table", "�
 _KIND_PREFIX = re.compile(r"(?<![a-z0-9_])(Figure|Fig\.?|Table|Scheme|Equation|Eq\.?|图|表)(\s*)(S)?$",re.I)
 
 
+_PAREN_EQ = re.compile(r"(?<![a-z0-9_])(Equation|Eq\.?)(?:(?<=\.)[ \t]*|[ \t]+)\([ \t]*(S?)$",re.I)
+
+
+def _right_marker(field):
+    if field.node.tag == W+"fldSimple":return field.node
+    if field.end is None or field.separator is None:return None
+    run=field.end.getparent()
+    if (run.tag==W+"r" and run.getparent() is field.node.getparent().getparent()
+            and [c for c in run if c.tag!=W+"rPr"]==[field.end]):
+        return run
+
+
+def _closing_parenthesis(field):
+    marker=_right_marker(field)
+    if marker is None or marker.getparent().tag!=W+"p":return False
+    closed=False
+    for i,run in enumerate(marker.itersiblings()):
+        if i>=16:return False
+        if run.tag in {W+"bookmarkStart",W+"bookmarkEnd"}:continue
+        if (run.tag!=W+"r" or not _baseline(run) or not _plain(list(run.iter()))
+                or any(c.tag not in {W+"rPr",W+"t"} for c in run)):return False
+        text="".join(t.text or "" for t in run.findall(W+"t"))
+        if not closed:
+            text=text.lstrip(" \t")
+            if not text:continue
+            if not text.startswith(")"):return False
+            closed=True;text=text[1:]
+        if text:return not (text[0].isalnum() or text[0]=="_")
+    return closed
+
+
 _QUALIFIED = re.compile(r"(?:\b(?:supplement(?:al|ary)?|supporting(?:\s+information)?|extended\s+data|appendix|s\.?i\.?)|补充(?:材料|信息)?|附(?:录)?)[\s:：-]*$",re.I)
 
 def _baseline(run):
@@ -44,7 +75,7 @@ def _baseline(run):
 def _ordinary_text(nodes):
     return all(n.getparent().tag==W+"r" and _baseline(n.getparent()) for n in nodes if n.tag==W+"t")
 
-def _adjacent_label(field, *, declaration=False):
+def _adjacent_label(field, *, declaration=False, wrapped_equation=False):
     """Ordinary literal text immediately before this field; do not cross story, field or object boundaries."""
     marker = field.node
     if marker.tag == W+"fldChar":
@@ -74,6 +105,10 @@ def _adjacent_label(field, *, declaration=False):
             complete=False
             break
     m = _KIND_PREFIX.search(text)
+    if not m and wrapped_equation and (eq:=_PAREN_EQ.search(text)):
+        if (not (uncertain_left and eq.start()==0) and "?" not in uncertain_style[eq.start():]
+                and _closing_parenthesis(field)):
+            return "Equation",None if not eq[2] and _QUALIFIED.search(text[:eq.start()]) else eq[2].upper()
     if not m or (uncertain_left and m.start()==0):return None
     # Marker None means "not proven", distinct from the verified empty prefix.
     marker = "S" if m[3] else ""
@@ -86,13 +121,8 @@ def _adjacent_label(field, *, declaration=False):
 
 def _attached_panel(field, *, declaration=False):
     """An ordinary letter outside the cached number, not an enumerated child of a parent caption."""
-    marker = field.node
-    if marker.tag == W+"fldChar":
-        if field.end is None or field.separator is None:return None
-        marker = field.end.getparent()
-        if (marker.tag != W+"r" or marker.getparent() != field.node.getparent().getparent()
-                or [c for c in marker if c.tag!=W+"rPr"] != [field.end]):
-            return None
+    marker=_right_marker(field)
+    if marker is None:return None
     p = marker.getparent()
     if p is None or p.tag != W+"p":return None
     if declaration:
@@ -226,7 +256,7 @@ def inspect_local_refs(root):
             if (f.node not in nested and target and row["status"]=="saved_text_matches"
                     and re.fullmatch(r"[0-9]{1,9}", seq[0]["saved_value"])
                     and expected.upper() in {seq[0]["saved_value"],"S"+seq[0]["saved_value"]}):
-                cited = _adjacent_label(f)
+                cited = _adjacent_label(f,wrapped_equation=_ordinary_text(contents))
                 if cited and cited[0]!=target[0]:
                     row.update(status="caption_kind_mismatch",literal_kind=cited[0],
                                target_sequence_kind=target[0],cache_text_matches=True)

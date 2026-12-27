@@ -1083,7 +1083,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 if (Path(verified["source"]) != source or Path(verified["companion"]) != companion
                         or Path(verified["local_style"]) != local or args["journal_request"] != request):
                     raise ValueError("Journal request source roles changed")
-                style = read_style(local, frozen[local])
+                style = read_style(local, frozen[local],required_role=verified.get("required_style_role"))
                 report = journal_review_bundle(source, companion, stage, verified["review_request"], local_style=style,
                                                style_source={"name": local.name, "sha256": frozen[local]})
             else:

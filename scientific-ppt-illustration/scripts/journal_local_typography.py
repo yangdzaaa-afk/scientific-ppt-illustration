@@ -28,23 +28,35 @@ def bind(request, sources):
     # Do not strip or alter the named filename; everything else must be bound
     # to this one host-free action. Positive edit clauses never match a prefix.
     ref = rf'(?:“(?-i:{name})”|"(?-i:{name})"|`(?-i:{name})`|(?-i:{name}))'
-    style = rf"(?:仅|只)?(?:用|使用|按|按照|套用|应用)(?:我(?:指定|提供)的)?(?:本地|自定义|实验室)(?:排版)?(?:样式|格式)(?:文件)?\s*{ref}\s*(?:仅|只)?(?:排版|格式化)(?:主文|正文|主稿)"
+    style = rf"(?:仅|只)?(?:用|使用|按|按照|套用|应用)(?:我(?:指定|提供)的)?(?:本地|自定义|实验室)(?:排版)?(?:样式|格式)(?:文件)?\s*{ref}\s*(?:仅|只)?(?:排版|格式化)(?:主文|正文|主稿)(?:的(图注|表注))?"
     journal = r"(?:按|按照|根据)\s*JACS\s+Communication\s*(?:的)?(?:投稿要求|投稿规范|投稿指南)?"
     sep = r"\s*[,，;；]\s*"
     audit = r"(?:并|再|然后)?(?:只读)?(?:核查|检查|核对)(?:正文|主文|主稿)\s*(?:和|与|及)\s*SI"
-    topic = r"(?:标题|摘要|题注|图注|表格|书签|交叉引用|(?:原生\s*)?(?:Word\s*)?(?:PAGE)?REF\s*域|修订(?:状态)?|投稿前修订)"
+    topic = r"(?:标题|摘要|题注|图注|图号|表号|公式编号|表格|书签|交叉引用|(?:原生\s*)?(?:Word\s*)?(?:PAGE)?REF\s*域|修订(?:状态)?|投稿前修订)"
     audit += rf"(?:\s*的\s*{topic}(?:\s*(?:、|和|及|与)\s*{topic})*)?"
+    audit += rf"(?:{sep}另(?:核查|检查|核对)(?:正文|主文|主稿|SI)的(?:原生\s*)?(?:Word\s*)?(?:PAGE)?REF\s*域(?:和书签)?)?"
     protect = r"(?:不修改\s*(?:原稿|SI)|SI\s*保持不变|仅生成审阅候选稿|保留已有修订|不刷新域)"
     pattern = rf"\s*(?:请)?(?:{style}{sep}{journal}|{journal}{sep}{style}{sep})(?P<audit>{audit})(?:{sep}{protect})*[。.]?\s*"
     # Keep name case exact (even on case-insensitive hosts) before matching prose.
     match = re.fullmatch(pattern, request, re.I)
     if not match:
         raise ValueError(HELP)
-    return {"source": str(main), "companion": str(si), "local_style": str(paths[2]),
+    scope = re.search(style,request,re.I)[1]
+    role = {"图注":"Figure","表注":"Table"}.get(scope)
+    if role:
+        # The author authorized one role, not every role a named file requests.
+        spec=json.loads(paths[2].read_bytes().decode("utf-8-sig"))
+        check_role(spec,role)
+    return {**({"required_style_role":role} if role else {}), "source": str(main), "companion": str(si), "local_style": str(paths[2]),
             "review_request": "按 JACS Communication 投稿要求" + match["audit"]}
 
 
-def read_style(path, expected_sha):
+def check_role(spec,role):
+    if role and (not isinstance(spec,dict) or not isinstance(spec.get("roles"),dict) or set(spec["roles"])!={role}):
+        raise ValueError(f"Local style scope mismatch: the request authorizes only {role}; provide a standalone style for that role.")
+
+
+def read_style(path, expected_sha, *, required_role=None):
     data = path.read_bytes()
     if hashlib.sha256(data).hexdigest() != expected_sha:
         raise ValueError("Local typography changed after binding")
@@ -61,6 +73,7 @@ def read_style(path, expected_sha):
             or not isinstance(spec.get("roles"), dict) or not spec["roles"]
             or ("name" in spec and not isinstance(spec["name"], str))):
         raise ValueError("Use standalone role typography only; no inherited files, journal policy, layout or operations")
+    check_role(spec,required_role)  # enforce again on the frozen, decoded execution bytes
     from manuscript_format import _format_style
     from docx import Document
     target = Document().styles["Normal"]

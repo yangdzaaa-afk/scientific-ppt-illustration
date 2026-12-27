@@ -16,7 +16,12 @@ from manuscript_semantics import _CAPTION, _FRONT_STRIP, _TABLE_FRONT_REVIEW, bu
 from manuscript_spec import load_spec
 
 _TOKEN = r"(?:[Ss]?\d{1,9}[A-Za-z]?|[A-Z])(?![A-Za-z0-9" + TOKEN_EDGE + "])"
-_LABEL = re.compile("(?<!" + TOKEN_EDGE + r")\b((?i:Figures?|Figs?\.?|Tables?|Schemes?|Equations?|Eqs?\.?))(?:(?<=\.)\s*|\s+)(" + _TOKEN + r")")
+# Only an explicit equation introducer owns parenthesized equation numbers.
+# Bare notebook IDs, (sub)panel letters and mathematics are not captions.
+_EQ_NUM = r"\([ \t]*([Ss]?[0-9]{1,9})[ \t]*\)(?![A-Za-z0-9_" + TOKEN_EDGE + "])"
+_LABEL = re.compile("(?<!" + TOKEN_EDGE + r")\b(?:((?i:Figures?|Figs?\.?|Tables?|Schemes?|Equations?|Eqs?\.?))(?:(?<=\.)\s*|\s+)(" + _TOKEN +
+                    r")|(?i:(Equations?|Eqs?\.?))(?:(?<=\.)[ \t]*|[ \t]+)" + _EQ_NUM + ")")
+_EQ_NEXT = re.compile(r"[ \t]*(,(?:[ \t]*(?i:and)\b)?|(?i:and)\b|[–—-])[ \t]*" + _EQ_NUM)
 _NEXT = re.compile(r"\s*(?P<sep>,(?:\s*(?i:and))?|(?i:and)\b|[–—-])\s*(?P<label>" + _TOKEN + r")")
 _UNIT = re.compile(r"(?<![A-Za-z])\d(?:[\d,.]*\d)?(°C|°F|K|mV|V|A|mA|μA|uA|nA|nm|μm|um|mm|cm|mL|μL|uL|L|mg|g|kg|mol|mmol|μmol|%)\b")
 _FULLWIDTH = re.compile(r"[，。；：！？]" )
@@ -102,11 +107,28 @@ def _interior_letters(left,right):
     return (chr(v).upper() if uppercase else chr(v) for v in range(ord(left.lower())+1,ord(right.lower())))
 
 
-def _citation_labels(text):
+def _citation_labels(text, *, equation_text=None):
     """Expand common numeric and panel ranges without guessing unbounded identities."""
     consumed=0
     for match in _LABEL.finditer(text):
         if match.start()<consumed:continue  # explicit repeated kind at a range endpoint
+        if match[3]:
+            plain=equation_text if equation_text is not None else text
+            if plain[match.start():match.end()]!=match[0]:continue
+            previous=match[4]; pos=match.end()
+            yield "Equation",previous
+            while (more:=_EQ_NEXT.match(plain,pos)):
+                sep,label=more[1],more[2]
+                if sep in {"-","–","—"}:
+                    left,right=_number(previous),_number(label)
+                    if left[0]==right[0] and 0<right[1]-left[1]<=1000:
+                        for n in range(left[1]+1,right[1]):
+                            yield "Equation",("S" if left[0] else "")+str(n)
+                    else:yield "pending_range",text[match.start():more.end()][:160]
+                elif not match[3].rstrip(".").lower().endswith("s"):break
+                yield "Equation",label
+                pos,previous=more.end(),label
+            continue
         kind, previous = _kind(match[1]), match[2]
         pos=match.end()
         def parenthesized(label, at):
@@ -135,7 +157,7 @@ def _citation_labels(text):
             wrapped=_WRAPPED_JOIN.match(text,pos) if panel else None
             short=_SHORT_PANEL.match(text,pos) if panel else None
             more=_NEXT.match(text,pos)
-            if repeated and _kind(repeated[1])==kind:
+            if repeated and repeated[1] and _kind(repeated[1])==kind:
                 sep=dash[1].casefold()
                 labels,pos=parenthesized(repeated[2],repeated.end())
                 consumed=pos
@@ -198,9 +220,11 @@ def _check_references(index, captions, require=True, companions=(), role="provid
         declaration = _declaration(row, text)
         caption = bool(declaration or not row.get("managed_citation_ranges") and not row.get("directory_result_ranges") and
                        row["role"] in {"Figure", "Table", "Scheme", "Equation"})
+        eq=local_object_text({**row,"text":row["equation_citation_text"]}) if "equation_citation_text" in row else None
         if declaration:
             text = text[declaration[2]:]
-        for kind, label in _citation_labels(text):
+            if eq is not None:eq=eq[declaration[2]:]
+        for kind, label in _citation_labels(text,equation_text=eq):
             if kind == "pending_range":
                 if doc is index:
                     findings.append(_finding("citation_range_unverified", "warning",

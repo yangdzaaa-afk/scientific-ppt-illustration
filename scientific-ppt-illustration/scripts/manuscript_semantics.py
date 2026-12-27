@@ -86,7 +86,7 @@ def _nested_textbox(node, container):
     return False
 
 
-def _visible_text(node, *, scripts=False, excluded=(), ranges=None):
+def _visible_text(node, *, scripts=False, excluded=(), ranges=None, baseline_equations=False):
     """Return visible text, excluding deleted and moved-from revisions."""
     blocked = {W + "del", W + "moveFrom"}
     result = []
@@ -109,6 +109,10 @@ def _visible_text(node, *, scripts=False, excluded=(), ranges=None):
             text = "\n"
         else:
             text = child.text or ""
+            if baseline_equations and child not in excluded:
+                from word_ref_audit import _baseline
+                if child.tag==M+"t" or (child.tag==W+"t" and not _baseline(child.getparent())):
+                    text="\ufffc"*len(text)  # keep source offsets, not a numeric citation
             if scripts and child.tag == W + "t":
                 from formula_identity_text import script_chars
                 run = child.getparent()
@@ -502,6 +506,9 @@ def _paragraphs(root, styles, cascade, default, *, citation_scope=True):
         source_scope={key:ranges[kind] for kind,key in ((LITERATURE,"managed_citation_ranges"),(DIRECTORY,"directory_result_ranges"))
                       if ranges[kind]}
         local=local_object_text({"text":text,**source_scope}) if ranges[DIRECTORY] else text
+        if citation_scope and "(" in text and "eq" in text.lower():
+            ordinary=_visible_text(paragraph,excluded=excluded,baseline_equations=True)
+            if ordinary!=text:source_scope["equation_citation_text"]=ordinary
         props = paragraph.find(W + "pPr")
         style_id = _attr(props, "pStyle")
         style = dict(styles.get(style_id, {"id": style_id}))
