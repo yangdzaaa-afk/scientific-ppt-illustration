@@ -319,3 +319,67 @@ def _page_path_paint(stops,start,end,commands,*,opacity_field):
     append(100000,opacity_at(hi))
     if len(enc)>32:raise ColorFieldBudgetError(key+' requires more than 32 native stops')
     return {'stops':[(p/1000,rows[0][1],alpha/1000) for p,alpha in enc], 'angle':result.angle}
+
+
+def quantized_alpha_tiles(samples, origin, step, levels, *, max_cells=40000,max_rectangles=2000):
+    """Plan an explicitly observed scalar opacity field as disjoint native rectangles.
+
+    No color/geometry inference, fitting, raster attachment or implicit
+    resampling. The caller identifies a source-bound single-color field,
+    supplies the grid and alpha levels (fractions), and chooses whether a
+    sampled appearance is acceptable. Each returned paint bin is a single
+    compound path with rectangular, interior-disjoint subpaths. Individual
+    cells can be grouped without proliferating one Office shape per sample.
+    """
+    if type(max_cells) is not int or not 1<=max_cells<=40000:
+        raise ColorFieldBudgetError('alpha grid cell budget outside finite cap')
+    if type(max_rectangles) is not int or not 1<=max_rectangles<=2000:
+        raise ColorFieldBudgetError('alpha rectangle budget outside finite cap')
+    x,y=vector(origin,2,'alpha grid origin');dx,dy=vector(step,2,'alpha grid step')
+    if min(dx,dy)<.001:raise ColorFieldError('alpha grid step must be >= .001 logical px')
+    levels=tuple(number(v,'alpha level',1) for v in sequence(levels,33,'alpha levels'))
+    if (len(levels)<2 or levels[0]!=0 or any(a>=b for a,b in zip(levels,levels[1:]))
+            or levels[-1]>1):
+        raise ColorFieldError('alpha levels must begin at zero and strictly increase within [0,1]')
+    rows=sequence(samples,max_cells,'alpha rows')
+    if not rows:raise ColorFieldError('alpha grid must be nonempty')
+    width=None;assigned=[];worst=0.
+    for row in rows:
+        raw=sequence(row,max_cells,'alpha row')
+        if width is None:width=len(raw)
+        if not width or len(raw)!=width:raise ColorFieldError('alpha grid must be rectangular')
+        if len(rows)*width>max_cells:raise ColorFieldBudgetError('alpha grid cell count exceeds budget')
+        quant=[]
+        for v in raw:
+            a=number(v,'alpha sample',1)
+            if not 0<=a<=1:raise ColorFieldError('alpha sample outside [0,1]')
+            i=min(range(len(levels)),key=lambda j:(abs(levels[j]-a),j))
+            quant.append(i);worst=max(worst,abs(levels[i]-a))
+        assigned.append(quant)
+    if max(abs(x+width*dx),abs(y+len(rows)*dy))>1e7:
+        raise ColorFieldError('alpha grid extent exceeds coordinate bound')
+    # Sweep deterministic constant-alpha runs; continue only identical
+    # horizontal intervals on successive rows. No overlapping interiors.
+    active={};rects=[]
+    def finish(key,start,end):
+        if len(rects)>=max_rectangles:raise ColorFieldBudgetError('alpha rectangle count exceeds budget')
+        i,l,r=key;rects.append((i,l,start,r,end))
+    for j,row in enumerate(assigned):
+        runs=[];l=0
+        while l<width:
+            i=row[l];r=l+1
+            while r<width and row[r]==i:r+=1
+            if i:runs.append((i,l,r))
+            l=r
+        keys=set(runs)
+        for key in list(active):
+            if key not in keys:finish(key,active.pop(key),j)
+        for key in runs:active.setdefault(key,j)
+    for key,start in active.items():finish(key,start,len(rows))
+    bins={}
+    for i,l,t,r,b in rects:
+        x0,x1=x+l*dx,x+r*dx;y0,y1=y+t*dy,y+b*dy
+        bins.setdefault(i,[]).extend([['M',x0,y0],['L',x1,y0],['L',x1,y1],['L',x0,y1],['Z']])
+    return {'rows':len(rows),'columns':width,'rectangles':len(rects),
+            'max_alpha_quantization_error':worst,
+            'paint_bins':[{'opacity':levels[i]*100,'commands':bins[i]} for i in sorted(bins)]}

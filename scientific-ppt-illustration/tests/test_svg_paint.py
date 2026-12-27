@@ -72,6 +72,18 @@ def native_linear_rgba(shape,point):
 
 
 class SvgPaintTests(unittest.TestCase):
+    def test_quantized_redundant_pad_color_coalesces_but_distinct_paint_rejects(self):
+        from svg_paint import _remap
+        stops=[[0,'97A9B1',.99737501],[1,'97A9B1',0]]
+        # A tiny padded extension of a real author gradient produces two
+        # identical transparent endpoint colors at the same native lattice.
+        for hi in (1.000000397456,1.0000001):
+            result=_remap(stops,0,hi,1)
+            self.assertEqual(result[-1],[100.0,'97A9B1',0.0])
+            self.assertEqual(len(result),2)
+        for middle in ([.9999996,'FF0000',1],[.9999996,'97A9B1',.001]):
+            with self.subTest(middle=middle),self.assertRaisesRegex(ValueError,'collapse'):
+                _remap([stops[0],middle,stops[1]],0,1,1)
     def test_strict_default_rejects_gradients_and_preserves_solid_import(self):
         for definition,geometry in [
             ('<linearGradient id="g"><stop/><stop offset="1" stop-color="white"/></linearGradient>',

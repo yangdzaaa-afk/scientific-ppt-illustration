@@ -228,10 +228,19 @@ def _remap(stops,lo,hi,alpha,reverse=False):
     result=[];previous=None
     for t,rgba in points:
         position=round(t*100000)
+        color=''.join(f'{round(channel):02X}' for channel in rgba[:3])
+        opacity=rgba[3]*alpha*100
         if previous is not None and position==previous[0] and t!=previous[1]:
+            # A source endpoint and its pad can differ only below the native
+            # position lattice (e.g. 0.9999996 and 1). Coalesce ONLY when both
+            # produce the same RGB and DrawingML alpha; different encoded
+            # paints still cannot safely share a quantized position.
+            if result[-1][1]==color and round(result[-1][2]*1000)==round(opacity*1000):
+                previous=(position,t)
+                continue
             raise ValueError(f'SVG gradient stops collapse at native position precision: {previous[1]} and {t}')
         previous=(position,t)
-        result.append([position/1000,''.join(f'{round(channel):02X}' for channel in rgba[:3]),rgba[3]*alpha*100])
+        result.append([position/1000,color,opacity])
     if len(result)>32:raise ValueError('SVG native gradient stop budget exceeded')
     return result
 

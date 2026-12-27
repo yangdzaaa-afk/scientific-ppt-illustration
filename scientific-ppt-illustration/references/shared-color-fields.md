@@ -37,6 +37,10 @@ editing does not recompute geometry or the color field. This mode is not
 registered with SceneCompiler and does not alter SVG, UV, material recipes,
 radial fills or existing primitives.
 
+## Observed opacity texture, as native grouped paint
+
+For a separately reviewed, isolated source appearance of a **single known color**, `native_color_field.quantized_alpha_tiles(samples, origin, step, levels)` maps a finite scalar opacity grid (fractions 0–1, explicit increasing levels starting at 0) to native rectangular regions. It merges equal horizontal runs and identical runs on adjacent rows; interiors never overlap. Each nonzero bin yields `commands` for a Scene IR `path` and an `opacity` percentage: set its fill to `[RGB, opacity]`, no stroke, and group the bins under a source-linked object. No image, physical pore statistics, hidden surface or extrapolation is generated. The caller must choose and record any spatial sampling/averaging and retain the original; the returned numerical quantization bound is not a screen-rendering error bound. Inspect the actual rendered field on its intended background and keep a simpler candidate if the detailed vector texture renders worse. Budget overflow refuses rather than dropping cells.
+
 ## Actual field and frame contract
 
 `native_color_field.py` represents a finite uppercase RGB `ColorRamp` and a

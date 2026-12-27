@@ -23,7 +23,7 @@ Scene metadata 的 `gradient_policy` 及各渐变叶节点的 `paint_gradient` �
 
 ## 参数编码范围
 
-近似模式以 `t(P)=dot(P-S,E-S)/|E-S|²` 构造线性源参数场，组合 gradientUnits、gradientTransform、对象/use/viewBox 矩阵，再用原生路径填充框四角参数范围重映射色标位置和方向。SVG 曲线真 bbox 与 Canvas 路径控制点 hull 分别处理。编码 stop 位置量化到 1/100000，碰撞时拒绝。这些检查证明场和 XML 参数的构造关系，不证明 PowerPoint 像素颜色等于 SVG。
+近似模式以 `t(P)=dot(P-S,E-S)/|E-S|²` 构造线性源参数场，组合 gradientUnits、gradientTransform、对象/use/viewBox 矩阵，再用原生路径填充框四角参数范围重映射色标位置和方向。SVG 曲线真 bbox 与 Canvas 路径控制点 hull 分别处理。编码 stop 位置量化到 1/100000。仅当相邻源站点最终编码的 RGB 和 alpha 都相同，才合并落在同一格点的冗余站点（如端点与极短的 pad）；不同编码颜色或透明度碰撞时仍拒绝。这些检查证明场和 XML 参数的构造关系，不证明 PowerPoint 像素颜色等于 SVG。
 
 径向近似保留已有限制：`r>0`、`fr=0`、焦点和中心重合；完整度量 `Q=A⁻ᵀA⁻¹/r²` 必须有限、正定且圆形（`Qxx≈Qyy`、`Qxy≈0`）；中心与原生填充框中心一致，源半径与该框半对角外接圆相符。它只约束编码坐标，不能保证实际径向插值。默认 objectBoundingBox 50% 圆半径与原生外接圆不等价，明确拒绝；非方形 bbox 与非均匀变换也不能只检查 x 半径。合法反射/补偿变换圆场仍可在显式近似模式输出。
 

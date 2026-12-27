@@ -108,3 +108,70 @@ class NativeColorFieldTests(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
+
+def test_observed_alpha_tiles_merge_only_equal_adjacent_cells():
+    from native_color_field import quantized_alpha_tiles
+    from shapely.geometry import Polygon
+    import pytest
+    m=[[0,.6,.6,.1],[.3,.6,.6,.1],[.3,.3,0,.9]]
+    p=quantized_alpha_tiles(m,[10,20],[2,3],[0,.25,.5,1])
+    assert (p['rows'],p['columns'])==(3,4)
+    assert p['max_alpha_quantization_error']==pytest.approx(.1)
+    parts=[]
+    for b in p['paint_bins']:
+        for start in range(0,len(b['commands']),5):
+            c=b['commands'][start:start+5]
+            parts.append((b['opacity'],Polygon([r[1:] for r in c[:4]])))
+    for i,(_,a) in enumerate(parts):
+        for _,b in parts[:i]:assert a.intersection(b).area==0
+    for j,row in enumerate(m):
+        for i,value in enumerate(row):
+            from shapely.geometry import Point
+            found=[op for op,p in parts if p.contains(Point(11+2*i,21.5+3*j))]
+            expected=min([0,25,50,100],key=lambda x:(abs(x-value*100),x))
+            assert found==([expected] if expected else [])
+    assert p['rectangles']==len(parts)
+
+
+def test_observed_alpha_tiles_fail_closed_on_invalid_input_or_budget():
+    from native_color_field import quantized_alpha_tiles,ColorFieldError
+    import pytest
+    for m in ([[.2],[.2,.3]],[[True]],[[float('nan')]],[[1.1]]):
+        with pytest.raises(ColorFieldError):quantized_alpha_tiles(m,[0,0],[1,1],[0,1])
+    with pytest.raises(ColorFieldError):quantized_alpha_tiles([[1,0,1]],[0,0],[1,1],[0,1],max_rectangles=1)
+
+
+def test_observed_alpha_native_bins_render_on_light_and_dark_substrates(tmp_path):
+    import shutil,subprocess
+    import pytest
+    import numpy as np
+    from native_color_field import quantized_alpha_tiles
+    from scene_compiler import SceneCompiler
+    fitz=pytest.importorskip('fitz')
+    exe=shutil.which('soffice') or shutil.which('libreoffice')
+    if not exe:pytest.skip('optional host-free PDF renderer is unavailable')
+    values=[[0,.5,1,.25],[.5,.5,.25,0],[1,0,.25,.75]]
+    source='B04020'
+    objects=[]
+    for i,(left,background) in enumerate(((20,'FFFFFF'),(220,'243040'))):
+        objects.append({'id':f'back{i}','type':'rect','geometry':{'x':left,'y':30,'width':180,'height':90},
+                        'style':{'fill':background,'stroke':None}})
+        plan=quantized_alpha_tiles(values,[left+10,40],[40,20],[0,.25,.5,.75,1])
+        objects.append({'id':f'group{i}','type':'group','children':[
+            {'id':f'bin{i}-{j}','type':'path','geometry':{'commands':b['commands']},
+             'style':{'fill':[source,b['opacity']],'stroke':None}} for j,b in enumerate(plan['paint_bins'])]})
+    p=tmp_path/'alpha.pptx'
+    SceneCompiler().compile({'schema_version':1,'page':{'width':420,'height':160},'objects':objects}).canvas.save(p)
+    subprocess.run([exe,'-env:UserInstallation='+(tmp_path/'profile').as_uri(),'--headless','--convert-to','pdf','--outdir',str(tmp_path),str(p)],check=True,capture_output=True,timeout=90)
+    with fitz.open(tmp_path/'alpha.pdf') as doc:
+        page=doc[0];pix=page.get_pixmap(matrix=fitz.Matrix(2,2),alpha=False)
+        ar=np.frombuffer(pix.samples,np.uint8).reshape(pix.height,pix.width,3)
+        fg=np.array(rgb(source),dtype=float)
+        for left,bg in ((20,'FFFFFF'),(220,'243040')):
+            back=np.array(rgb(bg),dtype=float)
+            for j,row in enumerate(values):
+                for i,a in enumerate(row):
+                    x=round((left+30+40*i)*pix.width/420);y=round((50+20*j)*pix.height/160)
+                    seen=np.median(ar[y-2:y+3,x-2:x+3],axis=(0,1))
+                    assert np.max(np.abs(seen-(fg*a+back*(1-a))))<=3
