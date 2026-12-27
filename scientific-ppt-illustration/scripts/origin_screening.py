@@ -102,7 +102,15 @@ def evaluate(job, col, graph, graphs):
                 from scipy.stats import rankdata
 
                 a = rankdata(a, axis=0)
-            elif job["method"] != "pearson":
+            elif job["method"] == "pearson":
+                # Correlation is invariant to a positive scale and translation
+                # of each feature. Scale by a power of two before differencing
+                # (opposite-sign extremes need not have a finite raw range).
+                # Remove the common recording offset before computing means:
+                # the centered fluctuations, unlike the raw mean, may be exact.
+                np.ldexp(a, -np.frexp(np.max(np.abs(a), axis=0))[1], out=a)
+                a -= a[0].copy()
+            else:
                 raise ValueError("Use pearson or spearman")
             if (np.ptp(a, axis=0) == 0).any():
                 raise ValueError("Constant feature")

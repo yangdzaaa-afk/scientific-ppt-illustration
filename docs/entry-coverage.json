@@ -4691,6 +4691,7 @@
           "test_origin_special.py",
           "test_origin_workflow.py",
           "test_origin_xlsx_logical_measurements.py",
+          "test_paired_pearson_offsets.py",
           "test_peak_area_identifiability.py",
           "test_peak_signal_correction_binding.py",
           "test_peak_window_baselines.py",
@@ -4707,7 +4708,7 @@
           "test_xps_fit_overlay_source_roles.py",
           "test_xps_peak_coordinate_binding.py"
         ],
-        "file_count": 34,
+        "file_count": 35,
         "run_request_examples": []
       }
     },

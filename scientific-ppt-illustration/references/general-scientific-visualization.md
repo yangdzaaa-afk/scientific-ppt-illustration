@@ -111,7 +111,7 @@ DOS/PDOS、能带、多路径和多电位自由能继续沿用[专业分析](ori
 | --- | --- |
 | roc、pr、reliability | actual 为 0/1，score 为正类分数，校准图要求概率。报告 AUC、AP 或 Brier。PR 保留阈值点及约定终点，默认使用 Origin 原生先水平后垂直连接，与非插值 AP 一致；仅在 pr 作业内显式设 `pr_connection:"straight"` 才按直线连接，并分别报告 AP 和折线面积。 |
 | confusion | actual、predicted，显示原始计数（行=实际，列=预测），矩阵类标保留完整整数编码；analysis.json 保留有序类别与计数。数值输入只支持绝对值小于 2⁵³ 的整数编码，不把可能已合并的长 ID 当作不同类，也不保留字符串前导零 |
-| correlation | features、method 为 pearson 或 spearman，不接受常数列 |
+| correlation | features、method 为 pearson 或 spearman，不接受常数列。Pearson 按原始行配对并保留重复观测；计算时先在各列内缩放并减去参考读数，避免大基值掩盖已记录的小变化，不改原表或估算仪器未记录的精度 |
 | mutual_information | features、bins，离散直方估计的互信息，单位 nats，未做偏差校正 |
 | cluster | features，两向 linkage 和重排矩阵，输出 linkage、叶序、单元数值及可编辑 Origin 行列树状图图层，保留样本标签 |
 | pareto | x、y、goals 如 ["min","max"]，可加 constraints 映射列名到区间，返回前沿和可行样本行号 |
