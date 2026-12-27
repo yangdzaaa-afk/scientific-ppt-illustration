@@ -140,3 +140,39 @@ def test_summary_jobs_reuse_only_the_same_table(tmp_path, monkeypatch):
     assert (tmp_path / "out/a.csv").read_bytes() == (
         tmp_path / "out/c.csv"
     ).read_bytes()
+
+
+@pytest.mark.parametrize("goal, sign", [("min", -1), ("max", 1)])
+def test_no_reference_hit_preserves_errors_and_budget_yield(goal, sign):
+    # Tied highest predictions occupy BOTH budget slots; threshold selection
+    # and budget selection are different denominators. Values are never changed.
+    values = np.array([[-4, 1, 1], [-2, -2, 1], [-3, 1, 2], [-1, -4, 2]], float)
+    values[:, :2] *= sign
+    job = dict(mode="screening_audit", actual="obs", predictions={"P": "pred"},
+               group="g", goal=goal, cutoff=0, budgets_pct=[25,50,100],
+               views=["mae","bias","yield","precision","f1"])
+    before = values.copy()
+    graphs, r = derive(job, ["obs","pred","g"], values)
+    assert np.array_equal(before, values)
+    report = r["models"]["P"]
+    assert report["overall"]["mae"] == 3
+    assert report["overall"]["recall"] is None
+    ranking = report["ranking"]
+    assert ranking["actual_count"] == [2,2,4]
+    assert ranking["precision_pct"] == [0,0,0]
+    assert ranking["recall_pct"] == [None,None,None]
+    g = next(g for g in graphs if g[0]=="_yield")
+    assert list(g[2]) == [(0,0,50,0),(100,0,100,0)]
+    with pytest.raises(ValueError, match="Ranking recall"):
+        derive({**job,"views":["mae","recovery"]}, ["obs","pred","g"], values)
+    with pytest.raises(ValueError, match="Undefined recall"):
+        derive({**job,"views":["recall"]}, ["obs","pred","g"], values)
+    # With no threshold selections either, budget yield is still zero;
+    # precision and F1 at the threshold are now both undefined.
+    stricter = dict(job, cutoff=3*sign)
+    _, r = derive(dict(stricter, views=["yield"]), ["obs","pred","g"], values)
+    assert r["models"]["P"]["overall"]["precision"] is None
+    assert r["models"]["P"]["ranking"]["precision_pct"] == [0,0,0]
+    for v in ["precision","f1"]:
+        with pytest.raises(ValueError, match=f"Undefined {v}"):
+            derive(dict(stricter, views=[v]), ["obs","pred","g"], values)

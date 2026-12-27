@@ -31,8 +31,7 @@ def metrics(actual, predicted, direction, cutoff):
 
 def rank_curve(actual, predicted, direction, cutoff, budgets):
     hit = direction * (actual - cutoff) >= 0
-    if not hit.any():
-        raise ValueError("Ranking recall requires a positive reference sample")
+    positives = hit.sum()
     order = np.argsort(-direction * predicted, kind="stable")
     # No ordering information exists within a tied block. Include its entire last rank.
     ends = np.r_[np.where(np.diff(predicted[order]) != 0)[0] + 1, len(order)]
@@ -44,7 +43,7 @@ def rank_curve(actual, predicted, direction, cutoff, budgets):
         actual_count=counts.tolist(),
         true_positives=tp.tolist(),
         screened_pct=(counts * 100 / len(hit)).tolist(),
-        recall_pct=(100 * tp / hit.sum()).tolist(),
+        recall_pct=(100 * tp / positives).tolist() if positives else [None] * len(counts),
         precision_pct=(100 * tp / counts).tolist(),
     )
 
@@ -94,6 +93,8 @@ def compare(job, col):
         models={},
         prevalence=float(np.mean(direction * (actual - cutoff) >= 0)),
     )
+    if "recovery" in views and not out["prevalence"]:
+        raise ValueError("Ranking recall requires a positive reference sample. Remove recovery from views; budget yield and quantitative errors remain defined.")
     for name, pred in zip(models, preds, strict=True):
         by_group = {}
         for g, label in zip(groups, labels, strict=True):
