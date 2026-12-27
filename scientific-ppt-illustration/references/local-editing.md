@@ -8,7 +8,7 @@
 
 已审定参考图重建并登记的原生平行条带组，可以对保存后的 PPTX 直接说“只把第1页织物区域内从左往右数第三根条带改成 #14917E”。按当前页面实际相互分开的条带几何计数，单页可省页码；同向多组需要指定组名。未登记、交叠、被翻转或方向不明的稿件应使用确切原生对象名，不猜选。详细审定及重建流程参见 [参考图复原](reference-reproduction.md)。
 
-用 `inventory --slide 1 --metadata '{"kind":"sphere_material_layer"}'` 列出本页球面材质层和渐变色标。现有球棍图可以用 `within` 指定原子组，再按 `metadata` 匹配层的 `role`。`gradient_stops` 的一基索引和 RGB 只改变选中色标，原有位置、透明度和光照层保留。需要仅改一个色标的浓淡时，可改用 `"gradient_stops":[{"index":2,"opacity":35}]`（35% **不透明**）；只改这个色标的原生 alpha，不改 RGB 或位置。只支持明确 sRGB、没有颜色变换或只有一个直接 alpha 的色标；其他变换、合成或重复色标不会被抹平。清单对不能按此方式解读的色标报告 opacity 为 null。
+用 `inventory --slide 1 --metadata '{"kind":"sphere_material_layer"}'` 列出本页球面材质层和渐变色标。现有球棍图可以用 `within` 指定原子组，再按 `metadata` 匹配层的 `role`。`gradient_stops` 的一基索引和 RGB 只改变选中色标，原有位置、透明度和光照层保留。需要仅改一个色标的浓淡时，可改用 `"gradient_stops":[{"index":2,"opacity":35}]`（35% **不透明**）；只改这个色标的原生 alpha，不改 RGB 或位置。只支持明确 sRGB、没有颜色变换或只有一个直接 alpha 的色标；其他变换、合成或重复色标不会被抹平。清单对不能按此方式解读的色标报告 opacity 为 null。 同一色标同时改 RGB 与不透明度时，将两种明示属性写作两个操作，放入同一批次而非生成中间稿；每个色标项只接收索引和一种属性。
 
 ~~~json
 [

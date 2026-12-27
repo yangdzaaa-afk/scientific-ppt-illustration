@@ -293,6 +293,18 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         packet['reviewed_optical_window']={'entry':'scene_ir.objects[].type=optical_vessel (references/optical-layers.md)',
             'scope':'Use the reviewed aperture, level, display pigment, alpha and explicit behind_liquid/interior/in_front inserts. For an unembellished pane use geometry.flat_window; never replace a curved aperture with a rectangle or infer optical constants. Keep any differently shaded bezel outside.',
             'edit':'After a reviewed source-bound draft, issue a named saved-file liquid recolor in a separate copy. For a specified unobstructed composite, use: 只把第1页“已审核组名”里的无遮挡液体的可见色从 #旧色 改为 #新色。 This is not a raw-pigment edit. Preserve glass, inserts and native alpha.'}
+    # A fixed-view tonal drawing is not a declaration of dimensions, a camera
+    # or a light. Surface words alone (especially a plain ring) do not opt in.
+    surface=r'柱面|圆柱|曲壳|曲面|cylind(?:er|rical)|curved (?:shell|surface)|tube[ -]side'
+    if path.suffix.lower()=='.png' and len(request)<=4096 and re.search(surface,request,re.I):
+        for clause in re.split(r'[。；;.!?！？]',request):
+            if not re.search(surface,clause,re.I) or re.search(r'热力图|数值场|伪彩|色标|heat[ -]?map|color[ -]?bar|scalar field',clause,re.I):continue
+            if re.search(r'(?:无|勿|不要|不加|不添加|不需要|不采用|without|no |not ).{0,8}(?:渐变|明暗|色调变化|shading|gradient)',clause,re.I):continue
+            if re.search(r'(?:保留|匹配|保持|呈现|带有|可见|显示|retain|match|preserve).{0,50}(?:明暗|漫射色调|色调变化|diffuse (?:tone|shading)|tonal variation)',clause,re.I):
+                packet['review_visible_curved_tone']={'entry':'Reviewed screen-space closed path/svg_path + style.fill.page_affine_rgb + opaque stops; references/reference-reproduction.md#visible-curved-tone.',
+                    'review':'Measure an exposed cross-section in the PNG; check a second unobscured section. Keep only visible curves, holes and occlusion notches. Leave flat faces flat; inconsistent sections do not justify a common ramp.',
+                    'boundary':'An optional fixed 2D tone, not a detected cylinder, hidden cap, lighting estimate or 3D reconstruction.'}
+                break
     from scene_oblique_tube import request_guide
     guide=request_guide(request)
     if guide:packet['reviewed_oblique_frustum']=guide
