@@ -743,7 +743,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     raw_micro=None;raw_scale_edit=None
     if not pending_chain and len(source_paths)==1 and source_paths[0].suffix.lower()=='.pptx':
         from raw_micrograph import revision_request
-        raw_scale_edit=revision_request(request)
+        try:raw_scale_edit=revision_request(request)
+        except ValueError as error:
+            raw_scale_edit={"issue":str(error)};source_role_issue=str(error)
         if raw_scale_edit:
             routed=route("显微图比例尺");routed['query']=request;routed['source_context']='bound_micrograph_edit'
     if not pending_chain and source_paths and source_paths[0].suffix.lower() in {'.tif','.tiff','.png','.jpg','.jpeg'}:
@@ -1663,6 +1665,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if plan.get("bound_scale_edit") and (operations is not None or allow_host or assemble or renderer):
+        args["source_role_issue"]="Only one saved physical scale is bound; no assembly, extra edits, renderer or host actions"
+        operations,allow_host,assemble,renderer=None,False,False,None
     if plan.get("tabular_slide") and (operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"]="Tabular native slide does not support extra edits, assembly or desktop execution"
         operations,allow_host,assemble,renderer=None,False,False,None

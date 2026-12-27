@@ -189,3 +189,17 @@ def test_shared_key_requires_real_subscript_not_same_plain_letters(tmp_path):
     style.set('baseline','0')
     assert _label_key(p)!=_issued_label_key('T_{ref}')
     assert _label_key(p)==_issued_label_key('Tref')
+
+
+def test_saved_shared_line_also_in_key_natural_two_turns_and_protections(tmp_path):
+    pair=make(tmp_path,["line","line"])
+    q="给同事的另存版：请把全部面板里“Amber”的曲线改成点线，共用图例中的对应线段也同步修改。别改“Blue”、数据和单位。"
+    out=tmp_path/"new";assert run_request(q,sources=pair,destination=out)["status"]=="succeeded"
+    assert_scoped(pair[0],out/"figure.pptx",["Blue","Amber"],"Amber",["line","line"],"line_style","sysDot")
+    fresh=[out/"figure.pptx",out/"reconstruction.json"];nextout=tmp_path/"next"
+    assert run_request("第二轮只换颜色：请把所有面板和共享图例中系列“Amber”的颜色改为#228899。",sources=fresh,destination=nextout)["status"]=="succeeded"
+    assert_scoped(fresh[0],nextout/"figure.pptx",["Blue","Amber"],"Amber",["line","line"],"rgb","228899")
+    for wrong in [q.replace("全部面板","第一面板"),q.replace("别改“Blue”","别改“Amber”"),
+                  q.replace("和单位","和把峰值翻倍"),q+" 把图一删掉",q.replace("也同步修改","不要改")]:
+        assert run_request(wrong,sources=pair,destination=tmp_path/"forbidden")["status"]!="succeeded"
+        assert not (tmp_path/"forbidden").exists()

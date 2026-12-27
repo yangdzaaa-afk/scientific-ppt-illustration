@@ -137,3 +137,21 @@ def test_rendered_scale_revision_changes_only_the_external_footer(tmp_path):
             return np.frombuffer(pm.samples,np.uint8).reshape(pm.height,pm.width,3).astype(int)
     before,after=px('microscopy'),px('revised');y,x=np.where(abs(before-after).max(axis=2)>2)
     assert len(x)>20 and x.max()<before.shape[1]/2 and y.min()>.86*before.shape[0]
+
+
+def test_saved_scale_before_value_is_a_binding_not_a_new_measurement(tmp_path):
+    src=raster(tmp_path);folder=tmp_path/'native'
+    assert run_request(Q,sources=[src],destination=folder)['status']=='succeeded'
+    deck=folder/'microscopy.pptx';digest=sha256(deck.read_bytes()).hexdigest()
+    q='已保存的显微图 PPT 只改总览的比例尺：将 0.05 µm 改成 30 nm。局部图的比例尺不要动，另存一份。'
+    out=tmp_path/'updated.pptx'
+    assert run_request(q,sources=[deck],destination=out)['status']=='succeeded'
+    labels={r['id']:r['label'] for r in checks(out)['panels']}
+    assert labels['micro:overview:calibration']=='30 nm' and labels['micro:detail:calibration']==next(r['label'] for r in checks(deck)['panels'] if r['id']=='micro:detail:calibration')
+    for bad in [q.replace('0.05 µm','0.5 µm'),q.replace('局部图的比例尺不要动','总览的比例尺不要动'),
+                q+' 同时换掉原图']:
+        out=tmp_path/'forbidden.pptx';assert run_request(bad,sources=[deck],destination=out)['status']!='succeeded'
+        assert not out.exists() and sha256(deck.read_bytes()).hexdigest()==digest
+    for qbad,kw in [('把显微图总览的比例尺改为 0 nm',{}),(q,{'assemble':True}),(q,{'allow_host':True})]:
+        blocked=run_request(qbad,sources=[deck],destination=tmp_path/'no.pptx',**kw)
+        assert blocked['status']=='needs_input' and not (tmp_path/'no.pptx').exists()

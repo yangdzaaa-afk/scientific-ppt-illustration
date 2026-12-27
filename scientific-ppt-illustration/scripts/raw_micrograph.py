@@ -278,8 +278,18 @@ def build(src,dst,plan):
 def revision_request(text):
     m=re.fullmatch(r'\s*(?:请)?(?:只)?(?:把|将)?(?:显微图?|SEM\s*图?|TEM\s*图?)?\s*(总览|原图|局部放大图|局部图|放大图|overview|detail)\s*(?:的)?\s*'+BAR+
                    r'\s*(?:长度)?\s*(?:改为|改成|设为|设置为|换成)\s*('+NUM+r')\s*('+UNIT+r')\s*[。.]?\s*',text,re.I)
-    if not m:return None
-    return {'panel':'overview' if m[1].lower() in ('总览','原图','overview') else 'detail','bar_nm':_nm(float(m[2]),m[3]),'unit':'µm' if m[3] in ('um','µm','μm') else m[3]}
+    if m:
+        return {'panel':'overview' if m[1].lower() in ('总览','原图','overview') else 'detail','bar_nm':_nm(float(m[2]),m[3]),'unit':'µm' if m[3] in ('um','µm','μm') else m[3]}
+    # An explicit old value is a constraint on the selected saved bar, not
+    # another length to render. Only a preservation clause for the other panel is accepted.
+    panels=r'(总览|局部放大图|局部图|放大图)'
+    size='('+NUM+r')\s*('+UNIT+')'
+    m=re.fullmatch(r'\s*(?:(?:上次存好|已保存)的显微图\s*PPT\s*)?(?:请)?只改'+panels+r'的'+BAR+
+                   r'[：:]\s*(?:把|将)\s*'+size+r'\s*(?:改为|改成|换成)\s*'+size+
+                   r'(?:[。；;]\s*'+panels+r'的比例尺(?:、裁切和原图)?都?不要动)?(?:[，,。]\s*另存一份)?[。.]?\s*',text)
+    if not m or (m[6] and (m[1]=='总览')==(m[6]=='总览')):return None
+    return {'panel':'overview' if m[1]=='总览' else 'detail','expected_nm':_nm(float(m[2]),m[3]),
+            'bar_nm':_nm(float(m[4]),m[5]),'unit':'µm' if m[5] in ('um','µm','μm') else m[5]}
 
 
 def revise_bar(source,destination,edit,expected_sha256):
@@ -304,6 +314,8 @@ def revise_bar(source,destination,edit,expected_sha256):
     if any(bm[k]!=m.get(k) for k in ('raw_sha256','display_sha256','step_nm','visible_px') for m in (lm,im)):
         raise ValueError('Inconsistent raw calibration bindings on the selected image/bar/label')
     if bm.get('bar_nm')!=lm.get('bar_nm'):raise ValueError('Existing bar and label records no longer match')
+    if 'expected_nm' in edit and not math.isclose(edit['expected_nm'],bm['bar_nm'],rel_tol=1e-12):
+        raise ValueError('The stated previous physical length differs from this saved panel; no scale edit applied')
     if bar['type']!='sp' or label['type']!='sp' or pic['type']!='pic':raise ValueError('Invalid native overlay types')
     before=checks(source)['panels']
     check=next(p for p in before if p['id']==scope+'calibration')

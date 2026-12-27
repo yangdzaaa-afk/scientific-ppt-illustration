@@ -32,3 +32,5 @@ python scripts/micrograph_scale.py review marked.pptx bars.json
 支持第一 IFD 的 ImageDescription (270) 内有界的 **OME 2016-06**：一幅 Image、一份 Pixels、一个确实指向本文件 IFD 0 的 TiffData、一个 Z 和 T、与实际原图相同的宽高和 8 位标量／单个 RGB 样本通道。两轴 PhysicalSizeX/Y 必须都存在且换算为相同的正物理长度；缺省单位按此版 OME 规范是 µm，不是 nm。回执保留原值、两轴单位及其来源、图像/像素标识、描述摘要和原 TIFF 摘要。文件声明不是对仪器的独立测量。两轴冲突、与已声明的 ZEISS/用户校准冲突、多个平面/外部 IFD、另一个文件、分辨率金字塔等，不生成猜测比例尺。每轴标定都没给时，仍可提供另行核对且绑定原 TIFF 的标定；显示 DPI、物镜倍率、载物台坐标和 PhysicalSizeZ 不替代 XY。若仅请求没有标尺的 ROI，可保留原始像素并明示未核定的标定，不因此假造物理长度。
 
 规范：[OME-TIFF 像素与 IFD 对应](https://ome-model.readthedocs.io/en/stable/ome-tiff/specification.html)；[OME 2016-06 Pixels 物理尺寸和单位](https://www.openmicroscopy.org/Schemas/Documentation/Generated/OME-2016-06/ome_xsd.html)。此入口不做显微粒子分割、立体结构反演或多通道配准。
+
+另存已出具的显微图时，可以给出修改前后的明确物理长度，例如“已保存的显微图 PPT 只改总览的比例尺：把 80 nm 改为 0.04 μm。局部图的比例尺不要动，另存一份。”两端独立换算；原长度必须符合所选已保存面板，不会据此重新标定像素。

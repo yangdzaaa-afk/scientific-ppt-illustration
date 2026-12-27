@@ -1595,6 +1595,10 @@
           },
           {
             "test": "test_shared_chart_series_edit.py",
+            "request": "第二轮只换颜色：请把所有面板和共享图例中系列“Amber”的颜色改为#228899。"
+          },
+          {
+            "test": "test_shared_chart_series_edit.py",
             "request": "将全部面板及共用图例中的系列“Blue”的颜色设为#345678。"
           },
           {

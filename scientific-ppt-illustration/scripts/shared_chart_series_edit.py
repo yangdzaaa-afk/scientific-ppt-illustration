@@ -19,12 +19,32 @@ BOUNDARY = "Explicit saved chart-group edit only; preserved XLSX/data and chart 
 
 def requested(text):
     if re.search(r"origin(?:pro)?|\.opju?\b",re.sub(r'[“"][^”"\n]+[”"]',"",text),re.I):return None
-    if not re.search(r"(?:共享|共用)图例",text) or "系列" not in text:return None
+    if not re.search(r"(?:共享|共用)图例",text) or not re.search(r"系列|曲线",text):return None
     if not re.search(r"改为|改成|设为|设置为|换为|改色",text):return None
-    m=re.fullmatch(r'\s*(?:请)?(?:把|将)?(?:所有|全部)面板(?:和|及)(?:共享|共用)图例中(?:的)?系列[“"]([^”"\n]{1,128})[”"](?:的)?(颜色|线型)(?:改为|改成|设为|设置为)(#[\da-fA-F]{6}|实线|虚线|点线|点划线)[。.]?\s*',text)
-    if not m or (m[2]=="颜色")!=m[3].startswith("#"):
-        return {"issue":"指定整个共享系列、精确名称及一种修改（#RRGGBB 或线型）；不会只改一个面板、猜选系列或执行额外操作。"}
-    return {"series":m[1],**({"rgb":m[3][1:].upper()} if m[2]=="颜色" else {"line_style":ZH[m[3]]})}
+    issue={"issue":"指定整个共享系列、精确名称及一种修改（#RRGGBB 或线型）；不会只改一个面板、猜选系列或执行额外操作。"}
+    # Only discard a copy-recipient marker, never an arbitrary leading instruction.
+    q=re.sub(r'^\s*给(?:合作者|同事|审稿人|编辑)的另存版[：:]\s*','',text.strip())
+    lead=re.match(r'^第[二三四五六七八九十0-9]+轮只[改换](颜色|线型)[：:]\s*',q)
+    if lead:q=q[lead.end():]
+    target=r'[“"]([^”"\n]{1,128})[”"]'
+    value=r'(#[\da-fA-F]{6}|实线|虚线|点线|点划线)'
+    scope=r'(?:请)?(?:把|将)?(?:所有|全部)面板'
+    op=r'(?:改为|改成|设为|设置为)'
+    pattern=scope+r'(?:和|及)(?:共享|共用)图例中(?:的)?系列'+target+r'(?:的)?(颜色|线型)'+op+value
+    split=scope+r'(?:里|中)(?:的)?'+target+r'的(曲线|线型|颜色)'+op+value+r'[，,](?:共享|共用)图例(?:里|中)的对应(?:线段|标记)也(?:一起改|同步修改)'
+    # Preservation clauses enumerate only untouched data/layout or another
+    # named series. A contradiction or unknown trailing edit is not authorized.
+    preserve=r'(?:[。；;]\s*(?:别改|不要改)(.+?))?[。.]?\s*'
+    m=re.fullmatch(r'(?:'+pattern+r')'+preserve,q) or re.fullmatch(r'(?:'+split+r')'+preserve,q)
+    if not m:return issue
+    field="颜色" if m[3].startswith("#") else "线型"
+    if m[2] not in ("曲线",field) or (lead and lead[1]!=field):return issue
+    if m[4]:
+        for part in re.split(r'、|和|及',m[4]):
+            if part in ("坐标轴","数值","数据","排列","布局","单位"):continue
+            named=re.fullmatch(target,part)
+            if not named or named[1]==m[1]:return issue
+    return {"series":m[1],**({"rgb":m[3][1:].upper()} if field=="颜色" else {"line_style":ZH[m[3]]})}
 
 
 def _one(el,path):
