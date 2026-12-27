@@ -2,6 +2,8 @@
 
 用 `python scripts/origin_figures.py fields jobs.json prepared`，再用具备 Origin 的环境执行 `python scripts/origin_figures.py build prepared/request.json figure`。输入路径相对 JSON。只读取完成的结果，不运行求解器。CSV 需首行唯一列名、所有数据为有限实数。三维视图按需使用已有 PyVista 0.48.4、VTK、Pillow 环境，VASP 使用 pymatgen，NEB 结构使用 ASE。Origin 数据图保留可编辑数据，三维视图在 PPT 内为 PNG，派生网格 VTP 可用 ParaView 打开。
 
+**从一个已有 VTK profile 直接出图，不开 Origin。** 例如“按多物理场配置，沿指定线段采样并计算积分，输出可编辑的 PPT 曲线，不启动 Origin。”统一入口 `scientific_ppt.py --brief --execute --request … --source jobs.json --output 新目录` 可直接写出原生 XY 图、嵌入工作簿及现有数值报告；也可保留 `--assemble`。配置应只含指定的一个 profile，网格位于其目录内；不用另写组图清单。禁止桌面的请求不接受 `--allow-host` 或额外修改、导出。普通 Origin 工程编辑和显式宿主请求仍走各自入口。
+
 ```json
 {"jobs":[
   {"id":"charge","mode":"average","format":"chgcar","source":"CHGCAR","subtract":["A/CHGCAR","B/CHGCAR"],"axis":2},

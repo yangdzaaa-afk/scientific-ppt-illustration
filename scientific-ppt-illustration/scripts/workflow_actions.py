@@ -619,6 +619,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     target = None
     scale_only = False
     assembled = args.get("assemble") is True
+    host_free_profile = "host_free_vtk_profile" in context.node.metadata.get("matched_triggers", ())
+    if host_free_profile and (not assembled or not args.get("vtk_mesh") or args.get("allow_host")):
+        raise ValueError("The host-free VTK profile requires its frozen mesh and portable PPT assembly")
     if assembled and route not in _PANEL_ROUTES:
         raise ValueError("Assembly requires microscopy, field panels or a 3-D scene")
     if route in _FILE_ROUTES:
@@ -638,7 +641,16 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     if assembled:
         from panel_delivery import build
 
-        report = build(route, source, destination, allow_host=args.get("allow_host") is True)
+        if args.get("vtk_mesh"):
+            from vtk_profile_request import bind, requested
+            scope = requested(manifest.metadata["request_text"])
+            mesh = source_path("vtk_mesh")
+            if (not host_free_profile or route!="field_panels" or not scope or scope.get("issue")
+                    or set(frozen)!={source,mesh} or bind([source,mesh])!=(source,mesh)):
+                raise ValueError("The host-free VTK profile source or execution scope changed")
+            report = build(route, source, destination, vtk_pins=frozen)
+        else:
+            report = build(route, source, destination, allow_host=args.get("allow_host") is True)
         target = destination / "figures.pptx"
     elif route in {"word_figure_sync","origin_peer_style"}:
         from peer_sync_request import execute

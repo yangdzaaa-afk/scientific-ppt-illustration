@@ -317,13 +317,18 @@ def _origin(folder, stage, panels):
     )
 
 
-def build(route, source: Path, destination: Path, *, allow_host=False):
+def build(route, source: Path, destination: Path, *, allow_host=False, vtk_pins=None):
     """Publish one new self-contained deck and its intermediate panels, or nothing."""
     source = Path(source).resolve(strict=True)
     destination = Path(destination).absolute()
     if destination.exists() or destination.is_symlink():
         raise FileExistsError(destination)
     before = sha256(source.read_bytes()).hexdigest()
+    if vtk_pins is not None:
+        from workflow_engine import _digest
+        if (route!="field_panels" or allow_host or vtk_pins.get(source)!=before
+                or any(_digest(p)!=h for p,h in vtk_pins.items() if p!=source)):
+            raise ValueError("Host-free VTK profile inputs changed before assembly")
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as tmp:
         stage = Path(tmp) / "bundle"
@@ -376,6 +381,8 @@ def build(route, source: Path, destination: Path, *, allow_host=False):
                 p.relative_to(stage).as_posix() for p in stage.rglob("*") if p.is_file()
             ),
         }
+        if vtk_pins is not None and any(_digest(p)!=h for p,h in vtk_pins.items() if p!=source):
+            raise ValueError("VTK mesh changed during assembly")
         if sha256(source.read_bytes()).hexdigest() != before:
             raise ValueError("Panel recipe changed during assembly")
         _write(stage / "assembly.json", report)

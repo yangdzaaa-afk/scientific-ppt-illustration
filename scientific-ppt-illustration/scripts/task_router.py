@@ -1740,6 +1740,11 @@ def _route_uncached(text: str) -> dict:
                               ("参考附件ppt", "根据附件ppt重绘", "照参考图重绘", "按参考图重绘"))
     blocked = route_constraints(compact)
     constraints = sorted({hit for hits in blocked.values() for hit in hits})
+    from vtk_profile_request import requested as vtk_profile_request, BOUNDARY as vtk_boundary
+    if vtk_profile_request(text) is not None:
+        item = next(r for r in ROUTES if r["route"]=="field_panels")
+        return assess_route(_advice(text, [_route_summary(item, ["host_free_vtk_profile"], 8800)],
+                                    constraints, [], vtk_boundary), text)
     top = route_task(text, _blocked=blocked)
     matches, aliases = _catalog_matches(text, top_route=top)
     from word_xanes_report import candidate

@@ -289,8 +289,10 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         p.suffix.lower() == ".json" for p in source_paths) else None)
     if manifest_pair is not None and repeated_attachments:
         manifest_pair = {"issue": "请只提供一次已绑定的稿件审查清单。"}
+    from vtk_profile_request import requested as vtk_profile_intent
+    vtk_profile = vtk_profile_intent(request)
     native_grouping=requested_grouping(request)
-    parts = [request] if manifest_pair is not None or native_grouping or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
+    parts = [request] if vtk_profile is not None or manifest_pair is not None or native_grouping or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
                                       for t in parts[1:])
@@ -714,6 +716,17 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     pdf_threshold = pdf_source_threshold(request) if pdf_review and not (pdf_figure or placed_type) else {}
     if "pdf_image_review" in pdf_threshold and repeated_attachments:
         pdf_threshold["pdf_image_review"] = {"issue": "Supply the final PDF only once"}
+    if vtk_profile is not None:
+        from vtk_profile_request import bind as bind_profile, BOUNDARY as vtk_boundary
+        try:
+            if vtk_profile.get("issue") or repeated_attachments or routed["route"]!="field_panels":
+                raise ValueError(vtk_profile.get("issue") or "请只绑定一次指定的多物理场剖面配置及网格。")
+            recipe,mesh = bind_profile(source_paths)
+            source_paths = [recipe,mesh]  # freeze the declared mesh as well as the recipe
+        except (ValueError,OSError) as exc:
+            source_role_issue = str(exc)
+        routed["support"].update(host_boundary=vtk_boundary, required_inputs=["一份 VTK profile 配置、其网格和新输出目录"],
+                                 missing_inputs=[source_role_issue] if source_role_issue else ["new output directory"])
     analysis_jobs = None
     if routed["route"] == "analysis_jobs_prepare" and not pending_chain:
         from analysis_handoff import check_modes, inputs, intent
@@ -777,6 +790,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             "executor":"figure_print.print_figures","delivery_boundary":"Whole pages from the original PPTX. No new desktop PowerPoint render on Linux; no alternate renderer substituted."}}
            if saved_print is not None else {}),
         **({"analysis_jobs":analysis_jobs} if analysis_jobs else {}),
+        **({"vtk_profile_request":vtk_profile} if vtk_profile is not None else {}),
         **({"word_placed_type":placed_type} if placed_type else {}),
         **({"word_pdf_figure":pdf_figure} if pdf_figure else {}),
         **pdf_threshold,
@@ -820,6 +834,10 @@ def _source_args(plan):
         return {"source_role_issue":plan.get("source_role_issue") or "Attach one saved native PPTX for this gradient stop"}
     if paths:
         args["source"] = paths[0]
+    if plan.get("vtk_profile_request") is not None:
+        if plan.get("source_role_issue"):
+            return {"source_role_issue":plan["source_role_issue"]}
+        return {"source":paths[0], "vtk_mesh":paths[1], "assemble":True}
     if plan.get("manifest_pair") is not None:
         from quantity_ref_review import bind
         try:
@@ -1561,6 +1579,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if plan.get("vtk_profile_request") is not None and (allow_host or operations is not None or renderer is not None):
+        args["source_role_issue"] = "已明确不启动 Origin；只交付无桌面剖面 PPT，不接受宿主、渲染或额外编辑选项。"
+        allow_host,operations,renderer = False,None,None
     if plan.get("manifest_pair") is not None and (destination is not None or operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"] = "This bounded manifest review accepts no destination, host, renderer or edits"
         destination, operations, allow_host, assemble, renderer = None, None, False, False, None
@@ -2069,7 +2090,7 @@ def main(argv=None):
         from quantity_ref_review import requested as manifest_pair_request
         routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         source_plan = None
-        if routed is None or {"authored_native_scene","native_material_swatch","finite_molecule_file"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
+        if routed is None or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
             routed = {**source_plan["route"], "matches": source_plan["capabilities"]}
         brief = {
