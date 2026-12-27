@@ -93,6 +93,7 @@ def test_extent_not_identifiable_is_not_an_evaluated_word_limit(tmp_path,opts,wh
     "按 JACS 或 Nature Communications 的投稿要求检查这篇 Word 主文。",
     "按 JACS 的投稿要求检查这份 Word 主文，稿型未定。",
     "按 JACS Au 的投稿要求检查这份 Word 主文。",
+    "按 Nature 和 Nature Plants 的投稿要求只检查这篇 Word 的摘要字数。",
 ])
 def test_unresolved_journal_specific_request_cannot_report_unscoped_success(tmp_path,query):
     files=[_doc(tmp_path/'paper.docx',words=2220)]

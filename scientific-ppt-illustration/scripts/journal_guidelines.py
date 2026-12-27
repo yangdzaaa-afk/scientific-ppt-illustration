@@ -168,7 +168,7 @@ def generate(source, output):
             from journal_library import library_spec
 
             spec = library_spec(
-                name,
+                name, exact_name=True,
                 stage=cfg.get("stage"),
                 part=cfg.get("part"),
                 article_type=cfg.get("article_type"),

@@ -199,3 +199,52 @@ def test_expanded_rows_keep_strength_of_annotated_rule():
                 if r.get("role") == "art_line" and r.get("property") == "dpi")
     assert (line["kind"], line["value"], line["unit"]) == ("minimum", 1200, "dpi")
     assert line["quote"].endswith("at least 1200 dpi")
+
+
+@pytest.mark.parametrize("title", ["Nature Plants", "PNAS Nexus", "Small Structures",
+                                   "Advanced Materials Explorations", "Énergie Nature", "自然通讯材料"])
+def test_unregistered_full_title_does_not_inherit_a_shorter_catalog_title(title):
+    assert jl.lookup(f"按 {title} 的 Article 要求，只核摘要字数。", stage="initial", part="main") is None
+    assert jl.lookup(title, exact_name=True) is None
+
+
+def test_mixed_target_is_not_deduplicated_before_identity_check():
+    assert jl.lookup("按 Nature 和 Nature Plants 的投稿要求检查主文。") is None
+    assert jl.lookup("按《自然通讯》或《自然通讯材料》的投稿要求检查正文。") is None
+    assert jl.lookup("按 Nature 和 2041-1723 的投稿要求整理。") is None
+    assert jl.lookup("Nature 和 Annals of Botany") is None
+    assert jl.lookup("Annals of Botany 或 Nature") is None
+    assert jl.lookup("Nature (ISSN: 1234-5678)") is None
+
+
+@pytest.mark.parametrize(("text","key"), [
+    ("Check the abstract against Nature author guidelines.", "nature"),
+    ("Please format my manuscript for Nature using author guidelines.", "nature"),
+    ("按《自然通讯》的 Article 要求，只核摘要字数。","ncomms"),
+    ("Nature (ISSN: 0028-0836)","nature"), ("Nat. Commun.","ncomms"),
+    ("按 Nature Communications Article 的投稿要求核对正文。","ncomms"),
+    ("按 Small Methods 的投稿要求整理。","23669608"),
+])
+def test_complete_registered_names_or_request_scopes_still_bind(text,key):
+    assert jl.lookup(text)["id"]==key
+
+
+def test_literal_profile_config_and_user_rules_have_different_contracts(tmp_path):
+    src=tmp_path/"config.json"; out=tmp_path/"spec.json"
+    # A structured journal field is not a free-text request for Nature's Article rules.
+    src.write_text(json.dumps({"journal":"Nature Article", "library":True}))
+    with pytest.raises(ValueError):journal_guidelines.generate(src,out)
+    assert not out.exists()
+    src.write_text(json.dumps({"journal":"Nature Plants", "text":"The abstract must not exceed 180 words."}))
+    journal_guidelines.generate(src,out)
+    assert json.loads(out.read_text())["name"]=="Nature Plants"
+
+
+def test_unfamiliar_prefix_extension_resolves_only_after_being_registered(tmp_path):
+    cat=copy.deepcopy(jl._catalog()[0])
+    row=copy.deepcopy(cat["journals"]["nature"])
+    row.update(name="JACS Au",aliases=["Custom Au"],issn=[],issn_bibliographic=[])
+    cat["journals"]["fixture"]=row
+    p=tmp_path/"catalog.json";p.write_text(json.dumps(cat))
+    assert jl.lookup("按 JACS Au 的 Article 要求检查",catalog=p)["id"]=="fixture"
+    assert jl.lookup("Custom Au",catalog=p,exact_name=True)["id"]=="fixture"

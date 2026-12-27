@@ -78,12 +78,93 @@ def _choice(text, mapping, default):
     return next(iter(hits),default)
 
 
-def lookup(request, *, stage=None, part=None, article_type=None, template=None, catalog=CATALOG):
+# A boundary in a Latin title is not the same thing as a word boundary. A
+# following space alone does not end a journal name. Only consume established
+# scope terms or clear English request syntax, not arbitrary title modifiers.
+_SCOPE_WORDS = re.compile(r"(?<![a-z0-9])(?:" +
+    "|".join([*_TYPES.values(), *_STAGES.values(), *_PARTS.values()]) + r")(?![a-z0-9])")
+_REQUEST_END = re.compile(r"(?<![a-z0-9])(?:using\s+)?(?:(?:author|submission|journal)\s+)?"
+                          r"(?:guidelines?|requirements?|instructions?|formatting|style)(?![a-z0-9])")
+_REQUEST_HEAD = re.compile(r"^(?:please\s+)?(?:use|follow|apply|check|format|prepare|submit|target)\b",re.I)
+# Brackets and separators can be part of a title or delimiter. Latin words
+# immediately on their far side still need an explicit binding.
+_TITLE_SEPARATORS = " \t\n\r&与和或、:/()[]-–—"
+
+
+def _bound_ids(text, names, pattern):
+    if text in names:
+        return {names[text]}
+    matches=list(pattern.finditer(text))
+    if not matches:
+        return set()
+    # Chinese book-title marks supply an explicit literal, including titles
+    # whose Chinese alias is just the prefix of the marked name.
+    if any(title.strip() not in names for title in re.findall(r"《([^《》]+)》",text)
+           if pattern.search(title)):
+        return set()
+    # If an instruction explicitly delimits its target, consume the entire
+    # field, including non-Latin words. A short alias inside it is insufficient.
+    for field in re.findall(r"(?:按照|根据|按)\s*([^,;。!?！？]{1,240}?)\s*的\s*"
+                            r"(?=(?:(?:[a-z ]+|投稿|排版|格式|期刊)\s*)?(?:要求|规范|指南))",text):
+        marked=pattern.sub("@",field)
+        if "@" in marked and not re.fullmatch(r"(?:@|issn|[\s《》\"“”():;与和或&/])+",
+                                              _SCOPE_WORDS.sub(" ",marked)):
+            return set()
+    # Inspect *each occurrence* before deduplicating IDs; "Known or Known X"
+    # must not look like two votes for the same journal.
+    for i,m in enumerate(matches):
+        left=text[matches[i-1].end() if i else 0:m.start()]
+        right=text[m.end():matches[i+1].start() if i+1<len(matches) else len(text)]
+        # Ordinary English instructions may precede the identity. An
+        # unregistered leading title word is not such an instruction.
+        # Take the last Latin phrase once, rather than trying every suffix of
+        # a long manuscript request. Non-Latin clauses delimit the phrase.
+        head=re.split(r"[^a-z0-9 \u00c0-\u024f&'\-]+",left.rstrip(_TITLE_SEPARATORS))[-1].strip()
+        directive=_REQUEST_HEAD.match(head)
+        if (head and head not in ("journal","issn","for","according to","against")
+                and not (directive and re.search(r"(?:^| )(?:use|follow|apply|check|format|prepare|submit to|target|for|against|according to)$",head))
+                and not (i and head=="or")):
+            return set()
+        # A registered alias can be followed by a manuscript type / stage /
+        # document part. The remaining words still have to terminate the title.
+        while True:
+            right=right.lstrip(_TITLE_SEPARATORS)
+            right=re.sub(r"^[’']s(?=\s)", "", right).lstrip()
+            scope=_SCOPE_WORDS.match(right)
+            if not scope:
+                break
+            right=right[scope.end():]
+        end=_REQUEST_END.match(right)
+        if end:
+            right=right[end.end():].lstrip()
+            # In an explicit English request the next "for ..." describes the
+            # manuscript, not a suffix of the journal title.
+            if right.startswith("for ") and (directive
+                    or _SCOPE_WORDS.fullmatch(right[4:])):
+                right=""
+        if re.match(r"[\u4e00-\u9fff]",m[0][-1]) and re.match(r"[\u4e00-\u9fff]",right):
+            if not re.match(r"的|投稿|期刊|要求|指南|规范|格式|排版|检查|核对|整理|[与和或]",right):
+                return set()
+        if re.match(r"[a-z0-9\u00c0-\u024f]",right):
+            if i+1==len(matches) or right.strip(" ():[]").strip() not in ("or","issn"):
+                return set()
+    ids={names[m[0]] for m in matches}
+    for issn in re.findall(r"(?<![a-z0-9])(?:issn\s*:?\s*)?(\d{4}-\d{3}[\dx])"
+                           r"(?![a-z0-9])|\bissn\s*:?\s*(\d{7}[\dx])(?![a-z0-9])",text):
+        if names.get(issn[0] or issn[1]) not in ids:
+            return set()
+    return ids
+
+
+def lookup(request, *, stage=None, part=None, article_type=None, template=None, catalog=CATALOG,
+           exact_name=False):
     cat,names,pattern=_catalog(catalog)
     text=_normal(request)
-    if re.search(r"jacs\s*au|不要用|不按|不要按|不用该|不采用|do not (use|apply)|instead of",text):
+    if re.search(r"不要用|不按|不要按|不用该|不采用|do not (use|apply)|instead of",text):
         return None
-    hits={names[m[0]] for m in pattern.finditer(text)}
+    if exact_name and text not in names:
+        return None
+    hits=_bound_ids(text,names,pattern)
     if len(hits)!=1:
         return None
     key=hits.pop()
@@ -170,7 +251,7 @@ def library_spec(request, **scope):
     """Offline, reusable manuscript spec from the reviewed journal catalog."""
     report = lookup(request, **scope)
     if not report:
-        raise ValueError("Specify one journal and an unambiguous scope in the offline library")
+        raise ValueError("Supply one complete catalog title, registered alias or ISSN and scope, or provide the target journal's official guidelines")
     spec = _spec(report)
     spec["name"] = report["journal"]
     spec["provenance"].update(journal_id=report["id"], article_type=report["article_type"],
@@ -190,7 +271,7 @@ def unresolved_lint_scope(request):
                for c in clauses):
         return None
     _,names,pattern = _catalog()
-    hits = {names[m[0]] for m in pattern.finditer(text)}
+    hits = _bound_ids(text,names,pattern)
     rest = pattern.sub(" ", text)
     uncertain_type = re.search(r"(?:稿型|稿件类型)(?:尚未确定|未确定|未定|不明|待定)|(?:尚未|未)确定稿型", rest)
     if len(hits) == 1 and (uncertain_type or not _choice(rest, _TYPES, "default")):
@@ -279,7 +360,7 @@ def main():
     elif args.request:
         result=lookup(args.request,stage=args.stage,part=args.part,article_type=args.article_type,template=args.template)
         if not result:
-            parser.error("Specify one journal and an unambiguous scope")
+            parser.error("Supply one complete catalog title, registered alias or ISSN and scope, or provide the target journal's official guidelines")
         if args.check_source:
             from journal_guidelines import fetch
             from hashlib import sha256
