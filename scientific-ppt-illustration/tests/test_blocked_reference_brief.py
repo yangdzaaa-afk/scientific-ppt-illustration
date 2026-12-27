@@ -151,3 +151,43 @@ assert 'pptx' not in sys.modules
     result = subprocess.run([sys.executable, "-X", "utf8", "-c", code, str(SCRIPTS), str(jpeg(tmp_path))],
                             capture_output=True, check=True)
     assert json.loads(result.stdout)["route"] == "reference_figure_reconstruction"
+
+
+def test_brief_transitions_only_after_source_and_scene_validation(tmp_path, capsys):
+    image=jpeg(tmp_path);config=tmp_path/"reviewed.json"
+    q=["--request","按这张参考图原样重建为可编辑原生PPT","--source",str(image)]
+    spec={"source":image.name,"sha256":hashlib.sha256(image.read_bytes()).hexdigest(),"delivery_mode":"Native",
+          "scene_ir":{"schema_version":1,"page":{"width":180,"height":110},
+                      "objects":[{"id":"Face","type":"rect","geometry":{"x":12,"y":14,"width":43,"height":30},
+                                  "style":{"fill":"345678"}}]}}
+    config.write_text(json.dumps(spec));args=q+["--source",str(config)]
+    unchanged=call(args,capsys)["reference_inspection"]
+    assert unchanged["stage"]=="inspect_then_agent_plan" and unchanged["capability_handoffs"]
+    out=call(args+["--brief"],capsys);state=out["reference_inspection"]
+    assert out["source_binding"]["state"]=="bound_not_executed" and state["stage"]=="reviewed_plan_bound"
+    assert state["plan_kind"]=="scene_ir" and state["object_count_including_groups"]==1
+    assert state["sha256"]==spec["sha256"] and state["plan_sha256"]==hashlib.sha256(config.read_bytes()).hexdigest()
+    assert "--execute --output" in state["next_action"] and "capability_handoffs" not in state
+    # Wrong source bytes, renamed attachment, empty scene, unknown generator,
+    # or registered primitive with missing geometry must NOT suppress guidance.
+    for op in ("hash","source","empty","unknown","geometry"):
+        bad=deepcopy(spec);node=bad["scene_ir"]["objects"][0]
+        if op=="hash":bad["sha256"]="0"*64
+        if op=="source":bad["source"]="different.jpg"
+        if op=="empty":bad["scene_ir"]["objects"]=[]
+        if op=="unknown":node["type"]="unregistered_fixture"
+        if op=="geometry":node["geometry"]={}
+        config.write_text(json.dumps(bad));err=call(args+["--brief"],capsys)
+        assert err["source_binding"]["state"]=="invalid_supplied_input" and err["source_binding"]["input_issue"]
+        assert err["reference_inspection"]["stage"]=="inspect_then_agent_plan"
+    bare=call(q+["--brief"],capsys)
+    assert bare["reference_inspection"]["stage"]=="inspect_then_agent_plan"
+    config.write_text(json.dumps(spec));prior=image.read_bytes()
+    Image.new("RGB",(180,110),"#112233").save(image)
+    changed=call(args+["--brief"],capsys)
+    assert changed["source_binding"]["state"]=="invalid_supplied_input"
+    assert changed["reference_inspection"]["sha256"] != spec["sha256"]
+    image.write_bytes(prior);config.unlink()
+    with pytest.raises(SystemExit) as missing:main(args+["--brief"])
+    assert missing.value.code==2 and "Missing supplied source or reviewed plan" in capsys.readouterr().err
+    assert not list(tmp_path.glob("*.pptx"))

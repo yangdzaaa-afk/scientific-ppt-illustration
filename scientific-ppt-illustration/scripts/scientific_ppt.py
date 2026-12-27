@@ -1539,7 +1539,7 @@ def _source_args(plan):
     return args
 
 
-def _describe_source(plan, args=None):
+def _describe_source(plan, args=None, *, reviewed_brief=False):
     route_id = plan["route"]["route"]
     if kind:=plan.get("tabular_slide"):
         from tabular_slide import XY_HELP,EDGE_HELP,CHART_HELP
@@ -1659,7 +1659,8 @@ def _describe_source(plan, args=None):
                     args = _source_args(plan)
                 except ValueError as error:
                     args = {"source_role_issue": str(error)}
-            binding = describe_binding(mode, plan, args, inspect_content=discovery)
+            binding = describe_binding(mode, plan, args, inspect_content=discovery,
+                                       **({"reviewed_brief":True} if reviewed_brief and mode=="reference_figure_reconstruction" else {}))
             if binding is None:
                 return
             plan["source_binding"] = binding
@@ -2466,7 +2467,20 @@ def main(argv=None):
         source_plan = None
         from named_mesh_edge import requested as mesh_edge_request
         if routed is None or mesh_edge_request(args.request) or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "xrd_candidate_report", "native_cube_surface"}:
-            source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
+            if (len(args.source)==2 and Path(args.source[0]).suffix.lower() in (".png",".jpg",".jpeg")
+                    and Path(args.source[1]).suffix.lower()==".json" and not args.reference_json):
+                # Keep the original bytes independently rechecked during shape preflight,
+                # but measure an unchanged image only once within this discovery call.
+                try:
+                    with inspection_scope():
+                        source_plan=_discover(args.request,sources=args.source,limit=args.limit)
+                        _describe_source(source_plan,reviewed_brief=True)
+                except FileNotFoundError as exc:
+                    if not any(not Path(v).is_file() for v in args.source):raise
+                    parser.error(f"Missing supplied source or reviewed plan: {exc.filename}. "
+                                 "Supply existing files; to inspect an image alone, omit the missing plan.")
+            else:
+                source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
             routed = {**source_plan["route"], "matches": source_plan["capabilities"]}
         elif single_lint or {"declared_method_flow", "ordered_group_palette", "group_palette_needs_review", "saved_group_width", "group_width_needs_review"}.intersection(routed.get("matched_triggers", ())):
             # No attachments: the established binders consume only this complete
@@ -2507,7 +2521,10 @@ def main(argv=None):
         if source_plan and source_plan.get("source_role_issue"):
             brief["source_role_issue"] = source_plan["source_role_issue"]
         if source_plan and source_plan.get("reference_inspection"):
-            brief["reference_inspection"] = source_plan["reference_inspection"]
+            bound=brief.get("source_binding",{})
+            stage=bound.pop("bound_scene_brief",None)
+            brief["reference_inspection"] = (stage if stage and bound.get("state")=="bound_not_executed"
+                                             else source_plan["reference_inspection"])
         if args.reference_json is not None:
             from readonly_report_file import save
             from reference_handoff_brief import compact

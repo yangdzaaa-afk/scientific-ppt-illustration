@@ -159,7 +159,7 @@ _DESCRIPTIONS = {
 }
 
 
-def describe_binding(mode, plan, args, *, inspect_content):
+def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False):
     from workflow_actions import _missing_parameters
     route = plan["route"]["route"]
     missing = _missing_parameters("route:"+route,args)
@@ -638,17 +638,25 @@ def describe_binding(mode, plan, args, *, inspect_content):
                     if isinstance(panels,list) and any(isinstance(p,dict) and "workbook_layout" in p for p in panels):
                         parameters={**(parameters or {}),"panel_workbooks":[{"id":p.get("id"),"layout":p["workbook_layout"]}
                                     for p in panels if isinstance(p,dict) and "workbook_layout" in p]}
+                scene_check=None
                 if "portable_spheres" in spec:
                     from reference_reconstruction import _normalise_request
                     normalized=_normalise_request(spec)
                     if normalized["portable_spheres"]:
                         from reference_scene_bridge import plan_scene_reference
-                        binding=plan_scene_reference(config,normalized)
+                        scene_check=plan_scene_reference(config,normalized)
                         receipt.update(source_sha256=digest,reviewed_plan_sha256=plan_sha,
                                        delivery_boundary="Declared source-bound native sphere owners; actual issuance, shape/size/style checks and visual review remain separate.")
-                        parameters={"portable_spheres":True,"declared_sphere_owners":binding["declared_sphere_owners"]}
+                        parameters={"portable_spheres":True,"declared_sphere_owners":scene_check["declared_sphere_owners"]}
                 receipt["plan_kind"] = ("scene_ir" if "scene_ir" in spec else
                                         "chart_figure" if "chart_figure" in spec else "object plan")
+                if reviewed_brief and not receipt["missing_inputs"] and plan_sha and digest:
+                    if "scene_ir" in spec:
+                        from reference_handoff_brief import reviewed_scene
+                        summary=reviewed_scene(config,spec,digest,plan_sha,checked=scene_check)
+                        if summary:receipt["bound_scene_brief"]=summary
+                    elif not (spec.get("objects") or spec.get("chart_figure") or spec.get("composition")):
+                        raise ValueError("Supply a reviewed, nonempty set of objects, a scene or a chart plan")
             elif args.get("reference_spec"):
                 receipt["plan_kind"] = "exact flat primitives"
     except (ValueError, OSError, KeyError, BadZipFile) as error:

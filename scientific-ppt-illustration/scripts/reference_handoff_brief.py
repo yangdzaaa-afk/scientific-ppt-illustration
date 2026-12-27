@@ -57,3 +57,28 @@ def compact(packet):
                               "--brief --request and --source without --execute or --output. Read reference_inspection. "
                               "This only inspects; it does not build a deck.")
     return result
+
+def reviewed_scene(config, spec, source_hash, plan_hash, checked=None):
+    """A stage receipt for bound native geometry, not visual or scientific approval."""
+    from reference_reconstruction import _normalise_request
+    from reference_scene_bridge import plan_scene_reference
+    from scene_compiler import SceneCompiler
+    from scene_registry import extended_registry, scene_font_faces
+    normalized=_normalise_request(spec)
+    if normalized["delivery_mode"]!="Native":return None
+    check=checked if checked is not None else plan_scene_reference(config,normalized)
+    scene=normalized["scene_ir"]
+    # A recognized kind is not sufficient: its geometry/parameters must
+    # also be accepted by the same native scene preparer (no emission).
+    try:
+        SceneCompiler(extended_registry(fonts=scene_font_faces(scene) or {})).prepare(scene)
+    except (ImportError, TypeError, IndexError) as exc:
+        raise ValueError(f"Cannot validate the supplied scene geometry: {exc}") from exc
+    if not set(check["selected_generator_kinds"])-{"group"}:
+        raise ValueError("Provide an authored scene with actual drawable objects, not just empty groups")
+    if check["source_sha256"]!=source_hash:raise ValueError("Reference changed during plan inspection")
+    return {"stage":"reviewed_plan_bound","source":check["source"],"sha256":source_hash,
+            "plan":config.name,"plan_sha256":plan_hash,"plan_kind":"scene_ir",
+            "delivery_mode":"Native","object_count_including_groups":check["object_count"],
+            "next_action":"To build, reuse the same request and both sources; append --execute --output <new-directory>. "
+                          "No deck has been written, rendered or visually accepted."}
