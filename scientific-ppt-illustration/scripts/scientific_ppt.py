@@ -38,7 +38,7 @@ _THEN = re.compile(r"[,，;；。]?\s*(?:然后|随后|接着|再把|[,，;；]\
 _PARALLEL = re.compile(r"[,，;；。]\s*(?:同时|并且|另行)\s*")
 _PARALLEL_COMMAND = re.compile(r"^(?:请|再)?\s*(?:检查|核对|核查|审查|修改|设置|绘制|生成|导出|输出|格式化|分析|绘出|更新|制作|创建|将|把|给|统一修改)")
 _SCOPED_EDITS = ("optical_liquid_edit", "native_arrow_edit", "native_label_edit", "native_group_move",
-                 "native_shape_fill", "portable_sphere_edit", "saved_panel_order","native_grouping","native_layer_order")
+                 "native_shape_fill", "portable_sphere_edit", "saved_panel_order","native_grouping","native_layer_order","native_mesh_edge")
 _PPTX_PRINT_PRODUCERS = {"scene_compile", "crystal_structure", "template_style", "figure_reflow",
                          "localized_style_edit", "figure_local_revision", "powerpoint_motion",
                          "scientific_text_formatting", "microscopy"}
@@ -242,6 +242,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         raise ValueError("limit must be positive")
     source_paths = _normalise_sources(sources)
     repeated_attachments=isinstance(sources,(list,tuple)) and len(sources)!=len(source_paths)
+    from named_mesh_edge import requested as requested_mesh_edge
+    mesh_edge=requested_mesh_edge(request)
+    if mesh_edge and repeated_attachments:mesh_edge={"issue":"Attach one saved PPTX exactly once"}
     if len(source_paths) == 1 and "半高交点" in request:
         # File names are context only when bound to the single supplied spectrum.
         from route_support import xanes_report_parameters
@@ -301,6 +304,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
                                       for t in parts[1:])
+    if mesh_edge:parts,has_print_tail=[request],False
     edits = _saved_edits(parts[0] if has_print_tail else request) if one_deck else {}
     # Route the actual scoped edit, not a generic text-only route inferred from
     # the print suffix. Never let a caller's old operations file replace it.
@@ -637,6 +641,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed=route("按参考图重建可编辑 PPT")
         routed.update(query=request,source_context="saved_shared_chart_series_edit")
         source_role_issue=None;reference_inspection=None
+    if mesh_edge:
+        routed=route('局部样式修改');routed.update(query=request,source_context='saved_visible_mesh_edge')
+        source_role_issue=None;reference_inspection=None
     if native_grouping or layer_order:
         routed=route('局部样式修改');routed.update(query=request,source_context='named_saved_layer_order' if layer_order else 'named_saved_native_grouping')
         source_role_issue=None;reference_inspection=None
@@ -810,6 +817,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"optical_liquid_edit":liquid_edit} if liquid_edit else {}),
         **({"native_group_move":group_move} if group_move else {}),
         **({"native_grouping":native_grouping} if native_grouping else {}),
+        **({"native_mesh_edge":mesh_edge} if mesh_edge else {}),
         **({"native_layer_order":layer_order} if layer_order else {}),
         **({"native_shape_fill":shape_fill} if shape_fill else {}),
         **({"portable_sphere_issue":True} if portable_issue else {}),
@@ -1082,8 +1090,11 @@ def _source_args(plan):
             args[mode.replace('_review','_binding')] = type_source(paths[0],plan['workflow']['artifacts']['source_1']['sha256'])
         except (OSError,ValueError) as error:args['source_role_issue']=str(error)
         return args
-    if plan.get("native_grouping") or plan.get("native_layer_order"):
-        if plan.get("native_layer_order"):
+    if plan.get("native_grouping") or plan.get("native_layer_order") or plan.get("native_mesh_edge"):
+        if plan.get("native_mesh_edge"):
+            from named_mesh_edge import bind
+            mode="native_mesh_edge"
+        elif plan.get("native_layer_order"):
             from named_layer_order import bind
             mode="native_layer_order"
         else:
@@ -1504,7 +1515,7 @@ def _describe_source(plan, args=None):
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/origin-curves.md","references/origin-changes.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
-            if mode in {"native_grouping","native_layer_order"}:
+            if mode in {"native_grouping","native_layer_order","native_mesh_edge"}:
                 routed["parameters"]=binding.get("parameters",{});routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
             if mode == "native_group_move":
@@ -1629,7 +1640,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if "script_digit" in (plan.get("native_label_edit") or {}) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A one-run digit edit cannot include external operations, assembly, renderer or host options"
         operations,assemble,renderer,allow_host=None,False,None,False
-    if (plan.get("native_grouping") or plan.get("native_layer_order")) and (operations is not None or assemble or renderer or allow_host):
+    if (plan.get("native_grouping") or plan.get("native_layer_order") or plan.get("native_mesh_edge")) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A named layer edit cannot include other operations, assembly, renderer or host authorization"
         operations,assemble,renderer,allow_host=None,False,None,False
     if "finite_molecule_file" in plan["route"].get("matched_triggers",()) and (operations is not None or assemble or renderer or allow_host):
@@ -2116,7 +2127,8 @@ def main(argv=None):
         from quantity_ref_review import requested as manifest_pair_request
         routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         source_plan = None
-        if routed is None or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
+        from named_mesh_edge import requested as mesh_edge_request
+        if routed is None or mesh_edge_request(args.request) or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
             routed = {**source_plan["route"], "matches": source_plan["capabilities"]}
         brief = {

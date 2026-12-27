@@ -675,6 +675,13 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             bound=group_bind(source,group_edit)
             if bound.pop("operations")!=args["operations"] or bound!=args.get("native_grouping_binding") or bound["source_sha256"]!=frozen[source]:
                 raise ValueError("Group/selected members changed after inspection")
+        from named_mesh_edge import requested as mesh_edge_request, bind as bind_mesh_edge
+        edge=mesh_edge_request(manifest.metadata.get("request_text",""))
+        if edge or args.get("native_mesh_edge_binding"):
+            if not edge or edge.get("issue") or set(frozen)!={source}:raise ValueError("Need one explicit source-edge edit")
+            checked=bind_mesh_edge(source,edge)
+            if checked.pop("operations")!=args["operations"] or checked!=args.get("native_mesh_edge_binding") or checked["source_sha256"]!=frozen[source]:
+                raise ValueError("The source edge, intervals or requested widths changed after inspection")
         from named_layer_order import requested as layer_request, bind as layer_bind
         layer=layer_request(manifest.metadata.get("request_text",""))
         if layer or args.get("native_layer_order_binding"):

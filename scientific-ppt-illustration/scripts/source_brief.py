@@ -61,6 +61,7 @@ def source_mode(plan):
     if route=="manuscript_lint":
         from journal_document_roles import lint_roles
         if lint_roles(plan["request"])=="joint":return "explicit_joint_lint"
+    if plan.get("native_mesh_edge"):return "native_mesh_edge"
     if plan.get("native_layer_order"):return "native_layer_order"
     if plan.get("native_grouping"):return "native_grouping"
     if plan.get("native_group_move"):
@@ -124,6 +125,7 @@ _DESCRIPTIONS = {
     "native_label_edit": ("edit_native.patch_pptx","new .pptx",
                           ["saved native PPTX","explicit slide and unique label","literal replacement or explicit native script markup"]),
 
+    "native_mesh_edge": ("edit_native.patch_pptx","new .pptx",["one saved native PPTX","explicit slide and visible mesh edge name","old and new line widths in pt"]),
     "native_layer_order": ("edit_native.patch_pptx","new .pptx",["one saved PPTX","slide and one uniquely named native shape; direct parent group when nested","forward/backward one layer"]),
     "native_grouping": ("edit_native.patch_pptx","new .pptx",["one saved PPTX","one slide, exact member names/IDs and a new group name; for ungroup, one plain original group"]),
     "native_group_move": ("edit_native.patch_pptx","new .pptx",
@@ -389,8 +391,10 @@ def describe_binding(mode, plan, args, *, inspect_content):
             if parameters.get('follow_leader'):
                 receipt["required_inputs"]=["saved PPTX","explicit slide and unique native label","direction/distance in mm","one verified two-ended native straight connector"]
                 receipt["delivery_boundary"]="Move this label and only its attached end of one native straight connector. Keep the other endpoint and both site bindings; no invented leader or layout."
-        elif mode in {"native_grouping","native_layer_order"}:
-            if mode=="native_layer_order":
+        elif mode in {"native_grouping","native_layer_order","native_mesh_edge"}:
+            if mode=="native_mesh_edge":
+                from named_mesh_edge import BOUNDARY
+            elif mode=="native_layer_order":
                 from named_layer_order import BOUNDARY
             else:
                 from named_native_grouping import BOUNDARY
