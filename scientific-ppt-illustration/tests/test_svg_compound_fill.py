@@ -125,3 +125,20 @@ def test_real_saved_ppt_remains_one_scoped_native_fill(tmp_path):
         color.set('val','5496A0')
         assert E.tostring(left,method='c14n')==E.tostring(right,method='c14n')
     assert src.read_bytes()==raw
+
+
+@requires_geometry
+@pytest.mark.parametrize('tail',[' M20 20',' m120 -8'])
+def test_last_moveto_without_drawing_is_not_a_solid_fill_ring(tail):
+    # Editor-exported compound geometry may end with a new current point only.
+    bare=leaf(import_svg(doc(A+' '+HOLE,'fill-rule="evenodd"')))
+    final=leaf(import_svg(doc(A+' '+HOLE+tail,'fill-rule="evenodd"')))
+    assert final['geometry']==bare['geometry']
+    rb=bare['metadata']['svg_compound_fill'];rf=final['metadata']['svg_compound_fill']
+    assert rf=={**rb,'unpainted_terminal_moveto':True} and rf['holes']==1 and rf['source_rings']==2
+
+
+@requires_geometry
+@pytest.mark.parametrize('end',[' M24 40 L24 40',' M24 40 Z',' M24 40 L42 40'])
+def test_a_real_or_closed_degenerate_subpath_is_not_a_move_only_tail(end):
+    with pytest.raises(ValueError):import_svg(doc(A+end,'fill-rule="evenodd"'))

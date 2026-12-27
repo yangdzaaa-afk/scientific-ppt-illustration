@@ -68,7 +68,13 @@ def resolve_fill(commands, matrix, rule, max_output):
             points = None
         else:
             raise ValueError('SVG compound fill supports simple straight rings starting at M only')
-    if points is not None:
+    # A terminal moveto with no following draw command is not a painted
+    # subpath (SVG 2, painting: stroke). It also has no fill area. Exclude
+    # only this trailing position from solid-fill ring construction, after
+    # parsing/coordinate/work budgets; a real zero-length line or M...Z is
+    # not equivalent and still receives the ordinary strict ring checks.
+    empty_tail = points is not None and len(points)==1 and bool(polygons)
+    if points is not None and not empty_tail:
         finish()
         implicit_closures += 1
     if not polygons:
@@ -97,4 +103,6 @@ def resolve_fill(commands, matrix, rule, max_output):
                 'area_before_quantization': native.area_before,
                 'area_after_quantization': native.area_after,
                 'minimum_clearance': native.minimum_clearance}
+    if empty_tail:
+        evidence['unpainted_terminal_moveto'] = True
     return [list(row) for row in native.commands], evidence
