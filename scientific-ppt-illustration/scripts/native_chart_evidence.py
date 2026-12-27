@@ -178,13 +178,45 @@ def changes(old,new):
     if old.get("state")!=new.get("state") or old.get("reason")!=new.get("reason"):delta.append("source_state")
     return delta
 
-def selected(path,slide,ids):
+def owned_frames(path, slide, owners):
+    """Read only chart dependencies of the supplied top-level frames/groups, by slide-wide ID."""
+    from collections import Counter
     from office_pictures import _slide
+
     with ZipFile(path) as z:
-        if len(z.namelist())!=len(set(z.namelist())):raise ValueError("Ambiguous chart source ZIP members")
-        part=_slide(z,slide);root=xml(z.read(part));tree=root.find(P+"cSld/"+P+"spTree")
-        reader=ChartEvidence(z.read,set(z.namelist()),lambda key:z.getinfo(key).file_size);result={}
-        for node in tree.findall(P+"graphicFrame"):
-            prop=node.find(P+"nvGraphicFramePr/"+P+"cNvPr");key=int(prop.get("id"))
-            if key in ids and (fact:=reader.frame(node,part)):result[key]=fact
+        if len(z.namelist()) != len(set(z.namelist())):
+            raise ValueError("Ambiguous chart source ZIP members")
+        part = _slide(z, slide)
+        tree = xml(z.read(part)).find(P + "cSld/" + P + "spTree")
+        reader = ChartEvidence(z.read, set(z.namelist()), lambda key: z.getinfo(key).file_size)
+        counts = Counter(int(n.get("id")) for n in tree.iter(P + "cNvPr"))
+        result = {key: {} for key in owners}
+
+        def shape_id(node):
+            props = P + ("nvGrpSpPr" if node.tag == P + "grpSp" else "nvGraphicFramePr")
+            return int(node.find(props + "/" + P + "cNvPr").get("id"))
+
+        def visit(node, owner, parents):
+            key = shape_id(node)
+            if node.tag == P + "grpSp":
+                for child in node:
+                    if child.tag in (P + "grpSp", P + "graphicFrame"):
+                        visit(child, owner, [*parents, key])
+                    elif any(n.get("uri") in (C[1:-1], "http://schemas.microsoft.com/office/drawing/2014/chartex")
+                             for n in child.iter(A + "graphicData")):
+                        raise ValueError("Review required: chart in an unsupported registered group structure")
+            elif (source := reader.frame(node, part)) is not None:
+                if any(counts[n] != 1 for n in [*parents, key]):
+                    raise ValueError("Review required: ambiguous native chart or ancestor shape ID")
+                result[owner][str(key)] = {"group_ids": parents, "source": source}
+
+        for node in tree:
+            if node.tag in (P + "grpSp", P + "graphicFrame") and (key := shape_id(node)) in owners:
+                visit(node, key, [])
         return result
+
+
+def selected(path, slide, ids):
+    # Compatibility: return only the directly selected chart frames.
+    return {key: frames[str(key)]["source"] for key, frames in owned_frames(path, slide, ids).items()
+            if str(key) in frames}

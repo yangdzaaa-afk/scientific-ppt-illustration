@@ -222,12 +222,6 @@ def _snapshot(deck, page, panels, *, initial=False):
         wanted.add(entry["name"] if initial else entry["ids"][0])
     selected = {row["shape_id"] for row in rows if row["type"] in {"grpSp", "pic"}
                 and row["name" if initial else "shape_id"] in wanted}
-    chart_ids={r["shape_id"] for r in rows if r["type"]=="graphicFrame"
-               and r["name" if initial else "shape_id"] in wanted}
-    charts={}
-    if chart_ids:
-        from native_chart_evidence import selected as chart_sources
-        charts=chart_sources(deck,page,chart_ids)
     artwork = {}
     if selected:
         from panel_refresh import inventory
@@ -265,7 +259,6 @@ def _snapshot(deck, page, panels, *, initial=False):
             "types": [n["type"] for n in (main, label, *also)],
             "title": label["text"].replace(mark, "", 1),
         }
-        if ids[0] in charts:panel["native_chart_source"]=charts[ids[0]]
         if ids[0] in artwork:
             panel["artwork_sha256"] = artwork[ids[0]]["expected_sha256"]
         for field in ("span", "break_before", "compact_native"):
@@ -275,6 +268,27 @@ def _snapshot(deck, page, panels, *, initial=False):
         if graph:
             panel["origin"] = graph["contents_sha256"]
         output[key] = panel
+
+    # A registered panel owns its primary object and its explicitly declared
+    # companions. Do not discover chart membership by names or spatial overlap.
+    owners = {sid for panel in output.values() for sid, kind in zip(panel["ids"], panel["types"])
+              if kind in {"graphicFrame", "grpSp"}}
+    if owners:
+        from native_chart_evidence import owned_frames
+
+        charts = owned_frames(deck, page, owners)
+        for panel in output.values():
+            primary = panel["ids"][0]
+            if str(primary) in charts.get(primary, {}):
+                panel["native_chart_source"] = charts[primary][str(primary)]["source"]
+            members = [sid for i, (sid, kind) in enumerate(zip(panel["ids"], panel["types"]))
+                       if kind == "grpSp" or (i >= 2 and kind == "graphicFrame")]
+            if members:
+                # An explicitly empty baseline is distinct from a legacy series
+                # in which these owners were never inspected.
+                panel["member_chart_sources"] = {
+                    key: record for sid in members for key, record in charts[sid].items()
+                }
     return output
 
 
@@ -407,10 +421,59 @@ def register(config, output):
         _palette_plan(deck, slide, palette_record, bindings,
                       auto_bind=bool(spec.get("auto_bind_semantics", False)))
         state["palette_bindings"] = bindings
-    if any("native_chart_source" in p for p in panels.values()) and _pin(deck)!=deck_pin:
+    if any("native_chart_source" in p or "member_chart_sources" in p for p in panels.values()) and _pin(deck)!=deck_pin:
         raise ValueError("PPT source changed during native chart registration")
     _save(Path(output), state)
     return state
+
+
+def _member_chart_changes(key, old, now, page, slide_id, deck_changed):
+    from native_chart_evidence import SCHEMA, changes
+
+    before = old.get("member_chart_sources")
+    if before is not None and (
+        not isinstance(before, dict) or any(
+            not k.isascii() or not k.isdecimal() or str(int(k)) != k or not isinstance(v, dict)
+            or not isinstance(v.get("group_ids"), list) or not all(type(n) is int for n in v["group_ids"])
+            or not isinstance(v.get("source"), dict) or v["source"].get("schema") != SCHEMA
+            for k, v in before.items()
+        )
+    ):
+        raise ValueError("Review required: invalid registered chart member evidence; re-register approved sources")
+    after = now.get("member_chart_sources", {})
+    known = before is not None
+    before = before or {}
+    findings = []
+    base = {"panel": key, "slide": page, "slide_id": slide_id, "panel_shape_id": now["ids"][0]}
+    if not known and deck_changed and not after and "member_chart_sources" in now:
+        # A legacy pure-drawing group had a content fingerprint and could
+        # not contain a chart. Other unobserved groups/companions might have
+        # lost their last chart, so an empty current inventory proves nothing.
+        if not (old.get("artwork_sha256") and old["types"][0] == "grpSp"
+                and not {"grpSp", "graphicFrame"}.intersection(old["types"][2:])):
+            findings.append(dict(base, field="native_chart_baseline_unavailable", shape_id=now["ids"][0],
+                                 components=[], before=None, current=None))
+    for ident in sorted(before.keys() | after.keys(), key=int):
+        left, right = before.get(ident), after.get(ident)
+        previous, current = (r["source"] if r else None for r in (left, right))
+        delta = changes(previous, current) if known else []
+        old_path, new_path = (r["group_ids"] if r else None for r in (left, right))
+        if left and right and old_path != new_path:
+            delta.append("group_binding")
+        if any(v and v.get("state") == "unverified" for v in (previous, current)):
+            field = "native_chart_source_unverified"
+        elif not known:
+            if not deck_changed:
+                continue
+            field = "native_chart_baseline_unavailable"
+        elif delta:
+            field = "native_chart_source_changed"
+        else:
+            continue
+        findings.append(dict(base, field=field, shape_id=int(ident), components=delta,
+                             before_group_ids=old_path, current_group_ids=new_path,
+                             before=previous, current=current))
+    return findings
 
 
 def _inspect(state, folder):
@@ -435,6 +498,8 @@ def _inspect(state, folder):
             elif delta:field="native_chart_source_changed"
             if field:findings.append({"panel":key,"field":field,"slide":page,"slide_id":state["slide_id"],"shape_id":now["ids"][0],
                                       "components":delta,"before":prior,"current":latest})
+        if "member_chart_sources" in old or "member_chart_sources" in now:
+            findings.extend(_member_chart_changes(key, old, now, page, state["slide_id"], deck_changed))
         if old.get("artwork_sha256") and now.get("artwork_sha256") != old["artwork_sha256"]:
             findings.append({"panel": key, "field": "manual_artwork",
                              "old": old["artwork_sha256"], "current": now.get("artwork_sha256")})
@@ -479,7 +544,7 @@ def _inspect(state, folder):
                             "frame": frame,
                         }
                     )
-    if (chart_findings or any("native_chart_source" in p for p in panels.values())) and _pin(deck)!=deck_pin:
+    if (chart_findings or any("native_chart_source" in p or "member_chart_sources" in p for p in panels.values())) and _pin(deck)!=deck_pin:
         raise ValueError("PPT source changed during native chart inspection")
     for finding in chart_findings:finding["registered_word_images_for_review"]=word_images
     graph = state.get("entity_graph")
