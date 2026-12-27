@@ -55,6 +55,7 @@ def test_one_request_builds_identified_xy_with_labels_bound_to_measured_rows(tmp
     assert len(m211)==2 and all(m["observed_overlap"] for m in m211)
     deck=out/"figure.pptx"; chart=next(sh.chart for sh in Presentation(deck).slides[0].shapes if sh.has_chart)
     book=load_workbook(BytesIO(chart.part.chart_workbook.xlsx_part.blob),read_only=True,data_only=False)
+    assert book.active["A1"].value == report["source_columns"][0]
     numbers=list(book.active.values)[1:];book.close()
     assert np.array_equal(numbers,rows)
     expected = {p["data_index"]:p["text"] for p in labels}

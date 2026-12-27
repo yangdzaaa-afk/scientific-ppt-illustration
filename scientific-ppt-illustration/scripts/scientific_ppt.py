@@ -622,6 +622,13 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                                  "mechanism/synthesis workflow. Do not infer missing identities from this raster.")
         elif candidate and local_only:
             source_role_issue = "A localized edit was requested; supply editable objects or a bounded local edit. No full reconstruction."
+            # A later editability example is not authority to execute either stage.
+            # For a mixed brief, explain the existing two-source roles without guessing an edit.
+            if (any(re.search(redraw_verb, x) for x in positive) and
+                    re.search(r"(?:保存|完成|做好|做完|画好|重绘|重建)(?:之|以)?后[，,、\s]*(?:希望|需要|想)?(?:能|可)", q)):
+                source_role_issue += (" 如现在要按原图重建、只是希望日后能改，请分两步："
+                                      "先单独用“按这张参考图原样重建可编辑 PPT”附原图，审阅可见对象计划；"
+                                      "保存后再用新 PPTX 的页码和对象名做局部修改。本次未写文件。")
         elif candidate and (inspect_only or not consent_to_draw):
             source_role_issue = "No reconstruction requested: preserve the raster; no PPTX will be written."
         elif candidate and explicit_coords:

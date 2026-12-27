@@ -5760,11 +5760,12 @@
           "test_spectral_input_contracts.py",
           "test_spectral_pipelines.py",
           "test_spectral_workbook_identity.py",
+          "test_xrd_acquisition_conditions.py",
           "test_xrd_declared_cards.py",
           "test_xrd_native_chart.py",
           "test_xrd_observed_source_channel.py"
         ],
-        "file_count": 8,
+        "file_count": 9,
         "run_request_examples": []
       }
     }

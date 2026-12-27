@@ -1580,16 +1580,16 @@ def _xrd_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
         )
     from spectral_inputs import check_twotheta, check_xrd_observation
 
-    check_twotheta(table["header"][0])
-    check_xrd_observation(table["header"][1])
     if explicit_xrd_card_request(request):
         binding = xrd_peak_figure_parameters(request, native=True)
         if binding.get("missing"):
             raise ValueError(binding["missing"])
-        xrd_chart_source_table(path, native=True)
+        xrd_chart_source_table(path, native=True, radiation=binding["radiation"])
         return {"route":"origin_spectra", "raw":str(path), "phases":binding["phases"],
                 "radiation":binding["radiation"], "sample_source":"candidate_cards",
                 "annotate":True, "sticks":"参考棒图" in request}
+    check_twotheta(table["header"][0])
+    check_xrd_observation(table["header"][1])
     if re.search(r"(?:嵌入|插入|插到|放入)\s*(?:新建|新)?\s*(?:pptx?|powerpoint)", request, re.I):
         return {"route":"origin_spectra","raw":str(path),"source_role_issue":"XRD 原生 OPJU 不等于嵌入新 PPT 的 Origin 对象，不自动替代交付"}
     spec = _xrd_request_spec(request)
@@ -2640,9 +2640,44 @@ def xanes_source_table(source, *, energy_unit=None, declared_absorption=False, q
     return table, factor
 
 
-def xrd_chart_source_table(scan, *, native=False):
-    """Validate one explicitly labeled measured trace, without matching or charting."""
+_XRD_ACQUISITION_FIELD = re.compile(
+    r"(?:^|,\s*)(?:(?:acquisition|incident|x-ray)\s+|(?:采集|入射))?(λ|wavelength|波长|radiation|辐射)\s*[:=]\s*(.*)", re.I)
+
+
+def _candidate_scan_conditions(names, requested):
+    """Check declared table metadata, not filenames, sample names or a plausible peak pattern."""
+    from xrd_library import radiation
     from spectral_inputs import check_twotheta, check_xrd_observation
+    labels = []
+    for name in names:
+        kept = []
+        for field in re.split(r"[()\[\]|;]", unicodedata.normalize("NFKC", name)):
+            field = field.strip()
+            declaration = _XRD_ACQUISITION_FIELD.search(field)
+            if not declaration:
+                kept.append(field)
+                continue
+            kept.append(field[:declaration.start()])
+            key, value = declaration.groups()
+            if key.casefold() in ("radiation", "辐射") and (
+                    _DOUBLET.fullmatch(value.strip()) or _RADIATION.fullmatch(value.strip()) and "靶" not in value):
+                source = _radiation_key(value.strip())
+            elif re.fullmatch(r"[0-9]*\.?[0-9]+\s*(?:angstroms?|Å|埃|nm)", value.strip(), re.I):
+                source = _radiation_key("λ=" + value.strip())
+            else:
+                raise ValueError(f"Clarify the acquisition wavelength (Å or nm) or radiation component(s) in {name!r}")
+            if requested is not None:
+                a, b = radiation({"radiation":source}), radiation({"radiation":requested})
+                if len(a) != len(b) or any(abs(x-y)>1e-6 or w!=v for (x,w),(y,v) in zip(a,b)):
+                    raise ValueError(f"Requested radiation {requested!r} disagrees with the acquisition field {field.strip()!r}; "
+                                     "confirm the scan conditions before comparing reference lines")
+        labels.append(" ".join(kept))
+    check_twotheta(labels[0], require_explicit=True)
+    check_xrd_observation(names[1], require_named=True)
+
+
+def xrd_chart_source_table(scan, *, native=False, radiation=None):
+    """Validate one explicitly labeled measured trace, without matching or charting."""
     scan = Path(scan)
     if scan.suffix.lower() not in ({".csv", ".tsv", ".txt", ".xy", ".dat"} | ({".xlsx"} if native else set())):
         raise ValueError("Supply a two-column delimited scan with a 2theta/degree header and named intensity")
@@ -2650,8 +2685,7 @@ def xrd_chart_source_table(scan, *, native=False):
     names, cols = table["header"], table["columns"]
     if len(cols) != 2 or (not native and table["rows"] > 20000) or names[0].casefold() == "x":
         raise ValueError("Specify one 2theta/degree and one intensity column (up to 20,000 measured rows)")
-    check_twotheta(names[0])
-    check_xrd_observation(names[1], require_named=True)
+    _candidate_scan_conditions(names, radiation)
     x = cols[0]
     if not 0 < min(x) < max(x) < 180:
         raise ValueError("2theta must be within (0, 180) degrees")

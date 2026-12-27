@@ -74,9 +74,15 @@ def tauc_inputs(job, path=None):
             signal.strip() if isinstance(signal,str) else signal]
 
 
-def check_twotheta(header):
+def check_twotheta(header, *, require_explicit=False):
     """Q, d-spacing, theta and radian data are not 2theta in degrees."""
     key = _axis_key(header)
+    if require_explicit:
+        if re.fullmatch(r"(?:2[ _-]*(?:theta|θ)|two[ _-]*theta|tth|两倍衍射角)[ _/]*(?:degrees?|deg|°|度)",
+                        re.sub(r"[()\[\]]", " ", unicodedata.normalize("NFKC", header).casefold()).strip()):
+            return
+        raise ValueError(f"Candidate hkl comparison requires an explicit 2θ coordinate in degrees; got {header.strip()!r}. "
+                         "An unspecified angle or unit is not a measured 2θ (deg) axis.")
     if re.fullmatch(r"(?:2theta|twotheta|2θ|tth|angle|diffractionangle|衍射角|两倍衍射角|x)(?:degree[s]?|deg|°|度)?", key):
         return
     raise ValueError(f"Expected 2θ (2theta in degrees); got {header!r}. Convert Q, d-spacing or other axes explicitly.")

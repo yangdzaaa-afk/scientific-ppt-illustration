@@ -59,8 +59,11 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
     output = Path(output)
     if output.suffix.lower() != ".opju" or output.exists() or output.is_symlink():
         raise ValueError("Supply a new OPJU output path")
-    x, y, headers = _read_scan(scan, with_header=True)
     if candidate_only:
+        from route_support import xrd_chart_source_table
+        scan_table = xrd_chart_source_table(scan, native=True, radiation=radiation)
+        x, y = scan_table["columns"]
+        headers = scan_table["header"]
         from xrd_library import select, card_receipts, radiation as components
         if not phases or composition or substrate or not radiation or len(phases) > 12:
             raise ValueError("Candidate-only XRD requires explicit library IDs and radiation, not element expansion")
@@ -69,6 +72,8 @@ def run(scan, output, *, composition=None, phases=None, substrate=None, radiatio
             raise ValueError("Candidate-only XRD requires exact library IDs")
         candidate_evidence = {"declared_candidate_ids":list(phases), "declared_candidate_cards":card_receipts(cards),
                               "radiation_components_angstrom":components({"radiation":radiation}), "phase_confirmation":"none"}
+    else:
+        x, y, headers = _read_scan(scan, with_header=True)
 
     spec: dict[str, Any] = {}
     if composition:
@@ -227,6 +232,7 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
     from route_support import xrd_chart_source_table
     from pptx_primitives import Canvas, U
     from panel_delivery import _chart
+    from shared_axis_xy import SharedAxisXY
     from reference_chart_figure import verify_chart_tables
     from edit_native import set_semantic_metadata
     import re
@@ -236,7 +242,7 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
         raise ValueError("Supply a new output directory, not a PPTX to overwrite")
     if sha256(scan.read_bytes()).hexdigest() != expected_sha256:
         raise ValueError("Frozen scan changed")
-    table = xrd_chart_source_table(scan)
+    table = xrd_chart_source_table(scan, radiation=spec["radiation"])
     names, cols = table["header"], table["columns"]
     candidates, unknown = select({"phases": spec["phases"]})
     if unknown or not candidates or len(candidates) > 12:
@@ -281,9 +287,10 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
             refs = f"{len(candidates)} candidates (see xrd-report.json)"
         cv.text("Assignment status", status + "  |  " + refs, 45, 66, 855, 32, size=14, font_name="Arial")
         chart_id = "measured_xrd"
-        panel = {"id": chart_id, "kind": "line", "axes": ["2θ (°)", names[1]], "colors":["#205491"]}
+        panel = {"id": chart_id, "kind": "line", "axes": ["2θ (°)", names[1]], "colors":["#205491"],
+                 "workbook_layout":"source_columns"}
         data = np.column_stack(cols)
-        shape = _chart(cv, panel, names, data, 940, 600)
+        shape = _chart(cv, panel, names, data, 940, 600, xy_data=SharedAxisXY(names[0]))
         set_semantic_metadata(shape, {"id": chart_id, "role": "quantitative_chart",
                                       "source_file": scan.name, "source_sha256": expected_sha256,
                                       "candidate_phase_ids": [p["id"] for p in candidates]})
