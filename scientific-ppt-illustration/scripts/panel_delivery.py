@@ -253,7 +253,9 @@ def _chart(canvas, panel, names, values, w, h, *, xy_data=None, xy_rowsets=None)
         else:
             series = data.add_series(name)
             for row in rows:
-                series.add_data_point(float(row[x]), float(row[y]))
+                if getattr(data,"explicit_empty_slots",False) and row[x] is None and row[y] is None:
+                    series.add_data_point(None,None)  # no source X, Y or invented point here
+                else:series.add_data_point(float(row[x]), float(row[y]))
     shape = canvas.slide.shapes.add_chart(
         types[kind],
         round(0.035 * w * U),
@@ -264,13 +266,14 @@ def _chart(canvas, panel, names, values, w, h, *, xy_data=None, xy_rowsets=None)
     )
     shape.name = panel["id"]
     chart = shape.chart
-    if kind=="category_line":
+    if kind=="category_line" or getattr(data,"explicit_empty_slots",False):
         # Explicit missing measurements are gaps, never implicit zeros.
         plot_chart=chart._chartSpace.chart
         nodes=plot_chart.xpath("./c:dispBlanksAs")
         blank=nodes[0] if nodes else OxmlElement("c:dispBlanksAs")
         if not nodes:plot_chart.insert_element_before(blank,"c:showDLblsOverMax","c:extLst")
         blank.set("val","gap")
+    if kind=="category_line":
         from io import BytesIO
         from openpyxl import load_workbook
         native=chart.part.chart_workbook
@@ -280,7 +283,7 @@ def _chart(canvas, panel, names, values, w, h, *, xy_data=None, xy_rowsets=None)
             stream=BytesIO();book.save(stream);native.update_from_xlsx_blob(stream.getvalue())
         finally:book.close()
     chart.font.name = "Arial"
-    chart.has_legend = len(curves) > 1 and panel.get("legend") != "hide"
+    chart.has_legend = (len(curves) > 1 or getattr(data,"explicit_empty_slots",False)) and panel.get("legend") != "hide"
     style = min(1, w / 900, h / 650)
     if chart.has_legend:
         chart.legend.include_in_layout = False

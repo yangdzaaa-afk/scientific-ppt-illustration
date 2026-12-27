@@ -290,6 +290,7 @@ def bind_chart_instructions(spec, request):
     """Bind explicit display direction; do not reverse rows, negate X, or relabel an ordinate."""
     from route_support import unquoted_text
     spec=bind_live_legend(spec,request)
+    explicit_windows=_window_request(spec,request)
     config=spec.get("chart_figure",{}); panels=config.get("panels")
     if not isinstance(panels,list) or not all(isinstance(p,dict) for p in panels):return spec
     text=unquoted_text(request).casefold()
@@ -308,7 +309,8 @@ def bind_chart_instructions(spec, request):
             if claimed and any(_ftir_units(p["axes"][1],"y")!=claimed for p in panels if _numeric_xy(p) and isinstance(p.get("axes"),list) and len(p["axes"])==2):
                 raise ValueError("The requested spectral ordinate conflicts with, or is not bound by, the reviewed axis")
     if not present:return spec
-    if re.search(r"缺测|断点|缺失区间|不要连线|do not connect|unmeasured gap|(?:转换|换算)(?:为|成)|convert to",text):
+    if (re.search(r"(?:转换|换算)(?:为|成)|convert to",text) or (not explicit_windows and
+            re.search(r"缺测|断点|缺失区间|不要连线|do not connect|unmeasured gap",text))):
         raise ValueError("Bind additional conversion or missing-segment evidence separately; axis direction alone cannot implement it")
     rules=[]
     endpoints=None; scope=None
@@ -337,6 +339,99 @@ def bind_chart_instructions(spec, request):
            or (endpoints is not None and p.get("ranges",{}).get("x",[])[:2]!=endpoints) for p in panels):
         raise ValueError("X-axis direction/range conflicts with the reviewed numeric chart plan")
     return dict(spec,chart_figure=dict(config,panels=[dict(p,reverse_x=rules[0]) for p in panels]))
+
+
+def _window_slots(panel, rows):
+    """1-based inclusive *source data* rows. Never infer windows from X increments."""
+    cfg=panel["data_windows"]
+    if (panel.get("kind") not in ("line","line_symbol") or "xy_tables" in panel or "workbook_layout" in panel
+            or not isinstance(cfg,dict) or set(cfg)!={"basis","windows"} or cfg["basis"] not in ("selected","measured")):
+        raise ValueError("Explicit windows need one shared numeric source table, line series and selected or measured basis")
+    windows=cfg["windows"];xs=[r[0] for r in rows]
+    if (not isinstance(windows,list) or not 2<=len(windows)<=64 or not
+            (all(a<b for a,b in zip(xs,xs[1:])) or all(a>b for a,b in zip(xs,xs[1:])))):
+        raise ValueError("Bind 2–64 windows on a strictly monotone source X; do not infer or sort segments")
+    result=[]; prior=0; seen=set()
+    for w in windows:
+        if not isinstance(w,dict) or set(w)!={"id","source_rows"} or not isinstance(w["id"],str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,47}",w["id"]):
+            raise ValueError("Window requires a unique literal ID and inclusive source_rows")
+        name=w["id"];ab=w["source_rows"]
+        if (name.casefold() in seen or not isinstance(ab,list) or len(ab)!=2 or any(type(i) is not int for i in ab)
+                or not prior<ab[0]<ab[1]<=len(rows) or (cfg["basis"]=="measured" and ab[0]!=prior+1)):
+            raise ValueError("Named source windows must lie in row order, have >=2 points and never overlap; measured windows partition all rows")
+        if result:result.append(None)
+        result.extend((i,name) for i in range(ab[0]-1,ab[1]));seen.add(name.casefold());prior=ab[1]
+    if cfg["basis"]=="measured" and prior!=len(rows):raise ValueError("Measured windows cannot omit source rows")
+    return result
+
+
+def _window_request(spec, request):
+    from route_support import unquoted_text
+    config=spec.get("chart_figure",{});ps=config.get("panels",[]) if isinstance(config,dict) else []
+    if not isinstance(ps,list):return
+    jobs=[p for p in ps if isinstance(p,dict) and "data_windows" in p]
+    original=unquoted_text(request);q=original.casefold()
+    require=bool(re.search(r"窗|段|缺测|区间|中间|window|gap|interval",q) and
+                 re.search(r"不(?:要|得|应)?(?:跨[^，。；]{0,8})?(?:连线|连接|桥接)|断开|do not connect|do not bridge|leave (?:a |the )?gap",q))
+    if not jobs:
+        if require:raise ValueError("Specify verified disjoint source-row windows before drawing: no inferred gaps or cross-gap lines")
+        return
+    allowed=re.sub(r"不(?:要|做|作)?插值|without interpolation|no interpolation|do not interpolate","",q)
+    if re.search(r"插值|interpolat|桥接缺测|连接所有观测|connect all points",allowed):
+        raise ValueError("Interpolation or bridging conflicts with the reviewed no-connection windows")
+    if require and len(ps)>1:
+        if len(ps)==2 and re.search(r"下图|第二(?:个)?面板|lower panel",q):
+            if ps[1] not in jobs or ps[0] in jobs:raise ValueError("Bind the requested lower windowed panel without changing the companion")
+        elif len(jobs)!=len(ps) or not re.search(r"所有面板|两个面板|all panels|both panels",q):
+            raise ValueError("Identify the panel(s) to which the no-connection request applies")
+    for p in jobs:
+        header,observations,_=_panel_tables(p);_window_slots(p,observations)
+        basis=p["data_windows"]["basis"]
+        # Negated acquisition statements describe display selections, not physical missingness.
+        semantic=re.sub(r"(?:(?:并)?不(?:代表|表示|等于|意味着|是)|并非)\s*(?:缺测|未采集|未测量)|(?:not|does not imply) (?:an? )?(?:unmeasured interval|acquisition gap)", "", q)
+        if semantic!=q and basis=="measured" and re.search(r"显示|展示|选定|裁取|原始数据都有测量|original data (?:are|were) complete",q):
+            raise ValueError("A display-only selection with no declared acquisition gap must use selected windows")
+        if ((re.search(r"缺测|未(?:采集|测量)|分.{0,2}段采集|(?:测量|采集)窗|unmeasured|acquisition windows",semantic) and basis!="measured")
+            or (re.search(r"显示窗|裁取|选定窗|selected windows",semantic) and basis!="selected")):
+            raise ValueError("Selected display windows are not evidence of unmeasured or separately acquired intervals")
+        counts=re.findall(r"([一二两三四五六七八九十百0-9]+)个?(?:选定|显示|测量|采集)?(?:窗(?:口)?|段采集)",semantic)
+        if counts:
+            names={"一":1,"二":2,"两":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"十":10}
+            n=len(p["data_windows"].get("windows",[])) if isinstance(p["data_windows"],dict) else 0
+            if any((int(d) if d.isdigit() else names.get(d))!=n for d in counts):raise ValueError("Declared number of windows differs from the request")
+        if re.search(r"(?:一项|一个)图例|one legend",q) and (config.get("shared_legend") is not None or p.get("legend")=="hide"):
+            raise ValueError("Windowed logical spectra need native legend entries when requested")
+        # Explicit gap quantities must match adjacent real endpoints and their unit, or be declined.
+        # Other range syntax is deliberately not treated as an unqualified request.
+        for clause in re.split(r"[，,。；;!?！？\n]",original):
+            if not re.search(r"\d",clause):continue
+            interval=("之间" in clause or re.search(r"\bbetween\b",clause,re.I))
+            if not interval:
+                if len(re.findall(r"\d+(?:\.\d+)?",clause))>=2 and re.search(r"[-–—→]|到|至| to ",clause,re.I) and re.search(r"选|窗|段|缺测|不(?:要)?连线|空档|gap|window",clause,re.I):
+                    raise ValueError("Review the literal numeric window limits in the source-row plan")
+                continue
+            number=r"([+−-]?\d+(?:\.\d+)?)"
+            unit=r"\s*([^\d\s与和到至,，;；]*?)\s*"
+            m=re.fullmatch(r"\s*(?:在)?"+number+unit+r"(?:与|和|到|至|→|–)\s*"+number+unit+r"之间(?:缺测|未采集|未测量|不要连线|不连线|不连接|留空)?\s*[.。]?",clause)
+            if not m:raise ValueError("A requested numeric gap must match verified adjacent source endpoints and their original units")
+            ww=p["data_windows"]["windows"]
+            actual={tuple(sorted((observations[a["source_rows"][1]-1][0],observations[b["source_rows"][0]-1][0]))) for a,b in zip(ww,ww[1:])}
+            from unicodedata import normalize
+            def axisunit(t):
+                t=normalize("NFKC",t).replace("−","-").replace("^","").replace(" ","")
+                return {"秒":"s"}.get(t,t)
+            stated={axisunit(v) for v in (m[2],m[4]) if v}
+            if stated:
+                observed=set()
+                for label in (header[0],p["axes"][0]):
+                    u=re.search(r"[(\[]([^()\[\]]+)[)\]]\s*$",label)
+                    if not u:raise ValueError("The numeric gap unit is not bound in the axis header")
+                    observed.add(axisunit(u[1]))
+                if stated!=observed or len(observed)!=1:raise ValueError("Requested gap units differ from the source; no conversion is inferred")
+            if tuple(sorted(float(i.replace("−","-")) for i in (m[1],m[3]))) not in actual:
+                raise ValueError("The stated gap limits disagree with the observed source points that bracket the break")
+    return require  # Only a positively bound, validated window request can discharge a separate gap instruction.
+
 
 
 def bind_live_legend(spec, request):
@@ -482,7 +577,7 @@ def _prepare(request,spec):
     from chart_source_columns import validate as validate_layout
     seen=set(); compiled=[]; total=0
     for p in panels:
-        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","title","colors","table","xy_tables","ranges","frame","line_styles","workbook_layout","legend","markers","log_axes","reverse_x"}:
+        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","title","colors","table","xy_tables","ranges","frame","line_styles","workbook_layout","legend","markers","log_axes","reverse_x","data_windows"}:
             raise ValueError("Unknown chart panel setting")
         if (not isinstance(p.get("id"),str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",p["id"])
                 or seen.intersection((p["id"],p["id"]+"_mark"))):
@@ -509,6 +604,11 @@ def _prepare(request,spec):
         validate_layout(p)
         header,rows,count=_panel_tables(p)
         _check_spectral_labels(p,header);total+=count
+        if "data_windows" in p:
+            if config.get("shared_legend") is not None:raise ValueError("Use chart-owned series and legend for windowed spectra")
+            if len({h.strip().casefold() for h in header})!=len(header) or {h.strip().casefold() for h in header}&{"window id","source data row","window basis"}:
+                raise ValueError("Use distinct source headers, not the reserved window mapping labels")
+            _window_slots(p,rows)
         _log_axes(p,rows)
         if total>100_000:raise ValueError("Chart figure point budget exceeded")
         if not isinstance(p.get("colors"),list) or len(p["colors"])!=len(header)-1 or any(
@@ -559,6 +659,7 @@ def _summary(ref,width,entries,legend,native_legend=None):
                **({"line_styles":p["line_styles"]} if "line_styles" in p else {}),
                **({"log_axes":p["log_axes"]} if "log_axes" in p else {}),
                **({"reverse_x":p["reverse_x"]} if "reverse_x" in p else {}),
+               **({"data_windows":p["data_windows"]} if "data_windows" in p else {}),
                **({"markers":p["markers"]} if "markers" in p else {}),
                **({"legend":"hide"} if p.get("legend")=="hide" else {})} for p,headers,data in entries],
             **({"native_legend":{"position":native_legend["each"] if isinstance(native_legend,dict) else native_legend,
@@ -602,7 +703,12 @@ def build_chart_reference(request,output,spec):
         if p.get("workbook_layout")=="source_columns":
             from shared_axis_xy import SharedAxisXY
             xy_data=SharedAxisXY(header[0])
-        if "xy_tables" in p:
+        if "data_windows" in p:
+            from shared_axis_xy import WindowedAxisXY
+            slots=_window_slots(p,rows);xy_data=WindowedAxisXY(header,rows,slots,p["data_windows"]["basis"])
+            projected=[rows[v[0]] if v is not None else [None]*len(header) for v in slots]
+            chart_shape=_chart(c,inputs,header,np.asarray(projected,dtype=object),pw,ph,xy_data=xy_data)
+        elif "xy_tables" in p:
             from shared_axis_xy import IndependentAxisXY
             chart_shape=_chart(c,inputs,header,None,pw,ph,xy_data=IndependentAxisXY(header[0]),xy_rowsets=rows)
         else:
@@ -749,6 +855,13 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
         if (x_title is not None or independent) and books.count(chart.part.chart_workbook.xlsx_part)!=1:
             raise ValueError("Each chart needs its own independent source workbook")
         if [s.name for s in chart.series]!=header[1:]:raise ValueError("Series bindings changed")
+        if "data_windows" in p:
+            from shared_axis_xy import verify_windowed
+            if books.count(chart.part.chart_workbook.xlsx_part)!=1:raise ValueError("Windowed chart must own its workbook")
+            if chart.has_legend!=(p.get("legend")!="hide") or chart._chartSpace.xpath(".//c:legendEntry/c:delete[@val='1']"):raise ValueError("Native legend differs from logical windowed spectra")
+            results[p["id"]]=verify_windowed(chart,header,rows,_window_slots(p,rows),p["data_windows"],_preserve_distinctions)
+            continue
+
         with BytesIO(chart.part.chart_workbook.xlsx_part.blob) as f:
             book=load_workbook(f,read_only=False,data_only=False)
             if x_title is not None and (book.sheetnames != ["Sheet1"] or
