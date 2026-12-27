@@ -653,12 +653,13 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     from tabular_slide import intent as tabular_intent
     tabular = (tabular_intent(request,source_paths) if not chain and not pending_chain and not source_role_issue
                and routed["route"] in {"reference_figure_reconstruction","scientific_ppt_illustration",
-                                       "scientific_data_plot","native_scene","scene_compile"} else None)
+                                       "scientific_data_plot","native_scene","scene_compile","figure_reflow"} else None)
+    if routed["route"]=="figure_reflow" and tabular!="edges":tabular=None
     if tabular:
         if repeated_attachments:source_role_issue="Attach each distinct source exactly once"
-        routed=route("原生场景" if tabular=="xy" else "编译 Scene IR")
+        routed=route("编译 Scene IR" if tabular=="edges" else "原生场景")
         routed.update(query=request,source_context="tabular_"+tabular,
-                      primary="scripts/tabular_slide.py" if tabular=="xy" else "scripts/scene_compiler.py",
+                      primary="scripts/scene_compiler.py" if tabular=="edges" else "scripts/tabular_slide.py",
                       documents=["references/tabular-native-slide.md"])
     from reference_anchor_move import requested as requested_anchor_move
     anchor_edit=requested_anchor_move(request) if not chain and not pending_chain else None
@@ -1396,12 +1397,13 @@ def _source_args(plan):
 def _describe_source(plan, args=None):
     route_id = plan["route"]["route"]
     if kind:=plan.get("tabular_slide"):
-        from tabular_slide import XY_HELP,EDGE_HELP
+        from tabular_slide import XY_HELP,EDGE_HELP,CHART_HELP
         bound=_source_args(plan) if args is None else args
-        issue=bound.get("source_role_issue");help_text=XY_HELP if kind=="xy" else EDGE_HELP
+        issue=bound.get("source_role_issue");help_text={"xy":XY_HELP,"edges":EDGE_HELP,"chart":CHART_HELP}[kind]
         plan["source_binding"]={"mode":"tabular_"+kind,"state":"needs_input" if issue else "bound_not_executed",
                                 "parameters":bound["tabular_info"],"input_issue":issue,
-                                "executor":"tabular_slide.build" if kind=="xy" else "scene_delivery.compile_scene_ir (after reviewed IR)"}
+                                "executor":{"xy":"tabular_slide.build","edges":"scene_delivery.compile_scene_ir (after reviewed IR)",
+                                            "chart":None}[kind]}
         plan["route"]["support"].update(required_inputs=[help_text],missing_inputs=[issue] if issue else [],
                                          host_boundary="Native single-slide .pptx, not a visual reference bundle; no desktop validation.")
         return

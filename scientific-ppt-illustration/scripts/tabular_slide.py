@@ -16,12 +16,21 @@ XY_HELP = ("Supply the original numeric CSV plus a reviewed native_xy_slide JSON
 EDGE_HELP = ("A directed edge table is not a reference picture or an authored slide. Supply reviewed "
              "Scene IR JSON with named native nodes, directed connections/sites, edge labels, layout "
              "and exact caption. Compile that JSON as-is; do not infer extra edges or performance.")
+CHART_HELP = ("Clarify what each supplied column represents, its unit (or confirm it is dimensionless), "
+              "and its intended role: sample identifier/category, measured coordinate or response. "
+              "Confirm which series and units may share an axis, the intended comparison and any "
+              "checked wording before choosing a chart. No XY mapping or result sentence is assumed.")
+# Only discard a complete absence statement, never a positive redraw request elsewhere.
+_ABSENT_REF = re.compile(r"(?:(?:we|i) (?:have no|do not have (?:a|any)|don['’]t have (?:a|any)) "
+                         r"reference (?:image|picture|figure)|(?:there is )?no reference (?:image|picture|figure)"
+                         r"(?: (?:was |is )?(?:provided|available|attached))?|(?:没有|未提供|没有提供)参考图(?:片)?)")
 def intent(request, paths):
     if request.strip().startswith((APPROVE,ZH_APPROVE)):return 'xy'
     suffix=sorted(Path(p).suffix.lower() for p in paths)
     if suffix not in (['.csv'],['.csv','.json']):return None
     from route_support import unquoted_text
     q=unquoted_text(request).casefold()
+    q=';'.join(s for s in re.split(r'[.!?;。！？；]',q) if not _ABSENT_REF.fullmatch(s.strip()))
     if re.search(r'reference (?:image|figure|picture)|screenshot|redraw|reconstruct|参考图|截图|复刻|重绘|\borigin(?:pro)?\b',q):
         return None
     if not re.search(r'powerpoint|\bpptx?\b|\bslide\b|单页|一页|幻灯片',q) or not re.search(r'native|editable|可编辑|原生',q):return None
@@ -29,6 +38,10 @@ def intent(request, paths):
     if (re.search(r'\bscatter(?:plot)?\b|\bxy\b|散点图',q)
         or (re.search(r'\bchart\b|图表',q) and re.search(r'quantitative.{0,16}(?:axis|spacing)|spacing.{0,20}quantitative|unequal (?:gaps|spacing)|不等距|定量横轴',q))):
         return 'xy'
+    # A request for a chart from a table is not evidence of a quantitative X.
+    if (suffix==['.csv'] and re.search(r'\bchart\b|图表',q)
+            and re.search(r'\b(?:table|csv|columns?)\b|表格|数据表|原始表|这[张份]表|附表|列名',q)):
+        return 'chart'
     return None
 
 def _no_write(request):
@@ -52,16 +65,20 @@ def inspect(request, paths, kind):
             raise ValueError('Supply distinct, nonempty original column headers')
         info.update(headers=head,table_sha256=hashlib.sha256(data).hexdigest())
         if _no_write(request):return info,'Read-only or negated generation: no slide will be written.'
-        if kind=='edges':
-            if head!=['from','to','meaning']:
+        if kind in ('chart','edges'):
+            if kind=='edges' and head!=['from','to','meaning']:
                 return info,'Identify the source node, destination node and relation label columns. '+EDGE_HELP
             rows=csv.reader(StringIO(data.decode('utf-8-sig'),newline=''),strict=True);next(rows)
             count=0
             for row in rows:
                 count+=1
-                if count>10_000 or len(row)!=3 or not all(c.strip() for c in row):
-                    raise ValueError('Provide a bounded rectangular directed edge table with named endpoints and labels')
-            info.update(rows=count,source_fields=['from','to','meaning'])
+                if count>10_000 or len(row)!=len(head) or (kind=='edges' and not all(c.strip() for c in row)):
+                    raise ValueError('Provide a bounded rectangular table; directed edges need named endpoints and labels')
+            info['rows']=count
+            if not count:raise ValueError('The supplied table has headers but no observed rows')
+            if kind=='chart':
+                return info,'Observed columns: '+', '.join(head)+'. '+CHART_HELP
+            info.update(source_fields=['from','to','meaning'])
             return info,EDGE_HELP
         from reference_chart_figure import _read_table
         _,rows=_read_table({'csv':data.decode('utf8'),'sha256':info['table_sha256'],'provenance':'provided'})

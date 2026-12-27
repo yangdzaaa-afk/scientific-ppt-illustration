@@ -76,3 +76,38 @@ def test_no_delivery_for_unbound_or_extra_scope(tmp_path,issue):
     out=tmp_path/"no.pptx"
     assert run_request(q,sources=paths,destination=out,**kw)["status"]=="needs_input"
     assert not out.exists()
+
+
+@pytest.mark.parametrize("statement",["We have no reference image.","No reference image was attached.","未提供参考图。",""])
+def test_absence_statement_does_not_turn_directed_edges_into_a_redraw(tmp_path,statement):
+    src=tmp_path/"relations.csv"; src.write_text("from,to,meaning\nSampling,Review,inspection\nReview,Archive,filing\n")
+    q="Make an editable PowerPoint diagram. Use the directed relations in the CSV with their exact labels. "+statement
+    p=plan_request(q,sources=[src]);b=p["source_binding"]
+    assert b["mode"]=="tabular_edges" and b["parameters"]["rows"]==2 and "Scene IR" in b["input_issue"]
+    out=tmp_path/"no.pptx"
+    assert run_request(q,sources=[src],destination=out)["status"]=="needs_input" and not out.exists()
+
+
+@pytest.mark.parametrize("raw",["set,A,B\n1,2,3\n4,5,6\n","lot,lab,score\nred,N,12\nblue,M,21\n"])
+def test_chart_request_does_not_assign_axes_by_numeric_appearance(tmp_path,raw):
+    src=tmp_path/"unknown.csv";src.write_text(raw)
+    q="Make an editable PowerPoint chart from this table. Some labels were changed and units are unknown."
+    p=plan_request(q,sources=[src]);b=p["source_binding"]
+    assert b["mode"]=="tabular_chart" and b["executor"] is None and b["state"]=="needs_input"
+    assert b["parameters"]["headers"]==raw.splitlines()[0].split(",") and b["parameters"]["rows"]==2
+    assert all(x in b["input_issue"] for x in ["dimensionless","sample identifier","share an axis","comparison"])
+    out=tmp_path/"no.pptx"
+    assert run_request(q,sources=[src],destination=out)["status"]=="needs_input" and not out.exists()
+
+
+def test_absence_cannot_erase_separate_real_visual_or_host_request(tmp_path):
+    from tabular_slide import intent
+    src=tmp_path/"edges.csv";src.write_text("from,to,meaning\nA,B,feeds\n")
+    q="Use the directed edges for an editable PowerPoint diagram. We have no reference image. "
+    for t in ["But reconstruct a reference figure.", "Redraw the screenshot.", "Do this in Origin."]:
+        assert intent(q+t,[src]) is None
+    assert intent(q,[src,tmp_path/"actual.png"]) is None
+    for q in ["Only check this table; do not make an editable PowerPoint chart.",
+              "只读检查这张表，不要生成一页可编辑 PPT 图表。"]:
+        b=plan_request(q,sources=[src])["source_binding"]
+        assert "no slide will be written" in b["input_issue"]
