@@ -185,10 +185,10 @@ def _check_reference(root, relative, listings):
             raise ValueError('Missing or out-of-package reference: ' + relative)
 
 
-def _read_catalog_uncached(root=ROOT):
+def _read_catalog_uncached(root, catalog_bytes):
     root = Path(root).resolve()
     checked, proofs, listings = set(), {}, {}
-    data = json.loads((root/'assets/capabilities.json').read_text(encoding='utf-8'))
+    data = json.loads(catalog_bytes.decode('utf-8'))
     records = data['capabilities']
     seen = set()
     for record in records:
@@ -243,8 +243,8 @@ def _read_catalog_uncached(root=ROOT):
     return records
 
 
-# Catalog validation reads the JSON plus every referenced source, evidence and
-# documentation file.  Results are cached per package root and re-checked with
+# Catalog validation checks source/document references and parses cited evidence.
+# Results are cached per package root and re-checked with
 # cheap os.stat fingerprints, so a warm lookup avoids reparsing the catalog
 # while any changed, deleted or relocated reference forces full validation.
 @dataclass(frozen=True)
@@ -320,10 +320,17 @@ def _validated_snapshot(root, name, loader):
             pass
         _VALIDATION_CACHE.pop(key, None)
 
-    records = loader(root)
+    # Hash the very bytes we parse. Reopening here could bind a later catalog's
+    # digest to records validated from the earlier bytes.
+    import hashlib
+    stamp = _fingerprint(catalog)
+    catalog_bytes = catalog.read_bytes()
+    records = loader(root, catalog_bytes)
     try:
         files = tuple((p, _fingerprint(p)) for p in _record_paths(records, root))
-        entry = _Snapshot(_fingerprint(catalog), files, records, _catalog_digest(catalog), object())
+        if _fingerprint(catalog) != stamp:
+            return _Snapshot((), (), records, "", object())
+        entry = _Snapshot(stamp, files, records, hashlib.sha256(catalog_bytes).hexdigest(), object())
     except OSError:
         # A resource changed after validation. Do not cache this snapshot or reuse plans.
         return _Snapshot((), (), records, "", object())
@@ -333,9 +340,12 @@ def _validated_snapshot(root, name, loader):
     return entry
 
 
-def catalog_generation(root=ROOT):
-    """Opaque token for the validated catalog and referenced package resources."""
-    return _validated_snapshot(root, "capabilities", _read_catalog_uncached).generation
+def catalog_generation(root=ROOT, *, with_reader=False):
+    """Check freshness now; optionally bind a lazy, isolated reader to that generation."""
+    snapshot = _validated_snapshot(root, "capabilities", _read_catalog_uncached)
+    if with_reader:
+        return snapshot.generation, lambda: copy.deepcopy(snapshot.records)
+    return snapshot.generation
 
 
 def read_catalog(root=ROOT):
@@ -347,10 +357,10 @@ def read_techniques(root=ROOT):
     return copy.deepcopy(_validated_snapshot(root, "techniques", _read_techniques_uncached).records)
 
 
-def _read_techniques_uncached(root=ROOT):
+def _read_techniques_uncached(root, catalog_bytes):
     root = Path(root).resolve()
     proofs = {}
-    records = json.loads((root/'assets/techniques.json').read_text(encoding='utf-8'))['techniques']
+    records = json.loads(catalog_bytes.decode('utf-8'))['techniques']
     for record in records:
         doc = record.get('doc')
         if doc is not None:

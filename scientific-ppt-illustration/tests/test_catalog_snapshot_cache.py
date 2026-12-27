@@ -72,3 +72,47 @@ def test_repeated_route_rechecks_package_dependencies(tmp_path, monkeypatch):
         task_router.route(request)
     proof.write_text(good, encoding="utf-8")
     assert task_router.route(request) == expected
+
+
+def test_route_uses_one_validation_per_call_even_when_cube_needs_catalog_details(monkeypatch):
+    # Cold: one read feeds validation, parsing and digest. Warm: still validate
+    # dependencies and digest before returning an isolated copy of the cached plan.
+    q = "把此 Cube 的正负等值面画成一张原生可编辑 PPT，阈值 ±0.263"
+    path = ROOT / 'assets/capabilities.json'
+    reads, validations = [], []
+    orig = Path.read_bytes
+    orig_validate = qc._validated_snapshot
+    def read(p):
+        if p == path:
+            reads.append(p)
+        return orig(p)
+    def validated(root, name, loader):
+        validations.append(name)
+        return orig_validate(root, name, loader)
+    monkeypatch.setattr(Path, 'read_bytes', read)
+    monkeypatch.setattr(qc, '_validated_snapshot', validated)
+    monkeypatch.setattr(qc, '_VALIDATION_CACHE', {})
+    first = task_router.route(q)
+    assert first['route'] == 'native_cube_surface'
+    first['matches'].clear()
+    assert task_router.route(q)['matches']
+    assert reads == [path, path]
+    assert validations == ['capabilities', 'capabilities']
+
+
+def test_catalog_generation_does_not_pair_old_records_with_newer_digest(tmp_path, monkeypatch):
+    package(tmp_path)
+    p = tmp_path / 'assets/capabilities.json'
+    original = qc._read_catalog_uncached
+    def change_after_read(root, source_bytes):
+        rows = original(root, source_bytes)
+        updated = json.loads(source_bytes.decode('utf-8'))
+        updated['capabilities'][0]['name'] = 'B cell'
+        p.write_text(json.dumps(updated), encoding='utf-8')
+        return rows
+    # Even if every stat is indistinguishable, hash the bytes that were
+    # actually parsed. The next request must observe the new content.
+    monkeypatch.setattr(qc, '_fingerprint', lambda _: (1,))
+    monkeypatch.setattr(qc, '_read_catalog_uncached', change_after_read)
+    assert qc.read_catalog(tmp_path)[0]['name'] == 'H cell'
+    assert qc.read_catalog(tmp_path)[0]['name'] == 'B cell'

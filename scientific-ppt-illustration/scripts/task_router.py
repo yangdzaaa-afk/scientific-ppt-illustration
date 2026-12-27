@@ -767,8 +767,7 @@ def _signal_ids(text):
     return result
 
 
-def _catalog_matches(text, *, limit=8, top_route=None):
-    catalog = read_catalog()
+def _catalog_matches(text, catalog, *, limit=8, top_route=None):
     rows = discover(catalog, text, prioritize_query=True, _top_route=top_route)
     signal_ids = _signal_ids(text)
     rows.sort(key=lambda row: signal_ids.index(row["id"]) if row["id"] in signal_ids else len(signal_ids))
@@ -1721,8 +1720,10 @@ def route(text: str) -> dict:
         raise ValueError("query must be nonempty text")
     cacheable = (read_catalog is _ORIGINAL_READ_CATALOG
                  and route_task is _ORIGINAL_ROUTE_TASK)
-    key = (text, catalog_generation(ROOT), _assets_stamp()) if cacheable else None
-    if key is not None:
+    key, read_records = None, read_catalog
+    if cacheable:
+        generation, read_records = catalog_generation(ROOT, with_reader=True)
+        key = (text, generation, _assets_stamp())
         hit = _ROUTE_CACHE.get(key)
         if hit is not None:
             _ROUTE_CACHE.move_to_end(key)
@@ -1742,7 +1743,7 @@ def route(text: str) -> dict:
             # Incomplete quotes can be an invalid scene request or prose from
             # another domain. The executor, not advisory routing, rejects it.
             pass
-    result = _route_uncached(discovery)
+    result = _route_uncached(discovery, read_records)
     if exact_location:
         result["parameters"]={"exact_object_name":exact_location["exact_name"]}
         if exact_location["slide"]:result["parameters"]["requested_slide"]=exact_location["slide"]
@@ -1756,7 +1757,7 @@ def route(text: str) -> dict:
     return result
 
 
-def _route_uncached(text: str) -> dict:
+def _route_uncached(text: str, read_records) -> dict:
     # Explicit attachment wording has a legacy figure_reconstruction entry that
     # remains useful for existing callers. The maintained route_task handles
     # generic high-risk reference redraws before ordinary reflow matching.
@@ -1771,7 +1772,8 @@ def _route_uncached(text: str) -> dict:
         return assess_route(_advice(text, [_route_summary(item, ["host_free_vtk_profile"], 8800)],
                                     constraints, [], vtk_boundary), text)
     top = route_task(text, _blocked=blocked)
-    matches, aliases = _catalog_matches(text, top_route=top)
+    catalog = read_records()
+    matches, aliases = _catalog_matches(text, catalog, top_route=top)
     from word_xanes_report import candidate
     if candidate(text):
         item = {"route":"word_xanes_briefing", "primary":"scripts/word_xanes_report.py",
@@ -1842,7 +1844,7 @@ def _route_uncached(text: str) -> dict:
                 "capability_ids":("C031",)}
         # The volume capability is authoritative here; generic PPT matches
         # about documents or unrelated chart production are not next steps.
-        entry = next(row for row in read_catalog() if row["id"] == "C031")
+        entry = next(row for row in catalog if row["id"] == "C031")
         lead = _summary(entry,["cube","isosurface"])
         lead.update(entry=item["primary"], doc=item["documents"][0])
         return assess_route(_advice(text,[_route_summary(item,["native_cube_isosurface"],8000)],
