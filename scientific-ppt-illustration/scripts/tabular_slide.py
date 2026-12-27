@@ -177,7 +177,6 @@ def build(request, frozen, dest, expected):
     if issue or info!=expected or any(hashlib.sha256(p.read_bytes()).hexdigest()!=digest for p,digest in frozen.items()):
         raise ValueError(issue or 'Native XY inputs changed before build')
     if dest.suffix.lower()!='.pptx':raise ValueError('Supply one new .pptx, not a bundle directory')
-    import numpy as np
     from pptx.enum.chart import XL_MARKER_STYLE
     from pptx_primitives import Canvas,U
     from shared_axis_xy import SharedAxisXY
@@ -190,7 +189,7 @@ def build(request, frozen, dest, expected):
     c=Canvas(1200,675,portable=True);c.text('Title',info['title'],40,18,1120,58,size=30,bold=True)
     panel={'id':'Measured observations','kind':'scatter','axes':info['axes'],'workbook_layout':'source_columns'}
     h=405 if info['text'] else 540
-    s=_chart(c,panel,names,np.array(rows),1080,h,xy_data=SharedAxisXY(names[0]))
+    s=_chart(c,panel,names,rows,1080,h,xy_data=SharedAxisXY(names[0]))
     if 'log_axes' in info:
         panel['log_axes']=info['log_axes'];_set_log_axes(s.chart,info['log_axes'])
     s.left=int(60*U);s.top=int(86*U)

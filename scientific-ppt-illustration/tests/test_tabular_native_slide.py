@@ -194,3 +194,18 @@ def test_tiny_signal_changed_to_zero_cannot_pass_real_package_readback(tmp_path,
     entries=[(dict(id='Measured observations',kind='scatter',workbook_layout='source_columns'),header,
               [[1.,-3e-25,1e-25],[3.,6e-25,2e-25],[2.,0.,3e-25]])]
     with pytest.raises(ValueError,match='workbook|cache'):verify_chart_tables(damaged,entries)
+
+
+def test_reviewed_numeric_xy_does_not_directly_require_numpy(tmp_path, monkeypatch):
+    """The shared-X writer iterates source rows; converting them to an array buys nothing."""
+    import builtins
+    original = builtins.__import__
+    def reject_direct_array(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "numpy" and (globals or {}).get("__name__") == "tabular_slide":
+            raise ModuleNotFoundError("No module named 'numpy'", name="numpy")
+        return original(name, globals, locals, fromlist, level)
+    monkeypatch.setattr(builtins, "__import__", reject_direct_array)
+    source, plan, _ = sources(tmp_path)
+    out=tmp_path/"shared-x.pptx"
+    result=run_request(APPROVE, sources=[plan,source], destination=out)
+    assert result["status"]=="succeeded" and out.is_file()
