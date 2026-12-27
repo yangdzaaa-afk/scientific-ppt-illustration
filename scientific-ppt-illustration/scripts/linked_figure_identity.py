@@ -138,3 +138,20 @@ def verify(manifest_folder, documents, number):
         if found != number:
             raise ValueError(f"Review required: requested Figure {number}, but {name}'s registered main caption is Figure {found}")
     return {"requested": number, "main_document_captions": actual}
+
+
+def bind_artwork_panel(mark, panels, request, state):
+    """Resolve the current slide's label to an experiment key before staging any edits."""
+    matches = [key for key, row in panels.items() if row["mark"].casefold() == mark]
+    if len(matches) != 1:
+        raise ValueError(f"Review required: no unique registered panel with current label {mark!r}")
+    key = matches[0]
+    if (set(request) != {"artwork"} or not isinstance(request["artwork"], dict)
+            or set(request["artwork"]) != {key}):
+        raise ValueError(f"Review required: panel {mark} is {key!r}; bind only its single artwork replacement")
+    if state.get("palette_bindings") or any(doc.get("origin") for doc in state["documents"].values()):
+        raise ValueError("Review required: single-panel artwork selection cannot authorize other registered edits")
+    panel = panels[key]
+    return {"key": key, "mark": panel["mark"], "slide_id": state["slide_id"],
+            "shape_id": panel["ids"][0], "label_shape_id": panel["ids"][1],
+            "before_artwork_sha256": panel.get("artwork_sha256")}

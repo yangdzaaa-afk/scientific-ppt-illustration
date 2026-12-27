@@ -1,0 +1,19 @@
+# Linked artwork: Figure number → current mark → registered experiment key
+
+Baseline `ebecbb540ddceb5ea5e1992d2807741b49af861c`. Two invented three-bar drawings shared the same initial PNG on slide 2; the object names misleadingly used the opposite panel letters. Main and SI each had two drawing occurrences sharing a medium; only one occurrence in each was registered. The main whole caption was Figure 5, the SI caption Figure S8. No real research files, raw analytical work, external database or desktop host were used.
+
+**Observed defect.** The unified route verified the main number 5 but discarded `b`. With the original code the request below and an artwork plan for experiment `drift` (panel a) completed and wrote the wrong panel into both document candidates. Reopened package evidence and an actual portable render showed the change on the left, in pixel box (139,488)–(822,673) on a 2400×1200 page.
+
+```sh
+python scripts/scientific_ppt.py --brief --execute --allow-host \
+  --request '把 Figure 5b 替换成新的谱图，再更新正文与补充材料的图注和交叉引用' \
+  --source series.json --source changes.json --output fresh-output
+```
+
+**Corrected behavior.** With the wrong key or extra reflow, the actual CLI refused before rendering or publishing. With the single correct key `pulse`, the current slide ID 257, artwork ID 4, label ID 5 and before/source/after hashes are recorded. The new raster SHA-256 was `ec477f4459297e106c193d6de34b78dac46a4f3fc13f649bb24de3b9c4b58e79`. Results reopened: all changed pixels in the portable render were on the right (1339,488)–(2022,673); both intended embedded images exactly matched the final page PNG, digest `0bbb21efe3cd3330e02ef29bf02e6acce763d8d99dfb56a4faf6dda458e3dacc`. The two independent drawings retained the original media, non-target slide shapes retained canonical XML, and Word document XML was canonically identical except for the verified embed pointer. Originals remained byte-identical. One saved/re-registered renumbering 5b → 13a retained the same slide, artwork and label IDs. A separate test reopened a native group donor replacement and checked that its old child ID was retained with the new text.
+
+**Document scope.** Before publication, a control with a correct panel but “only update the main manuscript; leave SI untouched” still changed the registered SI media. A quoted SI-update example had the same problem. Final tests for Chinese main-only, English no-touch, and a quoted inactive example all refused a registration containing SI before rendering. A registration containing only the requested main manuscript produced no SI candidate; the independent SI original remained unchanged. Explicit main-and-SI still updated both bound media. The wording “不要修改 SI” already selected a different, local-only route and the series input pair was refused before execution.
+
+**Boundary.** A true changing run on Linux correctly refused without the production Microsoft PowerPoint renderer. The portable positive tests called the same CLI main and replaced only its preview function with a test renderer (LibreOffice headless PDF + pdftoppm for the visual comparisons; fixed thumbnails in unit tests). No production fallback was added. A subsequent unmodified CLI subprocess reused the already-pinned test render on a same-source replay; PPTX, PNG and both DOCX files were byte-identical. This is a supplied-artwork revision, not a claim of raw-data provenance or verified scientific meaning. The scoped path refuses wider edits and stale dependent files. Host-native Office/Origin, GUI reopening and a full-suite run were not tested.
+
+Cloud verification: Python 3.12.16; 205 tests passed across `test_linked_panel_selection`, `test_linked_figure_identity`, `test_paper_series`, `test_panel_refresh`, `test_registered_chart_source_evidence`, `test_goal_commands_routing`, `test_task_router`, and `test_route_support`. One upstream pytest-plugin deprecation warning; no skips in this run.

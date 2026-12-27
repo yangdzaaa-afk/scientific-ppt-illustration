@@ -718,26 +718,90 @@ def figure_targets(text: str) -> list[dict[str, str]]:
     return found
 
 
-def linked_figure_number(text, *, declared=False):
+def linked_figure_selection(text, *, declared=False):
     """Bounded upstream Figure selection, not an unrelated downstream citation."""
-    upstream = re.split(r"同步|联动|再更新|然后更新", actionable_text(text), maxsplit=1)[0]
-    if re.search(r"(?<![a-z])(?:figure|fig\.?|图)(?:s[0-9]+|0[0-9]*)", upstream, re.I):
+    normalized = _NEGATED_ACTION.sub("", unicodedata.normalize("NFKC", str(text)))
+    upstream = re.split(r"同步|联动|再更新|然后更新|同时更新", normalized, maxsplit=1)[0]
+    if re.search(r"(?<![a-z])(?:figure|fig\.?|图)\s*(?:s[0-9]+|0[0-9]*)", upstream, re.I):
         raise ValueError("Review required: cannot infer a main Figure from this numbering scheme")
     matches = list(_FIGURE_TARGET.finditer(upstream))
     # An explicitly illustrative example is not the selected artwork. Do not
     # require a fixed edit-verb spelling for the remaining numbered targets.
     if not declared:
         matches = [m for m in matches if not (
-            re.search(r"(?:以|拿|用)$", upstream[:m.start()]) and re.match(r"(?:作为?|为)(?:示例|例子?)", upstream[m.end():])
-            or re.search(r"(?:参考|参照|仿照|借鉴)$", upstream[:m.start()])
-            and re.match(r"的(?:配色|样式|风格|格式)", upstream[m.end():]))]
+            re.search(r"(?:以|拿|用)$", upstream[:m.start()].rstrip()) and re.match(r"(?:作为?|为)(?:示例|例子?)", upstream[m.end():])
+            or re.search(r"(?:参考|参照|仿照|借鉴)$", upstream[:m.start()].rstrip())
+            and re.match(r"的(?:配色|样式|风格|格式)", upstream[m.end():].lstrip()))]
     numbers = {m.group("num") or m.group("cnum") for m in matches}
-    if len(numbers) > 1 or any(re.match(r"(?:[.．,，、/–—~至到与及和或-])\s*[1-9]\d*", upstream[m.end():])
+    if len(numbers) > 1 or any(re.match(r"(?:[.．,，、/–—~至到与及和或-])\s*[1-9]\d*", upstream[m.end():].lstrip())
                                for m in matches):
         raise ValueError("Review required: one registered series cannot select multiple or compound Figure numbers")
     if declared and not numbers:
         raise ValueError("Review required: no unambiguous main Figure number in this artwork selection")
-    return next(iter(numbers), None)
+    marks = set()
+    for m in matches:
+        mark = m.group("panel") or m.group("cpanel")
+        raw_tail = upstream[m.end():]
+        tail = raw_tail.lstrip()
+        # The shared Figure matcher consumes any spaces following the number.
+        attached = m.end() == m.end("num" if m.group("num") else "cnum")
+        if not mark:
+            local = re.match(r"^(?:\(\s*([a-z])\s*\)|(?:,\s*)?(?:的\s*)?(?:子图|面板|panel)\s*"
+                             r"(?:\(([a-z])\)|([a-z])\b)|(?:的\s*)?([a-z])\s*(?:子图|面板))", tail, re.I | re.ASCII)
+            if local:
+                mark = next(v for v in local.groups() if v)
+                tail = tail[local.end():].lstrip()
+            elif (attached and re.match(r"[a-z]", raw_tail, re.I)) or re.match(r"\(\s*[a-z]", tail, re.I):
+                raise ValueError("Review required: unsupported or compound Figure panel selection")
+        # Ambiguous punctuation, shorthand ranges or multiple adjacent letters
+        # must not turn a subpanel request into a whole-Figure update.
+        if re.match(r"^(?:[,、/&+–—~至到与及和或-]|and\b|to\b)\s*\(?[a-z](?:\)|(?=[^a-z]|$))"
+                    r"|^(?:[,、/&+–—~至到与及和或-])\s*[1-9]\d*|^\(\s*[a-z]\s*\)", tail, re.I):
+            raise ValueError("Review required: unsupported or compound Figure panel selection")
+        marks.add(mark.casefold() if mark else None)
+    if len(marks) > 1:
+        raise ValueError("Review required: select one Figure panel, not several marks or the entire Figure")
+    return next(iter(numbers), None), next(iter(marks), None)
+
+
+def linked_panel_documents(text):
+    """Only the direct objects of a positive sync/update clause authorize linked files."""
+    text = unicodedata.normalize("NFKC", str(text))
+    # Ignore quoted examples and parenthetical notes when finding permission;
+    # keep their offsets to detect conflicting mentions outside that permission.
+    visible = re.sub(r"""“[^”]*”|‘[^’]*’|「[^」]*」|『[^』]*』|"[^"]*"|'[^']*'|\([^()]*\)""",
+                     lambda m: "#" * len(m[0]), text)
+    role = (r"(?:正文|主文稿?|主稿|补充材料|补充信息|汇报稿?|组会|答辩|"
+            r"(?<![a-z0-9])(?:si|supporting information|supplementary (?:information|materials?)|"
+            r"main(?: manuscript| text)?|talk)(?![a-z0-9]))")
+    names = rf"(?P<names>{role}(?:\s*(?:以及|[、&及和与]|and\b)\s*{role})*)"
+    verb = r"(?:同步(?:更新)?|更新|联动|\b(?:sync|update)\b)"
+    patterns = [rf"{verb}\s*(?:the\s+)?{names}",
+                rf"(?:将|把)\s*{names}\s*(?:的|中)?(?:题注|图注|面板引用|交叉引用|图片|图像)?\s*{verb}"]
+    granted, spans = set(), []
+    for pattern in patterns:
+        for m in re.finditer(pattern, visible, re.I):
+            lead = re.split(r"[,。；;!?！]", visible[:m.start()])[-1]
+            tail = re.split(r"[,。；;!?！]", visible[m.end():], maxsplit=1)[0]
+            if (re.search(r"不要|禁止|不得|无需|勿|别|不(?:要|再)?\s*$|(?:do not|don't|never|without)\s*$"
+                          r"|示例|例如|例子|比如|如需|如果|假设|example", lead, re.I)
+                    or re.search(r"示例|例子|example|保持不变|不(?:要|得)?(?:动|改|更新)|untouched|unchanged", tail, re.I)):
+                continue
+            granted.add(frozenset(request_documents(m["names"])))
+            spans.append(m.span("names"))
+    if len(granted) != 1:
+        raise ValueError("Review required: supply one explicit positive list of documents to synchronize")
+    allowed = granted.pop()
+    outside = list(text)
+    for a, b in spans:
+        outside[a:b] = " " * (b - a)
+    if not allowed or allowed.intersection(request_documents("".join(outside))):
+        raise ValueError("Review required: ambiguous or conflicting instructions for a linked document")
+    return allowed
+
+
+def linked_figure_number(text, *, declared=False):
+    return linked_figure_selection(text, declared=declared)[0]
 
 
 _SAMPLE_SCOPE = re.compile(

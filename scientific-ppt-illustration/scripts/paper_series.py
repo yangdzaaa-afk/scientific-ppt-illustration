@@ -18,7 +18,15 @@ from semantic_palette import load_palette
 
 
 def _load(path):
-    return json.loads(Path(path).read_text("utf-8-sig"))
+    def distinct(pairs):
+        obj = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError(f"Review required: duplicate series JSON key {key!r}")
+            obj[key] = value
+        return obj
+
+    return json.loads(Path(path).read_text("utf-8-sig"), object_pairs_hook=distinct)
 
 
 def _save(path, data):
@@ -554,7 +562,12 @@ def _document(src, dest, item, work, figure, page, panels, order, png, edits, *,
 
         detail["manuscript"].update(inspect(dest))
     if "image" in item:
+        prior_image = item["image_sha256"]
         item["image_sha256"] = _picture(dest, item["image"])
+        detail["figure_image"] = {
+            "selector": {k: v for k, v in item["image"].items() if k in {"name", "bookmark", "slide"}},
+            "before_sha256": prior_image, "after_sha256": item["image_sha256"],
+        }
         if item["image_sha256"] != _pin(png):
             raise ValueError("Embedded figure differs from final render")
     if "origin" in item:
@@ -675,7 +688,7 @@ def _word_pdfs(stage, names):
     return records
 
 
-def step(manifest, changes, output, *, expected_figure=None, _session_stack=None):
+def step(manifest, changes, output, *, expected_figure=None, expected_panel=None, _session_stack=None):
     manifest, changes = (
         Path(manifest).resolve(strict=True),
         Path(changes).resolve(strict=True),
@@ -716,6 +729,14 @@ def step(manifest, changes, output, *, expected_figure=None, _session_stack=None
     if state["version"] != 1:
         raise ValueError("Unknown series version")
     folder = manifest.parent
+    frozen_panel = None
+    if expected_panel is not None:
+        from linked_figure_identity import bind_artwork_panel
+
+        if expected_figure is None:
+            raise ValueError("Review required: panel selection needs a verified main Figure")
+        # Reject a wrong key or wider plan before opening any proposed donor.
+        frozen_panel = bind_artwork_panel(expected_panel, state["panels"], request, state)
     if set(request.get("documents", {})) - state["documents"].keys():
         raise ValueError("Unknown document")
     word_pdfs = request.get("word_pdfs", [])
@@ -819,6 +840,16 @@ def step(manifest, changes, output, *, expected_figure=None, _session_stack=None
     active_palette = palette_update if palette_update is not None else registered_palette
     auto = None
     deck, page, panels, docs, findings = _inspect(state, folder)
+    if frozen_panel is not None:
+        panel = bind_artwork_panel(expected_panel, panels, request, state)
+        if panel != frozen_panel or any(pins[path] != state["documents"][n]["sha256"] for n, path in docs.items()):
+            raise ValueError("Review required: panel or dependent document changed; register the approved version")
+        row = replacements[panel["key"]]
+        kind = "image" if "image" in row else "native"
+        panel.update(source_kind=kind, source_sha256=pins[Path(row[kind])])
+        if kind == "native":
+            panel["source_slide"] = row.get("source_slide", 1)
+        identity["panel"] = panel
     if "sample_aliases" in request:
         from material_identity import alias_index
 
@@ -1053,6 +1084,11 @@ def step(manifest, changes, output, *, expected_figure=None, _session_stack=None
             raise ValueError("Changed bound shape type or identity")
         if sorted(order, key=lambda k: new[k]["mark"].lower()) != order:
             raise ValueError("Resulting labels do not agree with the declared order")
+        if expected_panel is not None:
+            key = identity["panel"]["key"]
+            if any(new[k] != panels[k] for k in panels if k != key):
+                raise ValueError("Review required: a non-target panel changed during the artwork revision")
+            identity["panel"]["after_artwork_sha256"] = new[key]["artwork_sha256"]
         previous = state["panels"]
         # Keep a manual edit unapproved across unrelated rounds. A later donor
         # cannot claim the user's hand-edited children as its own baseline.
@@ -1142,12 +1178,19 @@ def step(manifest, changes, output, *, expected_figure=None, _session_stack=None
                 request.get("documents", {}).get(name, {}),
                 formatting=formatting.get(name),
             )
+            if expected_panel is not None and any(link["updated"] for link in detail["links"]):
+                raise ValueError("Review required: artwork replacement would also change registered panel text")
             report["documents"][name] = detail
             detail["status"] = ("review" if detail["review"] else
                                 "updated" if detail["changed_parts"] else "unchanged")
             detail["source_sha256"] = source_hash
             detail["sha256"] = doc["sha256"]
             report["review"].extend(dict(f, document=name) for f in detail["review"])
+        if expected_panel is not None:
+            identity["panel"]["updated_image_documents"] = [
+                name for name, detail in report["documents"].items()
+                if (image := detail.get("figure_image")) and image["before_sha256"] != image["after_sha256"]
+            ]
         if formatting:
             from manuscript_lint import lint_index
             from manuscript_semantics import build_index

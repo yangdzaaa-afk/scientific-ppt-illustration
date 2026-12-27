@@ -1195,13 +1195,19 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 "si": r"(?<![a-z0-9])si(?![a-z0-9])|supporting information|补充材料",
                 "talk": r"汇报|(?<![a-z])talk(?![a-z])", "main": "正文",
             }.items() if re.search(cue, request)}
+        from route_support import linked_figure_selection, linked_panel_documents
+
+        number, mark = linked_figure_selection(request, declared="linked_figure_caption_edit" in
+                                              context.node.metadata.get("matched_triggers", []))
+        if mark:
+            required = linked_panel_documents(request)
+            registered_roles = {d.get("role", "talk" if name.lower().endswith(".pptx") else "main")
+                                for name, d in documents.items()}
+            if registered_roles - required:
+                raise ValueError("Review required: registered outputs outside the requested panel/document scope")
         if required - roles:
             raise ValueError("Missing linked document roles: " + ", ".join(sorted(required - roles)))
-        from route_support import linked_figure_number
-
-        number = linked_figure_number(request, declared="linked_figure_caption_edit" in
-                                      context.node.metadata.get("matched_triggers", []))
-        report = step(source, source_path("changes"), destination, expected_figure=number)
+        report = step(source, source_path("changes"), destination, expected_figure=number, expected_panel=mark)
         target = destination / "series.json"
     elif route in {"field_panels", "microscopy"}:
         if route == "field_panels":
