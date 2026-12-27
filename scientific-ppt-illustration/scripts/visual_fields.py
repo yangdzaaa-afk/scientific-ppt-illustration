@@ -503,6 +503,23 @@ def vtk_source(base, j):
             raise ValueError("Use a single exported VTK dataset")
         mesh = pv.read(path)
         if j.get("cell_to_point"):
+            if j["mode"] == "profile" and j["field"] in mesh.cell_data:
+                # Some VTK grid filters keep integral cell storage for nodal
+                # averages. Casting after the filter cannot restore its lost
+                # fractions. Only promote this continuous profile field, not
+                # unrelated integer arrays (e.g. material IDs) in the mesh.
+                selected = np.asarray(mesh.cell_data[j["field"]])
+                if selected.dtype.kind in "iu":
+                    continuous = selected.astype(np.float64)
+                    if selected.dtype.itemsize >= 8:
+                        # Check the original integer type, not float/int equality
+                        # (which coerces both operands to float). Out-of-range
+                        # casts at an int64/uint64 endpoint also fail this test.
+                        with np.errstate(invalid="ignore"):
+                            exact = np.array_equal(continuous.astype(selected.dtype), selected)
+                        if not exact:
+                            raise ValueError("Selected integer cell profile is not exactly representable in float64")
+                    mesh.cell_data[j["field"]] = continuous
             mesh = mesh.cell_data_to_point_data()
         if j["field"] not in mesh.point_data:
             raise ValueError("Choose a point field or request cell_to_point")

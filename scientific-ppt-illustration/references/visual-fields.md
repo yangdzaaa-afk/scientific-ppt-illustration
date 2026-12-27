@@ -86,3 +86,5 @@ profile 将坐标与连续物理量转换为双精度后采样。标量采用沿
 3. 依次读取 [pymatgen 的 neb1](https://github.com/materialsproject/pymatgen/tree/349ab92fdd819c52a5f55a5226ab8dd958fe07af/test-files/io/vasp/fixtures/neb_analysis/neb1/neb) 中 00 至 04 子目录各 OUTCAR 的末次 energy(sigma->0)。将图像编号和该能量写入两列 Image,Energy 的 neb.csv。用 `{"id":"sample","mode":"neb","source":"neb.csv","coordinate":"Image","energy_eV":"Energy"}` 生成采样曲线。最高点编号为 2，正向势垒为 0.32520181 eV，反向为 0.32625277 eV。这里使用离散图像序号作为横坐标，不能将其标成距离。
 
 **NEB 列与单位：** 每条路径只读取明确选择的坐标列与能量列用于计算；不会把相邻的力、残差或不确定度当作路径能量。若 CSV 表头明确标明 eV 或 meV，先将各自能量换算为 eV，再减共同的 `reference_eV`；`sampled_*_eV` 始终用 eV。图上显示单位与计算分开，明确的 eV/meV 纵轴、Å/nm 距离横轴按所标单位写入图表。不同横坐标标签请在 `axes` 明确共同尺度；图像序号不是长度。原有无单位的 `energy_eV: "E"` 仍表示调用方声明该列是 eV，不据数值大小猜测单位。显式冲突、未知的单位标签或每原子/每摩尔量，不混用。每个 `fields.json → results.path_source_bindings` 项记录输入文件 SHA-256、两列名称、显示单位及换算因子，便于和原始列核对。
+
+**单元场的线剖面。** `mode: "profile"` 显式使用 `cell_to_point: true` 时，选定的整型标量或矢量单元数据先在内存中转为双精度，再执行原有 VTK 单元到点的平均和路径采样。相邻单元为 0 V 与 1 V 时，中间节点不应因文件以整数保存而被舍入成 1 V。积分和 PPT 工作簿使用同一组剖面样本；不改原网格、其他通道、采样方向或单位。无法以双精度精确表示的原始整数需另行确认，不静默损失原值。
