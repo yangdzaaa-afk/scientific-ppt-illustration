@@ -282,6 +282,10 @@ def sampled_barriers(x, e):
 
 
 def neb(base, root, j, info):
+    from hashlib import sha256
+    from io import BytesIO, StringIO
+    from neb_path_units import bind, selected_columns
+
     multi = "paths" in j
     specs = j.get("paths", [{}])
     if (
@@ -302,7 +306,7 @@ def neb(base, root, j, info):
     headers = []
     curves = []
     views = []
-    paths = {}
+    paths, bindings = {}, {}
     for n, spec in enumerate(specs, 1):
         if set(spec) - {
             "name",
@@ -318,29 +322,41 @@ def neb(base, root, j, info):
         name = path.get("name", "NEB" if not multi else "")
         if not isinstance(name, str) or not name.strip() or name in paths:
             raise ValueError("Choose unique NEB path names")
+        content = (base / path["source"]).read_bytes()
         if path.get("format", "csv") == "vtst":
             # neb.dat columns are image, cumulative distance, energy, force, ...
-            raw = numeric(np.loadtxt(base / path["source"], ndmin=2, usecols=(0, 1, 2)))
+            raw = numeric(np.loadtxt(BytesIO(content), ndmin=2, usecols=(0, 1, 2)))
             if np.any(np.diff(raw[:, 0]) != 1):
                 raise ValueError("Expected consecutive VTST image numbers")
             x, energy = raw[:, 1], raw[:, 2]
-            xlabel = "Distance (Å)"
+            xlabel, elabel = "Distance (Å)", "Energy (eV)"
+            indices = [2, 3]   # VTST: image, cumulative distance, energy, ...
         elif path.get("format", "csv") == "csv":
-            cols = csv_columns(base / path["source"])
-            x, energy = cols[path["coordinate"]], cols[path["energy_eV"]]
-            xlabel = path["coordinate"]
+            xlabel, elabel = path["coordinate"], path["energy_eV"]
+            stream = StringIO(content.decode("utf-8-sig"), newline="")
+            selected, indices = selected_columns(csv.reader(stream), xlabel, elabel)
+            x, energy = numeric(selected).T
         else:
             raise ValueError("NEB accepts CSV or VTST neb.dat")
         if n == 1:
-            reference = float(j.get("reference_eV", energy[0]))
             axes = j.get("axes", [xlabel, "Relative energy (eV)"])
         elif "axes" not in j and xlabel != axes[0]:
             raise ValueError(
                 "Specify matching coordinate units with axes for different X labels"
             )
-        e = energy - reference
+        binding = bind(xlabel, elabel, axes)
+        binding.update(source=path["source"], source_sha256=sha256(content).hexdigest(),
+                       format=path.get("format", "csv"), source_columns_1based=indices, rows=len(x))
+        if n > 1 and next(iter(bindings.values()))["plot_coordinate_unit"] != binding["plot_coordinate_unit"]:
+            raise ValueError("Specify one common coordinate unit for the NEB plot; labels alone cannot rescale paths")
+        bindings[name] = binding
+        x = x * binding["coordinate_to_plot"]
+        absolute_eV = energy * binding["energy_to_eV"]
+        if n == 1:
+            reference = float(j.get("reference_eV", absolute_eV[0]))
+        e = absolute_eV - reference
         paths[name] = sampled_barriers(x, e)
-        columns.extend([x, e])
+        columns.extend([x, e * binding["eV_to_plot"]])
         headers.extend([f"Coordinate{n}" if multi else "Coordinate", name])
         curves.append(dict(x=2 * n - 2, y=2 * n - 1, kind="line_symbol", name=name))
         if "structures" in path:
@@ -350,6 +366,7 @@ def neb(base, root, j, info):
                 )
             )
     info["reference_eV"] = reference
+    info["path_source_bindings"] = bindings
     if multi:
         info["paths"] = paths
     else:
