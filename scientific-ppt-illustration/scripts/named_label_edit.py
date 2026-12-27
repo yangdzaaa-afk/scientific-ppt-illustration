@@ -22,6 +22,13 @@ def requested_edit(text):
     if formula:
         pg,name,markup=formula.groups()
         return {'slide':int(pg) if pg else None,'label':name,'formula':markup}
+    # The visible old wording must be explicit: never treat a missing object name
+    # as a request to search text, nor interpret this as a substring replacement.
+    current=re.fullmatch(prefix+r'(?:文字|内容)(?:为|是)'+quoted+r'的(?:原生)?文本框'+verb+quoted+
+                         r'(?:[，,]\s*(?:保留原格式|其他不变|其余不变))?[。.]?\s*',text)
+    if current:
+        pg,old_c,old_a,new_c,new_a=current.groups()
+        return {'slide':int(pg) if pg else None,'text_equals':old_c or old_a,'text':new_c or new_a}
     from named_label_move import requested_move
     return requested_move(text,prefix)
 
@@ -163,18 +170,23 @@ def _preflight(node,op,field):
 
 def bind_saved_label(source,edit):
     from edit_native import N,_patch_input,_SlideIndex,_local,_identity
-    if not edit.get('slide') or not edit.get('label'):
+    by_text='text_equals' in edit
+    if by_text and (not edit.get('slide') or set(edit)!={'slide','text_equals','text'}):
+        raise ValueError('Specify one slide, complete current label text and one literal replacement')
+    if not by_text and (not edit.get('slide') or not edit.get('label')):
         raise ValueError('Specify one explicit slide and one quoted native label name or semantic ID')
-    page=edit['slide'];name=edit['label'];data=Path(source).read_bytes()
+    page=edit['slide'];name=edit['text_equals'] if by_text else edit['label'];data=Path(source).read_bytes()
     parts,pages=_patch_input(data,[{'slide':page}]);_,_,root=pages[0]
     hits={}
     try:
         idx=_SlideIndex(root)
-        for key in ('name','semantic_id'):
+        for key in (('text_equals',) if by_text else ('name','semantic_id')):
             for row,node in idx.candidates({key:name}):hits[node]=row
     except TypeError as err:
         raise ValueError('Invalid shape identity or missing native coordinates') from err
-    if len(hits)!=1:raise ValueError('No unique native label name/semantic ID on the selected slide')
+    if len(hits)!=1:
+        if by_text:raise ValueError('Need one unique complete current text on the selected slide; no partial or first match')
+        raise ValueError('No unique native label name/semantic ID on the selected slide')
     node,row=next(iter(hits.items()))
     if row['type']!='sp' or len(idx.ids[row['shape_id']])!=1:
         raise ValueError('Unique native text box required; target is not an unambiguous shape')
@@ -192,7 +204,21 @@ def bind_saved_label(source,edit):
         return {'operations':[op],'source_sha256':sha256(data).hexdigest(),'parameters':dict(edit),
                 'target_count':1,'targets':[target]}
     field='formula' if 'formula' in edit else 'text'
-    op={'slide':page,key:name,field:edit[field]}
+    if by_text:
+        # No authority to change a source-bound identity/description by visible
+        # text alone. Keep the authored name and every other semantic binding.
+        from edit_native import _metadata
+        owners=[n for n in (node,*node.iterancestors()) if _local(n) in ('sp','grpSp')]
+        if (any(_metadata(_identity(n)) or _identity(n).get('descr') for n in owners)
+                or any(v not in ('0','false') for n in owners for v in
+                       n.xpath('./p:nvSpPr/p:cNvSpPr/a:spLocks/@noTextEdit | '
+                               './p:nvSpPr/p:cNvSpPr/a:spLocks/@noSelect | '
+                               './p:nvGrpSpPr/p:cNvGrpSpPr/a:grpSpLocks/@noSelect',namespaces=N))):
+            raise ValueError('Locked or source-described label: inspect the actual named source object')
+        if name==edit['text']:raise ValueError('The requested text is already present')
+        op={'slide':page,'shape_id':row['shape_id'],'text_equals':name,'text':edit['text']}
+    else:
+        op={'slide':page,key:name,field:edit[field]}
     old,preview,previous_runs=_preflight(node,op,field)
     return {'operations':[op],'source_sha256':sha256(data).hexdigest(),'parameters':dict(edit),'target_count':1,
             'targets':[{'shape_id':row['shape_id'],'name':row['name'],'semantic_id':row.get('semantic_id'),

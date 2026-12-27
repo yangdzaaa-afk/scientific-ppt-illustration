@@ -1416,6 +1416,7 @@
           "test_figure_source.py",
           "test_goal_commands_routing.py",
           "test_group_scoped_fill.py",
+          "test_literal_textbox_request.py",
           "test_material_identity.py",
           "test_mesh_component_edit.py",
           "test_mesh_face_winding.py",
@@ -1511,7 +1512,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 111,
+        "file_count": 112,
         "run_request_examples": [
           {
             "test": "test_coordination_bond_geometry.py",

@@ -370,9 +370,14 @@ def describe_binding(mode, plan, args, *, inspect_content):
             parameters=bound["parameters"] if bound else plan["native_label_edit"]
             if bound:
                 receipt.update({k:bound[k] for k in ("source_sha256","targets","target_count")})
-            elif args.get("source_role_issue") and parameters.get("slide") and parameters.get("label"):
+            elif args.get("source_role_issue") and parameters.get("slide") and (parameters.get("label") or (path and parameters.get("text_equals"))):
                 receipt["input_issue"]=args["source_role_issue"]
             receipt["delivery_boundary"]="One simple native label only; keep box and formatting, no chemical interpretation or guarantee longer text will fit."
+            if 'text_equals' in parameters:
+                receipt["required_inputs"]=["one saved native PPTX","explicit slide and unique complete current text","literal replacement"]
+                if not path:receipt["missing_inputs"]=["one saved native PPTX"]
+                elif not parameters.get("slide"):receipt["missing_inputs"]=["explicit slide number"]
+                receipt["delivery_boundary"]="Match exact current text on the selected slide only. No object-name fallback, substring replacement, chart/data edit or automatic resizing."
             if 'move_mm' in parameters:
                 receipt["required_inputs"]=["saved PPTX","explicit slide and unique standalone native label","direction and distance in mm"]
                 receipt["delivery_boundary"]="Only this in-page text-box offset changes; no layout, connector, source plan or sidecar is updated."
