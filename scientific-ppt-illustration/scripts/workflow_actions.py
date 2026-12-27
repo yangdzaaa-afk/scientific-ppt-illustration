@@ -678,6 +678,14 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from named_gradient_stop import requested as stop_request
         stop=stop_request(manifest.metadata.get("request_text",""))
         fill=args.get("native_shape_fill_binding") or {}
+        from scoped_shape_fill import execution_request
+        scoped=execution_request(manifest.metadata.get("request_text",""),source)
+        if scoped or "within_group" in fill.get("parameters",{}):
+            from named_shape_fill import bind_saved_fill
+            if not scoped or scoped.get("issue") or set(frozen)!={source}:raise ValueError("No unique saved parent and leaf authorization")
+            bound=bind_saved_fill(source,scoped)
+            if bound.pop("operations")!=args["operations"] or bound!=fill or bound["source_sha256"]!=frozen[source]:
+                raise ValueError("The selected group, leaf or pigment changed after inspection")
         if stop or fill.get("parameters",{}).get("gradient_stop"):
             from named_shape_fill import bind_saved_fill
             if not stop or set(frozen)!={source}:raise ValueError("One saved native gradient stop must be explicitly bound")
@@ -685,6 +693,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             if bound.pop("operations")!=args["operations"] or bound!=fill or bound["source_sha256"]!=frozen[source]:
                 raise ValueError("The source, selected stop or requested pigment/alpha changed after inspection")
         report = patch_pptx(source, target, args["operations"], expected_sha256=frozen[source])
+        if scoped:report["native_group_scoped_fill"]=fill["targets"][0]["group_scope"]
         if stop:report["native_gradient_stop"]=fill["targets"][0]
         if declared:
             report["coordination_target"] = receipt["targets"][0]

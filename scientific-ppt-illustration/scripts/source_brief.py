@@ -351,6 +351,10 @@ def describe_binding(mode, plan, args, *, inspect_content):
             elif args.get("source_role_issue") and parameters.get("slide") and (parameters.get("shape") or parameters.get("shapes")):
                 receipt["input_issue"]=args["source_role_issue"]
             receipt["delivery_boundary"]="Existing shape fill RGB only; preserve opacity, stroke, geometry, group and connections. No redraw or material inference."
+            if "within_group" in parameters:
+                receipt["required_inputs"]=["one saved PPTX","slide, unique quoted parent group, unique quoted descendant","one solid RGB"]
+                if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
+                receipt["delivery_boundary"]="Only this saved descendant RGB in the named parent, not same-named peers, another instance, or an edit to the shared source."
             if parameters.get("gradient_stop"):
                 receipt["required_inputs"]=["saved PPTX", "explicit slide, unique quoted shape and existing stop index or exact position", "one RGB, opacity or transparency"]
                 receipt["delivery_boundary"]="One existing native gradient stop only; preserve other stops, geometry, lighting direction, overlap order, and the source. UI transparency is one minus opacity. Not a live edit of a reference or a material recipe."

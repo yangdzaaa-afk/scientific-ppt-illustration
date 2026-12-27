@@ -7,6 +7,9 @@ import re
 
 
 def requested_fill(text):
+    from scoped_shape_fill import requested as scoped
+    scope=scoped(text)
+    if scope:return scope
     from named_gradient_stop import requested as requested_stop
     stop=requested_stop(text)
     if stop:return stop
@@ -32,6 +35,7 @@ def requested_fill(text):
 
 def bind_saved_fill(source,edit):
     from edit_native import _SlideIndex,_patch_input,_identity,_metadata,_semantic_ids,_shape_row
+    if edit.get('issue'):raise ValueError(edit['issue'])
     page=edit['slide'];names=edit.get('shapes',[edit.get('shape')])
     if (not page or not isinstance(names,list) or not 1<=len(names)<=24
             or any(not isinstance(n,str) or not n.strip() for n in names)
@@ -40,8 +44,14 @@ def bind_saved_fill(source,edit):
     data=Path(source).read_bytes();_,pages=_patch_input(data,[{'slide':page}]);root=pages[0][2]
     # One scan of saved names and semantic aliases. Distinct selectors that
     # refer to the same shape are not distinct authorized visual objects.
-    idx=_SlideIndex(root);hits={name:[] for name in names}
-    for node,parents in idx.entries:
+    try:idx=_SlideIndex(root)
+    except (ValueError,TypeError) as exc:raise ValueError('Invalid native identity on selected slide') from exc
+    hits={name:[] for name in names};scope=None
+    if 'within_group' in edit:
+        from scoped_shape_fill import resolve
+        if len(names)!=1 or 'shapes' in edit or 'gradient_stop' in edit:raise ValueError('Select one scoped solid fill')
+        row,node,scope=resolve(idx,root,edit['within_group'],names[0]);hits[names[0]].append((row,node))
+    for node,parents in (() if scope else idx.entries):
         identity=_identity(node)
         selectors={identity.get('name'),*_semantic_ids(_metadata(identity))}
         chosen=selectors.intersection(hits)
@@ -64,6 +74,7 @@ def bind_saved_fill(source,edit):
         except ValueError as error:
             if len(names)==1:raise
             raise ValueError(f'Cannot recolor {name!r}: {error}') from error
+        if scope:target['group_scope']=scope
         ids.add(row['shape_id']);operations.append(op);targets.append(target)
     return {'operations':operations,'source_sha256':sha256(data).hexdigest(),
             'parameters':dict(edit),'target_count':len(targets),'targets':targets}
@@ -135,7 +146,7 @@ def equivalent_explicit(operations,binding):
     if not binding or not isinstance(operations,list) or len(operations)!=binding['target_count']:
         return False
     edit=binding['parameters']
-    if 'gradient_stop' in edit:return False  # Only the exact bound canonical operation may accompany the request.
+    if 'gradient_stop' in edit or 'within_group' in edit:return False  # Only the exact bound canonical operation may accompany the request.
     names=edit.get('shapes',[edit.get('shape')])
     expected={(key,name):t['shape_id'] for name,t in zip(names,binding['targets'])
               for key in t['matched_selectors']}

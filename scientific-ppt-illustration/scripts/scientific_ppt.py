@@ -660,8 +660,13 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     shape_fill=edits.get('fill') if saved_scope else None
     if not one_deck and not chain and not pending_chain:
         from named_gradient_stop import requested as requested_stop
-        shape_fill=requested_stop(request)
-        if shape_fill:source_role_issue="只附一份已保存的原生 PPTX，再指定页码、形状和渐变色标；不从多份稿件、参考图或源计划猜选。"
+        from scoped_shape_fill import requested as scoped_fill,ONE_FILE
+        shape_fill=scoped_fill(request) or requested_stop(request)
+        if shape_fill:source_role_issue=(ONE_FILE if 'within_group' in shape_fill else
+            "只附一份已保存的原生 PPTX，再指定页码、形状和渐变色标；不从多份稿件、参考图或源计划猜选。")
+    if shape_fill and 'within_group' in shape_fill and repeated_attachments:
+        from scoped_shape_fill import ONE_FILE
+        shape_fill={**shape_fill,'issue':ONE_FILE}
     if group_move or shape_fill:
         routed=route('局部样式修改')
         routed.update(query=request,source_context='scoped_group_move' if group_move else 'scoped_shape_fill')
@@ -805,7 +810,11 @@ def _source_args(plan):
         from journal_document_roles import lint_text
         request = lint_text(plan["request"])
     args = {}
-    if (plan.get("native_shape_fill") or {}).get("gradient_stop") and (len(paths)!=1 or Path(paths[0]).suffix.lower()!=".pptx"):
+    fill_edit=plan.get("native_shape_fill") or {}
+    if "within_group" in fill_edit and (len(paths)!=1 or Path(paths[0]).suffix.lower()!=".pptx"):
+        from scoped_shape_fill import ONE_FILE
+        return {"source_role_issue":ONE_FILE}
+    if fill_edit.get("gradient_stop") and (len(paths)!=1 or Path(paths[0]).suffix.lower()!=".pptx"):
         return {"source_role_issue":plan.get("source_role_issue") or "Attach one saved native PPTX for this gradient stop"}
     if paths:
         args["source"] = paths[0]
@@ -1564,6 +1573,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             if not operations:args["source_role_issue"]="Need a unique full-frame native panel backdrop with an editable solid RGB fill; preserve inherited paper, gradients and theme colors rather than guessing"
     if (plan.get("native_panel_grid") or {}).get("source_pages") and (operations is not None or assemble or renderer or allow_host):
         args['source_role_issue']='Do not combine explicit slide selection with other edits, host execution, renderer or assembly overrides'
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if "within_group" in (plan.get("native_shape_fill") or {}) and (assemble or renderer or (allow_host and not plan.get("print_request"))):
+        args["source_role_issue"]="A saved group-member fill cannot include assembly or unrelated renderer/host options"
         operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_shape_fill") or {}).get("gradient_stop") and (assemble or renderer or allow_host):
         args["source_role_issue"]="A single native gradient stop edit cannot include assembly, a renderer or a host action"
