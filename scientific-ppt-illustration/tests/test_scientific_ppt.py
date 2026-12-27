@@ -451,3 +451,47 @@ def test_new_route_preserves_joint_reactants_and_real_page_count(tmp_path):
         elif change=='page_overflow':page['steps']*=8
         write(cfg);out=tmp_path/f'{change}.pptx'
         assert run_request(cmd,sources=src,destination=out)['status']!='succeeded' and not out.exists(),change
+
+
+
+def test_installed_cli_missing_base_keeps_plan_and_returns_dependency(tmp_path):
+    import json, os, subprocess
+    entry = Path(__file__).resolve().parents[1] / 'scripts' / 'scientific_ppt.py'
+    bare = [sys.executable, '-S', str(entry), '--brief', '--request',
+            '画一张可编辑的研究流程图：取样→过滤→留样。']
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
+    env.pop('PYTHONPATH', None)
+    def command(*more):
+        return subprocess.run(bare + list(more), cwd=tmp_path, env=env,
+                              capture_output=True, text=True, encoding='utf-8')
+    plan = command()
+    assert plan.returncode == 0 and json.loads(plan.stdout)['route'] == 'scene_compile'
+    output = tmp_path / 'not-generated.pptx'
+    execute = command('--execute', '--output', str(output))
+    result = json.loads(execute.stdout)
+    assert execute.returncode == 2 and result['status'] == 'needs_dependency'
+    assert result['dependency']['module'] in {'lxml', 'pptx'}
+    assert result['dependency']['distribution'] in Path(result['dependency']['requirements']).read_text()
+    assert not result['deliverable_ready'] and not output.exists() and not execute.stderr
+
+
+@pytest.mark.parametrize('missing', ['not_a_base_dependency', 'pptx.internal_typo', 'originpro'])
+def test_cli_does_not_reclassify_other_missing_imports(monkeypatch, missing):
+    import scientific_ppt as api
+    error = ModuleNotFoundError(f"No module named '{missing}'", name=missing)
+    def broken(*_):
+        raise error
+    monkeypatch.setattr(api, '_cli_request', broken)
+    with pytest.raises(ModuleNotFoundError) as raised:
+        api.main(['--execute','--request','example'])
+    assert raised.value is error
+
+
+def test_cli_never_recommends_missing_or_undeclared_requirements(tmp_path, monkeypatch):
+    import importlib.util
+    import scientific_ppt as api
+    monkeypatch.setattr(api, '__file__', str(tmp_path / 'scripts' / 'scientific_ppt.py'))
+    monkeypatch.setattr(importlib.util, 'find_spec', lambda name: None)
+    assert api._base_dependency('lxml') is None
+    (tmp_path / 'requirements.txt').write_text('other-package>=1\n')
+    assert api._base_dependency('lxml') is None

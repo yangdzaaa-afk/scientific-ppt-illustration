@@ -2399,6 +2399,34 @@ def _brief_result(state):
             "missing": state["action_registry"]["missing_parameters"]}
 
 
+# Import names for the two distributions declared by this skill's base requirements.
+# Query the interpreter only *after* an attempted import failed, not during discovery.
+_BASE_DISTRIBUTIONS = {"lxml": "lxml", "pptx": "python-pptx"}
+
+
+def _base_dependency(module):
+    distribution = _BASE_DISTRIBUTIONS.get(module)
+    if distribution is None:
+        return None
+    from importlib.util import find_spec
+    try:
+        absent = find_spec(module) is None
+    except (ImportError, ValueError):
+        return None
+    if not absent:
+        return None  # Present but broken / internal import: preserve the real error.
+    requirements = Path(__file__).resolve().parents[1] / "requirements.txt"
+    try:
+        declared = re.findall(r"^([a-zA-Z0-9_.-]+)", requirements.read_text("utf-8"), re.M)
+    except (OSError, UnicodeError):
+        return None
+    if distribution not in declared:
+        return None
+    return {"module": module, "distribution": distribution, "requirements": str(requirements),
+            "help": "In the intended Python environment, install the skill's base requirements "
+                    "with python -m pip install -r <requirements>. Nothing was installed."}
+
+
 def main(argv=None):
     configure_utf8_output()
     parser = argparse.ArgumentParser(description=__doc__)
@@ -2418,6 +2446,18 @@ def main(argv=None):
     parser.add_argument("--audit-json", type=Path, help="optional new full report JSON for a host-free read-only --brief --execute; inputs stay unchanged")
     parser.add_argument("--reference-json", type=Path, help="save full reference measurements during --brief discovery and print a compact handoff")
     args = parser.parse_args(argv)
+    try:
+        return _cli_request(parser, args)
+    except ModuleNotFoundError as exc:
+        dep = _base_dependency(exc.name) if args.execute else None
+        if dep is None:
+            raise
+        print(json.dumps({"status": "needs_dependency", "dependency": dep, "result": None,
+                          "deliverable_ready": False, "errors": [str(exc)]}, ensure_ascii=False))
+        raise SystemExit(2) from None
+
+
+def _cli_request(parser, args):
     if args.version_bindings is not None:
         from reference_bound_versions import run as bound_versions
         from zipfile import BadZipFile
@@ -2557,6 +2597,16 @@ def main(argv=None):
                             operations=operations, allow_host=args.allow_host,
                             assemble=args.assemble, renderer=args.renderer, brief=args.brief and args.audit_json is None)
         result = _brief_result(state) if args.brief else state
+        if state["status"] == "failed" and not any(k.startswith("result_") for k in state["artifacts"]):
+            # The workflow receipt retains typed exception text. Reclassify only a single
+            # canonical missing-base error; keep the original nodes/errors in the output.
+            failures = [n["error"] for n in state["nodes"] if n["status"] == "failed"]
+            for module in _BASE_DISTRIBUTIONS:
+                if failures == [f"ModuleNotFoundError: No module named '{module}'"]:
+                    dep = _base_dependency(module)
+                    if dep is not None:
+                        result = dict(result, status="needs_dependency", dependency=dep)
+                    break
         if args.audit_json is not None and state["status"] == "succeeded":
             artifact = state["artifacts"].get("result_1") or {}
             report = artifact.get("metadata", {}).get("report")
