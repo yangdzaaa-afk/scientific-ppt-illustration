@@ -5464,9 +5464,10 @@
           "test_figure_sync.py",
           "test_peer_sync_entry.py",
           "test_whole_figure_panel_identity.py",
+          "test_word_figure_bound_ref_review.py",
           "test_word_figure_label_style.py"
         ],
-        "file_count": 4,
+        "file_count": 5,
         "run_request_examples": []
       }
     },

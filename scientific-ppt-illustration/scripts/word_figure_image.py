@@ -178,15 +178,24 @@ def _select(z,number, *, scheme=False, qualified=False):
     ids={n.get(W+"name","").casefold() for n in caption.iter(W+"bookmarkStart")}
     if ids:
         _,_,_,bookmarks=_structure(root)
-        if supplemental:
-            from word_ref_audit import inspect_local_refs
-            for ref in inspect_local_refs(root)["fields"]:
-                if ref.get("bookmark","").casefold() not in ids:continue
-                allowed=ref["status"]=="saved_text_matches" or ref["field"]=="PAGEREF" and ref["status"]=="local_target_cache_unverified"
-                if not allowed or ref.get("cache_review"):
-                    raise ValueError("SI 题注的关联 REF/书签缓存不一致或范围未证；不刷新、不换图。")
         if not ids<=bookmarks.keys() or not supplemental and any(r["target"].casefold() in ids and r["status"]!="found" for r in _objects(root)["references"]):
             raise ValueError("Ambiguous caption bookmark or stale REF cache; review the source first")
+        from word_ref_audit import inspect_local_refs
+        for ref in inspect_local_refs(root)["fields"]:
+            if ref.get("bookmark", "").casefold() not in ids:
+                continue
+            status = ref["status"]
+            # Cached "2" == bookmarked "2" does not establish that the
+            # author's "Table 2" cites this Figure. Check the same evidence as
+            # the read-only review, only for the selected caption's bookmarks.
+            # Preserve the old main-story handling of contextual switches;
+            # SI still requires a proven REF text or a locally bound PAGEREF.
+            conflict = status in {"caption_kind_mismatch", "caption_series_mismatch", "caption_panel_mismatch"}
+            allowed_si = status == "saved_text_matches" or (ref["field"] == "PAGEREF" and status == "local_target_cache_unverified")
+            if conflict or ref.get("cache_review") or (supplemental and not allowed_si):
+                raise ValueError(f"Figure {number}: {ref['field']} {ref['bookmark']} ({status}"
+                                 f"{'; cache flagged for review' if ref.get('cache_review') else ''}); "
+                                 "所选题注的引用与图号冲突或缓存待核；不刷新、不换图。")
     return {"figure":number,"drawing":selector["name"],**({"drawing_id":selector["drawing_id"]} if qualified else {}),
             "original_part":part,"original_image_sha256":sha256(z.read(part)).hexdigest(),
             "caption_body_index":body.index(caption)+1,"caption_position":"before" if caption.getnext() is picture_neighbors[0] else "after"}
