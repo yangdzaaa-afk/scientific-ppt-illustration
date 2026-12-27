@@ -35,6 +35,27 @@ class EffectsStyles:
         # definitions, or derive a toggle/size from an unproved style cascade.
         base = style.find(W+"basedOn").get(W+"val")
         toggles = tuple(t for t in ("b", "i") if style.find(W+"rPr/"+W+t) is not None)
+        self._shared_ancestry(base, toggles)
+        self.root.append(deepcopy(style))
+
+    def primary_only_custom_base(self, key):
+        """A direct paragraph override must never invent a missing effects style."""
+        if key in self.originals:
+            return False
+        seen=set()
+        while key not in self.originals:
+            row=self.primary.get(key,())
+            if (key in seen or len(row)!=1 or row[0].get(W+"type")!="paragraph"
+                    or row[0].get(W+"customStyle","0") not in {"1","on","true"}):
+                return False
+            seen.add(key)
+            parent=row[0].findall(W+"basedOn")
+            if len(parent)!=1 or not (key:=parent[0].get(W+"val")):
+                return False
+        self._shared_ancestry(key, ())
+        return True
+
+    def _shared_ancestry(self, base, toggles):
         def matching_toggles(a, b):
             return all(a.get(t) == b.get(t) for t in toggles)
         if not matching_toggles(*self.defaults):
@@ -52,7 +73,6 @@ class EffectsStyles:
                 raise ValueError("Inconsistent Word style inheritance across saved variants")
             base = next(iter(parents[0]), None)
         self.checked.update((key, toggles) for key in seen)
-        self.root.append(deepcopy(style))
 
 
 def linked(archive, primary):

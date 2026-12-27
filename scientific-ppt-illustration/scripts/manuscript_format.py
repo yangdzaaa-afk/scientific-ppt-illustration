@@ -84,7 +84,7 @@ def _format_style(style, rule):
         para.first_line_indent = -para.left_indent
 
 
-def _protected(root):
+def _protected(root, *, field_boundaries=None):
     """Track field depth across paragraphs and whitelist only direct plain runs."""
     blocked, safe = {}, {}
     depth = 0
@@ -94,6 +94,7 @@ def _protected(root):
         "footnoteReference", "endnoteReference", "bookmarkStart", "bookmarkEnd", "sym",
     )}
     for i, p in enumerate(root.iter(W + "p"), 1):
+        entered = depth
         if p.getparent().tag != W + "body":
             blocked[i] = "nested"
         safe[i] = []
@@ -120,6 +121,8 @@ def _protected(root):
                     raise ValueError("Field ends before it starts")
             elif node.tag in tags or node.tag in {M + "oMath", M + "oMathPara"}:
                 blocked.setdefault(i, etree.QName(node).localname)
+        if field_boundaries is not None and (entered or depth):
+            field_boundaries.add(i)
     if depth:
         raise ValueError("Unclosed Word field")
     return blocked, safe
@@ -203,6 +206,56 @@ def _verify(original, candidate, changed, created, effects_part=None):
                 raise ValueError(f"Formatting reversal mismatch in {part}")
 
 
+def _direct_spacing_requested(request):
+    """An explicit paragraph-spacing value is not a request to edit style definitions."""
+    text=re.sub(r"\s+"," ",(request or "").casefold())
+    text=re.sub(r"(?:保留|保持|不改动|不修改)\s*(?:已有|原有|原|作者)?\s*样式(?:定义)?(?:不变)?"
+                r"|(?:preserve|retain|keep) (?:the )?(?:existing |author.s )?style definitions?(?: unchanged)?","",text)
+    if re.search(r"样式|style|(?:不要|不改|不设|禁止|不使用|保持原|do not |keep original )[^，,;；。]{0,12}(?:行距|spacing)",text):
+        return None
+    values={"单":1.,"双":2.,"两":2.,"single":1.,"double":2.}
+    cn=r"(?:段落(?:行距)?|正文行距)\s*(?:采用|设为|改为|调整为|使用|用)?\s*(单|双|两|[0-9]+(?:[.][0-9]+)?)\s*倍(?:行距)?"
+    en=r"paragraph (?:line )?spacing (?:to |at |of |is )?(single|double|[0-9]+(?:[.][0-9]+)?)"
+    picked={values[t] if t in values else float(t) for t in re.findall(cn,text)+re.findall(en,text)}
+    return picked.pop() if len(picked)==1 else None
+
+
+def _local_text_spacing(p):
+    """Only ordinary runs, intact local field triplets and native math; never edit their contents."""
+    allowed={W+k for k in ("rPr","t","instrText","fldChar")}
+    field, evidence = None, False
+    for child in p:
+        if child.tag==W+"pPr":
+            if child.find(W+"sectPr") is not None or child.find(W+"pPrChange") is not None:return False
+        elif child.tag==W+"r":
+            if any(n.tag not in allowed for n in child) or child.find(W+"rPr/"+W+"rPrChange") is not None:return False
+            props=child.find(W+"rPr")
+            if props is not None and any(n.tag in {W+"rStyle",W+"position",W+"vanish",W+"specVanish"} for n in props):return False
+            fonts=child.find(W+"rPr/"+W+"rFonts")
+            if fonts is not None and any(v.casefold() in {"symbol","wingdings","webdings"} for v in fonts.attrib.values()):return False
+            for n in child:
+                if n.tag==W+"instrText":
+                    if field!="code":return False
+                    evidence |= bool((n.text or "").strip())
+                elif n.tag==W+"t" and field=="result":
+                    evidence |= bool(n.text)
+                elif n.tag==W+"fldChar":
+                    event=n.get(W+"fldCharType")
+                    if event=="begin" and field is None:field,evidence="code",False
+                    elif event=="separate" and field=="code" and evidence:field,evidence="result",False
+                    elif event=="end" and field=="result" and evidence:field,evidence=None,False
+                    else:return False
+        elif child.tag==M+"oMath":
+            if field is not None:return False
+            for n in child.iter():
+                if n.tag.startswith(M):continue
+                if (not n.tag.startswith(W) or n.tag==W+"rPrChange" or
+                        (n.tag!=W+"rPr" and next(n.iterancestors(W+"rPr"),None) is None)):
+                    return False
+        else:return False
+    return field is None
+
+
 def apply_styles(source, spec, destination, *, profile=None, allow_host=False, request_text=None, explicit_front_roles=()):
     source, destination = Path(source), Path(destination)
     if destination.suffix.lower() != ".docx" or destination.exists() or destination.is_symlink():
@@ -237,12 +290,26 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
     with ZipFile(BytesIO(raw)) as archive:
         cascade, _ = _cascade(archive)
     root = document.element
-    blocked, safe = _protected(root)
+    field_boundaries=set()
+    blocked, safe = _protected(root, field_boundaries=field_boundaries)
     styles = {style.style_id: style for style in document.styles if style.type == WD_STYLE_TYPE.PARAGRAPH}
     default = document.styles.default(WD_STYLE_TYPE.PARAGRAPH)
     used = {s.style_id for s in document.styles}
     fresh = {}
     effects = None
+    effects_loaded = False
+    permit_spacing=_direct_spacing_requested(request_text)
+    def load_effects():
+        nonlocal effects, effects_loaded
+        if not effects_loaded:
+            from word_generated_styles import linked
+            with ZipFile(BytesIO(raw)) as src:
+                effects = linked(src, document.styles.element)
+            effects_loaded = True
+            if effects:
+                used.update(effects.reserved)
+        return effects
+
     revisions = {}
     serial = max((int(e.get(W + "id")) for e in root.iter() if (e.get(W + "id") or "").isdigit()), default=0)
     date = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -334,6 +401,25 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
             if _xml(run.rPr) != _xml(previous):
                 mark(run.rPr, previous, existed)
                 count += 1
+        # A primary-only author style cannot be mirrored in the effects part.
+        # For an expressly authorized absolute line height, retain the style
+        # and change just the same paragraph's direct spacing, not any payload.
+        if (permit_spacing is not None and set(rule)=={"line_spacing"}
+                and rule["line_spacing"]==permit_spacing and fields["line_spacing"]["kind"]=="fixed"
+                and not outline_needed and not count and i not in field_boundaries
+                and blocked.get(i) in {None,"field","vertAlign","oMath","instrText"}
+                and _local_text_spacing(p)
+                and (variant:=load_effects()) and variant.primary_only_custom_base(base.style_id)):
+            from docx.text.paragraph import Paragraph
+            existed = p.pPr is not None
+            props = p.get_or_add_pPr()
+            previous = deepcopy(props)
+            Paragraph(p,None).paragraph_format.line_spacing = permit_spacing
+            mark(props,previous,existed)
+            applied.append({"paragraph":i,"role":role,"retained_style":base.style_id,
+                            "direct_paragraph_spacing":permit_spacing,"protected_content":blocked.get(i),
+                            "scope":"paragraph only; author style definitions unchanged"})
+            continue
         if i in blocked or (not rule and not outline_needed):
             if count:
                 applied.append({"paragraph": i, "role": role, "plain_runs": count,
@@ -342,12 +428,7 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
             continue
         key = role, base.style_id, repr(sorted(rule.items()))
         if key not in fresh:
-            if not fresh:
-                from word_generated_styles import linked
-                with ZipFile(BytesIO(raw)) as src:
-                    effects = linked(src, document.styles.element)
-                if effects:
-                    used.update(effects.reserved)
+            load_effects()
             name = "SPI " + re.sub("[^a-zA-Z0-9]", "", role) + " " + str(len(fresh) + 1)
             while name in document.styles or name.replace(" ", "") in used or (effects and name.casefold() in effects.names):
                 name += "X"
@@ -403,10 +484,10 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
         if any(k.startswith("_xmlsignatures/") for k in src.namelist()):
             raise ValueError("Cannot preserve a package signature after editing")
         for key in src.namelist():
-            if key in _PARTS:
+            if key == _PARTS[0] or (key == _PARTS[1] and fresh):
                 element = root if key == _PARTS[0] else document.styles.element
                 data = etree.tostring(element, encoding="UTF-8", xml_declaration=True, standalone=True)
-            elif effects and key == effects.path:
+            elif fresh and effects and key == effects.path:
                 data = etree.tostring(effects.root, encoding="UTF-8", xml_declaration=True, standalone=True)
             else:
                 data = src.read(key)
@@ -455,7 +536,7 @@ def journal_review_bundle(main, supplement, stage, request, *, local_style=None,
     if not typography or not all(checks.values()):
         raise ValueError("No authorized formatting and joint review profiles for this scope")
     output, si = stage / "main.docx", stage / "SI.docx"
-    formatted = apply_styles(main, None, output, profile=typography,
+    formatted = apply_styles(main, None, output, profile=typography, request_text=request,
                              explicit_front_roles=local_style.get("roles", ()) if local_style else ())
     if style_source:
         formatted["typography_source"] = {"kind": "explicit_local_preference_not_journal_rule", **style_source}
