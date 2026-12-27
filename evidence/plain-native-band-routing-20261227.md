@@ -1,0 +1,9 @@
+# Ordinary native PPT band edit through the unified entry
+
+Baseline `5a8ee56d0d52e9e54269afea80b9c99029c25b92`: a synthetic saved PPTX with four blue horizontal rectangles and an overlapping separate foreground shape was misrouted by `scientific_ppt.py --brief --execute` to reference reconstruction; a requested new PPTX failed because that route requires a directory.
+
+The candidate binds one unique aligned family of separated, equally dimensioned, exact-RGB top-level rectangles by their current slide geometry, not shape-name suffix or XML order. It uses the existing scoped native fill operation; refuses ambiguous colours, nonordinary or hidden/rotated/clipped/overlapping bands, multiple decks, and extra requested edits. The source and other shapes are not rewritten. The output filename and same-directory request are checked if supplied. No native PowerPoint interaction is implied by OOXML or LibreOffice tests.
+
+Synthetic example: four blue bands, separate foreground clip, change the third band from top to bottom to #E57532 while retaining other objects. The unified entry now selects localized_style_edit and reports one change to existing fill RGB. Actual Linux LibreOffice PDF raster comparison at 960 × 720: 39,410 pixels differ in the third band only; 49,013 exact foreground-clip-colour pixels unchanged, zero changed pixels outside its vertical interval. Original source hash unchanged, all other slide shape XML canonical-equal after reverting selected RGB; only slide XML and the normal core modified date changed in the package.
+
+Focused pass: 270 passed, 1 environment-conditioned skip, 58 passing subtests in 11 files including new 20-node synthetic series, registered ruled families, named/scoped fills, route discovery, catalog and compound print guard. No host launched for editing. No private research material, installed-client proof, or claims of token billing.

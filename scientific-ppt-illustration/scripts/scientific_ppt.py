@@ -1687,7 +1687,7 @@ def _describe_source(plan, args=None):
             if mode == "native_shape_fill":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
-                support["host_boundary"]=binding["delivery_boundary"] if {"gradient_stop","ruled_ordinal"}.intersection(binding["parameters"]) else "Inspect each explicitly named solid RGB fill; execution changes only those existing colour values in one new PPTX."
+                support["host_boundary"]=binding["delivery_boundary"] if {"gradient_stop","ruled_ordinal","plain_ordinal"}.intersection(binding["parameters"]) else "Inspect each explicitly named solid RGB fill; execution changes only those existing colour values in one new PPTX."
             if mode == "scoped_word_text_revision":
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/tracked-edits.md"]
@@ -1982,6 +1982,10 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         args["destination"] = str(Path(destination).expanduser().absolute())
     scoped_edit=next((k for k in _SCOPED_EDITS if plan.get(k)),None)
     if scoped_edit and paths and destination:
+        if scoped_edit=="native_shape_fill" and plan[scoped_edit].get("plain_ordinal") and not args.get("source_role_issue"):
+            from plain_ordinal_fill import check_output
+            try:check_output(paths[0],destination,plan[scoped_edit])
+            except ValueError as exc:args["source_role_issue"]=str(exc)
         bound=args.get("operations")
         if scoped_edit=="native_shape_fill" and operations is not None and bound:
             from named_shape_fill import equivalent_explicit

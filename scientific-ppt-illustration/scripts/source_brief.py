@@ -394,6 +394,9 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 receipt["required_inputs"]=["one saved PPTX", "one exact native shape name or semantic ID; page if multiple", "one explicit six-digit RGB"]
                 if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
                 receipt["delivery_boundary"]="One existing solid fill RGB only; no reconstruction or interpretation of location, color descriptions or outlines."
+            if parameters.get("plain_ordinal"):
+                receipt["required_inputs"]=["one saved native PPTX","one colour, counting direction and ordinal; slide if multiple","one explicit target RGB"]
+                receipt["delivery_boundary"]="One uniquely aligned family of separate, same-size, exact-colour solid native rectangles. Ambiguity refuses. Only the selected existing RGB changes; no geometry or occluder edit."
             if parameters.get("ruled_ordinal"):
                 receipt["required_inputs"]=["one saved PPTX with a reviewed ruled family", "a counting direction and ordinal; page if multiple", "one solid RGB"]
                 receipt["delivery_boundary"]="Use current separated native ink in one registered measured family; refuse ambiguous groups/directions. Only one existing strip's RGB changes."

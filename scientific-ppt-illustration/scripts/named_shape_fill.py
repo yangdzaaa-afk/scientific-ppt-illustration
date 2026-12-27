@@ -11,6 +11,8 @@ PRESERVE_HELP='请指定一份已保存的 PPTX、页码（单页可省）及一
 
 def requested_preserved_fill(text):
     """One complete recolor directive. “其余图形保持原样” is a limit, not a redraw."""
+    from plain_ordinal_fill import requested as plain_ordinal
+    if ordinal:=plain_ordinal(text):return ordinal
     if not isinstance(text,str) or len(text)>4096 or '#' not in text or not ('其余' in text or '其他' in text):return None
     from named_native_grouping import Q
     tail=r'\s*[，,；;]\s*(?:其余|其他)(?:所有)?(?:原生)?(?:图形|形状|色块|对象|面|表面)(?:的颜色)?(?:均|都)?保持(?:原样|不变)[。.]?\s*'
@@ -60,6 +62,9 @@ def requested_fill(text):
 def bind_saved_fill(source,edit):
     from edit_native import _SlideIndex,_patch_input,_identity,_metadata,_semantic_ids,_shape_row
     if edit.get('issue'):raise ValueError(edit['issue'])
+    if 'plain_ordinal' in edit:
+        from plain_ordinal_fill import bind
+        return bind(source,edit)
     if 'ruled_ordinal' in edit:
         from ruled_ordinal_fill import bind
         return bind(source,edit)

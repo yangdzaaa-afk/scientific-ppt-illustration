@@ -7,6 +7,8 @@ description: pptskill。科研 Word 正文与 SI 按 JACS 等期刊排版、原�
 
 把原始数据、结构或参考图做成可继续编辑的科研稿件；已有稿优先局部改，不重画未指定部分。下列命令从本 Skill 根目录运行。
 
+**已有科研 PPTX 的确切局部改色/改字/移动，先用统一入口 `python scripts/scientific_ppt.py --brief --execute --request "用户原话" --source 原稿.pptx --output 新稿.pptx`；即使通用演示文稿 Skill 同时加载，也不先另写 XML/Python。** 返回未绑定、拒绝或不适用时按定点修改短卡核实唯一原生对象，再决定最低必要的回退；必要的源权限/安全拒绝不能绕过。
+
 ## 一次进入正确流程
 
 显式点名时，把开头的技能提及和任务内容分开。向 --request 只传任务原话，保留所有条件、否定和授权范围。三个入口共用本目录的 scripts/scientific_ppt.py。科研 Word/SI 只读核查或 XANES 数据分析不需要制作 PPT。用户要求保存只读报告时用 --audit-json 和新路径。若已知解释器可用，避免重复输出整份环境清单；需核对时只取相关版本和依赖行。根据实际缺项查参考文档，不重复打印已经返回的核查明细。
