@@ -9,6 +9,8 @@
 
 CLI 读取本地 SVG 文件，生成新的 PPTX 和同名 .scene.json 侧车；任一目标已存在即拒绝。可用 --width/--height 覆盖页面大小。API `import_svg(source,width=None,height=None,max_elements=2000,max_depth=16,max_path_commands=20000,gradient_mode="strict",clip_options=None)` 只接收 XML 字符串或字节内容，不读取文件、URL或外部资源。默认严格模式拒绝 SVG 渐变；`gradient_mode="native-approximation"` 或 CLI `--gradient-mode native-approximation` 显式接受未校准的原生显示近似。`clip_options=ClipOptions(...)` 控制受限本地裁剪；裁剪和显式复合填充规则求解需要可选几何环境。返回值是标准 Scene IR，可另存、加入原生标注，或与其他场景对象组合。
 
+有一份实际 SVG 附件时，「按这张参考图原样重建为原生可编辑 PPT，保留构图、遮挡、文字与颜色」也是矢量转换，不是给已有 PPT 改色。源格式不受支持时，应先保留原 SVG，渲染并检查失败语义；可由 Agent 在另存的、明确审阅过的 SVG 候选中重建可编辑的层和文字（例如将源中分行、定位的化学标签转换成原生上下标），再编译。分别比较原图和候选实际渲染、保留对象身份与字体替代记录；不能把编辑器的“纯 SVG”导出自动视为等价，也不能为通过导入删除滤镜、裁剪、透明或其他可见效果。仅交付已实际复原的质量，不把候选称作原样精确转换。
+
 ## 支持的文档子集
 
 | 类别 | 已支持 | 明确拒绝的相关能力 |

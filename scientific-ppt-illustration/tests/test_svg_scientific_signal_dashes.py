@@ -77,3 +77,13 @@ def test_copy_preserves_source_dash_law_scoped_edit(tmp_path):
         changed=[(i,j) for i,j in zip(offsets(x),offsets(y)) if i.attrib!=j.attrib]
         assert len(changed)==1;i,j=changed[0];assert int(j.get('y'))-int(i.get('y'))==108000
         j.set('y',i.get('y'));assert E.tostring(x,method='c14n')==E.tostring(y,method='c14n')
+
+def test_attached_vector_reference_preservation_is_not_a_local_edit(tmp_path):
+    q='按这张参考图原样重建为原生可编辑 PPT，保留每层构图、遮挡、文本与颜色，不美化、不改科学关系'
+    src=tmp_path/'source.svg';src.write_text(doc('<rect id="layer" width="100" height="60" fill="#AABBCC"/>'))
+    dst=tmp_path/'result.pptx'
+    assert conversion_mode(q)=='strict'
+    res=run_request(q,sources=[src],destination=dst)
+    assert res['status']=='succeeded' and dst.is_file()
+    for extra in ('，再翻转箭头','，换成蓝色','，不保留标签','，请修改分子结构'):
+        assert conversion_mode(q+extra) is None

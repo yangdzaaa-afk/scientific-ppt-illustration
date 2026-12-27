@@ -14,14 +14,20 @@ def _source_fidelity(text):
     if not src:return False
     # A documentary subject is not a free-form instruction slot.
     if re.search(r'不|勿|仅|先|再|另|请|改|替|删|增加|移|调|导出|分析|不要|忽略|只|叠加|还是|是否|禁止',src[1] or ''):return False
-    if not src[2]:return True
-    clauses=re.split(r'[，,；;]',src[2])
+    return _preservation_clauses(src[2])
+
+
+def _preservation_clauses(tail):
+    """Allow explicit source fidelity only, not new operations or new style."""
+    if not tail:return True
+    clauses=re.split(r'[，,；;]|、(?=不|勿|别)',tail)
     for c in clauses:
-        if c in ('不要贴整图','不要自行美化','不要贴整图或自行美化','不要栅格化','不加高光'):continue
+        if c in ('不要贴整图','不要自行美化','不要贴整图或自行美化','不要栅格化','不加高光',
+                 '不美化','不改科学关系','不改图中标注'):continue
         if not c.startswith('保留'):return False
-        parts=re.split(r'、|以及|和|及',c[2:])
+        parts=re.split(r'、|以及|和|与|及',c[2:])
         for part in parts:
-            if not re.fullmatch(r'(?:(?:原有|原来|原图)(?:的)?)?(?:分组|层级|文字|标签|箭头方向|布局|尺寸|配色|线型|图层顺序|'
+            if not re.fullmatch(r'(?:(?:原有|原来|原图|每层)(?:的)?)?(?:分组|层级|文字|文本|标签|箭头方向|布局|构图|尺寸|配色|颜色|线型|图层顺序|'
                                 r'(?:[一两二三四几多]种)?(?:信号)?虚线(?:各自)?(?:的实段与间隙)?|'
                                 r'(?:(?:[\u3400-\u9fff]{1,8})的)?遮挡)',part):return False
     return True
@@ -72,8 +78,10 @@ def conversion_mode(request):
           r"svg(?: file)? (?:to|as|into) (?:an? )?(?:editable |native ){1,2}(?:pptx?|powerpoint)"
           r"(?: shapes| deck| slide)?[.]?")
     reference = (r"(?:请)?(?:按|根据|照着)(?:这张|这幅)?(?:参考图|矢量原图|原图)(?:原样|忠实)?"
-                 r"(?:复刻|重建|重绘|转换)(?:为|成)?可编辑(?:的)?(?:原生)?(?:pptx?|powerpoint)[。.]?")
-    return choice if (re.fullmatch(zh,compact) or _source_fidelity(compact) or re.fullmatch(reference,compact)
+                 r"(?:复刻|重建|重绘|转换)(?:为|成)?(?:一页)?(?:可编辑(?:的)?(?:原生)?|原生可编辑)"
+                 r"(?:的)?(?:pptx?|powerpoint)(?:[：:，,；;](.+?))?[。.]?")
+    ref=re.fullmatch(reference,compact)
+    return choice if (re.fullmatch(zh,compact) or _source_fidelity(compact) or (ref and _preservation_clauses(ref[1]))
                 or re.fullmatch(en,request.strip(),re.I)) else None
 
 
