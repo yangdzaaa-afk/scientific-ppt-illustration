@@ -616,6 +616,44 @@ def _substrate_definition(spec):
     return names
 
 
+def _reference_key(line):
+    return line["angle"], line["wavelength"], tuple(line["hkl"])
+
+
+def _withhold_nearby_families(pairs, refs, shift, tolerance):
+    """Flag possibilities within ONE observed half-height interval; never deblend or assert contributors."""
+    from bisect import bisect_left, bisect_right
+    occupied = {_reference_key(line): e["observed_index"] for e, line, peak in pairs if peak is not None}
+    ordered = sorted(refs, key=lambda r: r["angle"])
+    centers = [r["angle"] for r in ordered]
+    withheld = set()
+    for entry, primary, peak in pairs:
+        if not peak or peak.get("fwhm_basis") != "half_height":
+            continue
+        lo, hi = peak.get("fwhm_left"), peak.get("fwhm_right")
+        if not (all(type(v) in (float,int) and math.isfinite(v) for v in (lo,hi)) and lo < peak["angle"] < hi):
+            continue
+        # Intersect the measured asymmetric interval with the match cone,
+        # then search the local neighborhood rather than every card line.
+        lower = max(lo,peak["angle"]-tolerance)-shift
+        upper = min(hi,peak["angle"]+tolerance)-shift
+        if not lower <= primary["angle"] <= upper:
+            continue
+        neighborhood = ordered[bisect_left(centers,lower):bisect_right(centers,upper)]
+        others = [r for r in neighborhood if set(r["hkl"]) != set(primary["hkl"])
+                  and occupied.get(_reference_key(r), entry["observed_index"]) == entry["observed_index"]]
+        if not others:
+            continue
+        choices = sorted([primary, *others], key=lambda v: v["angle"])
+        withheld.update(_reference_key(r) for r in choices)
+        entry.update(position_match_hkl=entry["hkl"], hkl=None,
+                     hkl_families=list(dict.fromkeys(h for r in choices for h in r["hkl"])),
+                     possible_references=[{"angle": r["angle"], "d": r["d"],
+                         "hkl_families": list(r["hkl"]), "wavelength": r["wavelength"]} for r in choices],
+                     measured_half_height_deg=[lo, hi])
+    return withheld
+
+
 def _candidate_evidence(
     candidate, obs, row, *, radiation, span, tolerance, zero_shift, substrate_lines, substrate_assigned, coverage_windows=None
 ):
@@ -644,7 +682,7 @@ def _candidate_evidence(
             return k, p
         return None, None
 
-    entries = []
+    entries = []; pairs = []
     for m in matched_raw:
         ang = float(m["observed"])
         ref_angle = ang - (float(candidate["shift"]) + float(m["delta"]))
@@ -670,19 +708,35 @@ def _candidate_evidence(
             "observed_index": k,
         })
 
+        pairs.append((entries[-1], rline, p))
+
+    # Edge-trimmed reference centers cannot be scored as present or missing,
+    # but may lie inside a measured width and prevent a unique identification.
+    near_refs = {_reference_key(r): r for r in refs}
+    if coverage_windows and any(p and p.get("fwhm_basis")=="half_height" for _,_,p in pairs):
+        full = reflections(row, {"radiation": radiation, "range": span})
+        # reflections() normalizes each returned range. Keep the 1% cutoff
+        # relative to assessed lines; a strong line in an unmeasured gap must
+        # not suppress a plausible neighbor on a measured width.
+        scale = max((r["intensity"] for r in full if _reference_key(r) in near_refs), default=0.0)
+        for r in full:
+            if r["intensity"] >= .01*scale:near_refs.setdefault(_reference_key(r), r)
+    withheld = _withhold_nearby_families(pairs, near_refs.values(), float(candidate["shift"]), tolerance)
     non_sub = [e for e in entries if not e["substrate_overlap"]]
-    strong_matched = [e for e in non_sub if e["ref_intensity"] >= 20.0]
+    unique = [e for e in non_sub if e["hkl"] is not None]
+    strong_matched = [e for e in unique if e["ref_intensity"] >= 20.0]
     matched_ref_angles = [e["reference"] for e in entries]
 
     missing = [
         r for r in strong
-        if not any(abs(r["angle"] - a) <= 1e-3 for a in matched_ref_angles)
+        if _reference_key(r) not in withheld and not any(abs(r["angle"] - a) <= 1e-3 for a in matched_ref_angles)
     ]
     missing.sort(key=lambda r: (-r["intensity"], r["angle"]))
     total_strong = sum(float(r["intensity"]) for r in strong)
     missing_frac = (sum(float(r["intensity"]) for r in missing) / total_strong) if total_strong else 0.0
     strongest = max(strong, key=lambda r: r["intensity"])
-    strongest_missing = not any(abs(strongest["angle"] - a) <= 1e-3 for a in matched_ref_angles)
+    strongest_unresolved = _reference_key(strongest) in withheld
+    strongest_missing = not strongest_unresolved and not any(abs(strongest["angle"] - a) <= 1e-3 for a in matched_ref_angles)
 
     n_obs = len(obs)
     matched_idx = {e["observed_index"] for e in entries if e["observed_index"] is not None}
@@ -726,7 +780,7 @@ def _candidate_evidence(
     )
 
     # Multiple maxima or Kα doublets at one reflection are not independent hkl evidence.
-    families = {e["hkl"] for e in non_sub}
+    families = {e["hkl"] for e in unique}
     strong_families = {e["hkl"] for e in strong_matched}
     supported = (
         len(families) >= 3
@@ -735,7 +789,7 @@ def _candidate_evidence(
         and missing_frac <= 0.45
         and effective_coverage >= 0.6
         and unexplained_frac <= 0.5
-        and any(not e["observed_overlap"] for e in non_sub)
+        and any(not e["observed_overlap"] for e in unique)
     )
     if len(families) < 2:
         status = "insufficient_evidence"
@@ -750,6 +804,9 @@ def _candidate_evidence(
         f"{len(missing)} of {len(strong)} strong reference lines not observed "
         f"({missing_frac:.0%} of strong-line intensity).",
     ]
+    if withheld:
+        findings.append("Distinct calculated families fit a single measured half-height interval and match tolerance; "
+                        "their presence is unresolved. No unique hkl, missing-line penalty or individual intensity comparison for that feature.")
     if strongest_missing:
         findings.append("The strongest calculated line is not observed.")
     if unexplained_idx:
@@ -785,6 +842,7 @@ def _candidate_evidence(
         "missing_count": len(missing),
         "missing_intensity_fraction": round(missing_frac, 4),
         "strongest_reference_missing": bool(strongest_missing),
+        **({"strongest_reference_unresolved": strongest_unresolved} if withheld else {}),
         "unexplained_observed": [round(float(obs[k]["angle"]), 4) for k in unexplained_idx],
         "unexplained_intensity_fraction": round(unexplained_frac, 4),
         "overlap_affected_matches": sum(1 for e in non_sub if e["observed_overlap"]),
@@ -1062,7 +1120,7 @@ def screen_peaks(observed, spec, base=Path("."), *, zero_shift=0.0):
     for c in enriched:
         c["shared_count"] = 0
         for m in c["matched"]:
-            mine = f"{c['name']} {m['hkl']}"
+            mine = f"{c['name']} {m.get('position_match_hkl', m['hkl'])}"
             others = [label for label in shared_by_peak.get(m.get("observed_index"), []) if label != mine]
             m["shared_with"] = others
             if others:
@@ -1243,6 +1301,10 @@ def identify_scan(x, y, spec=None, base=Path("."), *, scan_windows=None):
             "intensity": float(p["height"]),
             "measured_angle": float(p["angle"]),
             "fwhm": p.get("fwhm"),
+            "fwhm_basis": p.get("fwhm_basis"),
+            # Same zero-corrected coordinates as observed.angle; do not infer a symmetric width.
+            "fwhm_left": None if p.get("fwhm_left") is None else float(p["fwhm_left"])-zero_shift,
+            "fwhm_right": None if p.get("fwhm_right") is None else float(p["fwhm_right"])-zero_shift,
             "area": p.get("area"),
             "significance": p.get("significance"),
             "overlap": bool(p.get("overlap", False)),

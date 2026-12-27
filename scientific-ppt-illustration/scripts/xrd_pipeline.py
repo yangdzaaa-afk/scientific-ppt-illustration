@@ -262,7 +262,7 @@ def portable_peak_figure(scan, output, spec, expected_sha256):
         if len(matches) != 1 or len(labels) >= 8:
             continue
         c, m = matches[0]
-        if (c["status"] != "supported" or m["shared_with"] or len(m.get("hkl_families",[m["hkl"]]))!=1 or not peak["confirmed"]
+        if (c["status"] != "supported" or m["shared_with"] or m.get("possible_references") or len(m.get("hkl_families",[m["hkl"]]))!=1 or not peak["confirmed"]
                 or m["observed_shoulder"] or m["observed_overlap"] or m["substrate_overlap"]):
             continue
         if abs(peak["angle"] - m["observed"]) > .001:

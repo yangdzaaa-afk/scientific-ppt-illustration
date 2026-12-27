@@ -70,3 +70,46 @@ def test_limited_conversational_creation_and_explicit_single_component():
     assert xrd_peak_figure_parameters(s)['radiation']=='CuKa1'
     assert 'missing' in xrd_peak_figure_parameters(s.replace('Cu Kα1','Cu Kα'))
     assert 'missing' in xrd_peak_figure_parameters(s+'同时拟合晶粒尺寸。')
+
+@pytest.mark.parametrize("case",["window","continuous","trimmed-edge","resolved-reverse","narrow-single"])
+def test_distinct_same_phase_families_within_one_observed_width_are_not_unique(case):
+    """Synthetic signals at real anhydrite card positions, not a fitted specimen."""
+    from origin_spectra import identify_scan
+    from xrd_library import load,reflections
+    ident="COD-9017811"
+    phase=next(p for p in load() if p["id"]==ident)
+    lines=reflections(phase,{"radiation":"CuKa1","range":[18,58]})
+    centers=[25.437,31.3556,38.6378,40.8083,48.6781,55.7202]
+    narrow=case in {"resolved-reverse","narrow-single"}
+    slices=[np.linspace(c-.6,c+.6,1201 if narrow else 121) for c in centers]
+    if case=="continuous":slices=[np.linspace(24.8,56.4,3161)]
+    if case=="trimmed-edge":slices[0]=np.linspace(24.83,25.56,74)
+    x,y,ids=[],[],[]
+    for k,t in enumerate(slices,1):
+        signal=40+.035*np.sin(np.arange(len(t))*1.2)
+        for ref in lines:
+            if case=="narrow-single" and 25.43<ref["angle"]<25.46:continue
+            if t[0]-1 < ref["angle"] < t[-1]+1:
+                signal+=ref["intensity"]*np.exp(-.5*((t-ref["angle"])/(.003 if narrow else .045))**2)
+        x.extend(t.round(6));y.extend(signal.round(4));ids.extend([k]*len(t))
+    if case=="resolved-reverse":x.reverse();y.reverse();ids.reverse()
+    spec={"phases":[ident],"radiation":"CuKa1","tolerance":.12,"smoothing":False if narrow else "auto"}
+    out=identify_scan(x,y,spec,scan_windows=None if case=="continuous" else spans(x,ids))
+    result=out["candidates"][0]
+    selected=[m for m in result["matched"] if 25.3<m["observed"]<25.55]
+    missing={m["hkl"] for m in result["missing_strong"] if 25.3<m["angle"]<25.55}
+    assert out["assessment"]["confirmation"]=="none"
+    if case=="resolved-reverse":
+        assert [m["hkl"] for m in selected]==["(200)","(020)"] and not missing
+    elif case=="narrow-single":
+        assert [m["hkl"] for m in selected]==["(200)"] and missing=={"(020)"}
+    else:
+        m,=selected
+        assert m["hkl"] is None and set(m["hkl_families"])=={"(200)","(020)"} and not missing
+        assert len({r["d"] for r in m["possible_references"]})==2
+        lo,hi=m["measured_half_height_deg"]
+        assert all(lo<r["angle"]<hi and abs(m["observed"]-r["angle"])<=.12 for r in m["possible_references"])
+        if case=="trimmed-edge":
+            # The second reference lies beyond the assessable upper edge (.12° guard)
+            # but still within the measured feature; it is neither scored nor asserted present.
+            assert max(r["angle"] for r in m["possible_references"])>out["peak_finding"]["coverage_windows_deg"][0][1]
