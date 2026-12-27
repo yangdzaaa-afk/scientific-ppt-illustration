@@ -26,6 +26,29 @@ def _source_fidelity(text):
                                 r'(?:(?:[\u3400-\u9fff]{1,8})的)?遮挡)',part):return False
     return True
 
+def _source_gradient_permission(request):
+    """An affirmative *final* qualifier, not a keyword anywhere in the prompt."""
+    zh=(r'(.+?)[,，;；]\s*(?:'
+        r'源(?:图|文件)?(?:中|里)?(?:的)?渐变(?:可(?:以)?|允许)用原生渐变(?:做|作)?(?:未校准的)?(?:视觉)?近似'
+        r'|(?:仅|只)对(?:原图|源图)(?:中|里)?(?:的|已有的)?渐变使用原生渐变近似)'
+        r'(?:[,，;；]\s*(?:不加高光|不新增高光|不给实色处新增高光))?[。.]?')
+    en=(r'(.+?)[,;]\s*(?:approximate (?:only )?(?:the )?(?:source|existing) gradients with (?:uncalibrated )?native gradients'
+        r'|allow (?:an? )?(?:uncalibrated )?native gradient approximation for (?:the )?(?:source|existing) gradients)'
+        r'(?:[,;]\s*do not add highlights(?: elsewhere)?)?[.]?')
+    m=re.fullmatch(zh,request.strip()) or re.fullmatch(en,request.strip(),re.I)
+    return m[1] if m else None
+
+
+def gradient_receipt(scene):
+    """Report only source-authored gradient leaves in the compiled scene input."""
+    def count(nodes):
+        return sum(bool(n.get('metadata',{}).get('paint_gradient'))+count(n.get('children',())) for n in nodes)
+    return {**scene['metadata']['gradient_policy'],'source_gradient_shapes':count(scene['objects']),
+            'boundary':'Source gradient fills only; native interpolation is not calibrated to SVG. '
+                       'No highlights added, no certified visual equivalence or rendered error bound. '
+                       'After native remapping a saved stop position can differ from its SVG offset.'}
+
+
 def conversion_mode(request):
     """Only an explicit conversion; do not quietly discard an additional chemistry edit."""
     # An outline is a filled, editable shape, NOT an editable centerline with
@@ -35,7 +58,11 @@ def conversion_mode(request):
     suffix=re.fullmatch(r'(.+?)[,，;；]\s*(?:仅)?(?:把|将)?(?:非等比|非均匀)(?:变换的?)?描边'
                         r'(?:展开|转换|转)(?:为|成)(?:独立)?可编辑轮廓[。.]?',request.strip())
     english=re.fullmatch(r'(.+?)[,;]\s*outline (?:the )?(?:nonuniform|non-uniform|affine) strokes as editable shapes[.]?',request.strip(),re.I)
-    if suffix or english:request=(suffix or english)[1];choice='outline'
+    gradient=_source_gradient_permission(request)
+    if gradient is not None:
+        if re.search(r'像素(?:级)?(?:精确|精准)|逐像素(?:还原|一致|匹配)|(?:精确|精准)(?:校色|还原|复原|匹配)|零误差|无损',gradient):return None
+        request=gradient;choice='native-approximation'
+    elif suffix or english:request=(suffix or english)[1];choice='outline'
     compact = "".join(request.lower().split())
     zh = (r"(?:请)?(?:把|将)?(?:这张|这幅|此|这份)?(?:有机反应|反应|化学|催化)?"
           r"(?:机理图?|方案|图稿|矢量图)?svg(?:矢量图|原图|文件)?(?:原样|忠实)?"

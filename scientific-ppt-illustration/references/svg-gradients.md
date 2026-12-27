@@ -11,6 +11,8 @@
 "$SKILL_PYTHON" -B examples/build_svg_gradient_benchmark.py --out-dir <新目录> --gradient-mode native-approximation
 ```
 
+单个 SVG 也可经统一入口：`按参考图重建可编辑PPT，源渐变可用原生渐变近似`，或 `Convert the SVG to editable PowerPoint; approximate source gradients with native gradients`。仅在明确接受近似时使用；`--brief` 仍给出来源渐变对象数、未校准及无误差上界提示。纯色对象不增添渐变或高光。默认原样请求依然严格，不能把光栅、其他源类型、复合编辑或精确匹配要求当作近似授权。需要第二版时在新文件上**另行**请求修改一个已核对的原生渐变色标；导入会将 SVG 的轴向范围映射到原生形状填充框，原生位置/序号不一定等于源 offset。要按原始 stop 重新计算整场，请改原 SVG 后重新导入。
+
 Scene metadata 的 `gradient_policy` 及各渐变叶节点的 `paint_gradient` 都记录此模式、源插值、PowerPoint 插值未校准、显示等价性未建立、`rendered_error_bound=null`。CLI 会打印相同状态。渐变的默认拒绝在 PPTX 和 scene sidecar 落盘前发生；无效的模式值也会拒绝。
 
 ## 颜色与 paint server 子集

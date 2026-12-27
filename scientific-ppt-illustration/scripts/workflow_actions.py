@@ -1534,7 +1534,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             from svg_conversion_request import conversion_mode
             mode=conversion_mode(manifest.metadata.get("request_text","")) if manifest else None
             svg_source_bytes=source.read_bytes()
-            loaded = import_svg(svg_source_bytes,affine_strokes=mode or "strict")
+            if mode=="native-approximation" and (len(manifest.metadata["sources"])!=1 or
+                    (destination.suffix and destination.suffix.lower()!=".pptx")):
+                raise ValueError("Use one authored SVG and a new PPTX or extensionless directory for native gradient approximation")
+            loaded = import_svg(svg_source_bytes,affine_strokes="outline" if mode=="outline" else "strict",
+                                gradient_mode="native-approximation" if mode=="native-approximation" else "strict")
             if loaded['metadata']['source_sha256'] != frozen[source]:
                 raise ValueError('Supplied SVG differs from the frozen source')
         elif args.get("authored_scene"):
@@ -1567,6 +1571,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             report["emf_native"]={**loaded["metadata"]["emf"],
                 "boundary":"Editable paths in paint-record order (emr-N), not live Origin data, molecular bonds, a 3-D model, or editable text from outlined glyphs."}
         elif source.suffix.lower() == ".svg":
+            if loaded["metadata"]["gradient_policy"]["mode"]=="native-approximation":
+                from svg_conversion_request import gradient_receipt
+                report["source_gradient_approximation"]=gradient_receipt(loaded)
             report.update(source_svg_sha256=loaded["metadata"]["source_sha256"],
                           source_boundary="Editable authored vector geometry and text, not an inferred chemical structure")
             report.update({k:loaded["metadata"][k] for k in ("svg_opacity","svg_point_caps","svg_dashed_strokes") if k in loaded["metadata"]})

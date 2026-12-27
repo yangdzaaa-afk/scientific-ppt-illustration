@@ -1895,10 +1895,11 @@ def _brief_result(state):
         if isinstance(report,dict) and "material_swatch" in report:
             report={k:report[k] for k in ("mode","object_count","material_swatch") if k in report}
             meta["report"]=report;artifact=dict(artifact,metadata=meta)
+        svg_features=("compound_fills","affine_stroke_outlines","svg_opacity","svg_point_caps","svg_dashed_strokes","source_gradient_approximation")
         if (isinstance(report,dict) and state["metadata"]["route"]=="scene_compile"
-                and any(k in report for k in ("compound_fills","affine_stroke_outlines","svg_opacity","svg_point_caps","svg_dashed_strokes"))):
-            report={k:report[k] for k in ("mode","object_count","source_svg_sha256","compound_fills","affine_stroke_outlines","svg_opacity","svg_point_caps","svg_dashed_strokes","svg_source_retention",
-                    "sidecar_required","sidecar_object_count") if k in report}
+                and any(k in report for k in svg_features)):
+            report={k:report[k] for k in ("mode","object_count","source_svg_sha256",*svg_features,
+                    "svg_source_retention","sidecar_required","sidecar_object_count") if k in report}
             meta["report"]=report;artifact=dict(artifact,metadata=meta)
         if isinstance(report,dict) and "emf_native" in report:
             report={k:report[k] for k in ("mode","object_count","emf_native","sidecar_required",
