@@ -245,6 +245,100 @@ def _legend_after_series_edit(clause):
     return bool(re.fullmatch(rf"{cond},? {effect}|{effect},? {cond}",text))
 
 
+def _ftir_units(label, axis):
+    """Only explicit spectral identities; never identify an unlabeled channel by magnitude."""
+    import unicodedata
+    t=unicodedata.normalize("NFKC",str(label)).casefold().replace("−","-")
+    if axis=="x":
+        wave=bool(re.search(r"wave\s*length|波长",t))
+        number=bool(re.search(r"wave\s*number|波数|(?<![a-z])(?:cm|m)\s*(?:\^\s*)?-1|1\s*/\s*(?:cm|m)(?![a-z])",t))
+        if wave and number:raise ValueError("Contradictory wavelength and wavenumber label")
+        return "wavelength" if wave else "wavenumber" if number else None
+    signals=[name for name,pattern in (("percent_transmittance",r"%\s*t(?:[^a-z]|$)|percent(?:age)?[- ]*transmittance|百分(?:透过率|透射率)|(?:transmittance|transmission|透过率|透射率)[^()]{0,5}\(\s*%\s*\)"),
+            ("absorbance",r"\babsorbance\b|吸光度"),("fraction_transmittance",r"fraction(?:al)?[- ]*transmittance|(?:transmittance|透过率|透射率)[ (]*fraction")) if re.search(pattern,t)]
+    if len(signals)>1:raise ValueError("Contradictory spectral ordinate declaration")
+    return signals[0] if signals else None
+
+
+def _axis_unit(label,quantity):
+    """Distinguish explicit units without assigning any to a bare series name."""
+    import unicodedata
+    t=unicodedata.normalize("NFKC",str(label)).casefold().replace("−","-").replace("μ","u").replace("µ","u")
+    if quantity=="wavenumber":
+        m=re.search(r"(?<![a-z])(nm|um|mm|cm|m)\s*(?:\^\s*)?-1(?![0-9])|1\s*/\s*(nm|um|mm|cm|m)(?![a-z])",t)
+        if not m and re.search(r"(?<![a-z])(?:nm|um|mm|cm|m)(?![a-z])",t):
+            raise ValueError("Wavenumber requires reciprocal length, not a wavelength unit")
+        return (m[1] or m[2]) if m else None
+    if quantity=="wavelength":
+        m=re.search(r"(?<![a-z])(nm|um|mm|cm|m)(?![a-z])",t)
+        return m[1] if m else None
+
+
+def _numeric_xy(panel):
+    return panel.get("kind") in ("scatter","line","line_symbol")
+
+
+def _check_spectral_labels(p,header):
+    if not _numeric_xy(p):return
+    for dim,target,labels in (("x",p["axes"][0],header[:1]),("y",p["axes"][1],header[1:])):
+        known={v for label in [target,*labels] if (v:=_ftir_units(label,dim))}
+        scales={scale for label in [target,*labels] if (scale:=_axis_unit(label,_ftir_units(label,dim)))}
+        if len(known)>1 or len(scales)>1:raise ValueError(f"Conflicting spectral {dim} quantities in source headers/axis: {sorted(known|scales)}; no numerical conversion was requested or applied")
+
+
+def bind_chart_instructions(spec, request):
+    """Bind explicit display direction; do not reverse rows, negate X, or relabel an ordinate."""
+    from route_support import unquoted_text
+    spec=bind_live_legend(spec,request)
+    config=spec.get("chart_figure",{}); panels=config.get("panels")
+    if not isinstance(panels,list) or not all(isinstance(p,dict) for p in panels):return spec
+    text=unquoted_text(request).casefold()
+    # Separate clauses, not decimal points. Numeric endpoints require exactly matching reviewed bounds.
+    clauses=re.split(r"[。；;！!？?，,\n]",text)
+    axis=r"(?:横(?:坐标|轴)|x\s*[- ]?axis|波数轴)"
+    direction=r"大到小|高到低|小到大|低到高|递减|递增|倒序|逆序|降序|升序|decreasing|increasing|descending|ascending"
+    number=r"([+−-]?\d+(?:\.\d+)?)"
+    endpoint_clause=(r"(?:(两个面板|所有面板|全部面板)的?)?"+axis+r"\s*(?:从\s*)?"+number
+                     +r"\s*(?:到|→|->)\s*"+number+r"\s*(cm[⁻−-]¹|cm\^-1|cm-1)?")
+    present=bool(re.search(axis,text,re.I) and (re.search(direction,text,re.I) or re.search(endpoint_clause,text,re.I)))
+    # A specific spectrum ordinate in prose must not be published under the opposite label.
+    for c in clauses:
+        if re.search(r"纵轴|y[- ]?axis",c):
+            claimed=_ftir_units(c,"y")
+            if claimed and any(_ftir_units(p["axes"][1],"y")!=claimed for p in panels if _numeric_xy(p) and isinstance(p.get("axes"),list) and len(p["axes"])==2):
+                raise ValueError("The requested spectral ordinate conflicts with, or is not bound by, the reviewed axis")
+    if not present:return spec
+    if re.search(r"缺测|断点|缺失区间|不要连线|do not connect|unmeasured gap|(?:转换|换算)(?:为|成)|convert to",text):
+        raise ValueError("Bind additional conversion or missing-segment evidence separately; axis direction alone cannot implement it")
+    rules=[]
+    endpoints=None; scope=None
+    for c in clauses:
+        c=c.strip().strip(".")
+        if not (re.search(axis,c,re.I) or re.search(direction,c,re.I)):continue
+        if re.fullmatch(r"从左(?:向|往|到)右(?:递减|递增)",c):
+            rules.append(c.endswith("递减"));continue
+        rx=r"(?:(两个面板|所有面板|全部面板)的?)?"+axis+r"(?:按波数)?(?:从|按)?(大到小|高到低|小到大|低到高|递减|递增|倒序|逆序|降序|升序)(?:方向)?(?:显示|排列)?"
+        m=re.fullmatch(rx,c,re.I)
+        if m:
+            rules.append(m[2] in ("大到小","高到低","递减","倒序","逆序","降序"));scope=m[1] or scope;continue
+        m=re.fullmatch(endpoint_clause,c,re.I)
+        if m:
+            ab=[float(a.replace("−","-")) for a in (m[2],m[3])]
+            if ab[0]==ab[1] or endpoints is not None:raise ValueError("Bind one non-degenerate axis direction and range")
+            endpoints=sorted(ab);rules.append(ab[0]>ab[1]);scope=m[1] or scope
+            if m[4] and any(not p.get("axes") or _ftir_units(p["axes"][0],"x")!="wavenumber" or _axis_unit(p["axes"][0],"wavenumber")!="cm" for p in panels):raise ValueError("Requested cm-1 range requires a wavenumber axis")
+            continue
+        m=re.fullmatch(r"(?:display (?:the )?)?x[- ]?axis (?:in )?(descending|ascending)(?: order)?(?: (?:in|for) (both|all) panels)?",c,re.I)
+        if m:rules.append(m[1]=="descending");scope=m[2] or scope;continue
+        raise ValueError("Ambiguous X-axis direction or scope; bind a single direction and reviewed panel-specific range")
+    if not rules or len(set(rules))!=1 or (len(panels)>1 and not scope) or (scope in ("两个面板","both") and len(panels)!=2):
+        raise ValueError("Bind an unambiguous display direction to one or explicitly all numeric panels")
+    if any(not _numeric_xy(p) or ("reverse_x" in p and (type(p["reverse_x"]) is not bool or p["reverse_x"]!=rules[0]))
+           or (endpoints is not None and p.get("ranges",{}).get("x",[])[:2]!=endpoints) for p in panels):
+        raise ValueError("X-axis direction/range conflicts with the reviewed numeric chart plan")
+    return dict(spec,chart_figure=dict(config,panels=[dict(p,reverse_x=rules[0]) for p in panels]))
+
+
 def bind_live_legend(spec, request):
     """Bind explicit live-key intent to this reviewed chart only, never move a detached key silently."""
     config=spec.get("chart_figure")
@@ -388,7 +482,7 @@ def _prepare(request,spec):
     from chart_source_columns import validate as validate_layout
     seen=set(); compiled=[]; total=0
     for p in panels:
-        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","title","colors","table","xy_tables","ranges","frame","line_styles","workbook_layout","legend","markers","log_axes"}:
+        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","title","colors","table","xy_tables","ranges","frame","line_styles","workbook_layout","legend","markers","log_axes","reverse_x"}:
             raise ValueError("Unknown chart panel setting")
         if (not isinstance(p.get("id"),str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",p["id"])
                 or seen.intersection((p["id"],p["id"]+"_mark"))):
@@ -410,8 +504,11 @@ def _prepare(request,spec):
                     or not math.isfinite(v) for v in vals) or not vals[0]<vals[1] or vals[2]<=0
                     or (vals[1]-vals[0])/vals[2]>1000):
                 raise ValueError("Ranges require an ascending finite numeric range and a positive tick increment")
+        if "reverse_x" in p and (not _numeric_xy(p) or type(p["reverse_x"]) is not bool):
+            raise ValueError("reverse_x is a boolean display choice for numeric XY panels only")
         validate_layout(p)
-        header,rows,count=_panel_tables(p);total+=count
+        header,rows,count=_panel_tables(p)
+        _check_spectral_labels(p,header);total+=count
         _log_axes(p,rows)
         if total>100_000:raise ValueError("Chart figure point budget exceeded")
         if not isinstance(p.get("colors"),list) or len(p["colors"])!=len(header)-1 or any(
@@ -461,6 +558,7 @@ def _summary(ref,width,entries,legend,native_legend=None):
                **({"workbook_layout":p["workbook_layout"]} if "workbook_layout" in p else {}),
                **({"line_styles":p["line_styles"]} if "line_styles" in p else {}),
                **({"log_axes":p["log_axes"]} if "log_axes" in p else {}),
+               **({"reverse_x":p["reverse_x"]} if "reverse_x" in p else {}),
                **({"markers":p["markers"]} if "markers" in p else {}),
                **({"legend":"hide"} if p.get("legend")=="hide" else {})} for p,headers,data in entries],
             **({"native_legend":{"position":native_legend["each"] if isinstance(native_legend,dict) else native_legend,
@@ -513,6 +611,12 @@ def build_chart_reference(request,output,spec):
         chart_shape.width,chart_shape.height=round(pw*U),round(ph*U)
         chart=chart_shape.chart
         _set_log_axes(chart,p.get("log_axes",{}))
+        if p.get("reverse_x"):
+            from pptx.enum.chart import XL_AXIS_CROSSES,XL_TICK_LABEL_POSITION
+            chart.category_axis.reverse_order=True
+            chart.value_axis.tick_label_position=XL_TICK_LABEL_POSITION.NEXT_TO_AXIS
+            chart.category_axis.crosses=XL_AXIS_CROSSES.MAXIMUM  # left side of the descending numeric scale
+
         if "xy_tables" in p:
             from shared_axis_xy import longest_cache_first
             longest_cache_first(chart,rows)
@@ -633,6 +737,14 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
         rows = data  # shared table unless selected per series below
         chart=shape.chart
         _verify_log_axes(chart,p)
+        if _numeric_xy(p):
+            plot=chart.plots[0]._element;ids=plot.xpath("./c:axId/@val");axes=plot.getparent().xpath("./c:valAx")
+            matched=[[a for a in axes if a.xpath("./c:axId/@val")==[i]] for i in ids]
+            if len(matched)!=2 or len(set(ids))!=2 or any(len(m)!=1 for m in matched):raise ValueError("Ambiguous numeric chart axis IDs")
+            xa,ya=[v[0] for v in matched];rev=p.get("reverse_x",False)
+            if (xa.xpath("./c:scaling/c:orientation/@val") or ["minMax"])!=["maxMin" if rev else "minMax"] or (rev and (ya.xpath("./c:crosses/@val")!=["max"] or ya.xpath("./c:tickLblPos/@val")!=["nextTo"])):
+                raise ValueError("Native numeric X display or its ordinate crossing differs from the reviewed direction")
+
         x_title=header[0] if p.get("workbook_layout")=="source_columns" else shared_x_title
         if (x_title is not None or independent) and books.count(chart.part.chart_workbook.xlsx_part)!=1:
             raise ValueError("Each chart needs its own independent source workbook")

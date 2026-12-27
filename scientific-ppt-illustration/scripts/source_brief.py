@@ -629,12 +629,14 @@ def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False)
                 from reference_style import bind_enhancement_request
                 bind_enhancement_request(spec.get("style_policy"),plan["request"])
                 if "chart_figure" in spec:
-                    from reference_chart_figure import bind_live_legend
+                    from reference_chart_figure import bind_chart_instructions
                     from chart_source_columns import bind as bind_source_columns
-                    spec=bind_source_columns(bind_live_legend(spec,plan["request"]),plan["request"])
+                    spec=bind_source_columns(bind_chart_instructions(spec,plan["request"]),plan["request"])
                     if isinstance(spec["chart_figure"],dict) and "native_legend" in spec["chart_figure"]:
                         parameters={"native_legend":spec["chart_figure"]["native_legend"]}
                     panels=spec["chart_figure"].get("panels") if isinstance(spec["chart_figure"],dict) else None
+                    if isinstance(panels,list) and any(isinstance(p,dict) and "reverse_x" in p for p in panels):
+                        parameters={**(parameters or {}),"numeric_x_display":[{"id":p.get("id"),"reverse_x":p["reverse_x"]} for p in panels if isinstance(p,dict) and "reverse_x" in p]}
                     if isinstance(panels,list) and any(isinstance(p,dict) and "workbook_layout" in p for p in panels):
                         parameters={**(parameters or {}),"panel_workbooks":[{"id":p.get("id"),"layout":p["workbook_layout"]}
                                     for p in panels if isinstance(p,dict) and "workbook_layout" in p]}

@@ -1812,9 +1812,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         from reference_visible_disks import reject_known_full_disks
         reject_known_full_disks(spec,request_text)
         if "chart_figure" in spec:
-            from reference_chart_figure import bind_live_legend
+            from reference_chart_figure import bind_chart_instructions
             from chart_source_columns import bind as bind_source_columns
-            spec=bind_source_columns(bind_live_legend(spec,request_text),request_text)
+            spec=bind_source_columns(bind_chart_instructions(spec,request_text),request_text)
         objects = spec.get("objects")
         # An explicitly requested single primitive is a valid native drawing;
         # retain the prior one-object contract without disabling an explicit
