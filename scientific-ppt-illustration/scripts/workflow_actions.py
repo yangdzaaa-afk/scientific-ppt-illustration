@@ -105,6 +105,8 @@ def source_fields(route, source):
 def _missing_parameters(action, execution):
     route = action.removeprefix("route:")
     args = execution if isinstance(execution, Mapping) else {}
+    if route == "scientific_data_plot" and (args.get("native_grouped_raw") or {}).get("reader_dependency"):
+        return [args["native_grouped_raw"]["missing"]]  # Verify the table before requesting host access.
     if (args.get('raw_micrograph') or {}).get('missing'):return [args['raw_micrograph']['missing']]
     if (args.get('native_panel_grid') or {}).get('missing'):
         return [args['native_panel_grid']['missing']]

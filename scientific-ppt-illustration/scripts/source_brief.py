@@ -314,6 +314,8 @@ def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False)
                 if args.get("source_role_issue") and path:receipt["input_issue"]=args["source_role_issue"]
         elif mode=="origin_grouped_raw":
             group=args.get("native_grouped_raw",{})
+            if group.get("reader_dependency"):
+                receipt["dependency"] = group["reader_dependency"]
             if group.get("panel"):
                 from hashlib import sha256
                 if inspect_content and (path is None or sha256(path.read_bytes()).hexdigest()!=digest):

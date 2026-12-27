@@ -2168,6 +2168,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         elif node["action"] == "resolve_entities":
             node["metadata"]["skip_scan"] = True
     state = execute_plan(plan)
+    if (args.get("native_grouped_raw") or {}).get("reader_dependency") and state["status"] == "needs_input":
+        state["dependency"] = args["native_grouped_raw"]["reader_dependency"]
     if reference_inspection and args.get("reference_plan_required"):
         state["reference_inspection"] = reference_inspection
     if followup:
@@ -2428,6 +2430,7 @@ def _brief_result(state):
         from reference_handoff_brief import compact
         inspection = compact(inspection)
     return {"status": state["status"], "route": state["metadata"]["route"],
+            **({"dependency": state["dependency"]} if "dependency" in state else {}),
             **({"print_continuation": state["print_continuation"]} if "print_continuation" in state else {}),
             **({"requested_deliverables": state["requested_deliverables"]} if "requested_deliverables" in state else {}),
             **({"delivery_scope": state["delivery_scope"]} if "delivery_scope" in state else {}),

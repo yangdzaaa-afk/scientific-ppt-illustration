@@ -80,3 +80,42 @@ def test_group_build_is_current_action_not_a_later_palette_password(tmp_path):
     existing=tmp_path/'existing.opju';existing.write_bytes(b'saved host fixture')
     old=plan_request('在已有 Origin 工程修改曲线的配色。',sources=existing)
     assert old['route']['route']!='scientific_data_plot' and old['route'].get('source_context')!='attached_common_x_group_creation'
+
+
+def test_reader_dependency_is_not_host_authorization(tmp_path,monkeypatch):
+    import importlib.util
+    import route_support as rs
+    import origin_figures
+    source=save(tmp_path/'owned.csv',[('Elapsed (s)','A','B'),(0,3,8),(2,6,9)])
+    absent=ModuleNotFoundError("No module named 'numpy'",name='numpy')
+    def failed(*args,**kwargs):
+        raise absent
+    original=importlib.util.find_spec
+    monkeypatch.setattr(rs,'_grouped_raw_request',failed)
+    monkeypatch.setattr(importlib.util,'find_spec',lambda name,*a,**kw:None if name=='numpy' else original(name,*a,**kw))
+    q='用 Origin 把两条曲线放在同一坐标轴上，做成一个可编辑的组，第一列为 X，其余列为 Y，纵轴为“counts”。'
+    plan=plan_request(q,sources=[source])['source_binding']
+    assert plan['dependency']['modules']==['numpy'] and not plan['dependency']['source_bound'] and 'table' not in plan
+    assert 'allow_host' not in plan['missing_inputs']
+    dest=tmp_path/'not-written.opju'
+    with patch.object(origin_figures,'build') as host:
+        state=run_request(q,sources=[source],destination=dest,allow_host=True)
+    assert state['status']=='needs_input' and state['dependency']==plan['dependency'] and not host.called and not dest.exists()
+
+    # Corrupt/ambiguous local profile must not produce unverified instructions.
+    monkeypatch.setattr(rs,'__file__',str(tmp_path/'scripts'/'route_support.py'))
+    monkeypatch.setattr(importlib.util,'find_spec',lambda *_:None)
+    (tmp_path/'requirements-origin.txt').write_text('numpy>=1\nnumpy<3\n')
+    with pytest.raises(ModuleNotFoundError) as caught:rs.grouped_raw_request(q,tmp_path/'x.xlsx')
+    assert caught.value is absent
+
+
+@pytest.mark.parametrize('module',['origin_internal_typo','numpy.internal_typo','numpy'])
+def test_reader_preserves_unknown_or_installed_import_errors(tmp_path,monkeypatch,module):
+    import route_support as rs
+    err=ModuleNotFoundError(f"No module named '{module}'",name=module)
+    def broken(*a,**kw):raise err
+    monkeypatch.setattr(rs,'_grouped_raw_request',broken)
+    # NumPy is genuinely present in the full env; a broken internal import is not installation advice.
+    with pytest.raises(ModuleNotFoundError) as caught:rs.grouped_raw_request('example',tmp_path/'x.csv')
+    assert caught.value is err

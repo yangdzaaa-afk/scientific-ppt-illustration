@@ -2670,11 +2670,6 @@ def xps_overlay_intent(request):
 
 def _xps_overlay(request, source):
     from hashlib import sha256
-    import numpy as np
-    from origin_native import table
-
-    from xps_peak_track import _energy_header, check_workbook_fields
-    from xps_source_identity import overlay_ordinate
 
     # Normalize syntax, never the identity of a quoted scientific column. MS₁
     # and MS1 may both exist and are not interchangeable dataset identifiers.
@@ -2707,6 +2702,11 @@ def _xps_overlay(request, source):
             raise ValueError("XPS 请求有重复或未绑定的操作，请单独指定实测和来源包络叠绘。")
     if set(fields) != set(patterns)|{"counts","rate","envelope"}:
         raise ValueError("明确 XPS 谱区、结合能(eV)、实测计数/计数率、同单位来源包络的列名及来源基准；不重新分峰。")
+    # Syntax/role errors above need no optional numerical reader.
+    import numpy as np
+    from origin_native import table
+    from xps_peak_track import _energy_header, check_workbook_fields
+    from xps_source_identity import overlay_ordinate
     columns, values = table(Path(source), {"group_curves":"require"})
     if len(columns)!=3:raise ValueError("XPS 叠绘需要明确的结合能、实测和来源包络三列")
     _energy_header(columns[0])
@@ -2756,6 +2756,32 @@ def _group_fields(request):
 
 
 def grouped_raw_request(request, source):
+    """Bind actual source rows, or explain an absent optional reader before host authorization."""
+    try:
+        return _grouped_raw_request(request, source)
+    except ModuleNotFoundError as exc:
+        from importlib.util import find_spec
+        expected = ["numpy"] + (["openpyxl"] if source and Path(source).suffix.lower() == ".xlsx" else [])
+        if exc.name not in expected:
+            raise
+        profile = Path(__file__).resolve().parents[1] / "requirements-origin.txt"
+        try:
+            absent = [n for n in expected if find_spec(n) is None]
+            lines = profile.read_text("utf-8").splitlines()
+            matches = [[line for line in lines if re.match(r"^" + n + r"(?=[<>=!~;\s]|$)", line)] for n in absent]
+            specs = [part[0] for part in matches if len(part) == 1]
+        except (ImportError, ValueError, OSError):
+            absent, specs = [], []
+        if exc.name not in absent or len(specs) != len(absent):
+            raise  # Broken installed package, unrelated import, or unverified requirements.
+        message = ("原始表尚未核验：当前解释器缺少 " + "、".join(specs) +
+                   "。这是读取数据的依赖，不是宿主授权；完整 Origin 配置见 requirements-origin.txt。未自动安装。")
+        return {"missing": message, "reader_dependency": {"stage": "source_table_preflight",
+                "modules": absent, "requirements": specs, "profile": "requirements-origin.txt",
+                "source_bound": False, "host_started": False}}
+
+
+def _grouped_raw_request(request, source):
     """Require an explicit common-X mapping and Y title, never guess the shared axis."""
     guidance = ('例如：“用 Origin 在同一图框绘制原生分组折线，第一列为 X，其余列为 Y，'
                 '纵轴为‘归一化吸收’，组内批量换色”。此入口只建原生折线，不拟合或变换数据。')
