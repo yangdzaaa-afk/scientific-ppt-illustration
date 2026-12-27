@@ -162,7 +162,56 @@ def _requested_color(value):
     return rgb
 
 
-def _parse_request(request, scene):
+def _page_move_operand(scene,target,amount,axis,sign,unit,receipts):
+    """Natural-language page units; structured ops still change source coordinates."""
+    from pptx_primitives import U
+    physical=unit in ('mm','毫米')
+    page_px=amount*(36000/U) if physical else amount
+    if not any(root is target for root in scene['objects']):
+        # The native update planner doesn't patch nested source components.
+        raise SceneWorkflowError('A nested scene move needs a reviewed group-aware update; no page-to-local scale is guessed')
+    if 'layout' in target:
+        return page_px  # layout.offset is already in page space, even when the leaf has a scale
+    transform=target.get('transform',{})
+    if not isinstance(transform,dict):
+        raise SceneWorkflowError('Invalid source transform for a page-space move')
+    raw_scale=transform.get('scale',1)
+    if raw_scale==1 and not isinstance(raw_scale,bool):
+        return page_px
+    from scene_compiler import Parameters
+    parameters=Parameters(scene.get('parameters',{}))
+    scale=parameters.numeric(raw_scale)
+    if scale<=0:
+        raise SceneWorkflowError('A page-space move requires a positive scene scale')
+    if scale==1:
+        return page_px
+    if target.get('type') not in ('rect','ellipse','text'):
+        raise SceneWorkflowError('A scaled page-space move requires a root native rect, ellipse or text box with editable x/y')
+    local=page_px/scale
+    if not math.isfinite(local) or not math.isfinite(page_px*U) or round(page_px*U)==0:
+        raise SceneWorkflowError('Scaled page-space motion is not a finite nonzero native displacement')
+    # A huge source coordinate plus a canceling translation can look in-page
+    # yet lose millimetres in floating-point addition. Check native rounding.
+    x=_number(target.get('geometry',{}).get(axis),f"{target['id']}.{axis}")
+    translate=transform.get('translate',[0,0])
+    if not isinstance(translate,list) or len(translate)!=2:
+        raise SceneWorkflowError('Invalid source translation for a page-space move')
+    origin=parameters.numeric(translate[0 if axis=='x' else 1])
+    positions=[(origin+scale*v)*U for v in (x,x+sign*local)]
+    if not all(math.isfinite(v) for v in positions):
+        raise SceneWorkflowError('Scaled coordinates exceed finite native precision')
+    actual=round(positions[1])-round(positions[0])
+    expected=round(sign*page_px*U)
+    if actual*expected<=0 or abs(actual-expected)>1:
+        raise SceneWorkflowError('Requested page distance is not representable at the source coordinate precision')
+    if receipts is not None:
+        receipts.append({'id':target['id'],'axis':axis,'unit':'mm' if physical else 'logical_px',
+                         'requested_delta':sign*amount,'page_delta_emu':expected,
+                         'source_delta':sign*local,'source_scale':scale})
+    return local
+
+
+def _parse_request(request, scene, *, motion_frames=None):
     """Parse the bounded edit language, or refuse an unaccounted-for clause.
 
     Scene px are 10160 EMU, not screen pixels; physical mm are 36000 EMU.
@@ -201,15 +250,17 @@ def _parse_request(request, scene):
             identity = match["id"] or (previous_move["id"] if previous_move else None)
             if not identity:
                 raise SceneWorkflowError("movement requires an object id")
-            _find(scene, identity)
+            target = _find(scene, identity)
             amount = float(match["n"])
-            if (match["unit"] or "").lower() in ("mm", "毫米"):
-                amount *= 36000 / 10160
             direction = match["direction"]
+            axis="x" if direction in "左右" else "y"
+            sign=-1 if direction in "左上" else 1
+            if unit := (match["unit"] or "").lower():
+                amount=_page_move_operand(scene,target,amount,axis,sign,unit,motion_frames)
             if match["id"] or previous_move is None:
                 previous_move = {"op": "move", "id": identity, "dx": 0.0, "dy": 0.0}
                 spec["ops"].append(previous_move)
-            previous_move["dx" if direction in "左右" else "dy"] += (-amount if direction in "左上" else amount)
+            previous_move["d"+axis] += sign*amount
             continue
         elif (match := _FILL.fullmatch(clause)):
             _find(scene, match["id"])
@@ -230,7 +281,7 @@ def plan_from_request(request, scene):
     return _parse_request(request, scene)[0]
 
 
-def read_request_source(source, request, expected_sha256):
+def read_request_source(source, request, expected_sha256, *, motion_frames=None):
     """Inspect one frozen JSON file; no compiler, candidate creation or acceptance."""
     path = Path(source)
     obj, digest = _json_source(path, MAX_SPEC, expected_sha256)
@@ -239,7 +290,7 @@ def read_request_source(source, request, expected_sha256):
     if not isinstance(obj['objects'], list) or not isinstance(obj['page'], dict):
         raise SceneWorkflowError("Scene IR requires a page mapping and an objects array")
     try:
-        spec, preview = _parse_request(request, obj)
+        spec, preview = _parse_request(request, obj, motion_frames=motion_frames)
     except (AttributeError, TypeError, RecursionError) as exc:
         raise SceneWorkflowError("Invalid Scene IR object/child structure in edit request") from exc
     spec['scene'] = str(path.resolve())

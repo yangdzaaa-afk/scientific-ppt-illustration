@@ -60,6 +60,8 @@ python scripts/scientific_ppt.py --brief --execute --request "把 water-drop-0 �
 
 同一套来源绑定中，`FreeNote` 这类独立文本和 `BoundNote.layout.target` 可能在 PPT 里看起来完全一样。只给 PPT 时仍拒绝猜。使用实际已审 `reviewed/scene.json` 时，“把 BoundNote 向右移动2毫米”对于**根级、无其他依赖、已有数值二元 `layout.offset` 的单一文本**，只更新其相对位移；不改 self_anchor、target_anchor、target、原始几何和其他对象。brief 会列出原/新布局。必须产生一个符合指定方向和距离的非零原生标签位移，不再因原始 geometry.x 被 layout 覆盖而报告成功。表达式、未声明的偏移、影响别的对象、复杂手工关系或合并意图都不自动处理；请用经过审阅的 revised_scene 及真实保留的基线，不能把逻辑锚当原生引线。PPT 和原始 source/report 不被重写，候选不会自动成为已审基线。
 
+在有作者标定缩放的图稿上，明确写“把 IncidentSpot 向右移动4毫米”或“向上移动6px”指**幻灯片平面**上的物理距离/逻辑像素（1 场景 px = 10160 EMU；1 mm = 36000 EMU），不是把源 geometry.x/y 的数值直接增加 4 或 6。在受支持的根级原生矩形、椭圆、文本上，换算只调整局部 x/y，不改它的 scale、translate 或其他物件；已有布局标签会按原 layout.target 关联重新排位。brief 的 `page_space_moves` 对非单位缩放列出源比例、局部差值和目标页位移。不要把这种逻辑布局说成 PowerPoint 的物理引线或实时跟随；手工拖动需另行核查。根级叶标签的 layout.offset 已是页坐标，不作二次缩放。省略单位或直接提交结构化 JSON 的 ops.dx/dy 仍为原有源属性差值；嵌套组件、物理连接器与手改冲突仍执行原来的来源和保存检查，不会强行脱线或覆盖。
+
 ## 多轮有限更新与前移基线
 
 `plan_from_bundle(bundle, revised_scene, latest_pptx)` 使用 bundle 的源和接受 PPTX 建立三方计划，沿用原始身份 namespace，不批量重写现有对象元数据。新增兼容入口不会放宽旧 `create_update_plan()` 的行为；未提供 bundle 的计划仍按原规则校验源哈希、有限字段和全部上下文。

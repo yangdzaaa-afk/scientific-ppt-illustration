@@ -47,7 +47,8 @@ def _stored_members(directory, scene_sha):
 
 def describe_raw(path, request, args, digest):
     from scene_workflow import _apply_ops, _find, _hash, read_request_source, retained_bundle_path
-    scene, spec, preview, source_sha = read_request_source(path, request, digest)
+    frames=[]
+    scene, spec, preview, source_sha = read_request_source(path, request, digest, motion_frames=frames)
     if spec is None:
         if isinstance(scene, dict) and 'scene' in scene:
             return None  # This is the independent structured-spec route, not a plain IR.
@@ -59,6 +60,7 @@ def describe_raw(path, request, args, digest):
     targets=[{'id':i,'type':_find(scene,i).get('type')} for i in ids]
     params={'operations':spec['ops'],'targets':targets,
             'finalization':'request_acceptance' if 'accept' in spec else 'preview_without_acceptance' if preview else 'guarded_candidate'}
+    if frames:params['page_space_moves']=frames
     bound=[op for op in spec['ops'] if op['op']=='move' and 'layout' in _find(scene,op['id'])]
     if bound:
         if spec.get('resolve') is not None:raise ValueError('For a layout-bound label, review conflict choices separately')
