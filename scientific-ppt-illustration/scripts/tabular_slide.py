@@ -80,7 +80,7 @@ def inspect(request, paths, kind):
                 return info,'Observed columns: '+', '.join(head)+'. '+CHART_HELP
             info.update(source_fields=['from','to','meaning'])
             return info,EDGE_HELP
-        from reference_chart_figure import _read_table
+        from reference_chart_figure import _read_table,_log_axes
         _,rows=_read_table({'csv':data.decode('utf8'),'sha256':info['table_sha256'],'provenance':'provided'})
         info['rows']=len(rows)
         if request.strip() not in (APPROVE,ZH_APPROVE) or len(paths)!=2:return info,XY_HELP
@@ -92,7 +92,7 @@ def inspect(request, paths, kind):
         obj=json.loads(spec.read_text('utf-8-sig'),object_pairs_hook=distinct)
         if not isinstance(obj,dict) or set(obj)!={'native_xy_slide'}:raise ValueError(XY_HELP)
         c=obj['native_xy_slide']
-        if not isinstance(c,dict) or set(c)!={'source_sha256','x','series','axes','title','text'}:
+        if not isinstance(c,dict) or set(c)-{'log_axes'}!={'source_sha256','x','series','axes','title','text'}:
             raise ValueError(XY_HELP)
         if (c['source_sha256']!=info['table_sha256'] or c['x']!=head[0] or c['series']!=head[1:]):
             raise ValueError('Reviewed CSV hash or complete shared-X/ordered-Y binding differs')
@@ -101,6 +101,7 @@ def inspect(request, paths, kind):
             return isinstance(s,str) and (bool(s.strip()) or (empty and s=='')) and len(s)<=n and all(ord(k)>=32 for k in s)
         if (len(head)>5 or not all(label(s,56) for s in [*head,*c['axes'],c['title']]) or not label(c['text'],460,True)):
             raise ValueError('A single readable slide requires 1–4 series, short title/axis labels and <=460 characters of approved copy')
+        if 'log_axes' in c:info['log_axes']=_log_axes({'kind':'scatter','log_axes':c['log_axes']},rows)
         info.update(axes=c['axes'],title=c['title'],text=c['text'])
         return info,None
     except (OSError,ValueError,TypeError,RecursionError,csv.Error,StopIteration) as exc:return info,str(exc)
@@ -171,7 +172,7 @@ def build(request, frozen, dest, expected):
     from pptx_primitives import Canvas,U
     from shared_axis_xy import SharedAxisXY
     from panel_delivery import _chart
-    from reference_chart_figure import _read_table,precision_scope,verify_chart_tables
+    from reference_chart_figure import _read_table,precision_scope,verify_chart_tables,_set_log_axes
     from pptx import Presentation
     from pptx.enum.text import MSO_AUTO_SIZE
     raw=_csv(paths).read_bytes()
@@ -180,6 +181,8 @@ def build(request, frozen, dest, expected):
     panel={'id':'Measured observations','kind':'scatter','axes':info['axes'],'workbook_layout':'source_columns'}
     h=405 if info['text'] else 540
     s=_chart(c,panel,names,np.array(rows),1080,h,xy_data=SharedAxisXY(names[0]))
+    if 'log_axes' in info:
+        panel['log_axes']=info['log_axes'];_set_log_axes(s.chart,info['log_axes'])
     s.left=int(60*U);s.top=int(86*U)
     styles=(XL_MARKER_STYLE.CIRCLE,XL_MARKER_STYLE.SQUARE,XL_MARKER_STYLE.DIAMOND,XL_MARKER_STYLE.TRIANGLE)
     for i,series in enumerate(s.chart.series):

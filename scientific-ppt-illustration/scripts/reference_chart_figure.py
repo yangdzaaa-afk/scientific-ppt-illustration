@@ -311,6 +311,57 @@ def bind_live_legend(spec, request):
     return dict(spec,chart_figure=dict(config,native_legend=requested_position)) if requested_position else spec
 
 
+def _log_axes(panel, rows):
+    """A display transform, never a substitute for the measured workbook coordinates."""
+    if "log_axes" not in panel:return {}
+    scales=panel["log_axes"]
+    if (not isinstance(scales,dict) or not scales or set(scales)-{"x","y"}
+            or panel["kind"] not in {"line","line_symbol","scatter"}):
+        raise ValueError("Use log_axes only for named numeric XY axes")
+    groups=rows if "xy_tables" in panel else (rows,)
+    for dim,bounds in scales.items():
+        if (dim in panel.get("ranges",{}) or not isinstance(bounds,list) or len(bounds)!=2
+                or any(type(x) not in (int,float) or not math.isfinite(x) for x in bounds)
+                or not 0 < bounds[0] < bounds[1]):
+            raise ValueError("A log axis needs positive ascending bounds, without a linear tick increment")
+        lo,hi=bounds
+        for group in groups:
+            for row in group:
+                if any(not lo<=x<=hi for x in (row[:1] if dim=="x" else row[1:])):
+                    raise ValueError("All measurements on a log axis must be positive and within its reviewed bounds; no clipping or omission")
+    return scales
+
+
+def _set_log_axes(chart, scales):
+    from pptx.oxml.xmlchemy import OxmlElement
+    for dim,(lo,hi) in scales.items():
+        axis=chart.category_axis if dim=="x" else chart.value_axis
+        scaling=axis._element.xpath("./c:scaling")[0]
+        base=OxmlElement("c:logBase");base.set("val","10")
+        scaling.insert(0,base)  # ECMA-376 CT_Scaling: logBase precedes orientation, max and min.
+        axis.minimum_scale=lo;axis.maximum_scale=hi
+
+
+def _verify_log_axes(chart,panel):
+    expected=panel.get("log_axes",{})
+    if not chart._chartSpace.xpath(".//c:scaling/c:logBase") and not expected:return
+    if not expected:raise ValueError("Unrequested native log axis")
+    # valAx element order need not equal XY role order. Check the actual scatterChart references.
+    plot=chart.plots[0]._element
+    ids=plot.xpath("./c:axId/@val")
+    if len(ids)!=2 or len(set(ids))!=2:raise ValueError("Ambiguous native XY log axis IDs")
+    for dim,aid in zip(("x","y"),ids,strict=True):
+        axes=[ax for ax in plot.getparent().xpath("./c:valAx") if ax.xpath("./c:axId/@val")==[aid]]
+        if len(axes)!=1:raise ValueError("Missing or ambiguous native XY log axis")
+        axis=axes[0]
+        native=axis.xpath("./c:scaling/c:logBase/@val");bounds=expected.get(dim)
+        if bounds is None:
+            if native:raise ValueError("Unrequested native log axis")
+        elif (len(native)!=1 or float(native[0])!=10 or
+              [list(map(float,axis.xpath("./c:scaling/c:"+k+"/@val"))) for k in ("min","max")]!=[[n] for n in bounds]):
+            raise ValueError("Native log axis or bounds differ from the reviewed scale")
+
+
 def _prepare(request,spec):
     from reference_reconstruction import inspect_reference
     if (set(spec)-{"source","sha256","chart_figure","width_mm","delivery_mode","embed_reference","require_split","visual_review","style_policy"}
@@ -336,7 +387,7 @@ def _prepare(request,spec):
     from chart_source_columns import validate as validate_layout
     seen=set(); compiled=[]; total=0
     for p in panels:
-        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","title","colors","table","xy_tables","ranges","frame","line_styles","workbook_layout","legend","markers"}:
+        if not isinstance(p,dict) or set(p)-{"id","mark","box","kind","axes","title","colors","table","xy_tables","ranges","frame","line_styles","workbook_layout","legend","markers","log_axes"}:
             raise ValueError("Unknown chart panel setting")
         if (not isinstance(p.get("id"),str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,48}",p["id"])
                 or seen.intersection((p["id"],p["id"]+"_mark"))):
@@ -360,6 +411,7 @@ def _prepare(request,spec):
                 raise ValueError("Ranges require an ascending finite numeric range and a positive tick increment")
         validate_layout(p)
         header,rows,count=_panel_tables(p);total+=count
+        _log_axes(p,rows)
         if total>100_000:raise ValueError("Chart figure point budget exceeded")
         if not isinstance(p.get("colors"),list) or len(p["colors"])!=len(header)-1 or any(
                 not isinstance(s,str) or not re.fullmatch("#[A-Fa-f0-9]{6}",s) for s in p["colors"]):
@@ -407,6 +459,7 @@ def _summary(ref,width,entries,legend,native_legend=None):
                **({"title":p["title"]} if "title" in p else {}),
                **({"workbook_layout":p["workbook_layout"]} if "workbook_layout" in p else {}),
                **({"line_styles":p["line_styles"]} if "line_styles" in p else {}),
+               **({"log_axes":p["log_axes"]} if "log_axes" in p else {}),
                **({"markers":p["markers"]} if "markers" in p else {}),
                **({"legend":"hide"} if p.get("legend")=="hide" else {})} for p,headers,data in entries],
             **({"native_legend":{"position":native_legend["each"] if isinstance(native_legend,dict) else native_legend,
@@ -458,6 +511,7 @@ def build_chart_reference(request,output,spec):
         chart_shape.left,chart_shape.top=round(x*U),round(y*U)
         chart_shape.width,chart_shape.height=round(pw*U),round(ph*U)
         chart=chart_shape.chart
+        _set_log_axes(chart,p.get("log_axes",{}))
         if "xy_tables" in p:
             # Some chart readers allocate their cache as series arrive. Growing
             # the grid late has erased previously read unequal-length series.
@@ -587,6 +641,7 @@ def verify_chart_tables(deck,entries, *, shared_x_title=None):
         independent = "xy_tables" in p
         rows = data  # shared table unless selected per series below
         chart=shape.chart
+        _verify_log_axes(chart,p)
         x_title=header[0] if p.get("workbook_layout")=="source_columns" else shared_x_title
         if (x_title is not None or independent) and books.count(chart.part.chart_workbook.xlsx_part)!=1:
             raise ValueError("Each chart needs its own independent source workbook")
