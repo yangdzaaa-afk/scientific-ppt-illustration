@@ -203,3 +203,19 @@ def test_saved_shared_line_also_in_key_natural_two_turns_and_protections(tmp_pat
                   q.replace("和单位","和把峰值翻倍"),q+" 把图一删掉",q.replace("也同步修改","不要改")]:
         assert run_request(wrong,sources=pair,destination=tmp_path/"forbidden")["status"]!="succeeded"
         assert not (tmp_path/"forbidden").exists()
+
+
+
+def test_preservation_list_treats_quoted_series_as_one_exact_token(tmp_path):
+    names=["铜和银、钾及钠","Amber"]
+    pair=issued_names(tmp_path,names);original=[f.read_bytes() for f in pair]
+    base='把所有面板和共享图例中系列“Amber”的颜色改为#765481。别改'
+    out=tmp_path/"new"
+    assert run_request(base+'“铜和银、钾及钠”、数据和单位。',sources=pair,destination=out)["status"]=="succeeded"
+    assert_scoped(pair[0],out/"figure.pptx",names,"Amber",["line","column"],"rgb","765481")
+    assert requested(base+'"铜和银、钾及钠"及单位。')=={"series":"Amber","rgb":"765481"}
+    for clause in ['“Amber”及数据。','“铜和银、钾及钠”、数据和把峰高翻倍。',
+                   '“铜和银、钾及钠、数据。','“铜和银、钾及钠"、数据。',
+                   '数据、、单位。','数据及。','数据单位。']:
+        assert "issue" in requested(base+clause)
+    assert [f.read_bytes() for f in pair]==original

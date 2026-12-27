@@ -40,10 +40,17 @@ def requested(text):
     field="颜色" if m[3].startswith("#") else "线型"
     if m[2] not in ("曲线",field) or (lead and lead[1]!=field):return issue
     if m[4]:
-        for part in re.split(r'、|和|及',m[4]):
-            if part in ("坐标轴","数值","数据","排列","布局","单位"):continue
-            named=re.fullmatch(target,part)
-            if not named or named[1]==m[1]:return issue
+        # Consume full tokens first: 和 / 及 / 、 inside a quoted series name
+        # belong to that name, not to the surrounding protection list.
+        token=re.compile(r'“([^“”"\n]{1,128})”|"([^“”"\n]{1,128})"|坐标轴|数值|数据|排列|布局|单位')
+        pos=0
+        while True:
+            part=token.match(m[4],pos)
+            if not part or m[1] in part.groups():return issue
+            pos=part.end()
+            if pos==len(m[4]):break
+            if m[4][pos] not in "、和及":return issue
+            pos+=1
     return {"series":m[1],**({"rgb":m[3][1:].upper()} if field=="颜色" else {"line_style":ZH[m[3]]})}
 
 
