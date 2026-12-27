@@ -74,13 +74,51 @@ def bounds(shape,page):
     return [x,y,w,h]
 
 
+def _layout_page(path):
+    """Open only the OPC directory chain and the reference page, never its related artwork/data."""
+    from zipfile import ZipFile
+    from pptx.opc.constants import CONTENT_TYPE as CT, RELATIONSHIP_TYPE as RT
+    from pptx.opc.packuri import CONTENT_TYPES_URI, PACKAGE_URI, PackURI
+    from pptx.oxml import parse_xml
+    from pptx.slide import Slide
+    with ZipFile(path) as z:
+        if len(z.namelist())!=len(set(z.namelist())):raise ValueError('Ambiguous reference PPTX members')
+        def read(uri):
+            try:return parse_xml(z.read(uri.membername))
+            except (KeyError,E.XMLSyntaxError) as e:raise ValueError('Missing or malformed reference XML: '+str(uri)) from e
+        types=read(CONTENT_TYPES_URI);ct='{http://schemas.openxmlformats.org/package/2006/content-types}'
+        def content(uri):
+            overrides=[n.get('ContentType') for n in types.findall(ct+'Override') if n.get('PartName','').lower()==uri.lower()]
+            return overrides or [n.get('ContentType') for n in types.findall(ct+'Default') if n.get('Extension','').lower()==uri.ext.lower()]
+        rel='{http://schemas.openxmlformats.org/package/2006/relationships}'
+        def target(owner,kind,rid=None):
+            table=read(owner.rels_uri);rels=table.findall(rel+'Relationship')
+            if table.tag!=rel+'Relationships' or len({n.get('Id') for n in rels})!=len(rels):
+                raise ValueError('Invalid or ambiguous reference relationships')
+            match=[n for n in rels if n.get('Type')==kind and (rid is None or n.get('Id')==rid)]
+            if len(match)!=1 or not match[0].get('Id') or not match[0].get('Target') or match[0].get('TargetMode','Internal')!='Internal':
+                raise ValueError('Expected one local reference presentation/page relationship')
+            return PackURI.from_rel_ref(owner.baseURI,match[0].get('Target'))
+        main=target(PACKAGE_URI,RT.OFFICE_DOCUMENT)
+        if types.tag!=ct+'Types' or content(main) not in ([CT.PML_PRESENTATION_MAIN],[CT.PML_PRES_MACRO_MAIN]):
+            raise ValueError('Invalid reference PowerPoint content type')
+        pres=read(main);pages=pres.findall(P+'sldIdLst/'+P+'sldId')
+        rid=pages[0].get('{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id') if len(pages)==1 else None
+        if pres.tag!=P+'presentation' or not rid or len(pres.findall(P+'sldSz'))!=1:
+            raise ValueError('Reference must contain exactly one explicit, visible layout page with dimensions')
+        part=target(main,RT.SLIDE,rid)
+        if content(part)!=[CT.PML_SLIDE]:raise ValueError('Expected a native reference slide content type')
+        slide=read(part)
+        if slide.tag!=P+'sld' or len(slide.findall(P+'cSld/'+P+'spTree'))!=1:raise ValueError('Invalid native reference page')
+        try:page=[int(pres.sldSz.get(k,'')) for k in ('cx','cy')]
+        except ValueError as e:raise ValueError('Invalid reference page dimensions') from e
+    # Use the same python-pptx shape factory and whitespace normalization as
+    # the full loader. Bounds and label markup need no SlidePart/relationships.
+    return Slide(slide,None),page
+
+
 def extract(path,spec,with_labels):
-    from pptx import Presentation
-    from pptx.exc import PackageNotFoundError
-    try:prs=Presentation(path)
-    except PackageNotFoundError as err:raise ValueError('Invalid reference PPTX package') from err
-    if len(prs.slides)!=1:raise ValueError('Reference must contain exactly one explicit, visible layout page')
-    slide=prs.slides[0];page=[int(prs.slide_width),int(prs.slide_height)]
+    slide,page=_layout_page(path)
     if min(page)<25*36000 or max(page)>560*36000 or slide._element.get('show','1') not in ('true','1'):
         raise ValueError('Invalid or hidden reference layout page')
     slots={};bodies={};ids={};textboxes={};keys=[k for k,n in spec['donors']]

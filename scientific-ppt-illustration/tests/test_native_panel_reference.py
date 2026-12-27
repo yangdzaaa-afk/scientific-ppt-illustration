@@ -99,3 +99,49 @@ def test_chart_scaling_never_touches_numeric_series_data_or_percentage_layout():
  assert scale_explicit_paint(root,1.6)=={'marker_size':1,'line_width':1,'font_size':1}
  assert root.find('.//{'+chart+'}v').text=='10.25' and root.find('.//{'+chart+'}size').get('val')=='8'
  with pytest.raises(ValueError):scale_explicit_paint(root,.01)
+
+
+def test_layout_binding_does_not_inflate_unrequested_template_assets(tmp_path,monkeypatch):
+    paths=source(tmp_path);template=paths[1];prs=Presentation(template)
+    slide=prs.slides[0];data=CategoryChartData();data.categories=['p','q'];data.add_series('Excluded data',[9.1,7.3])
+    slide.shapes.add_chart(XL_CHART_TYPE.LINE,Mm(4),Mm(124),Mm(54),Mm(29),data)
+    slide.notes_slide.notes_text_frame.text='Do not use reference notes'
+    prs.save(template)
+    spec=request(Q,paths)['reference_layout']
+    reads=[];original=ZipFile.read
+    def observed(archive,name,*args):
+        blob=original(archive,name,*args)
+        if archive.filename==str(template):reads.append(name)
+        return blob
+    monkeypatch.setattr(ZipFile,'read',observed)
+    bound,_=extract(template,spec,True)
+    assert bound['labels']['b']['text']=='b'
+    assert set(reads)=={'[Content_Types].xml','_rels/.rels','ppt/presentation.xml',
+                       'ppt/_rels/presentation.xml.rels','ppt/slides/slide1.xml'}
+
+
+@pytest.mark.parametrize('mode',['renamed','wrong-content','external','ambiguous','missing-part'])
+def test_layout_binding_follows_only_unique_typed_local_page(tmp_path,mode):
+    paths=source(tmp_path);src=paths[1];spec=request(Q,paths)['reference_layout']
+    expected=extract(src,spec,True)[0]
+    out=tmp_path/'other.pptx';part='ppt/slides/slide1.xml';other='ppt/slides/real-layout.xml'
+    with ZipFile(src) as z,ZipFile(out,'w') as zz:
+        for n in z.namelist():
+            raw=z.read(n)
+            if n=='ppt/_rels/presentation.xml.rels':
+                el=E.fromstring(raw);rel=next(r for r in el if r.get('Type').endswith('/slide'))
+                if mode=='renamed':rel.set('Target','/ppt/slides/real-layout.xml')
+                if mode=='external':rel.set('TargetMode','External')
+                if mode=='ambiguous':el.append(deepcopy(rel))
+                raw=E.tostring(el)
+            if n=='[Content_Types].xml':
+                el=E.fromstring(raw);rec=next(x for x in el if x.get('PartName')=='/'+part)
+                if mode=='wrong-content':rec.set('ContentType','application/xml')
+                if mode=='renamed':rec.set('PartName','/'+other)
+                raw=E.tostring(el)
+            if n==part and mode=='missing-part':continue
+            zz.writestr(other if n==part and mode=='renamed' else n,raw)
+    if mode=='renamed':
+        actual=extract(out,spec,True)[0];assert actual=={**expected,'template':out.name}
+    else:
+        with pytest.raises(ValueError):extract(out,spec,True)
