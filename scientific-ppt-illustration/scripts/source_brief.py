@@ -286,6 +286,13 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 receipt["input_issue"] = args["source_role_issue"]
             receipt["delivery_boundary"] = ("Group membership and the saved worksheet/legend are not verified by discovery. "
                 "Private Windows OriginPro must inspect the selected group and reopen the new OPJU; no PPT or OLE write-back.")
+            from route_support import origin_group_palette_intent
+            if (origin_group_palette_intent(plan.get("source_request", plan["request"])) or {}).get("scope")=="one_group_member":
+                parameters={"selection":"one group member requested; not bound"}
+                receipt.update(required_inputs=["verify the member and existing color-increment list in Origin"],
+                    executor="not bound",run_output="none; no member edit is bound",
+                    delivery_boundary="No whole-group palette or individual color override will run for this request.")
+                if not path:receipt.pop("input_issue",None)
         elif mode=="analysis_jobs_prepare":
             parameters = args.get("analysis_jobs",{})
             receipt.update(source_sha256=digest,delivery_boundary="Only numerical results, derived tables and reusable request.json; no Origin project, native Office graphic or manuscript has been created.")
@@ -308,6 +315,7 @@ def describe_binding(mode, plan, args, *, inspect_content):
                     raise ValueError("The grouped Origin table changed during inspection")
                 receipt.update(source_sha256=digest,table=group["table"])
                 parameters={"panel":group["panel"],"series_in_source_order":group["table"]["columns"][1:]}
+                if "declared_series_count" in group:parameters["declared_series_count"]=group["declared_series_count"]
                 if group.get("xps"):
                     parameters["xps"] = {k: group["xps"][k] for k in (
                         "region", "source_reference_eV", "measured_column", "supplied_envelope", "intensity", "boundary")}

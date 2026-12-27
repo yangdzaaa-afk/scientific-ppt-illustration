@@ -2448,9 +2448,36 @@ def _unresolved_origin_palette(text, token):
     return False
 
 
+def _selected_origin_group_color(text):
+    """Refusal only: a color for one group member is not an ordered palette or a per-plot override."""
+    # A quoted label may identify a member, but text inside it is never an action.
+    if not re.search(r"origin(?:pro)?|opju?", text, re.I):return False
+    plain = re.sub(r"\x00+", "<label>", unquoted_text(text))
+    if not (re.search(r"origin(?:pro)?|opju?", plain, re.I) and re.search(
+            r"(?:曲线|折线|谱线)组|组(?:内|中|里|的)?(?:曲线|折线|谱线)|组内", plain)):
+        return False
+    which = (r"第[一二两三四五六七八九十0-9]+条|(?:选中|选定|指定)的(?:那条|这条)?(?:曲线|谱线|折线)|"
+             r"(?:只|仅)(?:把|将|改|调|设置)?(?:系列|曲线|折线|谱线)?<label>|"
+             r"(?:其中|组内|组中|组里)(?:的)?(?:系列|曲线|折线|谱线)?(?:名为)?<label>|"
+             r"(?:系列|曲线|折线|谱线)(?:名为)?<label>")
+    style = r"(?:颜色|线色|配色)"
+    action = (r"(?:改|调|设|换).{0,12}(?:#[0-9a-fA-F]{6}|颜色|线色|配色|[红橙黄绿青蓝紫黑白灰粉]色)"
+              r"|" + style + r"(?:请|单独|从原色)?(?:改|调|设|换)")
+    clauses = re.split(r"[,;。!?]", re.sub(r"\s+", "", plain))
+    for i, clause in enumerate(clauses):
+        if not re.search(which, clause):
+            continue
+        if re.search(action, clause) or (i+1 < len(clauses) and re.match(style + r"(?:改|调|设|换)", clauses[i+1])):
+            return True
+    return False
+
+
 def origin_group_palette_intent(request: str):
     """A stated group color list is authoritative, even if a second file is supplied."""
     text = unicodedata.normalize("NFKC", request).strip()
+    if _selected_origin_group_color(text):
+        return {"scope":"one_group_member", "issue": "只改组内一条曲线不等于替换整组色表，也不授权把某条曲线颜色写死。"
+                         "请在 Origin 核对该成员与当前组颜色递增表；此请求不会应用附带的样式补丁。"}
     token = r"#[0-9a-fA-F]{6}"
     colors = rf"{token}(?:\s*[,、/，]\s*{token})+"
     core = (r"(?:请\s*)?(?:(?:帮我|给我)\s*)?(?:把|将)?\s*(?:(?:已有|已保存|保存好)的?\s*)?"
@@ -2491,13 +2518,21 @@ def _group_ppt_delivery(text):
     return ",".join(c for i,c in enumerate(clauses) if i!=hits[0] and not re.fullmatch(keep+"|"+reopen,c.strip(),re.I)),True
 
 
+_EDITABLE_GROUP = re.compile(r"(?:做|建)成一个可编辑的(?:原生曲线)?组")
+_LATER_PALETTE = re.compile(r"(?:创建|建好)后(?:可以|能)整组换色")
+_CURVE_COUNT = re.compile(r"(?<![第0-9一二两三四五六七八九十])([1-9][0-9]?|[两一二三四五六七八九])条(?=(?:原生分组)?(?:曲线|折线))")
+
+
 def origin_group_build_intent(request):
     """An explicit request to build grouped raw-data lines, not edit an OPJU or its lens."""
     text = unicodedata.normalize("NFKC", request).casefold()
+    if not re.search(r"绘制|绘图|叠绘|画图|新建|创建|建成", text) and _selected_origin_group_color(text):
+        return False  # a selected member of an existing group is not a new raw-data plot
     from polarization_group import draw_intent
     if re.search(r"origin|opju",text) and draw_intent(text):return True
     return (bool(re.search(r"origin|opju", text)) and
-            (bool(re.search(r"原生分组|曲线原生组|曲线组内|组内批量(?:换|改|调)色|原生曲线组|原生折线组", text)) or
+            (("同一坐标轴" in text and _EDITABLE_GROUP.search(text) and _LATER_PALETTE.search(text)) or
+             bool(re.search(r"原生分组|曲线原生组|曲线组内|组内批量(?:换|改|调)色|原生曲线组|原生折线组", text)) or
              (_group_ppt_delivery(text)[1] and re.search(r"绘制|画(?:一组|多条)|叠绘",text) and re.search(r"按组批量(?:换|调|改)色",text))) and
             not re.search(r"不要|无需|禁止|(?<!分)别|不分组|不用|不想|不必|只读|放大|取样圈|缩放|inset|zoom", text))
 
@@ -2633,10 +2668,20 @@ def grouped_raw_request(request, source):
     if not mapping:
         return {"missing": "请明确“第一列为 X，其余列为 Y”，或按实际列定义单个 panel 规格。" + guidance}
     rest = rest[:mapping.start()] + rest[mapping.end():]
+    # A count is a constraint, not filler. Keep extra Y columns from becoming
+    # undeclared group members when ordinary wording names two (or more) curves.
+    counts = _CURVE_COUNT.findall(rest)
+    if len(counts)>1:return {"missing":"请只指定一个原生曲线组及其成员数。"}
+    count=None
+    if counts:
+        n=counts[0];count=int(n) if n.isdigit() else "一二三四五六七八九".index(n.replace("两","二"))+1
+        rest=_CURVE_COUNT.sub("",rest,count=1)
+    rest = _EDITABLE_GROUP.sub("原生曲线组", _LATER_PALETTE.sub("组内批量换色", rest))
     # Any additional scientific transformation or other unbound action must not
     # disappear merely because its sentence also mentions native curve groups.
     rest = re.sub(r"[\s,。;:、.!]+", "", rest.casefold())
-    words = ("同一张图上", "同一张图", "同一图框", "同一个图框", "同一个图层", "同一图层", "原生曲线组",
+    words = ("放在同一坐标轴上", "同一坐标轴上",
+             "同一张图上", "同一张图", "同一图框", "同一个图框", "同一个图层", "同一图层", "原生曲线组",
              "原生折线组", "原生分组", "曲线原生组", "组内", "成组", "批量换色", "批量调色", "批量改色",
              "originpro", "origin", "opju", "xlsx", "csv", "tsv", "txt", "数据表", "这份", "这个",
              "绘制", "叠绘", "叠加", "绘图", "画图", "作图", "画出", "生成", "新建", "创建", "修改配色",
@@ -2652,10 +2697,13 @@ def grouped_raw_request(request, source):
         return {"missing": "原始表无法作为共享 X 数值表读取：" + str(exc)}
     if values.shape[1] < 3 or len(set(headers)) != len(headers):
         return {"missing": "原生组需要一列 X、至少两列 Y 和各不相同的表头。"}
+    if count is not None and len(headers)-1!=count:
+        return {"missing":f"要求 {count} 条曲线，但源表有 {len(headers)-1} 个 Y 列；请明确成员，不自动增减。"}
     from hashlib import sha256
     result={"panel":{"kind":"line","group_curves":"require","axes":[headers[0],title],**sheet},
             "table":{**sheet,"columns":headers,"rows":len(values),
                      "numbers_sha256":sha256(values.astype("<f8").tobytes()).hexdigest()}}
+    if count is not None:result["declared_series_count"]=count
     if colors is not None:
         if len(colors)!=len(headers)-1:return {"missing":"组内色序与实际 Y 列数不一致；每条原始系列需要一个确切 #RRGGBB，不循环补色。"}
         result["panel"]["colors"]=colors

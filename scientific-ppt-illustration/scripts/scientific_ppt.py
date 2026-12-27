@@ -2379,7 +2379,7 @@ def main(argv=None):
         if routed is None or mesh_edge_request(args.request) or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "xrd_candidate_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
             routed = {**source_plan["route"], "matches": source_plan["capabilities"]}
-        elif single_lint or {"declared_method_flow", "ordered_group_palette", "saved_group_width", "group_width_needs_review"}.intersection(routed.get("matched_triggers", ())):
+        elif single_lint or {"declared_method_flow", "ordered_group_palette", "group_palette_needs_review", "saved_group_width", "group_width_needs_review"}.intersection(routed.get("matched_triggers", ())):
             # No attachments: the established binders consume only this complete
             # request. Keep the accepted route, not a second catalog/file search.
             source_plan = {"request":args.request, "sources":[], "route":routed,
