@@ -17,8 +17,8 @@ BOUNDARY = "One arithmetic mean of exact matching rows in original column units.
 HELP = "Specify one exact quoted text condition, one quoted measurement and either numeric stdout or a CSV summary; no other operation."
 QUOTE = re.compile(r'“([^”\n]{1,120})”|"([^"\n]{1,120})"')
 CLAUSE = re.compile(r"(?:请)?(?:只取|仅取|只选|筛选)(?:工作表@中)?@列(?:等于|为)@的行[,，](?:计算|求)@列的(?:算术)?平均值[；;,，](只(?:给|输出)(?:一个|一张)?CSV汇总表|只报告数值)[,，]不画图[。.]?", re.I)
-GROUP_BOUNDARY = "Two named conditions in requested order; mean as a native column chart and n, mean and sample SD (n−1) as an editable table. No error bars, Origin, external workbook or sidecar."
-GROUP_HELP = "For this one-slide delivery name two literal text conditions and one measurement; ask for mean columns and n, mean and sample SD in a table. Error bars, line charts or other operations are not bound."
+GROUP_BOUNDARY = "Two named conditions in requested order; mean as a native column chart and n, mean and sample SD (n−1) as an editable table. Optional explicitly requested sample-SD error bars in the same native chart; no Origin, external workbook or sidecar."
+GROUP_HELP = "For this one-slide delivery name two literal text conditions and one measurement; ask for mean columns and n, mean and sample SD in a table. Explicitly choose no error bars or sample-SD error bars; line charts or other operations are not bound."
 _GROUP_PREFIX = r"(?:请)?按(?:工作表@中)?@列分别(?:统计|计算)@(?:和|与)@两组@的"
 _MEAN = r"(?:均值|(?:算术)?平均值)"
 _SD = r"(?:样本标准差|样本SD)"
@@ -27,7 +27,9 @@ _SLIDE = r"(?:仅|只)(?:输出|要)一页(?:原生)?可编辑(?:PPTX?|PowerPoin
 _CHART = rf"(?:用柱状图(?:对比|比较){_MEAN}|柱状图只画{_MEAN})"
 _TABLE = rf"(?:在)?图下(?:用)?(?:可编辑)?表格(?:列出|列明)(?:各|每)组(?:的)?n[、,，]{_MEAN}和{_SD}"
 _NO_BARS = r"(?:不画|不要)误差棒"
-_GROUP = re.compile(_GROUP_PREFIX+rf"{_MEAN}和{_SD}{_SEP}(?:{_SLIDE}{_SEP}{_CHART}{_SEP}{_TABLE}{_SEP}{_NO_BARS}|{_CHART}{_SEP}{_TABLE}{_SEP}{_NO_BARS}{_SEP}{_SLIDE})[。.]?",re.I)
+_SD_BARS = rf"(?:添加|画|绘制|加上)(?:{_SD})误差棒"
+_BARS = rf"(?:{_NO_BARS}|{_SD_BARS})"
+_GROUP = re.compile(_GROUP_PREFIX+rf"{_MEAN}和{_SD}{_SEP}(?:{_SLIDE}{_SEP}{_CHART}{_SEP}{_TABLE}{_SEP}{_BARS}|{_CHART}{_SEP}{_TABLE}{_SEP}{_BARS}{_SEP}{_SLIDE})[。.]?",re.I)
 LIMIT = 20_000
 DECIMAL = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
@@ -47,7 +49,7 @@ def requested(text):
             return {"issue":GROUP_HELP}
         sheet, (column,first,second,measure) = (labels[0],labels[1:]) if len(labels)==5 else (None,labels)
         if first.strip()==second.strip() or column==measure:return {"issue":GROUP_HELP}
-        return dict(sheet=sheet,condition_column=column,conditions=[first,second],measurement_column=measure,delivery="pptx")
+        return dict(sheet=sheet,condition_column=column,conditions=[first,second],measurement_column=measure,delivery="pptx",error_bars=bool(re.search(_SD_BARS,grammar,re.I)))
     if not re.match(r"(?:请)?(?:只取|仅取|只选|筛选)(?:工作表@中)?@列(?:等于|为)@的行", grammar):
         return None
     m = CLAUSE.fullmatch(grammar)

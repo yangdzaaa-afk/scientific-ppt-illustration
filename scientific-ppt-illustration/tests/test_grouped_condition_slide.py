@@ -129,3 +129,29 @@ def test_no_substitutions_or_noop_deliveries(tmp_path):
     assert r['status']=='failed' and 'two measured rows' in str(r['errors']) and not out.exists()
     out.write_bytes(b'existing')
     assert cli(Q,'--source',p,'--output',out,'--execute')['status']=='needs_input' and out.read_bytes()==b'existing'
+
+@pytest.mark.parametrize('excel',[False,True])
+def test_explicit_sample_sd_bars_bind_native_workbook_and_cache(tmp_path,excel):
+    p=source(tmp_path,excel);old=h(p);out=tmp_path/'errors.pptx'
+    q=Q.replace('不画误差棒','添加样本标准差误差棒')
+    if excel:q=q.replace('按“Batch”','按工作表“实测 第二组”中“Batch”')
+    r=cli(q,'--source',p,'--output',out,'--execute')
+    assert r['status']=='succeeded' and h(p)==old
+    report=r['result']['metadata']['report'];assert report['verification']['error_bars']
+    chart=Presentation(out).slides[0].shapes[0].chart
+    assert chart.chart_title.text_frame.text=='Mean ± sample SD'
+    with ZipFile(out) as z:
+        xml=ET.fromstring(z.read('ppt/charts/chart1.xml'))
+        embed=next(n for n in z.namelist() if n.startswith('ppt/embeddings/'))
+        book=load_workbook(BytesIO(z.read(embed)))
+        rows=list(book.active.values);book.close()
+    expected=[g['sample_sd'] for g in report['group_summaries']]
+    assert [row[0] for row in rows[1:]]==['01','1']
+    assert rows[0][2]=='Sample SD (n−1): Potential (V)'
+    assert [row[2] for row in rows[1:]]==pytest.approx(expected)
+    err=xml.find('.//'+C+'errBars')
+    assert err.find(C+'errValType').get('val')=='cust'
+    for side in ('plus','minus'):
+        ref=err.find(C+side+'/'+C+'numRef')
+        assert ref.findtext(C+'f')=='Sheet1!$C$2:$C$3'
+        assert [float(p.findtext(C+'v')) for p in ref.findall('.//'+C+'pt')]==pytest.approx(expected)

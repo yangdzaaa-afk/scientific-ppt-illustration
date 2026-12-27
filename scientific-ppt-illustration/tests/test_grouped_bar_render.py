@@ -55,3 +55,43 @@ def test_rendered_signed_columns_and_one_sided_zero_baseline(tmp_path):
                    check=True,capture_output=True,timeout=120)
     for name,values in sets.items():
         measured_bars(out/(name+'.pdf'),values)
+
+def test_rendered_custom_sd_caps_are_not_clipped_and_match_source(tmp_path):
+    exe=shutil.which('soffice') or shutil.which('libreoffice')
+    if not exe:pytest.skip('optional host-free LibreOffice renderer not installed')
+    fitz=pytest.importorskip('fitz')
+    import statistics
+    sets={'positive':((12,16,18),(4,7,5)), 'signed':((-3,1,2),(-8,-5,-4))}
+    q=Q.replace('不画误差棒','添加样本标准差误差棒')
+    decks=[];out=tmp_path/'pdf';out.mkdir()
+    for name,groups in sets.items():
+        src=tmp_path/(name+'.csv');deck=tmp_path/(name+'.pptx')
+        src.write_text('Condition,Voltage (V)\n'+''.join(f'{g},{v}\n' for g,values in zip('ab',groups) for v in values))
+        ret=subprocess.run([sys.executable,str(SCRIPTS/'scientific_ppt.py'),'--brief','--request',q,'--source',str(src),'--execute','--output',str(deck)],capture_output=True,check=True)
+        assert json.loads(ret.stdout)['status']=='succeeded'
+        decks.append(str(deck))
+    subprocess.run([exe,'-env:UserInstallation='+(tmp_path/'profile').as_uri(),'--headless','--convert-to','pdf','--outdir',str(out),*decks],
+                   check=True,capture_output=True,timeout=120)
+    for name,groups in sets.items():
+        with fitz.open(out/(name+'.pdf')) as doc:
+            page=doc[0]
+            ticks=[(float(w[4].replace('−','-')),(w[1]+w[3])/2) for w in page.get_text('words')
+                   if w[2]<page.rect.width*.22 and w[3]<page.rect.height*.6
+                   and re.fullmatch(r'[+−-]?\d+(?:\.\d+)?',w[4])]
+            assert len(ticks)>=3 and any(v==0 for v,_ in ticks)
+            fit=linear_regression(*zip(*ticks));assert fit.slope<0
+            assert max(abs(y-(fit.slope*v+fit.intercept)) for v,y in ticks)<1.5
+            # Custom error stems are vertical black paths at the category centres.
+            stems=sorted((d['rect'] for d in page.get_drawings() if d['type']=='s'
+                          and d['color']==(0.,0.,0.) and d['rect'].width<.1
+                          and d['rect'].height>4 and page.rect.width*.25<d['rect'].x0<page.rect.width*.75
+                          and d['rect'].y1<page.rect.height*.6),key=lambda r:r.x0)
+            assert len(stems)==2
+            for stem,values in zip(stems,groups,strict=True):
+                mean,sd=statistics.mean(values),statistics.stdev(values)
+                assert abs(stem.y0-(fit.slope*(mean+sd)+fit.intercept))<1.5
+                assert abs(stem.y1-(fit.slope*(mean-sd)+fit.intercept))<1.5
+                for y in (stem.y0,stem.y1):
+                    assert any(abs(d['rect'].y0-y)<.15 and abs(d['rect'].y1-y)<.15
+                               and d['rect'].x0<stem.x0<d['rect'].x1 and 2<d['rect'].width<12
+                               for d in page.get_drawings())
