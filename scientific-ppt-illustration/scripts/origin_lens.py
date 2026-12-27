@@ -855,6 +855,14 @@ def magnify_from_data(source, output, *, technique="XANES", question=None, spec=
                 "driving_pair": (found.get("difference") or {}).get("driving_pair"),
             }
         analysis = zoom.get("analysis")
+        if len(series)==1 and ((analysis or {}).get("edge") or {}).get("feature_review"):
+            extra["derivative_feature_eV"]=extra["edge"];extra["edge"]=None
+            extra["main_edge_assignment"]="unassigned"
+        elif len(series)>1 and (found.get("edges") or {}).get("feature_reviews"):
+            extra["derivative_features_eV"]=dict(found["edges"]["derivative_feature_energy_eV"])
+            extra["edges"]={n:(None if n in found["edges"]["feature_reviews"] else v) for n,v in edge_map.items()}
+            extra["edge"]=extra["edges"].get(names[0]);extra["main_edge_assignment"]="unassigned"
+            extra["derivative_feature_shift_vs_reference"]=found["edges"]["derivative_feature_shift_vs_reference"]
         region = list(zoom["lens_region"])
         if refs:
             # Expose both baselines explicitly: the algorithm also computes inter-sample
@@ -863,12 +871,16 @@ def magnify_from_data(source, output, *, technique="XANES", question=None, spec=
             if len(series) == 1:
                 comparison = analysis["comparisons"][0]
                 extra["edge_shift_vs_reference"] = {names[0]: comparison["edge_shift_eV"]}
+                if comparison["edge_shift_eV"] is None:
+                    extra["derivative_feature_shift_vs_reference"]={names[0]:comparison["derivative_feature_shift_eV"]}
             else:
                 extra["intersample_edge_reference"] = found["edges"]["reference"]
                 extra["intersample_edge_shifts"] = found["edges"]["shift_vs_reference"]
                 extra["edge_shift_vs_reference"] = {
                     n: comparison["edge_shift_eV"] for n, comparison in found["foils"][0]["samples"].items()
                 }
+                if any(v is None for v in extra["edge_shift_vs_reference"].values()):
+                    extra["derivative_feature_shift_vs_reference"]={n:c["derivative_feature_shift_eV"] for n,c in found["foils"][0]["samples"].items()}
         elif len(series) > 1:
             extra["edge_shift_reference"] = found["edges"]["reference"]
         mapping.update({

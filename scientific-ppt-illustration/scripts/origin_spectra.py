@@ -1379,6 +1379,90 @@ def _reference_list(reference):
     raise ValueError("reference must be (x, y), (name, x, y) or a list of them")
 
 
+class XanesUnsupportedEdge(ValueError):
+    """A reproducible numerical observation is possible, not an interpolated physical edge."""
+    def __init__(self,message,**evidence):
+        super().__init__(message)
+        self.evidence=evidence
+
+
+def _isolated_energy_gaps(x):
+    """Question an isolated step >12 times *both* neighboring local step medians.
+    This does not split variable-step scans or assert what happened in the gap.
+    """
+    d=np.diff(x)
+    if len(d)<7:return []
+    # Preselect against the immediate neighbors; check two local three-step medians.
+    pos=np.nonzero((d[3:-3]>12*d[2:-4])&(d[3:-3]>12*d[4:-2]))[0]+3
+    return [(int(i),float(x[i]),float(x[i+1])) for i in pos
+            if d[i]>12*max(float(np.median(d[i-3:i])),float(np.median(d[i+1:i+4])))]
+
+
+def _reject_xanes_gap(low,high):
+    raise XanesUnsupportedEdge(f"No measured energies between {low:g} and {high:g} eV; "
+        "do not interpolate a unique edge or a complete rise through this gap.",
+        status="unsampled_energy_interval",sampled_bracket_eV=[low,high],main_edge_assignment="unassigned")
+
+
+def _reversing_rise_review(x, y, derivative, candidates, first_onset, first_end, near_end, sigma_y,
+                           cross_left, cross_right):
+    """Conservative display warning, not edge assignment or a model for oxidation state.
+
+    Use the current smoothed signal, measured noise and the existing 10%-of-local-slope
+    definition for each rise. A resolved early maximum must give back at least two
+    thirds of its excursion, then another broader rise must stay high in two sampled
+    intervals. No extrapolation, interpolation through data gaps or element-specific E0.
+    """
+    if len(candidates)<2:return None
+    first=candidates[0];i=first["sample_index"];first_width=first_end-first_onset
+    if first_width<=0:return None
+
+    def band(a,b):
+        if b<=a or a<x[0] or b>x[-1]:return None
+        idx=np.flatnonzero((x>=a)&(x<=b))
+        if len(idx)<3:return None
+        # Reject poorly sampled support, including a large internal gap.
+        if np.max(np.diff(np.r_[a,x[idx],b]))>.45*(b-a):return None
+        return float(np.median(y[idx])),float(np.percentile(y[idx],25))
+
+    before=band(first_onset-first_width,first_onset)
+    if before is None:return None
+    baseline=before[0]; noise_floor=max(8*float(sigma_y),1e-12)
+    results=[]
+    for c in sorted(candidates[1:],key=lambda v:v["energy"]):
+        k=c["sample_index"]
+        if not first_end<c["energy"]<near_end or derivative[k]<.12*derivative[i]:continue
+        level=.1*derivative[k]
+        lo,hi=cross_left(level,k),cross_right(level,k)
+        width=hi-lo
+        if lo<=first_end or width<1.5*first_width or hi+width>near_end:continue
+        j=int(np.searchsorted(x,lo));last=int(np.searchsorted(x,hi+width,side="right"))
+        if j<=i+2 or last<=j or np.max(np.diff(x[i:last]))>.45*min(first_width,width):continue
+        peak=i+int(np.argmax(y[i:j+1]))
+        valley=peak+int(np.argmin(y[peak:k+1]))
+        if valley<=peak+1:continue
+        excursion=float(y[peak]-baseline);fall=float(y[peak]-y[valley])
+        if excursion<noise_floor or fall<max(noise_floor,2*excursion/3):continue
+        bands=[(hi,hi+.5*width),(hi+.5*width,hi+width)]
+        support=[band(a,b) for a,b in bands]
+        if any(row is None for row in support):continue
+        floor=max(baseline+.5*excursion,float(y[valley])+.5*excursion)
+        if min(row[1] for row in support)<floor:continue
+        if any(abs(r["rise_bounds_eV"][0]-lo)<.03*width and abs(r["rise_bounds_eV"][1]-hi)<.03*width for r in results):continue
+        results.append({"rise_bounds_eV":[round(float(lo),4),round(float(hi),4)],
+                        "positive_derivative_features_eV":[v["energy"] for v in candidates if lo<=v["energy"]<=hi],
+                        "early_peak_eV":round(float(x[peak]),4),"return_eV":round(float(x[valley]),4),
+                        "early_excursion":round(excursion,6),"returned_fraction":round(fall/excursion,4),
+                        "post_checks_eV":[[round(float(a),4),round(float(b),4)] for a,b in bands],
+                        "post_check_lower_quartiles":[round(v[1],6) for v in support]})
+    if not results:return None
+    return {"decision":"review_multiple_rises","main_edge_assignment":"unassigned",
+            "strongest_derivative_eV":first["energy"],"first_rise_eV":[round(first_onset,4),round(first_end,4)],
+            "local_baseline_interval_eV":[round(first_onset-first_width,4),round(first_onset,4)],"local_baseline_median":round(baseline,6),
+            "signal_noise_floor_8sigma":round(noise_floor,7),"later_rises":results,
+            "scope":"A sharp rise reversed before a broader, sustained rise. These are observed feature candidates, not automatically assigned physical edges."}
+
+
 def analyze_xanes(x, y, spec=None, reference=None):
     """Analyse one XANES spectrum; optionally compare against reference spectra.
 
@@ -1418,7 +1502,7 @@ def analyze_xanes(x, y, spec=None, reference=None):
         sigma_d1 = max(_noise_sigma(d1), 1e-12)
     d1max = float(d1.max())
     if not d1max > 0 or not math.isfinite(d1max):
-        raise ValueError("No positive absorption-edge derivative; check the energy axis and spectrum")
+        raise XanesUnsupportedEdge("No positive absorption-edge derivative in the measured spectrum.",status="no_positive_derivative",main_edge_assignment="unassigned")
 
     cand, cprops = find_peaks(
         d1,
@@ -1427,7 +1511,7 @@ def analyze_xanes(x, y, spec=None, reference=None):
         distance=max(1, int(round(max(1.0, 0.0005 * span) / step))),
     )
     if cand.size == 0:
-        raise ValueError("No absorption-edge candidate in the first derivative")
+        raise XanesUnsupportedEdge("No resolved positive feature in the first derivative.",status="no_resolved_positive_derivative",main_edge_assignment="unassigned")
     order = np.argsort(d1[cand])[::-1]
     candidates = []
     for oi in order:
@@ -1471,6 +1555,12 @@ def analyze_xanes(x, y, spec=None, reference=None):
 
     onset = cross_left(thresh, e_idx)
     edge_end = cross_right(thresh, e_idx)
+    # A derivative/vertex reconstructed across a large, locally unsupported interval
+    # is not a measured energy. A remote gap does not invalidate an unrelated local rise.
+    for gi,lo,hi in _isolated_energy_gaps(xa):
+        if lo<edge_e<hi or (gi>=e_idx-max(2,win//2+1) and gi<=e_idx+max(2,win//2+1)
+                               and lo<edge_end and hi>onset):
+            _reject_xanes_gap(lo,hi)
     if not edge_end > onset:
         edge_end = min(float(xa[-1]), edge_e + max(1.0, 0.001 * span))
     near_width = _number(spec.get("near_edge_width", 50.0), 1.0, 500.0, "near_edge_width")
@@ -1481,11 +1571,16 @@ def analyze_xanes(x, y, spec=None, reference=None):
     pre_mask = xa <= onset
     pre_mean = float(np.mean(ya[pre_mask])) if pre_mask.any() else float(ya[0])
     post_mask = xa >= edge_end
-    post_median = float(np.median(ys[post_mask])) if post_mask.sum() >= 3 else float(ys[-1])
+    post_median = float(np.median(ya[post_mask])) if post_mask.any() else float(ya[-1])
     jump = float(post_median - pre_mean)
-    if not jump > 0:
-        jump = max(float(ys.max() - pre_mean), 1e-12)
-        post_median = pre_mean + jump
+    if jump<=max(8*sigma_ys,1e-12):
+        raise XanesUnsupportedEdge("No supported positive net step in the sampled pre-/post-regions. "
+            "The local derivative maximum is not a physical edge; do not normalize by an invented step.",
+            status="no_supported_positive_net_step",main_edge_assignment="unassigned",
+            local_derivative_feature_eV=edge_e,observed_pre_region_mean=pre_mean,
+            observed_post_region_median=post_median,observed_net_change=jump,
+            pre_region_eV=[float(xa[0]),float(onset)],post_region_eV=[float(edge_end),float(xa[-1])],
+            post_median_basis="median of the observed intensities in the stated post-region")
 
     # Near-edge features (white line and secondary peaks) from the smoothed trace.
     feat_thr = max(4.0 * sigma_ys, 0.02 * jump)
@@ -1617,7 +1712,7 @@ def analyze_xanes(x, y, spec=None, reference=None):
             "candidates": candidates,
             "method": "smoothed first derivative maximum; onset/end where the derivative crosses 10% of the peak",
         },
-        "edge_step": round(float(jump), 6),
+        "edge_step": round(float(jump), 6) or float(jump),
         "pre_edge_mean": round(float(pre_mean), 6),
         "post_edge_median": round(float(post_median), 6),
         "regions": {
@@ -1643,10 +1738,22 @@ def analyze_xanes(x, y, spec=None, reference=None):
         "comparisons": [],
         "review_required": True,
     }
+    review=_reversing_rise_review(xa,ys,d1,candidates,onset,edge_end,near_end,sigma_y,cross_left,cross_right)
+    analysis["edge"]["interpretation"]="Operational maximum of the smoothed first derivative, not a unique physical main-edge assignment or oxidation state."
+    if review is not None:
+        analysis["edge"]["feature_review"]=review
+        # Largest absorption peak after the derivative landmark is not necessarily a white line.
+        if analysis["white_line"] is not None:
+            analysis["local_maximum_candidate"]={**analysis["white_line"],"role":"local_maximum_candidate"}
+            analysis["white_line"]=None
+            for f in analysis["features"]:
+                if f["role"]=="white_line":f["role"]="local_maximum_candidate"
     core = analysis
 
     for ref_name, rx, ry in _reference_list(reference):
         rxa, rya, _ = _prepare_xy(rx, ry, minimum=20)
+        for _,low,high in _isolated_energy_gaps(xa)+_isolated_energy_gaps(rxa):
+            if high>max(xa[0],rxa[0]) and low<min(xa[-1],rxa[-1]):_reject_xanes_gap(low,high)
         sub_spec = {k: spec[k] for k in ("smoothing", "near_edge_width") if k in spec}
         ref_an = analyze_xanes(rxa, rya, sub_spec)
         lo = max(float(xa[0]), float(rxa[0]))
@@ -1714,7 +1821,11 @@ def analyze_xanes(x, y, spec=None, reference=None):
             "resampled": not same_grid,
             "edge_energy": core["edge"]["energy"],
             "reference_edge_energy": ref_an["edge"]["energy"],
-            "edge_shift_eV": round(float(core["edge"]["energy"] - ref_an["edge"]["energy"]), 4),
+            "derivative_feature_shift_eV":round(float(core["edge"]["energy"]-ref_an["edge"]["energy"]),4),
+            "shift_definition":"difference of operational derivative landmarks; not proof of homologous physical edges",
+            **({"reference_feature_review":ref_an["edge"]["feature_review"]} if ref_an["edge"].get("feature_review") else {}),
+            "edge_shift_eV": (None if core["edge"].get("feature_review") or ref_an["edge"].get("feature_review")
+                              else round(float(core["edge"]["energy"]-ref_an["edge"]["energy"]),4)),
             "white_line_shift_eV": round(float(wl_s["energy"] - wl_r["energy"]), 4)
             if wl_s and wl_r else None,
             "white_line_step_fraction_change": round(float(wl_s["step_fraction"] - wl_r["step_fraction"]), 4)
@@ -1785,6 +1896,15 @@ def xanes_zoom(x, y=None, spec=None, reference=None):
             f"window spans the pre-edge baseline, the full rise and the plateau right after it (pad {pad:.1f} eV)"
         )
         evidence = {"edge_energy": edge_e, "onset": onset, "steep_rise_end": edge_end}
+        reviews=[v for v in [edge.get("feature_review"),*[c.get("reference_feature_review") for c in analysis["comparisons"]]] if v]
+        if reviews:
+            evidence["derivative_feature_only_window_eV"]=[round(lo,4),round(hi,4)]
+            evidence["main_edge_assignment"]="unassigned"
+            lo=min(lo,min(v["first_rise_eV"][0] for v in reviews))
+            hi=max(hi,max(b["post_checks_eV"][-1][1] for v in reviews for b in v["later_rises"]))
+            reason=(f"Sample derivative maximum: {edge_e:.2f} eV. A sharp feature reverses before a later broader sustained rise in the sample or reference. "
+                    "The display includes both; neither is automatically assigned as the main absorption edge.")
+
     elif question == "white_line":
         if wl is None:
             raise ValueError("No near-edge maximum above the edge for a white-line zoom; "
@@ -2136,6 +2256,9 @@ def analyze_xanes_multi(names, spectra=None, spec=None, reference=None):
     same_grid = all(
         len(x) == len(xs[0]) and bool(np.allclose(x, xs[0], rtol=0, atol=1e-9)) for x in xs[1:]
     )
+    for axis in xs:
+        for _,low,high in _isolated_energy_gaps(axis):
+            if high>lo and low<hi:_reject_xanes_gap(low,high)
     if same_grid:
         grid = xs[0].copy()
         values = [y.copy() for y in ys]
@@ -2183,6 +2306,18 @@ def analyze_xanes_multi(names, spectra=None, spec=None, reference=None):
         "span_eV": round(max(edge_e.values()) - min(edge_e.values()), 4),
         "ordering": sorted(names, key=lambda n: (edge_e[n], names.index(n))),
     }
+
+    reviews={n:by_name[n]["edge"]["feature_review"] for n in names if "feature_review" in by_name[n]["edge"]}
+    if reviews:
+        edges["feature_reviews"]=reviews;edges["main_edge_assignment"]="unassigned"
+        edges["energy_definition"]="Strongest derivative features are not established as homologous main edges."
+        edges["derivative_feature_energy_eV"]=dict(edges["energy"])
+        edges["energy"]={n:(None if n in reviews else e) for n,e in edges["energy"].items()}
+        edges["derivative_feature_reference_eV"]=edges["reference_energy"];edges["reference_energy"]=None
+        edges["derivative_feature_span_eV"]=edges["span_eV"];edges["span_eV"]=None
+        edges["derivative_feature_shift_vs_reference"]=dict(edges["shift_vs_reference"])
+        edges["shift_vs_reference"]={n:None for n in names}
+        edges["derivative_feature_ordering"]=edges["ordering"];edges["ordering"]=[]
 
     # --- white lines --------------------------------------------------------
     wl = {n: by_name[n]["white_line"] for n in names}
@@ -2400,7 +2535,9 @@ def analyze_xanes_multi(names, spectra=None, spec=None, reference=None):
             j = int(np.argmax(np.abs(delta)))
             wl_s, wl_r = by_name[name]["white_line"], ref_an["white_line"]
             per[name] = {
-                "edge_shift_eV": round(edge_e[name] - ref_an["edge"]["energy"], 4),
+                "derivative_feature_shift_eV":round(edge_e[name]-ref_an["edge"]["energy"],4),
+                "edge_shift_eV":(None if reviews.get(name) or ref_an["edge"].get("feature_review")
+                                 else round(edge_e[name]-ref_an["edge"]["energy"],4)),
                 "white_line_shift_eV": round(wl_s["energy"] - wl_r["energy"], 4) if wl_s and wl_r else None,
                 "white_line_step_fraction_change": round(wl_s["step_fraction"] - wl_r["step_fraction"], 4)
                 if wl_s and wl_r else None,
@@ -2486,7 +2623,7 @@ def xanes_zoom_multi(names, spectra=None, spec=None, reference=None):
     xmin, xmax = (float(v) for v in analysis["grid"]["common_range"])
     step = float(analysis["grid"]["step"])
     span = xmax - xmin
-    edge_e, onsets, ends = edges["energy"], edges["onset"], edges["end"]
+    edge_e,onsets,ends=edges.get("derivative_feature_energy_eV",edges["energy"]),edges["onset"],edges["end"]
     min_onset = min(onsets.values())
     min_edge, max_edge = min(edge_e.values()), max(edge_e.values())
     max_end = max(ends.values())
@@ -2501,7 +2638,7 @@ def xanes_zoom_multi(names, spectra=None, spec=None, reference=None):
             question = "difference"
         elif wl_change >= XANES_MULTI_INFER["white_line_step_fraction_range"]:
             question = "white_line"
-        elif edges["span_eV"] >= XANES_MULTI_INFER["edge_span_eV"]:
+        elif edges.get("feature_reviews") or edges["span_eV"] >= XANES_MULTI_INFER["edge_span_eV"]:
             question = "edge_shift"
         elif any(g["role"] != "white_line" for g in feat_groups):
             question = "feature"
@@ -2516,7 +2653,7 @@ def xanes_zoom_multi(names, spectra=None, spec=None, reference=None):
         hi = max_end + max(pad, rise)
         reason = (
             f"edge positions of the {len(names)} samples span {min_edge:.2f}-{max_edge:.2f} eV "
-            f"(Delta = {edges['span_eV']:.2f} eV); window runs from the earliest onset ({min_onset:.2f} eV) "
+            f"(operational derivative span = {edges.get('derivative_feature_span_eV',edges['span_eV']):.2f} eV); window runs from the earliest onset ({min_onset:.2f} eV) "
             f"minus {pad:.1f} eV to the latest steep-rise end ({max_end:.2f} eV) plus {max(pad, rise):.1f} eV "
             "so every edge sits between its own pre-edge baseline and plateau"
         )
@@ -2528,6 +2665,12 @@ def xanes_zoom_multi(names, spectra=None, spec=None, reference=None):
             "onset": dict(onsets),
             "steep_rise_end": dict(ends),
         }
+        if reviews:=edges.get("feature_reviews"):
+            hi=max(hi,max(bnd[1] for v in reviews.values() for rise in v["later_rises"] for bnd in rise["post_checks_eV"]))
+            evidence.update(main_edge_assignment="unassigned",edge_energy=dict(edges["energy"]),
+                            derivative_feature_energy_eV=dict(edges["derivative_feature_energy_eV"]),derivative_feature_span_eV=edges["derivative_feature_span_eV"],
+                            derivative_feature_shift_vs_reference=dict(edges["derivative_feature_shift_vs_reference"]))
+            reason="The strongest derivative features and later sustained rises are both shown. An inter-sample main-edge shift is not assigned."
     elif question == "white_line":
         present = wls.get("present") or []
         if not present:
@@ -4259,6 +4402,7 @@ def raw_xanes_report_with_table(source, *, expected_sha256, energy_unit=None, de
         energy, *signals = table["columns"]
         step = 1 if energy[0] < energy[-1] else -1
         x = np.asarray(energy)[::step] * factor
+        questionable={n:(lo,hi) for n,lo,hi in _isolated_energy_gaps(x)}
         results = []
         for name, values in zip(table["header"][1:], signals, strict=True):
             y = np.asarray(values)[::step]
@@ -4270,6 +4414,8 @@ def raw_xanes_report_with_table(source, *, expected_sha256, energy_unit=None, de
             for i, j in zip(nz, nz[1:]):
                 if (y[i] < .5) == (y[j] < .5):
                     continue
+                if j==i+1 and i in questionable:
+                    _reject_xanes_gap(*questionable[i])
                 energy_at_level = (x[i+1] if j-i == 2 else
                                    x[i] + (.5-y[i])*(x[j]-x[i])/(y[j]-y[i]))
                 events.append(dict(direction="up" if y[i]<.5 else "down",
@@ -4288,13 +4434,24 @@ def raw_xanes_report_with_table(source, *, expected_sha256, energy_unit=None, de
                     review_required=True), table
     x_name, y_name = table["header"]
     xs, ys = table["columns"]
-    result = xanes_zoom(np.asarray(xs) * factor, ys, {"question": question})
+    try:
+        result=xanes_zoom(np.asarray(xs)*factor,ys,{"question":question})
+    except XanesUnsupportedEdge as exc:
+        if sha256(source.read_bytes()).hexdigest()!=expected_sha256:raise ValueError("Source changed during analysis")
+        return {"scope":"numerical_report_only","question":question,"source":source.name,"source_sha256":expected_sha256,
+                "columns":[x_name,y_name],"source_rows":len(xs),"source_x_unit":"keV" if factor==1000 else "eV",
+                "analysis_unit":"eV","energy_scale_to_eV":factor,"edge_eV":None,"recommended_lens_region":None,
+                "derivative_feature_eV":exc.evidence.get("local_derivative_feature_eV"),
+                "feature_evidence":exc.evidence,"region_reason":str(exc),"review_required":True},table
     if sha256(source.read_bytes()).hexdigest() != expected_sha256:
         raise ValueError("Source changed during analysis")
     return {"scope": "numerical_report_only", "question": question, "source": source.name, "source_sha256": expected_sha256,
             "columns": [x_name, y_name], "source_rows": len(xs), "energy_scale_to_eV": factor,
             "source_x_unit": "keV" if factor == 1000 else "eV", "analysis_unit": "eV",
-            "edge_eV": result["analysis"]["edge"]["energy"], "analysis": result["analysis"],
+            "edge_eV": (None if result["analysis"]["edge"].get("feature_review") else result["analysis"]["edge"]["energy"]),
+            "derivative_feature_eV":result["analysis"]["edge"]["energy"], "analysis": result["analysis"],
+            "edge_energy_definition":"strongest retained positive first-derivative feature, not a unique physical main edge",
+            "edge_feature_review":result["analysis"]["edge"].get("feature_review"),
             "recommended_lens_region": result["lens_region"], "region_reason": result["reason"],
             "review_required": True}, table
 
