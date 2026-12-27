@@ -386,6 +386,12 @@ def describe_binding(mode, plan, args, *, inspect_content):
             elif args.get("source_role_issue") and parameters.get("slide") and (parameters.get("shape") or parameters.get("shapes")):
                 receipt["input_issue"]=args["source_role_issue"]
             receipt["delivery_boundary"]="Existing shape fill RGB only; preserve opacity, stroke, geometry, group and connections. No redraw or material inference."
+            if "pigment_group" in parameters:
+                from group_pigment import BOUNDARY, HELP
+                receipt["required_inputs"]=[HELP]
+                receipt["delivery_boundary"]=BOUNDARY
+                if bound:receipt["tones"]=bound["tones"]
+                if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
             if "within_group" in parameters:
                 receipt["required_inputs"]=["one saved PPTX","slide, unique quoted parent group, unique quoted descendant","one solid RGB"]
                 if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]

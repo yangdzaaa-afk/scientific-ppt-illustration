@@ -62,6 +62,9 @@ def requested_fill(text):
 def bind_saved_fill(source,edit):
     from edit_native import _SlideIndex,_patch_input,_identity,_metadata,_semantic_ids,_shape_row
     if edit.get('issue'):raise ValueError(edit['issue'])
+    if 'pigment_group' in edit:
+        from group_pigment import bind
+        return bind(source,edit)
     if 'plain_ordinal' in edit:
         from plain_ordinal_fill import bind
         return bind(source,edit)
@@ -194,7 +197,7 @@ def equivalent_explicit(operations,binding):
     if not binding or not isinstance(operations,list) or len(operations)!=binding['target_count']:
         return False
     edit=binding['parameters']
-    if 'gradient_stop' in edit or 'within_group' in edit or edit.get('preserve_others'):return False  # Only the exact bound canonical operation may accompany the request.
+    if {'gradient_stop','within_group','pigment_group'}.intersection(edit) or edit.get('preserve_others'):return False  # Only the exact bound canonical operation may accompany the request.
     names=edit.get('shapes',[edit.get('shape')])
     expected={(key,name):t['shape_id'] for name,t in zip(names,binding['targets'])
               for key in t['matched_selectors']}

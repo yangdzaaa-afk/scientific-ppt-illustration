@@ -219,6 +219,13 @@ def _authored_svg_request(request):
     return conversion_mode(request) is not None
 
 
+def _group_pigment_request(text):
+    if '组' in text and ('主色' in text or '配色' in text):
+        from group_pigment import requested
+        return requested(text)
+    return None
+
+
 def _saved_edits(text,group=None):
     """Parse the complete producer clause once, without opening a file or choosing a target."""
     from coordination_group_move import requested as coordination
@@ -312,7 +319,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     vector = requested_vector(request) if any(p.suffix.lower()=='.pptx' for p in source_paths) else None
     if vector and (len(source_paths)!=1 or repeated_attachments):
         vector={'issue':'Supply the one saved PPTX exactly once for this group translation'}
-    parts = [request] if vector or reference_versions or vtk_profile is not None or manifest_pair is not None or native_grouping or layer_order or digit_edit or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
+    pigment = _group_pigment_request(request)
+    parts = [request] if pigment or vector or reference_versions or vtk_profile is not None or manifest_pair is not None or native_grouping or layer_order or digit_edit or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
                                       for t in parts[1:])
@@ -782,6 +790,10 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if shape_fill and 'within_group' in shape_fill and repeated_attachments:
         from scoped_shape_fill import ONE_FILE
         shape_fill={**shape_fill,'issue':ONE_FILE}
+    if pigment:
+        shape_fill = pigment
+        if not one_deck or repeated_attachments:
+            source_role_issue = "只提供一份已保存的 PPTX；不能从多稿或参考图片猜选要换色的组。"
     if group_move or shape_fill:
         routed=route('局部样式修改')
         routed.update(query=request,source_context='scoped_group_move' if group_move else 'scoped_shape_fill')
@@ -986,6 +998,8 @@ def _source_args(plan):
         if issue:bound["source_role_issue"]=issue
         return bound
     fill_edit=plan.get("native_shape_fill") or {}
+    if 'pigment_group' in fill_edit and (plan.get('source_role_issue') or len(paths)!=1 or Path(paths[0]).suffix.lower()!='.pptx'):
+        return {'source_role_issue':plan.get('source_role_issue') or "仅支持一个已保存的 PPTX。"}
     if fill_edit.get('preserve_others') and (plan.get('source_role_issue') or len(paths)!=1 or Path(paths[0]).suffix.lower()!='.pptx'):
         from named_shape_fill import PRESERVE_HELP
         return {'source_role_issue':plan.get('source_role_issue') or PRESERVE_HELP}
@@ -1698,8 +1712,8 @@ def _describe_source(plan, args=None):
                 routed["documents"]=["references/figure-reconstruction.md","references/portable-native-spheres.md"]
             if mode == "native_shape_fill":
                 routed["parameters"]=binding["parameters"]
-                routed["documents"]=["references/local-editing.md"]
-                support["host_boundary"]=binding["delivery_boundary"] if {"gradient_stop","ruled_ordinal","plain_ordinal"}.intersection(binding["parameters"]) else "Inspect each explicitly named solid RGB fill; execution changes only those existing colour values in one new PPTX."
+                routed["documents"]=["references/local-edit-quick.md" if "pigment_group" in binding["parameters"] else "references/local-editing.md"]
+                support["host_boundary"]=binding["delivery_boundary"] if {"gradient_stop","ruled_ordinal","plain_ordinal","pigment_group"}.intersection(binding["parameters"]) else "Inspect each explicitly named solid RGB fill; execution changes only those existing colour values in one new PPTX."
             if mode == "scoped_word_text_revision":
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/tracked-edits.md"]
@@ -1860,6 +1874,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_shape_fill") or {}).get("preserve_others") and (assemble or renderer or allow_host):
         args["source_role_issue"]="单对象改色不同时组装、渲染或启动宿主。"
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if "pigment_group" in (plan.get("native_shape_fill") or {}) and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="组内换色不接受额外操作、宿主或渲染选项。"
         operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_shape_fill") or {}).get("gradient_stop") and (assemble or renderer or allow_host):
         args["source_role_issue"]="A single native gradient stop edit cannot include assembly, a renderer or a host action"
@@ -2423,7 +2440,7 @@ def main(argv=None):
         from reference_anchor_move import requested as anchor_request
         from route_support import pdf_source_threshold
         from quantity_ref_review import requested as manifest_pair_request
-        routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or refresh_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
+        routed = None if args.source or _group_pigment_request(args.request) or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or refresh_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         # The data-only receipt must not promise the generic plot-request bundle, even without the jobs file.
         if routed and {"ordered_xrd_offset_csv","condition_mean"}.intersection(routed.get("matched_triggers",())):routed=None
         from journal_document_roles import lint_roles

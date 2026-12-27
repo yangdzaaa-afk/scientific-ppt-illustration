@@ -737,6 +737,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             bound=bind_saved_fill(source,scoped)
             if bound.pop("operations")!=args["operations"] or bound!=fill or bound["source_sha256"]!=frozen[source]:
                 raise ValueError("The selected group, leaf or pigment changed after inspection")
+        text=manifest.metadata.get("request_text","")
+        if "pigment_group" in fill.get("parameters",{}) or ('组' in text and ('主色' in text or '配色' in text)):
+            from group_pigment import requested as pigment_request, bind as pigment_binding
+            pigment=pigment_request(text)
+            if pigment or "pigment_group" in fill.get("parameters",{}):
+                if not pigment or "issue" in pigment or set(frozen)!={source}:raise ValueError("No single authorized saved group palette")
+                bound=pigment_binding(source,pigment)
+                if bound.pop("operations")!=args["operations"] or bound!=fill or bound["source_sha256"]!=frozen[source]:
+                    raise ValueError("The named group, original palette or proposed edits changed")
         from named_shape_fill import requested_preserved_fill
         preserved=requested_preserved_fill(manifest.metadata.get("request_text",""))
         if preserved or fill.get("parameters",{}).get("preserve_others"):
