@@ -93,7 +93,7 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "required_inputs": ["JSON: source (shared-X CSV), region [xmin,xmax,ymin,ymax], window [left,top,width] %",
                             "--allow-host", "new OPJU path"],
         "produces": ["Origin graph with independent sampling and detail window drag events"],
-        "host_boundary": "白底共用 X 的线性或 log10 折线图，可设主图断轴。在 Origin 内拖动，PPT 使用带工作表的 Origin OLE，另验收嵌入稿。",
+        "host_boundary": "独立 OPJU 中可拖动放大；此入口不直接输出原生曲线组或嵌入 PPT。",
         "execution": "origin_lens.build or origin_lens.upgrade for existing SPI OPJU",
         "evidence_level": "synthetic shared-X curves",
         "missing_defaults": ["CSV data", "confirmed region", "clear window placement"],
@@ -1736,6 +1736,79 @@ def _sampled_lens_region(xs, y_columns, lo, hi):
     return [lo, hi, bottom, top]
 
 
+def _lens_columns(text, headers, filename):
+    """One ordered, affirmative list of source Y ordinals. Never select just its first item."""
+    syntax = unquoted_text(text).casefold()
+    # The first source column is the common abscissa, not a Y selection.
+    syntax = re.sub(r"第\s*[1一]\s*列\s*(?:为|是|作为)\s*(?:横轴|x(?:轴)?)(?![a-z])", "", syntax)
+    digits = "一二三四五六七八九"
+    n = r"(?:[0-9]+|[一二三四五六七八九十]+)"
+    sep = r"\s*(?:、|,(?:\s*and\b)?|以及|和|与|及|&|\band\b)\s*"
+    cn = rf"第\s*{n}(?:\s*列)?(?:{sep}(?:第\s*)?{n}(?:\s*列)?)*"
+    en = rf"(?<![a-z0-9_])columns?\s+{n}(?:{sep}(?:columns?\s+)?{n})*"
+    selections = []
+    for m in re.finditer(cn + "|" + en, syntax):
+        if m[0].startswith("第") and not m[0].rstrip().endswith("列"):
+            # A rank for a figure/page need not refer to a column.
+            if not re.match(r"[^,;。项幅页张次]{0,16}列", syntax[m.end():]):
+                continue
+            raise ExplicitLensWindowError("请用完整列号列表指定光谱，例如第2列和第4列；不默认截取其中一列。")
+        before, after = syntax[:m.start()].rstrip(), syntax[m.end():].lstrip()
+        if re.match(r"(?:和|与|及|以及|、|,|and)\s*(?:第\s*[^ ,;。]{1,8}\s*列|columns?\b|[0-9]\s*列)", after):
+            raise ExplicitLensWindowError("不能部分读取列列表；请明确每条曲线的来源列号。")
+        if (re.search(r"(?:排除|除去|除了?|不(?:包含|包括|画|用|选)|except|exclude|not)\s*$", before)
+                or re.match(r"(?:以外|之外|除外|不(?:用|画|选)|(?:为|作(?:为)?|做)(?:参考|参比)|as (?:the )?reference|(?:[-–—~至到]|to\b|through\b)\s*(?:第|列|columns?\s+|[0-9]))", after)):
+            raise ExplicitLensWindowError("参考谱、排除项和范围不等于要绘制的列列表；请分别明确系列和参考。")
+        if selections:
+            raise ExplicitLensWindowError("出现多个分离的列选择；请用一个有序列表明确所有要绘制的 Y 列。")
+        for token in re.findall(n, m[0]):
+            value = (int(token) if token.isdecimal() and len(token) <= 3 else
+                     digits.index(token)+1 if len(token)==1 and token in digits else 0)
+            if value < 2 or value > len(headers):
+                raise ExplicitLensWindowError(f"所选 Y 列 {token} 无效，{filename} 只有 {len(headers)} 列，第1列为 X。")
+            if value-1 in selections:
+                raise ExplicitLensWindowError("所选 Y 列重复；请按图例顺序只指定一次。")
+            selections.append(value-1)
+    if not selections and re.search(r"第\s*[0-9一二三四五六七八九十][^,;。]{0,12}列|\bcolumns?\s+[0-9]", syntax):
+        raise ExplicitLensWindowError("未能完整绑定列列表；请明确要绘制的 Y 列。")
+    return [0, *selections] if selections else None
+
+
+def _lens_handoff(text):
+    """Bind positive deliverables, not incidental slide/reference mentions."""
+    syntax = unquoted_text(unicodedata.normalize("NFKC", text)).casefold()
+    group = r"(?:原生(?:曲线)?分组|原生曲线组|曲线(?:原生)?(?:分组|成组)|(?:组内批量|整组|按组批量)(?:换|调|改)色|\bnative plot group|\bgrouped (?:curves|plots)|\bgroup (?:the )?(?:curves|plots))"
+    deck = r"(?<![a-z0-9_])(?:pptx?|powerpoint)(?![a-z0-9_])"
+    create = r"(?:嵌入|插入|插到|放入|放到|粘贴到|贴到|导出|输出|生成|交付|保存为|做成|embed(?:ded)?|paste|insert|export|deliver|output|save)"
+    target = rf"{create}\s*(?:(?:到|为|成|一份|一个|新的?|新建的?|可编辑的?)\s*|(?:the|a|an|in|into|to|as|new|editable)\s+)*{deck}"
+    in_deck = rf"{deck}\s*(?:中|内|里)(?:的|保留|需|要|仍能|能|可|可以)?\s*(?:双击|回到\s*origin|(?:origin\s*)?ole)"
+    group_needed = ole_needed = False
+    for clause in re.split(r"[,;。.!?\n]", syntax):
+        # Text describing an already-made example is not a destination or a
+        # request to alter it. Check only explicit drawing/transfer operations.
+        group_scope = re.sub(r"(?:参照|参考|沿用|借鉴|来自|以|from)\s*[^,;。]{0,48}?(?:为参考|的(?:配色|布局|样式)|为例)", "", clause)
+        negative = r"(?:不要|无需|不需要|不用|不做|不生成|不输出|不嵌入|不插入|without|no|do not|don't)\s*"
+        group_needed |= bool(re.search(group,re.sub(negative + group,"",group_scope)))
+        scoped = re.sub(negative + rf"(?:{target}|{deck})","",clause)
+        # A source like "参考 PPT 中的 OLE" is not a new document.
+        ole_needed |= bool(re.search(target,scoped) or
+                           re.search(in_deck,scoped) and not re.search(r"参考|参照|已有|原稿|来源|reference|existing",scoped))
+    if not (group_needed or ole_needed):
+        return {}
+    steps = ["origin_lens: build/reopen the independent native two-layer OPJU on Windows"]
+    review = ["verify source rows, both plot bindings, linked legend and native sample/detail movement"]
+    if group_needed:
+        steps.append("native two-layer curve grouping and coupled styles require host review; do not substitute fixed colors")
+        review.append("edit the group palette, inspect both layers, save and reopen")
+    if ole_needed:
+        steps.append("origin_figures.build: bind the saved project and its returned graph name as an existing OPJU panel")
+        review.append("open the embedded Origin Graph Object in PowerPoint, edit worksheet/plot, update and reopen the deck")
+    names="、".join(x for x,b in (("原生曲线组",group_needed),("嵌入 PPT 的 Origin OLE",ole_needed)) if b)
+    return {"source_role_issue":f"此放大入口仅生成独立 OPJU，不能直接交付{names}。原请求与已绑定参数保留供 Windows 分步交接，未生成图或启动宿主。",
+            "origin_lens_handoff":{"status":"planned_not_executed","native_group":group_needed,"embedded_origin_ole":ole_needed,
+                                  "steps":steps,"acceptance":review}}
+
+
 def _lens_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
     if len(paths) > 2:
         raise ValueError("origin_lens 原始数据直读最多接受样品 CSV 和一份参考谱 CSV（sources=[样品, 参考]）")
@@ -1746,13 +1819,7 @@ def _lens_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
     text = unicodedata.normalize("NFKC", str(request or ""))
     compact = re.sub(r"\s+", "", text).casefold()
 
-    columns = None
-    match = re.search(r"第\s*([2-9])\s*列|column\s*([2-9])", text, re.I)
-    if match:
-        index = int(match.group(1) or match.group(2)) - 1
-        if index >= len(table["columns"]):
-            raise ValueError(f"请求指定第 {index + 1} 列，但 {path.name} 只有 {len(table['columns'])} 列")
-        columns = (0, index)
+    columns = _lens_columns(text, table["header"], path.name)
 
     reference = None
     if len(paths) == 2:
@@ -1819,7 +1886,7 @@ def _lens_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
         lo_sel, hi_sel = max(span[0], low), min(span[1], high)
         if not hi_sel > lo_sel:
             raise ValueError(f"请求的能量范围 {span[0]:g}–{span[1]:g} eV 不在数据范围 {low:g}–{high:g} eV 内")
-        y_columns = [table["columns"][columns[1]]] if columns else table["columns"][1:]
+        y_columns = [table["columns"][i] for i in columns[1:]] if columns else table["columns"][1:]
         region = _sampled_lens_region(xs, y_columns, lo_sel, hi_sel)
         question = None  # the explicit energy window supersedes automatic region choice
     if region is None:
@@ -1870,12 +1937,23 @@ def raw_spectra_plan(request: str, sources, route: str) -> dict[str, Any] | None
     paths = [Path(path) for path in (sources or [])]
     if not paths or route not in {"origin_lens", "origin_spectra"}:
         return None
+    handoff = _lens_handoff(str(request or "")) if route=="origin_lens" else {}
+    if route == "origin_lens":
+        # A deck/image is neither a numerical reference spectrum nor a lens
+        # JSON/OPJU. Preserve it for visual review without ever decoding it as
+        # a table or fabricating a native project from it (either source order).
+        visual = [p for p in paths if p.suffix.lower() in {".pptx",".pdf",".svg",".png",".jpg",".jpeg",".tif",".tiff"}]
+        if visual:
+            numeric = [str(p) for p in paths if p.suffix.lower() in _RAW_TABLE_SUFFIXES]
+            return {**handoff, "lens_input_roles":{"visual_references":[str(p) for p in visual], "numerical_tables":numeric},
+                    "source_role_issue":"附带 PPT 或图像不是数值参考谱，也不是原生放大工程。已分别保留附件角色，先核对视觉参考；不将其作为数据或独立 OPJU 执行。"
+                                         + (" "+handoff["source_role_issue"] if handoff else "")}
     if paths[0].suffix.lower() not in _RAW_TABLE_SUFFIXES or (route=="origin_lens" and
             any(p.suffix.lower()==".opju" for p in paths)):
-        return None  # No raw-table reinterpretation of a saved-project lens request.
+        return handoff or None  # No raw-table reinterpretation of a saved-project lens request.
     if route == "origin_spectra":
         return _xrd_raw_plan(str(request or ""), paths)
-    return _lens_raw_plan(str(request or ""), paths)
+    return {**_lens_raw_plan(str(request or ""), paths), **handoff}
 
 
 def pdf_type_parameters(text):
