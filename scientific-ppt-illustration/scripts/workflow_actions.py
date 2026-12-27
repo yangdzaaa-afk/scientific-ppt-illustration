@@ -1119,6 +1119,15 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 raise ValueError("Main or SI changed after the sources were frozen")
             publish_new_directory(stage, destination)
         target = destination / "journal-review.json"
+    elif route == "manuscript_format" and args.get("line_origin"):
+        from word_line_start import apply,bind
+        req=manifest.metadata["request_text"];checked=bind(req,list(frozen));si=args.get("protected_si");spec=source_path("spec");target=destination
+        if (Path(checked["source"])!=source or Path(checked["spec"])!=spec or checked.get("protected_si")!=si
+                or checked["line_origin"]!=args["line_origin"] or args["line_origin"]["profile_sha256"]!=frozen[spec]
+                or (si and source_path("protected_si") in (source,spec)) or target.suffix.lower()!='.docx'):
+            raise ValueError("Main, protected SI or author-confirmed line-number profile binding changed")
+        report=apply(source,spec,target,req,expected_main=frozen[source],expected_profile=frozen[spec],
+                     protected_companion=(source_path('protected_si'),frozen[source_path('protected_si')]) if si else None)
     elif route == "manuscript_format":
         from manuscript_format import apply_styles
 

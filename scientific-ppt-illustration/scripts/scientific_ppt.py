@@ -480,6 +480,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     raster_types = {".png", ".jpg", ".jpeg"}
     has_raster = any(p.suffix.lower() in raster_types for p in source_paths)
     reference_scope = None
+    if repeated_attachments and routed["route"]=="manuscript_format" and ("行号" in request or "逐行编号" in request):
+        source_role_issue="Attach each manuscript/profile once to bind the line-numbering scope"
     if reference_versions and not chain and not pending_chain and not source_role_issue:
         pending_chain, reference_scope = reference_versions
         routed = route("按这张参考图原样重建可编辑 PPT")
@@ -994,6 +996,12 @@ def _source_args(plan):
     paths = plan["sources"]
     route_id = plan["route"]["route"]
     request = plan.get("source_request", plan["request"])
+    if route_id=="manuscript_format" and ("行号" in request or "逐行编号" in request):
+        from word_line_start import bind, requested
+        if requested(request):
+            if plan.get("source_role_issue"):return {"source_role_issue":plan["source_role_issue"]}
+            try:return bind(request,paths)
+            except (OSError,ValueError) as error:return {"source_role_issue":str(error)}
     if route_id == "xrd_candidate_report":
         from xrd_readonly import requested, HELP
         spec = requested(request) or {"issue":HELP}
@@ -1543,6 +1551,14 @@ def _source_args(plan):
 
 def _describe_source(plan, args=None, *, reviewed_brief=False):
     route_id = plan["route"]["route"]
+    if route_id=="manuscript_format" and ("行号" in plan["request"] or "逐行编号" in plan["request"]):
+        from word_line_start import requested,HELP
+        if requested(plan["request"]):
+            args=_source_args(plan) if args is None else args;issue=args.get("source_role_issue")
+            plan["source_binding"]={"mode":"scoped_line_number_origin","state":"needs_input" if issue else "profile_bound_document_checks_pending",
+                                    "executor":"word_line_start.apply","parameters":args.get("line_origin",{}),"boundary":HELP}
+            plan["route"]["support"].update(required_inputs=[HELP],missing_inputs=[issue] if issue else [])
+            return
     if rows:=plan.get("reaction_rows"):
         plan["source_binding"]={"mode":"declared_molecular_reaction_rows","state":"bound_not_executed",
                                 "executor":"organic_synthesis.build → organic_arrows.render_mechanism","parameters":rows}
@@ -1861,6 +1877,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if plan.get("bound_scale_edit") and (operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"]="Only one saved physical scale is bound; no assembly, extra edits, renderer or host actions"
         operations,allow_host,assemble,renderer=None,False,False,None
+    if args.get("line_origin") and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="Only the line-number origin is authorized; no additional edits, host actions or renderer"
+        operations,assemble,renderer,allow_host=None,False,None,False
     if plan.get("reaction_rows") and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="Build only the supplied ordinary molecular reaction rows; do not combine host or extra edit operations"
         operations,allow_host,assemble,renderer=None,False,False,None

@@ -211,7 +211,8 @@ def _section_page(section, spec):
         numbers = prop.find(W + "lnNumType")
         if numbers is None and step:
             numbers = OxmlElement("w:lnNumType")
-            prop.insert_element_before(numbers, "w:pgNumType", "w:cols", "w:docGrid", "w:sectPrChange")
+            prop.insert_element_before(numbers, "w:pgNumType", "w:cols", "w:formProt", "w:vAlign", "w:noEndnote",
+                                       "w:titlePg", "w:textDirection", "w:bidi", "w:rtlGutter", "w:docGrid", "w:printerSettings", "w:sectPrChange")
         if step:
             numbers.set(W + "countBy", str(step))
             numbers.set(W + "restart", "continuous")

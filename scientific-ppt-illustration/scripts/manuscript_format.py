@@ -260,6 +260,10 @@ def apply_styles(source, spec, destination, *, profile=None, allow_host=False, r
     source, destination = Path(source), Path(destination)
     if destination.suffix.lower() != ".docx" or destination.exists() or destination.is_symlink():
         raise ValueError("Supply a new DOCX path")
+    if request_text and ("行号" in request_text or "逐行编号" in request_text):
+        from word_line_start import apply as apply_numbering, requested
+        if requested(request_text):
+            return apply_numbering(source,spec,destination,request_text,allow_host)
     selected = load_spec(spec, name=profile)
     rules = by_role(selected)
     for role, fields in selected.get("roles", {}).items():

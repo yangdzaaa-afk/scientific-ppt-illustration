@@ -200,3 +200,13 @@ python scripts/scientific_ppt.py --brief --execute --request "用本地样式 st
 **带括号的公式引用。** 正文的 `Eq. (1)`、`Equation (S2)` 跟公式题注匹配，不会因为同号图或表存在就算找到；`Eqs. (S1)–(S3)` 可核对同一系列的有界范围。未匹配表示未定位到所识别的公式题注，不等于文中没有数学式；不把裸的 `(2)`、数学操作数或文献域缓存当成本稿公式。若另查原生 REF，还区分数字缓存一致与落点正确：例如字面 `Eq. (1)` 指向本地 Table 的 SEQ 1，会标出类别不同，而不是重绑书签。只核对已保存的编号，不验证等式、图片或域刷新。
 
 本地样式联合流程可明确写“只排版正文的图注”（或“表注”），前提是指名的独立 JSON 只有 `Figure`（或 `Table`）这一角色；多出正文等规则不执行。可接“按 JACS Communication 投稿要求核查正文和 SI 的图号、表号与公式编号，另核查正文的原生 Word REF 域和书签，不修改 SI。”本地偏好不是期刊强制要求；另行核查的 REF 仅在指名的文稿运行。
+
+**从摘要正文而非标题页开始逐行编号。** 如果作者已核对目标刊、稿型、阶段和主文规则，可以附主文与一个独立的规范 JSON（可另附明确命名的 SI.docx，仅保护，不修改）。例如如下结构；此处站点及名称只是格式示例，不是任何刊物的投稿要求。
+
+~~~json
+{"schema":"scientific-manuscript-spec-v1","name":"My verified article scope","roles":{},
+ "provenance":{"journal":"Verified target","article_type":"Article","stage":"initial","part":"main","url":"https://example.invalid/confirmed-guide"},
+ "layout":{"line_numbers_from":{"after_heading":"Abstract","paragraph_prefix":"Background and Aims"}}}
+~~~
+
+统一入口可请求：`按我附的期刊规范排版这篇 Word 主文，只改行号：从摘要正文的“Background and Aims”段开始连续逐行编号，前面的标题页和摘要标题不编号。其余格式、文献域、公式、图和 SI 保持不变。` 用中文双引号或英文双引号包住段首；其他已核标题可用 `从“标题全文”标题后的“段首”段起连续逐行编号`。这不是按刊名猜稿型；原生 w:lnNumType 和前文段落排除须同时检查。若继续沿用只列节的旧 profile，其中所有节必须恰好覆盖起首段所在节直到主文末、每行计数且无额外布局改动。新副本含本次段落/节属性修订，接受后保留编号、拒绝可还原原属性。预先存在的修订、隐藏/不唯一或不紧邻标题的定位、后文段落直接或继承的行号抑制均不强行覆盖。Word 标准不把表内每行、文本框和页眉页脚逐行编号；需在目标 Word 版本复核最终分页。
