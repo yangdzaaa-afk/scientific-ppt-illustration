@@ -4710,6 +4710,7 @@
           "test_replicate_ci_request.py",
           "test_rrde_unit_evidence.py",
           "test_screening_results.py",
+          "test_spectral_half_height_shelf.py",
           "test_tga_bound_derivative.py",
           "test_wt_exafs_contract.py",
           "test_xanes_lcf_scope.py",
@@ -4718,7 +4719,7 @@
           "test_xps_fit_overlay_source_roles.py",
           "test_xps_peak_coordinate_binding.py"
         ],
-        "file_count": 35,
+        "file_count": 36,
         "run_request_examples": []
       }
     },

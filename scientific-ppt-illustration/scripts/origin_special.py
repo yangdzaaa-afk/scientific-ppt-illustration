@@ -88,13 +88,35 @@ def _half_width(x, signal, peak):
     left = np.flatnonzero(signal[:peak] <= half)
     right = np.flatnonzero(signal[peak + 1 :] <= half)
     if not len(left) or not len(right):
-        return None
+        return {"fwhm": None, "fwhm_status": "outside_window"}
 
     def crossing(i):
         scale = (half - signal[i]) / (signal[i + 1] - signal[i])
         return x[i] + scale * (x[i + 1] - x[i])
 
-    return float(crossing(peak + right[0]) - crossing(left[-1]))
+    def contact(i, step):
+        # Moving away from the peak, a whole segment at exactly half height
+        # has infinitely many intersections. Never choose an inner endpoint
+        # by array order or merge merely close readings using a tolerance.
+        if signal[i] != half:
+            v = float(crossing(min(i, i-step)))
+            return [v, v], True
+        j = i
+        while 0 <= j+step < len(x) and signal[j+step] == half:
+            j += step
+        bracketed = 0 <= j+step < len(x) and signal[j+step] < half
+        return [float(x[min(i,j)]), float(x[max(i,j)])], bracketed
+
+    a, left_below = contact(left[-1], -1)
+    b, right_below = contact(peak+1+right[0], 1)
+    if a[0] == a[1] and b[0] == b[1]:
+        return {"fwhm": float(crossing(peak + right[0]) - crossing(left[-1])), "fwhm_status": "measured"}
+    report = {"fwhm": None, "fwhm_status": "unbracketed_half_height_plateau",
+              "half_height_contacts": {"left": a, "right": b}}
+    if left_below and right_below:
+        report.update(fwhm_status="half_height_plateau", fwhm_range=[b[0]-a[1], b[1]-a[0]],
+                      fwhm_range_basis="Piecewise-linear half-height crossings in the selected window; not a confidence interval.")
+    return report
 
 
 def spectral_metrics(job, col, graph):
@@ -162,12 +184,9 @@ def spectral_metrics(job, col, graph):
             + dx**2 * (signal[:-1] + 2 * signal[1:]) / 6
         )
         height = float(signal.max())
-        fwhm = None
-        status = peak["status"]
-        if status == "resolved":
-            i = int(np.argmax(signal))
-            fwhm = _half_width(bx, signal, i)
-            status = "measured" if fwhm is not None else "outside_window"
+        width = {"fwhm": None, "fwhm_status": peak["status"]}
+        if peak["status"] == "resolved":
+            width = _half_width(bx, signal, int(np.argmax(signal)))
         metrics = {
             "range": [float(low), float(high)],
             "polarity": polarity,
@@ -177,8 +196,7 @@ def spectral_metrics(job, col, graph):
             "maximum_position": peak["position"],
             "position_status": peak["status"],
             "centroid_position": float(low + moment / area),
-            "fwhm": fwhm,
-            "fwhm_status": status,
+            **width,
         }
         if sigma is not None:
             metrics["area_se"] = area_uncertainty(xx, bx, baseline_mode, sigma[sl])
