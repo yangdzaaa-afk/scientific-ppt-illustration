@@ -35,6 +35,7 @@ from route_support import (  # noqa: E402
     assess_route,
     figure_targets,
     journal_scope,
+    pdf_image_threshold_request,
     origin_decks_parameters,
     origin_group_palette_intent,
     origin_group_build_intent, explicit_xrd_card_request, xps_overlay_intent,
@@ -1612,7 +1613,7 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 term in compact for term in ("配色", "颜色", "线宽", "字号", "字体")) and not (word or pdf):
             hits = ["inspect_style"]
             item = dict(item, priority=5)
-        if item["route"] == "publication_pdf_review" and pdf and checking:
+        if item["route"] == "publication_pdf_review" and pdf and (checking or pdf_image_threshold_request(query_text)):
             hits = ["pdf_checks"]
             item = dict(item, priority=8)
         if item["route"] == "figure_local_revision" and "figure" in compact and (

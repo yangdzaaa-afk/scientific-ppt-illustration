@@ -703,7 +703,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             else:
                 try:raw_micro=raw_plan(request,source_paths[0],source_paths[1] if len(source_paths)==2 else None)
                 except (ValueError,OSError,TypeError) as error:raw_micro={'missing':str(error)}
-    from route_support import pdf_type_parameters
+    from route_support import pdf_source_threshold
     from word_pdf_print import parameters as pdf_figure_parameters
     from word_placed_pdf_type import parameters as placed_type_parameters
     pdf_review = routed["route"] == "publication_pdf_review" and not chain and not pending_chain
@@ -711,7 +711,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     pdf_figure = pdf_figure_parameters(request) if pdf_review and not placed_type else None
     if (placed_type or pdf_figure) and repeated_attachments:
         (placed_type or pdf_figure)["issue"] = "Supply each of the one PDF and one DOCX only once"
-    pdf_type=pdf_type_parameters(request) if pdf_review and not (pdf_figure or placed_type) else None
+    pdf_threshold = pdf_source_threshold(request) if pdf_review and not (pdf_figure or placed_type) else {}
+    if "pdf_image_review" in pdf_threshold and repeated_attachments:
+        pdf_threshold["pdf_image_review"] = {"issue": "Supply the final PDF only once"}
     analysis_jobs = None
     if routed["route"] == "analysis_jobs_prepare" and not pending_chain:
         from analysis_handoff import check_modes, inputs, intent
@@ -777,7 +779,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"analysis_jobs":analysis_jobs} if analysis_jobs else {}),
         **({"word_placed_type":placed_type} if placed_type else {}),
         **({"word_pdf_figure":pdf_figure} if pdf_figure else {}),
-        **({"pdf_type_review":pdf_type} if pdf_type else {}),
+        **pdf_threshold,
         **({"native_panel_grid":native_grid} if native_grid else {}),
         **({"native_panel_edit":panel_edit} if panel_edit else {}),
         **({"optical_liquid_edit":liquid_edit} if liquid_edit else {}),
@@ -1037,15 +1039,17 @@ def _source_args(plan):
             return {"source":str(pdf), "word":str(word), mode:scope}
         except (OSError, ValueError) as error:
             return {"source_role_issue":str(error)}
-    if plan.get('pdf_type_review'):
-        ed=plan['pdf_type_review']
+    if plan.get('pdf_type_review') or plan.get('pdf_image_review'):
+        mode = 'pdf_image_review' if plan.get('pdf_image_review') else 'pdf_type_review'
+        ed=plan[mode]
         if ed.get('issue'):return {'source_role_issue':ed['issue']}
         if not paths:return {'source_role_issue':'Attach one final PDF to measure; no PPTX or raster estimate is substituted'}
         if len(paths)!=1 or Path(paths[0]).suffix.lower()!='.pdf':
             return {'source_role_issue':'Supply exactly one final PDF. Select the original separate Word/PDF workflow for a manuscript comparison'}
         from paper_pdf_review import type_source
         try:
-            args.update(pdf_type_review=ed,pdf_type_binding=type_source(paths[0],plan['workflow']['artifacts']['source_1']['sha256']))
+            args[mode] = ed
+            args[mode.replace('_review','_binding')] = type_source(paths[0],plan['workflow']['artifacts']['source_1']['sha256'])
         except (OSError,ValueError) as error:args['source_role_issue']=str(error)
         return args
     if plan.get("native_grouping"):
@@ -1419,7 +1423,7 @@ def _describe_source(plan, args=None):
                 routed["parameters"] = binding.get("parameters", {})
                 routed["documents"] = ["references/manuscript-workflow.md"]
                 support["host_boundary"] = binding["delivery_boundary"]
-            if mode in {"pdf_type_review","word_pdf_figure","word_placed_type"}:
+            if mode in {"pdf_type_review","pdf_image_review","word_pdf_figure","word_placed_type"}:
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/pdf-review.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
@@ -1560,7 +1564,7 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if plan.get("manifest_pair") is not None and (destination is not None or operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"] = "This bounded manifest review accepts no destination, host, renderer or edits"
         destination, operations, allow_host, assemble, renderer = None, None, False, False, None
-    if (plan.get("word_pdf_figure") or plan.get("word_placed_type")) and (destination is not None or operations is not None or allow_host or assemble or renderer):
+    if (plan.get("pdf_image_review") or plan.get("word_pdf_figure") or plan.get("word_placed_type")) and (destination is not None or operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"] = "This bound print audit only returns a report; no destination, host, renderer or edits"
         destination, operations, allow_host, assemble, renderer = None, None, False, False, None
     if (plan.get("native_panel_edit") or {}).get("background"):
@@ -2060,9 +2064,9 @@ def main(argv=None):
         from named_native_grouping import requested as native_grouping_request
         from shared_chart_series_edit import requested as shared_edit
         from reference_anchor_move import requested as anchor_request
-        from route_support import pdf_type_parameters
+        from route_support import pdf_source_threshold
         from quantity_ref_review import requested as manifest_pair_request
-        routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_type_parameters(args.request) else route(args.request)
+        routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         source_plan = None
         if routed is None or {"authored_native_scene","native_material_swatch","finite_molecule_file"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)

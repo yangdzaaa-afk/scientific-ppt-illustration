@@ -1795,6 +1795,39 @@ def pdf_type_parameters(text):
     return {'min_pt':float(m[1]),'relation':'strictly_below','pages':'all'}
 
 
+def pdf_image_threshold_request(text):
+    return (re.search(r'PDF', text, re.I)
+            and re.search(r'检查|核查|核对|审查|列出|找出|查找|标出|\b(?:check|review|inspect)\b', text, re.I)
+            and re.search(r'分辨率|像素密度|ppi|dpi', text, re.I)
+            and re.search(r'低于|小于|以下|不足|不超过|至少|[<≤>≥]|below|under|\d\s*(?:ppi|dpi)', text, re.I))
+
+
+def pdf_source_threshold(text):
+    """Return the one author-specified whole-PDF measurement, or an explicit scope issue."""
+    size = pdf_type_parameters(text)
+    if size:
+        return {"pdf_type_review": size}
+    if not pdf_image_threshold_request(text):
+        return {}
+    # Consume the whole instruction. Do not drop a page, named object, edit or second limit.
+    img = r'(?:栅格图像|光栅图像|位图|图片|图像)'
+    number = r'(\d+(?:\.\d+)?)\s*ppi'
+    limit = r'(?:有效分辨率|有效像素密度)?(?:低于|小于)\s*' + number
+    head = (r'\s*(?:请)?(?:只读)?(?:检查|核查|核对|审查)\s*(?:这份|该|所附)?\s*'
+            r'(?:最终|投稿|出版)?\s*(?:Figure|图版)?\s*PDF\s*')
+    end = r'(?:\s*[，,]\s*不修改(?:原)?文件)?[。.]?\s*'
+    for pattern in (head + r'[，,]?\s*(?:列出|找出|查找|标出)\s*(?:所有)?' + limit + r'\s*的' + img + end,
+                    head + r'(?:里|中)哪些' + img + r'的' + limit + end,
+                    r'\s*(?:check|review|inspect) (?:this |the )?(?:final )?(?:figure )?PDF for '
+                    r'(?:raster )?images (?:below|under) ' + number + r'\.?\s*'):
+        m = re.fullmatch(pattern, text, re.I)
+        if m:
+            break
+    if not m or not (0 < float(m[1]) < math.inf):
+        return {"pdf_image_review": {"issue": "请明确一个正数 ppi 下限，只核查这份 PDF 所有页的位图放置。不推断第二个条件、局部图像、DPI 或编辑操作。"}}
+    return {"pdf_image_review": {"min_ppi": float(m[1]), "relation": "strictly_below", "pages": "all"}}
+
+
 def figure_print_parameters(text: str) -> dict[str, Any]:
     """Print/export options stated in a figure_print request.
 

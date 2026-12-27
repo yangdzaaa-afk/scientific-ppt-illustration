@@ -1808,13 +1808,17 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                     or word != source_path("word") or args.get("allow_host") or args.get("destination")):
                 raise ValueError("Frozen print-review request, PDF or Word source differs")
             report = inspect_figure(pdf, word, scope, frozen)
-        elif args.get("pdf_type_review"):
-            from route_support import pdf_type_parameters
-            stated=pdf_type_parameters(manifest.metadata.get("request_text",""))
-            if stated!=args["pdf_type_review"] or not stated or 'min_pt' not in stated or set(frozen)!={source}:
+        elif args.get("pdf_type_review") or args.get("pdf_image_review"):
+            from route_support import pdf_source_threshold
+            mode = "pdf_image_review" if args.get("pdf_image_review") else "pdf_type_review"
+            metric = "min_ppi" if mode == "pdf_image_review" else "min_pt"
+            stated = args[mode]
+            if (pdf_source_threshold(manifest.metadata.get("request_text","")) != {mode:stated}
+                    or metric not in stated or set(frozen)!={source}
+                    or (mode == "pdf_image_review" and (args.get("destination") or args.get("allow_host")))):
                 raise ValueError("Use one explicitly bound threshold and one final PDF")
-            report=review(source,min_pt=stated["min_pt"])
-            if report["source_sha256"]!=frozen[source] or frozen[source]!=args["pdf_type_binding"]["source_sha256"]:
+            report=review(source,**{metric:stated[metric]})
+            if report["source_sha256"]!=frozen[source] or frozen[source]!=args[mode.replace("_review","_binding")]["source_sha256"]:
                 raise ValueError("The PDF source changed between inspection and measurement")
         else:
             report = review(source, word=source_path("word") if args.get("word") else None)

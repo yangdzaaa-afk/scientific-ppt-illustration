@@ -8,6 +8,7 @@ import json
 def source_mode(plan):
     if plan.get("word_placed_type"):return "word_placed_type"
     if plan.get("word_pdf_figure"):return "word_pdf_figure"
+    if plan.get("pdf_image_review"):return "pdf_image_review"
     if plan.get("pdf_type_review"):return "pdf_type_review"
     if plan.get("saved_panel_order"):return "saved_panel_order"
     if plan.get("shared_chart_series_edit"):return "shared_chart_series_edit"
@@ -103,6 +104,7 @@ _DESCRIPTIONS = {
                                    ["saved OPJ/OPJU", "ordered #RRGGBB group palette", "private Windows OriginPro"]),
     "word_placed_type": ("word_placed_pdf_type.inspect",None,["one complete single-page Figure PDF", "one DOCX with an explicitly named picture", "author-specified type threshold in pt"]),
     "word_pdf_figure": ("word_pdf_print.inspect",None,["one final PDF", "one DOCX with a named embedded raster", "explicit positive minimum effective PPI"]),
+    "pdf_image_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive effective-PPI threshold"]),
     "pdf_type_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive point-size threshold"]),
     "saved_panel_order": ("edit_native.patch_pptx","new .pptx",["one saved native PPTX","explicit slide, complete ordered panel identities and companion labels","one existing row or column; retain current sizes"]),
     "shared_chart_series_edit": ("shared_chart_series_edit.execute","new directory",["issued native chart figure.pptx and matching reconstruction.json","all panels and shared legend; one exact series; explicit RGB or stroke preset"]),
@@ -304,11 +306,12 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 artifacts={a["path"]:a["sha256"] for a in plan["workflow"]["artifacts"].values() if a.get("path")}
                 parameters["inputs"]={k:{"file":Path(args[k]).name,"sha256":artifacts[args[k]]} for k in ("source","word")}
             receipt["delivery_boundary"]=BOUNDARY
-        elif mode=="pdf_type_review":
-            parameters=plan['pdf_type_review']
-            receipt.update(args.get('pdf_type_binding',{}))
+        elif mode in {"pdf_type_review","pdf_image_review"}:
+            parameters=plan[mode]
+            receipt.update(args.get(mode.replace("_review","_binding"),{}))
             if args.get('source_role_issue') and (plan['sources'] or parameters.get('issue')):receipt['input_issue']=args['source_role_issue']
-            receipt['delivery_boundary']="Read-only; existing extractable PDF spans at actual page size, not source-PPT font declarations or OCR. Smaller scripts may be intentional. No readability certification."
+            receipt['delivery_boundary']=("Read-only; each saved raster placement on every page at its actual PDF size. Either image axis strictly below the stated PPI; no resampling, visual-quality or journal certification."
+                                          if mode=="pdf_image_review" else "Read-only; existing extractable PDF spans at actual page size, not source-PPT font declarations or OCR. Smaller scripts may be intentional. No readability certification.")
         elif mode=="saved_panel_order":
             bound=args.get('panel_order_binding',{})
             parameters=bound.get('parameters',plan['saved_panel_order'])
