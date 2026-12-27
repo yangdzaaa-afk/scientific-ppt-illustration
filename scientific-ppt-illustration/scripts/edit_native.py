@@ -739,7 +739,13 @@ def _edit(shape, row, operation):
         if not isinstance(move, (tuple, list)) or len(move) != 2:
             raise ValueError("move_mm must contain dx and dy")
         dx, dy = (_number(value, "move_mm") for value in move)
-        scale_x, scale_y = _group_scale(shape)
+        delta = None
+        if row["group"]:
+            from panel_child_frames import oriented_group_delta
+            delta = oriented_group_delta(shape, dx, dy)
+        if delta is None:
+            scale_x, scale_y = _group_scale(shape)
+            delta = (round(dx * EMU_PER_MM / scale_x), round(dy * EMU_PER_MM / scale_y))
         transform = shape.find("p:grpSpPr/a:xfrm", N) if row["group"] else shape.find("p:spPr/a:xfrm", N)
         if (transform is None and _local(shape) == "graphicFrame"
                 and shape.find("a:graphic/a:graphicData/{http://schemas.openxmlformats.org/drawingml/2006/chart}chart", N) is not None):
@@ -751,8 +757,8 @@ def _edit(shape, row, operation):
         offset = transform.find("a:off", N)
         if offset is None:
             raise ValueError("Shape has no explicit position")
-        offset.set("x", str(int(offset.get("x")) + round(dx * EMU_PER_MM / scale_x)))
-        offset.set("y", str(int(offset.get("y")) + round(dy * EMU_PER_MM / scale_y)))
+        offset.set("x", str(int(offset.get("x")) + delta[0]))
+        offset.set("y", str(int(offset.get("y")) + delta[1]))
     if fields & {"text","run","formula"}:
         _replace_runs(shape,operation)
 

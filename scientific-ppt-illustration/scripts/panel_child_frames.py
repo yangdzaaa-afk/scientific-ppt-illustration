@@ -3,7 +3,7 @@
 
 All quarter-turns, flips and axis scales use integer/rational coordinates.
 Other rotations use a conservative bounding disk, not sampled paint bounds.
-Only outward-rounded protruding frames leave this preflight; never edit XML.
+Projection/proof helpers only; never edit XML.
 """
 from fractions import Fraction as F
 from math import ceil,floor,isqrt
@@ -70,6 +70,55 @@ def slide_coordinate_frame(root):
             _pair(xf,'off',('x','y'))!=_pair(xf,'chOff',('x','y')) or
             _pair(xf,'ext',('cx','cy'))!=_pair(xf,'chExt',('cx','cy'))):
         raise ValueError('Nonidentity slide coordinate frame; cannot bind physical panel slots')
+
+def oriented_group_delta(group, dx_mm, dy_mm):
+    """Exact parent-space EMU translation of a whole group in an oriented frame.
+
+    The displacement is a vector: the stored frame and child origins cancel.
+    Invert page → parent from outside in, undoing rotation, reflection, then
+    scale. Plain parent maps retain the native editor's existing rounding.
+    """
+    from edit_native import EMU_PER_MM, _metadata
+    p='{'+N['p']+'}'
+    ancestors=list(group.iterancestors(p+'grpSp'))
+    def oriented(node):
+        xf=node.find('p:grpSpPr/a:xfrm',N)
+        return xf is not None and (xf.get('rot','0') not in ('0','0.0') or
+               any(xf.get(k,'0') not in ('0','false') for k in ('flipH','flipV')))
+    if not any(map(oriented,ancestors)):
+        return None
+    if len(ancestors)>24:
+        raise ValueError('Nested group movement exceeds the frame-check budget')
+    root=group.getroottree().getroot()
+    slide_coordinate_frame(root)
+    if root.find('.//{http://schemas.openxmlformats.org/markup-compatibility/2006}AlternateContent') is not None:
+        raise ValueError('Alternate slide artwork cannot certify this oriented group')
+    for owner in (group,*ancestors):
+        if _metadata(_identity(owner)).keys()-{'id','role'}:
+            raise ValueError('Source-bound oriented group requires its own reviewed coordinate workflow')
+        if (_identity(owner).get('hidden','0') not in ('0','false') or
+                owner.find('p:grpSpPr/a:scene3d',N) is not None or
+                owner.xpath('./p:nvGrpSpPr/p:cNvGrpSpPr/a:grpSpLocks[@noMove="1" or @noMove="true"]',namespaces=N)):
+            raise ValueError('Moving a group in an oriented frame requires unlocked 2D group geometry')
+    original=_transform(group,True)
+    maps=[_transform(n,True) for n in reversed(ancestors)]
+    if any(t[8]%_Q for t in maps):
+        raise ValueError('Only exact quarter-turn parent rotations are qualified for a rigid group move')
+    if any(t[8]%(2*_Q) for t in [original,*maps]) and any(t[6]!=t[7] for t in maps):
+        raise ValueError('Rotated groups under anisotropic scaling need separate host qualification')
+    dx,dy=(F(str(v))*EMU_PER_MM for v in (dx_mm,dy_mm))
+    for t in maps:
+        sx,sy,angle,flip_h,flip_v=t[6:]
+        for _ in range(angle//_Q):
+            dx,dy=dy,-dx
+        dx=(-dx if flip_h else dx)/sx
+        dy=(-dy if flip_v else dy)/sy
+    if dx.denominator!=1 or dy.denominator!=1:
+        raise ValueError('Requested oriented group move is not exactly representable in local EMU')
+    if max(abs(original[0]+dx),abs(original[1]+dy))>_LIMIT:
+        raise ValueError('Requested oriented group position exceeds the native range')
+    return int(dx),int(dy)
+
 
 def protrusions(group,frame):
     """Return per-leaf projected rectangles outside the top-level slot.
