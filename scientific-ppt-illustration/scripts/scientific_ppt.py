@@ -1464,7 +1464,10 @@ def _describe_source(plan, args=None):
     if "declared_method_flow" in plan["route"].get("matched_triggers", ()):
         from method_flow import HELP
         binding = _source_args(plan) if args is None else args
-        plan["source_binding"] = {"kind":"inline_method_graph","graph":binding.get("method_flow")}
+        issue = binding.get("source_role_issue")
+        plan["source_binding"] = {"kind":"inline_method_graph", "executor":"method_flow.build",
+                                  "state":"needs_input" if issue else "bound_not_executed",
+                                  "graph":binding.get("method_flow")}
         plan["route"]["support"].update(required_inputs=[HELP], missing_inputs=[binding.get("source_role_issue","new .pptx")],
             host_boundary="Author-declared, bounded acyclic graph; no scientific inference or live PowerPoint test.")
         return
@@ -1504,7 +1507,8 @@ def _describe_source(plan, args=None):
         elif scope == "final_only":
             plan["route"]["support"]["missing_inputs"] = ["Only the final edited copy is requested; build from the saved intermediates, not the unedited original. / 只交付最终版，但必须先完成中间修改。"]
         plan["route"]["parameters"] = {"unbound_stages": stages, "state": "explicit_interstep_binding_required",
-                                       "delivery_scope": scope}
+                                       "delivery_scope": scope,
+                                       "bounded_execution_guide": "references/reviewed-reference-versions.md"}
         return
     if plan.get("unsupported_chain") and plan["route"]["route"] == "scene_workflow":
         # The executor refuses these exact unbound stages before inspecting or
@@ -2196,6 +2200,7 @@ def main(argv=None):
     parser.add_argument("--brief", action="store_true", help="show only relevant entries or execution results")
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--output", type=Path, help="new candidate path or new output directory")
+    parser.add_argument("--version-bindings",type=Path,help="reviewed-native-versions-v1: bind the two exact edits and delivery scope")
     parser.add_argument("--operations", type=Path, help="edit_native operations JSON list")
     parser.add_argument("--allow-host", action="store_true", help="permit trusted linked, talk, Origin, ChemDraw edits or VESTA jobs")
     parser.add_argument("--assemble", action="store_true", help="assemble field, microscopy or 3-D panels into a PPTX bundle")
@@ -2207,6 +2212,19 @@ def main(argv=None):
     parser.add_argument("--audit-json", type=Path, help="optional new full report JSON for a host-free read-only --brief --execute; inputs stay unchanged")
     parser.add_argument("--reference-json", type=Path, help="save full reference measurements during --brief discovery and print a compact handoff")
     args = parser.parse_args(argv)
+    if args.version_bindings is not None:
+        from reference_bound_versions import run as bound_versions
+        from zipfile import BadZipFile
+        try:
+            if (args.operations or args.allow_host or args.assemble or args.renderer or args.entity_label or
+                    args.entity_aliases or args.audit_json or args.reference_json):
+                raise ValueError("Bound reference versions do not accept additional operations, host actions or side outputs")
+            result=bound_versions(args.request,args.source,args.version_bindings,args.output,execute=args.execute)
+        except (ValueError,TypeError,KeyError,OSError,RuntimeError,BadZipFile) as exc:
+            result={"status":"needs_input","errors":[str(exc)],"requested_deliverables":[],"result":None}
+        print(json.dumps(result,ensure_ascii=False,indent=None if args.brief else 2))
+        if result["status"]=="needs_input": raise SystemExit(2)
+        return
     if args.execute and "半高交点" in args.request and re.search(r"在同目录另存json", re.sub(r"\s+", "", args.request.casefold())):
         if (len(args.source) != 1 or not args.audit_json or
                 args.audit_json.resolve().parent != Path(args.source[0]).resolve().parent):
@@ -2245,6 +2263,12 @@ def main(argv=None):
         if routed is None or mesh_edge_request(args.request) or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
             routed = {**source_plan["route"], "matches": source_plan["capabilities"]}
+        elif {"declared_method_flow", "ordered_group_palette"}.intersection(routed.get("matched_triggers", ())):
+            # No attachments: the established binders consume only this complete
+            # request. Keep the accepted route, not a second catalog/file search.
+            source_plan = {"request":args.request, "sources":[], "route":routed,
+                           "workflow":_workflow_plan(args.request, routed)}
+            _describe_source(source_plan)
         brief = {
             "route": routed["route"], "entry": routed.get("primary"),
             "documents": routed.get("documents", []), "constraints": routed.get("constraints", []),

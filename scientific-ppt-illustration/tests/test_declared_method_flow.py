@@ -128,3 +128,29 @@ def test_native_scientific_label_not_plain_digit(tmp_path):
     path=tmp_path/'chem.pptx'; q=HEAD+'输入“CO₂”→步骤“积分”→输出“面积”。'
     cli(q,path); shape=Presentation(path).slides[0].shapes[0]
     assert [(r.text,r._r.get_or_add_rPr().get("baseline")) for r in shape.text_frame.paragraphs[0].runs] == [('CO',None),('2','-25000')]
+
+
+def test_no_source_brief_guides_the_actual_inline_cli(tmp_path):
+    q = '画一张可编辑的研究流程图：登记批号→称重→复核数据'
+    command = [sys.executable, str(ROOT/'scripts/scientific_ppt.py'), '--brief', '--request']
+    def discover(text):
+        return json.loads(subprocess.run(command + [text], cwd=tmp_path, check=True,
+                                         capture_output=True).stdout)
+
+    brief = discover(q)
+    bound = brief['source_binding']
+    assert brief['entry'] == 'scripts/scientific_ppt.py' and 'candidates' not in brief
+    assert bound['state'] == 'bound_not_executed' and bound['executor'] == 'method_flow.build'
+    assert [n['label'] for n in bound['graph']['nodes']] == ['登记批号', '称重', '复核数据']
+    assert brief['missing_inputs'] == ['new .pptx']
+    incomplete = discover(q.split('→')[0])
+    assert incomplete['source_binding']['state'] == 'needs_input'
+    assert incomplete['source_binding']['graph'] is None and incomplete['missing_inputs']
+    scene = discover('编译场景 IR JSON')
+    assert scene['route'] == 'scene_compile' and 'Scene IR JSON' in scene['missing_inputs']
+    assert not list(tmp_path.iterdir())
+
+    out = tmp_path/'weights.pptx'
+    result = cli(q, out)
+    assert result['graph'] == bound['graph'] and result['visual_validation'] == 'not_run'
+    inspect(out, [('登记批号', '称重', None), ('称重', '复核数据', None)])

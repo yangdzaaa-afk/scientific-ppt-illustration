@@ -206,3 +206,19 @@ def test_actual_saved_project_palette_round_preserves_linked_legend_and_all_cell
         np.testing.assert_array_equal(verify_table(op,csv,panel,return_values=True),values)
         native_line_group(op,reopen(op,before,graph_name),panel["native_line_group"],verify=True)
     assert H(before)==old_sha
+
+
+def test_no_source_brief_requires_the_project_and_host_not_a_duplicate_patch(tmp_path):
+    import subprocess
+    q = '把已有的 Origin 工程里的这组曲线配色依次改为 #136F63、#A64452，保留原始数据和原生图例'
+    command = [sys.executable, str(PKG/'scripts/scientific_ppt.py'), '--brief', '--request', q]
+    brief = json.loads(subprocess.run(command, cwd=tmp_path, check=True, capture_output=True).stdout)
+    binding = brief['source_binding']
+    assert brief['entry'] == 'scripts/scientific_ppt.py' and 'candidates' not in brief
+    assert binding['state'] == 'needs_input' and binding['parameters']['ordered_colors'] == ['#136F63', '#A64452']
+    assert set(brief['missing_inputs']) == {'source', 'allow_host'}
+    assert 'private Windows OriginPro' in brief['required_inputs'] and not list(tmp_path.iterdir())
+    out = tmp_path/'new.opju'
+    run = subprocess.run(command + ['--execute', '--output', str(out)], cwd=tmp_path, capture_output=True)
+    j = json.loads(run.stdout)
+    assert run.returncode and j['status'] == 'needs_input' and j['result'] is None and not out.exists()
