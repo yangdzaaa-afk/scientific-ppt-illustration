@@ -174,6 +174,23 @@ def descendants(graph, start, axis):
     return found
 
 
+def range_matches(actual, requested):
+    """Check the saved two endpoints, not closeness to the axis' coordinate origin."""
+    if len(actual) < 2:
+        return False
+    low, high = requested
+    first, last = actual[:2]
+    if not (all(math.isfinite(v) for v in (low, high, first, last)) and low < high and first < last):
+        return False
+    span = high - low
+    # Allow normal host readback noise or a few representable steps on e.g.
+    # a timestamp, but never a substantial fraction of the selected window.
+    # Preserve the pre-existing endpoint check near zero on very wide ranges.
+    return all(math.isclose(v, target, rel_tol=1e-6, abs_tol=1e-12) and
+               abs(v - target) <= max(span * 1e-6, min(4 * math.ulp(target), span * .001))
+               for v, target in ((first, low), (last, high)))
+
+
 def followers(graph, start, axis, opts, verify):
     """Validate every affected linked scale, including custom and chained links."""
     if "range" not in opts:
@@ -201,11 +218,8 @@ def followers(graph, start, axis, opts, verify):
         for i, limits in expected.items():
             l = graph[i]
             l.activate()
-            for actual, wanted in zip(
-                getattr(l, axis + "lim")[:2], limits, strict=True
-            ):
-                if not math.isclose(actual, wanted, rel_tol=1e-6, abs_tol=1e-12):
-                    raise ValueError(f"Unexpected linked {axis} range in layer {i}")
+            if not range_matches(getattr(l, axis + "lim"), limits):
+                raise ValueError(f"Unexpected linked {axis} range in layer {i}")
         graph[start].activate()
 
 

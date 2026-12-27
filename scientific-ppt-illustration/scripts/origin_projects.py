@@ -280,7 +280,7 @@ def patch_graph(graph, config, verify, op=None):
                         )
                         apply(title.get_float(prop), expected, None)
         changes += 1
-    from origin_changes import contour, followers
+    from origin_changes import contour, followers, range_matches
 
     if "group_palette" in config:
         from origin_series import native_line_group
@@ -362,11 +362,8 @@ def patch_graph(graph, config, verify, op=None):
             if low >= high or (layer.axis(axis).scale == 2 and low <= 0):
                 raise ValueError("Invalid limits")
             if verify:
-                for v, target in zip(
-                    getattr(layer, axis + "lim")[:2], (low, high), strict=True
-                ):
-                    if not math.isclose(v, target, rel_tol=1e-6, abs_tol=1e-12):
-                        raise ValueError("Axis read-back mismatch")
+                if not range_matches(getattr(layer, axis + "lim"), (low, high)):
+                    raise ValueError("Axis read-back mismatch")
             else:
                 getattr(layer, "set_" + axis + "lim")(low, high)
             changes += 1

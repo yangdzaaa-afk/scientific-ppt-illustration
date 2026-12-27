@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 421,
-    "handler_closure_scripts": 360,
-    "uncatalogued_scripts": 195,
+    "script_files": 422,
+    "handler_closure_scripts": 361,
+    "uncatalogued_scripts": 196,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -281,6 +281,7 @@
       "svg_conversion_request",
       "svg_dash_pattern",
       "svg_group_opacity",
+      "svg_paint_separation",
       "svg_text_baseline",
       "tafel_trace",
       "tga_derivative",
@@ -440,7 +441,7 @@
           "periodic_display_contacts",
           "scene_delivery"
         ],
-        "closure_size": 256
+        "closure_size": 257
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -730,7 +731,7 @@
           "scene_delivery",
           "visual_scenes"
         ],
-        "closure_size": 243
+        "closure_size": 244
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -2072,7 +2073,7 @@
           "scene_delivery",
           "visual_scenes"
         ],
-        "closure_size": 243
+        "closure_size": 244
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2631,7 +2632,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 290
+        "closure_size": 291
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3198,7 +3199,7 @@
           "reference_visible_disks",
           "shared_chart_series_edit"
         ],
-        "closure_size": 294
+        "closure_size": 295
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3639,7 +3640,7 @@
           "svg_conversion_request",
           "svg_import"
         ],
-        "closure_size": 253
+        "closure_size": 254
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -4849,7 +4850,7 @@
         "modules": [
           "native_cube_surface"
         ],
-        "closure_size": 245
+        "closure_size": 246
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -5461,7 +5462,7 @@
         "modules": [
           "word_xanes_report"
         ],
-        "closure_size": 291
+        "closure_size": 292
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -5594,7 +5595,7 @@
           "route_support",
           "xrd_pipeline"
         ],
-        "closure_size": 290
+        "closure_size": 291
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,

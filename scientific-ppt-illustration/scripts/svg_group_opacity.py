@@ -59,6 +59,23 @@ def group(node,amount,contexts,ledger,*,active_clip=False):
     def separated(a,b):
         return a[2]+.002<b[0] or b[2]+.002<a[0] or a[3]+.002<b[1] or b[3]+.002<a[1]
     pairs=[(i,j) for i in range(len(parts)) for j in range(i+1,len(parts)) if not separated(boxes[i],boxes[j])]
+    # Do not flatten or subtract non-intersecting curved paints simply
+    # because their page-axis bounds overlap. Preserve actual cubic commands.
+    from svg_paint_separation import paint_envelope,disjoint
+    envelopes={}; pending=[];certified=0
+    curved={k for k in {k for pair in pairs for k in pair}
+            if any(r[0] in ('C','Q') for r in contexts_[k]['commands'])}
+    for i,j in pairs:
+        if i in curved or j in curved:
+            for k in (i,j):
+                if k not in envelopes:envelopes[k]=paint_envelope(parts[k],contexts_[k],ledger)
+            a,b=boxes[i],boxes[j]
+            delta=((b[0]+b[2]-a[0]-a[2])/2,(b[1]+b[3]-a[1]-a[3])/2)
+            if disjoint(envelopes[i],envelopes[j],delta,ledger):
+                certified+=1
+                continue
+        pending.append((i,j))
+    pairs=pending
     blockers={i:[] for i in range(len(parts))};regions={};polys={}
     if pairs:
         # Bounding boxes do not establish intersection. Do not replace a curve by a guessed straight outline.
@@ -100,6 +117,7 @@ def group(node,amount,contexts,ledger,*,active_clip=False):
     node['children']=visible
     record={'group_scene_id':node['id'],'group_source_id':node['metadata'].get('source_id'),'opacity':amount,
             'source_members':len(parts),'visible_members':len(visible),'clipped_visible_members':clipped,'fully_hidden_members':omissions}
+    if certified:record['disjoint_curved_pairs_verified']=certified
     node['metadata']['svg_isolated_group']=record
     return record
 
