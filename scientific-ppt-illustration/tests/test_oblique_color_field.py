@@ -6,7 +6,7 @@ from pathlib import Path
 from types import ModuleType
 from unittest.mock import patch
 from zipfile import ZipFile
-import json,os,subprocess,sys,tempfile,unittest
+import hashlib,json,os,subprocess,sys,tempfile,unittest
 ROOT=Path(__file__).resolve().parents[1];sys.path[:0]=[str(ROOT/'scripts'),str(ROOT/'examples')]
 import oblique_tube_surface as oblique
 from oblique_tube_surface import (prepare_oblique_tube,emit_oblique_tube,SharedTubeOptions,
@@ -102,7 +102,14 @@ class ObliqueColorFieldTests(unittest.TestCase):
                     with ZipFile(copy) as archive:self.assertEqual(xml_oracle(archive.read('ppt/slides/slide1.xml'),case['tubes'],scale=scale),result)
 
     def test_default_plan_and_emitted_XML_equal_untouched_exact_base_implementation(self):
-        source=subprocess.check_output(['git','show',BASE+':scientific-ppt-illustration/scripts/oblique_tube_surface.py'],cwd=ROOT.parent,text=True)
+        # Pin the exact historical implementation as a test fixture so this
+        # regression runs from release archives and shallow checkouts as well.
+        # b6666aa:scientific-ppt-illustration/scripts/oblique_tube_surface.py
+        # Git blob 2bc1cfbf7fe488c33094e55afe8c669d4d993ed3 (MIT).
+        raw=(ROOT/'tests/fixtures/historical/round9-oblique-tube-b6666aa.py.txt').read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         'd6a37d89f7ae0bf3e3a5bbefcb6abc08cc520ae0cf1e1246d82a73bbb3bc68be')
+        source=raw.decode('utf-8')
         module=ModuleType('round9_frozen_oblique');sys.modules[module.__name__]=module
         exec(compile(source,'frozen:'+BASE,'exec'),module.__dict__)
         for case in cases()[:3]:

@@ -1514,6 +1514,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             report = {"mode": "single_picture", "editable_components": False}
         else:
             report = build(source, target)
+    elif route=="native_scene" and args.get("tabular_info"):
+        from tabular_slide import build
+        target,report=build(manifest.metadata["request_text"],frozen,destination,args["tabular_info"])
     elif route in {"native_scene", "experimental_device_scene"}:
         from visual_scenes import run
 

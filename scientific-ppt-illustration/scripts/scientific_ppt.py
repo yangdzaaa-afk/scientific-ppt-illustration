@@ -648,6 +648,18 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         if routed["route"] == "reference_figure_reconstruction" and not source_role_issue and not pending_chain:
             from reference_reconstruction import reconstruction_handoff
             reference_inspection = reconstruction_handoff(source_paths[0], request)
+    # A supplied data/edge table is not a raster reference. Do not invent an XY
+    # mapping, manuscript sentence or a layout for a feedback cycle.
+    from tabular_slide import intent as tabular_intent
+    tabular = (tabular_intent(request,source_paths) if not chain and not pending_chain and not source_role_issue
+               and routed["route"] in {"reference_figure_reconstruction","scientific_ppt_illustration",
+                                       "scientific_data_plot","native_scene","scene_compile"} else None)
+    if tabular:
+        if repeated_attachments:source_role_issue="Attach each distinct source exactly once"
+        routed=route("原生场景" if tabular=="xy" else "编译 Scene IR")
+        routed.update(query=request,source_context="tabular_"+tabular,
+                      primary="scripts/tabular_slide.py" if tabular=="xy" else "scripts/scene_compiler.py",
+                      documents=["references/tabular-native-slide.md"])
     from reference_anchor_move import requested as requested_anchor_move
     anchor_edit=requested_anchor_move(request) if not chain and not pending_chain else None
     if anchor_edit:
@@ -821,6 +833,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"joint_journal": True} if joint_journal else {}),
         **({"local_journal": True} if local_journal else {}),
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
+        **({"tabular_slide":tabular} if tabular else {}),
         **({"contact_policy":contact_policy} if contact_policy else {}),
         **({"shared_chart_series_edit":chart_edit} if chart_edit else {}),
         **({"reference_anchor_move":anchor_edit} if anchor_edit else {}),
@@ -867,6 +880,14 @@ def _source_args(plan):
         from journal_document_roles import lint_text
         request = lint_text(plan["request"])
     args = {}
+    if plan.get("tabular_slide"):
+        from tabular_slide import inspect
+        info,issue=inspect(request,paths,plan["tabular_slide"])
+        issue=plan.get("source_role_issue") or issue
+        bound={"tabular_info":info}
+        if "file" in info:bound["source"]=next(p for p in paths if Path(p).suffix.lower()==".csv")
+        if issue:bound["source_role_issue"]=issue
+        return bound
     fill_edit=plan.get("native_shape_fill") or {}
     if "within_group" in fill_edit and (len(paths)!=1 or Path(paths[0]).suffix.lower()!=".pptx"):
         from scoped_shape_fill import ONE_FILE
@@ -1374,6 +1395,16 @@ def _source_args(plan):
 
 def _describe_source(plan, args=None):
     route_id = plan["route"]["route"]
+    if kind:=plan.get("tabular_slide"):
+        from tabular_slide import XY_HELP,EDGE_HELP
+        bound=_source_args(plan) if args is None else args
+        issue=bound.get("source_role_issue");help_text=XY_HELP if kind=="xy" else EDGE_HELP
+        plan["source_binding"]={"mode":"tabular_"+kind,"state":"needs_input" if issue else "bound_not_executed",
+                                "parameters":bound["tabular_info"],"input_issue":issue,
+                                "executor":"tabular_slide.build" if kind=="xy" else "scene_delivery.compile_scene_ir (after reviewed IR)"}
+        plan["route"]["support"].update(required_inputs=[help_text],missing_inputs=[issue] if issue else [],
+                                         host_boundary="Native single-slide .pptx, not a visual reference bundle; no desktop validation.")
+        return
     if plan.get("manifest_pair") is not None:
         from quantity_ref_review import BOUNDARY, HELP
         args = _source_args(plan) if args is None else args
@@ -1630,6 +1661,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if plan.get("tabular_slide") and (operations is not None or allow_host or assemble or renderer):
+        args["source_role_issue"]="Tabular native slide does not support extra edits, assembly or desktop execution"
+        operations,allow_host,assemble,renderer=None,False,False,None
     if plan.get("vtk_profile_request") is not None and (allow_host or operations is not None or renderer is not None):
         args["source_role_issue"] = "已明确不启动 Origin；只交付无桌面剖面 PPT，不接受宿主、渲染或额外编辑选项。"
         allow_host,operations,renderer = False,None,None
