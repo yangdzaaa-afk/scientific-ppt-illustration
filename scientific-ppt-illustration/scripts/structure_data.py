@@ -261,6 +261,16 @@ def _read(path, max_bytes):
     except UnicodeDecodeError as exc: raise ValueError('structure input must be UTF-8') from exc
 
 
+def _coordinate_comment_unit(comment, length_unit, source):
+    """Only one entire, explicit coordinates statement; do not mine free-form comments."""
+    decl=re.fullmatch(r'(?:(?:synthetic|non-optimized|illustrative) )*coordinates (?:in|units?[:=])\s*'
+                      r'(angstroms?|Å|nm|bohr)(?:[.;]\s*(?:explicit bonds[.]?)?)?',comment.strip(),re.I)
+    header_unit=None if not decl else {'angstrom':'angstrom','angstroms':'angstrom','å':'angstrom','nm':'nm','bohr':'bohr'}[decl[1].casefold()]
+    if header_unit and length_unit and _unit(header_unit)[1] != _unit(length_unit)[1]:
+        raise ValueError(f'Explicit request and {source} coordinate header units conflict ({length_unit} vs {header_unit})')
+    return header_unit
+
+
 def _parse_xyz(raw, text, bonds, *, length_unit, source_name=None, sidecar_raw=None, provenance=(),
                max_atoms=100000, max_bonds=200000):
     source_unit, factor = _unit(length_unit)
@@ -277,6 +287,7 @@ def _parse_xyz(raw, text, bonds, *, length_unit, source_name=None, sidecar_raw=N
         raise ValueError('bond sidecar source_sha256 does not match XYZ source bytes')
     lines = text.splitlines()
     if len(lines) < 3: raise ValueError('XYZ must contain count, comment, and atom records')
+    _coordinate_comment_unit(lines[1], length_unit, 'XYZ')
     if not re.fullmatch(r'\s*\d+\s*', lines[0]): raise ValueError('XYZ atom count must be an integer')
     count = int(lines[0]);
     if count < 1 or count > max_atoms: raise ValueError('XYZ atom count exceeds max_atoms budget')
@@ -376,6 +387,7 @@ def parse_mol_v2000(text, *, length_unit=None, source_name=None,
         raise ValueError('V2000 source must explicitly mark 3D coordinates in the header')
     if len(lines[3]) < 34 or lines[3][33:39].strip() != 'V2000':
         raise ValueError('only V2000 connection tables are supported')
+    _coordinate_comment_unit(lines[2], length_unit, 'V2000')
     atoms_count = _field_int(lines[3], 0, 3, 'atom count')
     bonds_count = _field_int(lines[3], 3, 6, 'bond count')
     lists_count = _field_int(lines[3], 6, 9, 'atom-list count')
@@ -490,10 +502,7 @@ def read_single_sdf_v2000(path, *, length_unit, max_atoms=128, max_bonds=256, ma
     # A data-item value never sets units, topology or charge. In the absence of
     # an explicit request unit accept only a plainly labelled units statement
     # in the CTAB's one comment line, not a filename, ID or SDF default.
-    decl=re.fullmatch(r'(?:(?:synthetic|non-optimized|illustrative) )*coordinates (?:in|units?[:=])\s*'
-                      r'(angstroms?|Å|nm|bohr)(?:[.;]\s*(?:explicit bonds[.]?)?)?',rows[2].strip(),re.I)
-    header_unit=None if not decl else {'angstrom':'angstrom','angstroms':'angstrom','å':'angstrom','nm':'nm','bohr':'bohr'}[decl[1].casefold()]
-    if header_unit and length_unit and _unit(header_unit)[1]!=_unit(length_unit)[1]:raise ValueError('Explicit request and SDfile coordinate header units conflict')
+    header_unit = _coordinate_comment_unit(rows[2], length_unit, 'SDfile')
     if not length_unit and not header_unit:raise ValueError('State the coordinate unit; no recognized explicit CTAB comment unit')
     chosen=length_unit or header_unit
     inner=parse_mol_v2000(ctab,length_unit=chosen,source_name=str(path),max_atoms=max_atoms,max_bonds=max_bonds,max_bytes=max_bytes)

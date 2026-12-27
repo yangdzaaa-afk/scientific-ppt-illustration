@@ -233,3 +233,5 @@ case, reversing the endpoint record or consistently renumbering the same
 coordinates at the same camera does not swap the two named native cylinders.
 This is a drawing convention, not inference of aromaticity, a chemical
 direction, a hidden ring, or a change to the source bond order.
+
+**核对声明的坐标单位。** 单帧 XYZ 的第二行注释或 V2000 MOL/SDF 的第三行注释若是独立、受支持的坐标单位声明（例如 `Coordinates in angstrom.`），与请求单位冲突时不签发 PPT。如文件写的是 Å，却把同一组数当成 nm，原子间距会放大十倍；请核对来源，而不是凭图的外观选一个。MOL 和 XYZ 仍须显式给请求单位；不扫描文件名、SD 属性或自由注释中的单位词，不从键长猜单位。单记录 SDF 原有的明确注释入口不变。
