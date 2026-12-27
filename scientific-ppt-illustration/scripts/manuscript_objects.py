@@ -463,13 +463,38 @@ def compare(source, revised):
         ],
         "table_changes": _indexed_changes(before["tables"], after["tables"]),
         "equation_changes": _equation_changes(before["equations"], after["equations"]),
-        "reference_changes": _keyed_changes(before["references"], after["references"],
-                                              lambda row: (row.get("paragraph"), row.get("field"), row.get("target"))),
+        "reference_changes": _reference_changes(before["references"], after["references"]),
         "bookmark_changes": _list_changes(before["bookmarks"], after["bookmarks"]),
         "tracked_revision_changes": _list_changes(before["revisions"], after["revisions"]),
         "comment_changes": _keyed_changes(before["comments"], after["comments"],
                                            lambda row: row.get("id")),
     }
+
+
+def _reference_changes(before, after):
+    """A paragraph can reference one bookmark repeatedly; the key is not an occurrence ID."""
+    def groups(rows):
+        result = defaultdict(list)
+        for row in rows:
+            result[(row["paragraph"], row["field"], row["target"])].append(row)
+        return result
+
+    left, right = groups(before), groups(after)
+    changes = []
+    for key in sorted(left.keys() | right.keys(), key=str):
+        old, new = left[key], right[key]
+        if old == new:
+            continue
+        if max(len(old), len(new)) == 1:
+            # Keep the established single-reference report.
+            changes.append({"key": key, "before": next(iter(old), None), "after": next(iter(new), None)})
+        else:
+            # Raw inventory in saved field-start order. No persistent ID proves
+            # which of two otherwise identical fields was unlinked or replaced.
+            changes.append({"key": key, "comparison": "ordered_occurrences_not_paired",
+                            "before": {"count": len(old), "occurrences": old},
+                            "after": {"count": len(new), "occurrences": new}})
+    return changes
 
 
 def _equation_changes(before, after):

@@ -121,7 +121,11 @@ def resolve(source, scene, region, policy):
         # Straight alpha assets are measured on the same white paper as the
         # reference review. Never read outside the bound source crop.
         rgba=raw.convert('RGBA');alpha=None
-        if any(f[0]['type'] in ('rect','ellipse') for f in faces) and ('A' in raw.getbands() or 'transparency' in raw.info):
+        has_alpha='A' in raw.getbands() or 'transparency' in raw.info
+        # Additional free-angle fitting only on an opaque crop at its original
+        # resolution: downsampling/compositing can conceal small material marks.
+        oblique_source=factor==1 and (not has_alpha or rgba.getchannel('A').crop((l,t,l+rw,t+rh)).getextrema()==(255,255))
+        if any(f[0]['type'] in ('rect','ellipse') for f in faces) and has_alpha:
             source_alpha=rgba.getchannel('A')
             if source_alpha.getextrema()[0]<255:
                 # Separate binary evidence, before white compositing or downsampling: even an
@@ -156,6 +160,7 @@ def resolve(source, scene, region, policy):
             row['reason']='hidden_or_insufficient_interior';continue
         if alpha is not None and np.any(alpha[ys[idx],xs[idx]]!=255):
             raise ValueError('Nonopaque source pixels inside a registered visible face: review transparency explicitly instead of fitting opaque paint on white')
+        all_idx=idx
         if len(idx)>2400:idx=idx[np.linspace(0,len(idx)-1,2400,dtype=int)]
         x,y=xs[idx],ys[idx];px=np.c_[(x+.5)/sx,(y+.5)/sy]
         colors=image[y,x].astype(float)
@@ -202,6 +207,18 @@ def resolve(source, scene, region, policy):
             if radial is not None:
                 candidate,evidence=radial;err_radial=err(predict(candidate,px,(*lo,*hi)))
                 if err_radial+1<best:best,kind,fill,radial_record=err_radial,'centered_radial',candidate,evidence
+        oblique_record=None
+        if not flat and oblique_source and min(best,initial)>2.5:
+            from reference_oblique_tone import fit,verify_visible_interior
+            from reference_radial_tone import predict
+            measured=fit(px[tr],colors[tr],(*lo,*hi))
+            if measured is not None:
+                candidate,evidence=measured
+                measured_rgb=predict(candidate,px[val],(*lo,*hi));e=float(np.abs(measured_rgb-colors[val]).mean())
+                if (e<=3 and e+2.5<min(best,initial) and e<.70*min(best,initial)
+                        and verify_visible_interior(candidate,all_idx,xs,ys,sx,sy,image,(*lo,*hi))):
+                    best,kind,fill,oblique_record=e,'linear',candidate,evidence
+                    radial_record=None
         row.update(samples=len(idx),before_sample_mae=round(initial,3),candidate_sample_mae=round(best,3))
         if node['type']=='ellipse':
             from reference_radial_tone import predict,unresolved_detail
@@ -217,5 +234,6 @@ def resolve(source, scene, region, policy):
         node.setdefault('style',{})['fill']=fill
         row['decision']=kind
         if radial_record is not None:row['radial_tone']=radial_record
+        if oblique_record is not None:row['oblique_tone']=oblique_record
     return resolved,{'mode':MODE,'working_raster_px':list(size),'faces':report,
                      'scope':'Measurements of visible interiors, not render similarity or intrinsic material. No geometry or overlap order changed.'}
