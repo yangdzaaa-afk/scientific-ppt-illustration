@@ -32,7 +32,7 @@ _HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_t
                           "figure_print", "powerpoint_motion", "origin_decks", "origin_batch",
                           "iteration_preview"}
 _ORGANIC = {"organic_mechanism", "organic_synthesis_route", "coordination_diagram"}
-_READ_ONLY = {"xanes_report", "document_comparison", "publication_pdf_review", "style_audit", "figure_source_inspection",
+_READ_ONLY = {"xrd_candidate_report", "xanes_report", "document_comparison", "publication_pdf_review", "style_audit", "figure_source_inspection",
               "manuscript_semantics", "manuscript_lint", "entity_provenance", "review_response_mapping",
               "paper_visual", "document_audit", "manuscript_review", "origin_delivery"}
 
@@ -1285,6 +1285,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         if intent(manifest.metadata["request_text"]) is not True:
             raise ValueError("Cannot collapse an additional operation into an analysis-only handoff")
         target,report=prepare(source,destination,frozen,request=manifest.metadata["request_text"])
+    elif route=="xrd_candidate_report":
+        from xrd_readonly import run
+        if set(frozen)!={source} or any(args.get(k) for k in ("destination","allow_host","renderer","assemble","operations")):
+            raise ValueError("One frozen scan and no host, edit or figure output are required")
+        report=run(source,frozen[source],manifest.metadata["request_text"])
     elif route == "xanes_report":
         from origin_spectra import raw_xanes_report
         from route_support import xanes_report_parameters
@@ -1903,7 +1908,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 "completion_claim": "structural_report_only"}
     if route == "xrd_peak_figure":
         metadata.update(bundle=True, review_required=True)
-    if route == "xanes_report":
+    if route in {"xanes_report","xrd_candidate_report"}:
         metadata.update(review_required=True, completion_claim="numerical_report_only")
     if route == "entity_provenance":
         metadata.update(review_required=True, completion_claim="entity_candidates_only")

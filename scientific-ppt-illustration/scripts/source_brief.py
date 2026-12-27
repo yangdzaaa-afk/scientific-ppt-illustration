@@ -76,7 +76,7 @@ def source_mode(plan):
         return "raw_micrograph"
     if plan.get("bound_scale_edit"):
         return "bound_micrograph_edit"
-    if route in {"analysis_jobs_prepare","native_cube_surface","xrd_peak_figure","xanes_report"}:
+    if route in {"analysis_jobs_prepare","native_cube_surface","xrd_peak_figure","xrd_candidate_report","xanes_report"}:
         return route
     if route == "reference_figure_reconstruction" and plan.get("reference_inspection"):
         return route
@@ -146,6 +146,7 @@ _DESCRIPTIONS = {
     "xrd_peak_figure": ("xrd_pipeline.portable_peak_figure","new output directory",
                         ["measured 2theta/intensity table", "candidate phases and radiation"]),
     "explicit_joint_lint": ("manuscript_lint.lint", None, ["two distinct main/SI DOCX, ordered or explicitly named", "at most one optional rule JSON"]),
+    "xrd_candidate_report": ("origin_spectra.identify_scan",None,["one labeled 2theta in degrees and observed intensity scan","exact candidate phases and stated radiation"]),
     "xanes_report": ("origin_spectra.raw_xanes_report",None,["one energy/absorption table with known unit"]),
     "crystal_structure": ("periodic_display_contacts.build_scene","new .pptx or output directory",
                           ["supported CIF or POSCAR/CONTCAR coordinates", "explicit periodic display-contact rule"]),
@@ -539,6 +540,14 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 receipt["source_sha256"] = bound["source_sha256"]
                 parameters = dict(bound)
             receipt["delivery_boundary"] = "Authored chemical structures are ChemDraw OLE; arrows/labels are PowerPoint objects. Discovery checks event declarations, not reaction plausibility or a real ChemDraw desktop roundtrip."
+        elif mode=="xrd_candidate_report":
+            from xrd_readonly import BOUNDARY, read_table
+            parameters=args.get("xrd_candidates",{})
+            receipt["delivery_boundary"]=BOUNDARY
+            if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
+            elif inspect_content and path:
+                t=read_table(path,digest,parameters)
+                receipt.update(source_sha256=digest,table={"columns":t["header"],"rows":t["rows"]})
         elif mode == "xanes_report":
             from route_support import xanes_source_table
             parameters = args.get("xanes") or {}
@@ -585,7 +594,7 @@ def describe_binding(mode, plan, args, *, inspect_content):
     except (ValueError, OSError, KeyError, BadZipFile) as error:
         # Invalid supplied content is distinct from an absent attachment.
         receipt["input_issue"] = str(error)
-        if mode == "scene_request":
+        if mode in {"scene_request","xrd_candidate_report"}:
             receipt["missing_inputs"] = [str(error)]
     receipt["state"] = "invalid_supplied_input" if receipt.get("input_issue") else "needs_input" if receipt["missing_inputs"] else "bound_not_executed"
     if mode=="saved_panel_order" and args.get('panel_order_binding') and not args.get('operations'):receipt["state"]="already_in_requested_order"

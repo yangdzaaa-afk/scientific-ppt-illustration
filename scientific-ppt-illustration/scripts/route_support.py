@@ -70,6 +70,12 @@ ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
         "host_boundary": "No Word or Origin. Optional private PowerPoint validation only with explicit request and --allow-host.",
         "missing_defaults": ["named or role-bound sources; spectrum count, unit and new directory"],
     },
+    "xrd_candidate_report": {
+        "implementation_status":"partial","required_inputs":["one labeled 2theta/degree and measured intensity table","explicit candidate phases and acquisition radiation"],
+        "produces":["read-only peak and candidate hkl report"],"execution":"origin_spectra.identify_scan",
+        "host_boundary":"Read-only candidate evidence; no figure or desktop host.","evidence_level":"synthetic scan",
+        "missing_defaults":["one original two-column scan plus stated candidates and radiation"],
+    },
     "xanes_report": {
         "implementation_status": "partial", "required_inputs": ["energy/absorption table with known units (shared X for half-height, otherwise one spectrum)"],
         "produces": ["source-bound edge/white-line analysis or conditional half-height crossings, not an Origin or PowerPoint file"],

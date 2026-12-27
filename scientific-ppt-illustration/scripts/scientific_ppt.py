@@ -804,6 +804,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             source_role_issue = str(exc)
         routed["support"].update(host_boundary=vtk_boundary, required_inputs=["一份 VTK profile 配置、其网格和新输出目录"],
                                  missing_inputs=[source_role_issue] if source_role_issue else ["new output directory"])
+    if routed["route"]=="xrd_candidate_report" and (len(source_paths)>1 or repeated_attachments):
+        source_role_issue="Exactly one original XRD scan is required, attached once; no substitution of a spec, second series or project."
     analysis_jobs = None
     if routed["route"] == "analysis_jobs_prepare" and not pending_chain:
         from analysis_handoff import check_modes, inputs, intent
@@ -903,6 +905,12 @@ def _source_args(plan):
     paths = plan["sources"]
     route_id = plan["route"]["route"]
     request = plan.get("source_request", plan["request"])
+    if route_id == "xrd_candidate_report":
+        from xrd_readonly import requested, HELP
+        spec = requested(request) or {"issue":HELP}
+        issue = plan.get("source_role_issue") or spec.get("issue")
+        return {"xrd_candidates":spec, **({"source":paths[0]} if len(paths)==1 else {}),
+                **({"source_role_issue":issue} if issue else {})}
     if route_id == "manuscript_lint":
         from journal_document_roles import lint_text
         request = lint_text(plan["request"])
@@ -1722,6 +1730,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if plan.get("vtk_profile_request") is not None and (allow_host or operations is not None or renderer is not None):
         args["source_role_issue"] = "已明确不启动 Origin；只交付无桌面剖面 PPT，不接受宿主、渲染或额外编辑选项。"
         allow_host,operations,renderer = False,None,None
+    if route_id=="xrd_candidate_report" and (destination is not None or operations is not None or allow_host or assemble or renderer):
+        args["source_role_issue"]="Read-only XRD: use stdout or --audit-json NEW.json; no host, figure, edit or renderer."
+        destination,operations,allow_host,assemble,renderer=None,None,False,False,None
     if plan.get("manifest_pair") is not None and (destination is not None or operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"] = "This bounded manifest review accepts no destination, host, renderer or edits"
         destination, operations, allow_host, assemble, renderer = None, None, False, False, None
@@ -2007,6 +2018,10 @@ def _brief_result(state):
         from manuscript_lint_brief import compact
         meta = artifact["metadata"]
         artifact = dict(artifact, metadata=dict(meta, report=compact(meta["report"])))
+    if artifact and state["metadata"]["route"]=="xrd_candidate_report":
+        from xrd_readonly import brief
+        meta=artifact["metadata"]
+        artifact=dict(artifact,metadata=dict(meta,report=brief(meta["report"])))
     if artifact and state["metadata"]["route"] == "entity_provenance":
         meta = artifact["metadata"]
         if meta["report"].get("schema") == "scientific-entity-source-scan-v1":
@@ -2260,7 +2275,7 @@ def main(argv=None):
         routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         source_plan = None
         from named_mesh_edge import requested as mesh_edge_request
-        if routed is None or mesh_edge_request(args.request) or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
+        if routed is None or mesh_edge_request(args.request) or {"authored_native_scene","native_material_swatch","finite_molecule_file","host_free_vtk_profile"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "xrd_candidate_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)
             routed = {**source_plan["route"], "matches": source_plan["capabilities"]}
         elif {"declared_method_flow", "ordered_group_palette"}.intersection(routed.get("matched_triggers", ())):

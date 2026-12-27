@@ -57,6 +57,14 @@ python scripts/xrd_library.py identify peaks.json --composition AgTiCu --toleran
 
 ## 原始扫描自动寻峰与候选物相
 
+只要候选证据、不做 PPT/Origin 图时，可直接用原始两列表，不需要生成绘图规格：
+
+```sh
+python scripts/scientific_ppt.py --brief --execute --request "只分析这份 XRD 扫描，候选物相为 Ni，使用 Cu Kα，请列出观测峰与候选晶面的匹配证据，不画图。" --source scan.csv
+```
+
+第一列表头须标明 2θ 与度，第二列须标明实测强度或计数；一次只传一份不超过 8 MB、20,000 行数据的文本表。必须明确一组精确候选（多项用“、”分开）与一种辐射；不因缺少条件而默认铜靶、按元素扩大搜索、选工作表或从图中描点。简报按候选列有界的匹配示例、未解决峰数与共用反射数；同一命令可加 `--audit-json 新报告.json` 保存完整证据（不覆盖）。缺峰、共峰或评分都不是物相确证或含量。工程标注、已有项目原生图例和 PPT 图表是不同任务。
+
 `origin_spectra.py identify` 直接读原始 XY 文本（升序或降序），在独立分析副本上寻峰，不改写原始数据：`find_xrd_peaks` 先估计背景（非对称最小二乘）与噪声（MAD），可选 Savitzky–Golay 平滑（`smoothing: "auto"` 自动选窗宽），按信噪比与确认阈值筛选峰，抛物线精修峰顶，给出半高宽、面积，并可检出重叠峰与肩峰（`include_shoulders`），宽峰按 `broad_fwhm` 标记低结晶度。`screen_peaks` / `identify_scan` 用 `xrd_library` 的参考线评估候选物相：`zero_shift` 仪器零点、`shift` 晶格偏移容差、`substrate` 基底峰单列、`top` 候选数，返回匹配/缺失/额外峰统计、覆盖率、择优取向提示与各候选分数；单个峰命中不会直接确证物相，未唯一确认时给出候选及依据。
 
 ```powershell

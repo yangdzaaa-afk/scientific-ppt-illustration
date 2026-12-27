@@ -1077,6 +1077,13 @@ def _local_route(query_text, matches, aliases, blocked, constraints):
                 "forbid_full_slide_picture":False, "capability_ids":("C017","C121")}
         return _advice(query_text, [_route_summary(item,["analysis_jobs_only"],8700)], constraints,matches,
                        "按已声明的分析任务生成报告、派生表及后续建图请求；不启动 Origin、制作图稿或推断机理。")
+    if re.search(r"xrd",query_text,re.I):
+        from xrd_readonly import requested, BOUNDARY
+        if requested(query_text) is not None:
+            item={"route":"xrd_candidate_report","primary":"scripts/origin_spectra.py","documents":("references/xrd-phases.md",),
+                  "secondary":(),"verification":"scientific","required_mode":"metadata_or_manual",
+                  "forbid_full_slide_picture":False,"capability_ids":("C017",)}
+            return _advice(query_text,[_route_summary(item,["read_only_xrd_candidates"],8700)],constraints,matches,BOUNDARY)
     if "xrd_peak_figure" not in blocked and xrd_peak_figure_intent(query_text):
         item = {"route": "xrd_peak_figure", "primary": "scripts/xrd_pipeline.py",
                 "documents": ("references/xrd-phases.md",), "secondary": ("scripts/origin_spectra.py",),
