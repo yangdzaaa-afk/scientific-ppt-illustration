@@ -87,3 +87,27 @@ def test_attached_vector_reference_preservation_is_not_a_local_edit(tmp_path):
     assert res['status']=='succeeded' and dst.is_file()
     for extra in ('，再翻转箭头','，换成蓝色','，不保留标签','，请修改分子结构'):
         assert conversion_mode(q+extra) is None
+
+@pytest.mark.parametrize('request_text',[
+    '请把这张SVG原样转为原生可编辑PPT，保留三种信号虚线各自的实段与间隙',
+    '按参考图忠实重建为原生可编辑PPT，保留配色和多种虚线的实段与间隙以及文字',
+])
+def test_whole_preservation_properties_bind_and_retain_native_dash_patterns(tmp_path,request_text):
+    src=tmp_path/'signals.svg'
+    src.write_text(doc('<g id="Signals">'+
+        wire('M10 20h90','stroke-dasharray="8 3"')+
+        wire('M10 45h90','stroke-dasharray="4 2"')+
+        wire('M10 70h90','stroke-dasharray="6 4 2 4"')+
+        '</g><text x="10" y="95" font-size="12">Probe</text>'))
+    out=tmp_path/'signals.pptx'
+    r=run_request(request_text,sources=[src],destination=out)
+    assert r['status']=='succeeded' and out.is_file()
+    with ZipFile(out) as z:
+        x=E.fromstring(z.read('ppt/slides/slide1.xml'));ns=x.nsmap
+        assert x.xpath('.//a:t/text()',namespaces=ns)==['Probe']
+        assert not x.xpath('.//p:pic',namespaces=ns)
+        assert [[(e.get('d'),e.get('sp')) for e in dash] for dash in
+                x.xpath('.//a:custDash',namespaces=ns)]==[
+               [('400000','150000')],[('200000','100000')],[('300000','200000'),('100000','200000')]]
+    for extra in ('以及反转箭头','与换成直线','、再加一条信号线'):
+        assert conversion_mode(request_text+extra) is None

@@ -17,6 +17,15 @@ def _source_fidelity(text):
     return _preservation_clauses(src[2])
 
 
+# A conjunction can be inside an authored property (实段与间隙), or it can
+# separate properties. Match whole properties first; never discard an unknown
+# operation. The free-text occlusion qualifier cannot consume a list separator.
+_PROPERTY = (r'(?:(?:原有|原来|原图|每层)(?:的)?)?(?:分组|层级|文字|文本|标签|箭头方向|布局|构图|尺寸|配色|颜色|线型|图层顺序|'
+             r'(?:[一两二三四几多]种)?(?:信号)?虚线(?:各自)?(?:的实段与间隙)?|'
+             r'(?:(?:(?![和与及])[\u3400-\u9fff]){1,8}的)?遮挡)')
+_PROPERTY_LIST = re.compile(_PROPERTY+r'(?:(?:、|以及|和|与|及)'+_PROPERTY+r')*')
+
+
 def _preservation_clauses(tail):
     """Allow explicit source fidelity only, not new operations or new style."""
     if not tail:return True
@@ -25,11 +34,7 @@ def _preservation_clauses(tail):
         if c in ('不要贴整图','不要自行美化','不要贴整图或自行美化','不要栅格化','不加高光',
                  '不美化','不改科学关系','不改图中标注'):continue
         if not c.startswith('保留'):return False
-        parts=re.split(r'、|以及|和|与|及',c[2:])
-        for part in parts:
-            if not re.fullmatch(r'(?:(?:原有|原来|原图|每层)(?:的)?)?(?:分组|层级|文字|文本|标签|箭头方向|布局|构图|尺寸|配色|颜色|线型|图层顺序|'
-                                r'(?:[一两二三四几多]种)?(?:信号)?虚线(?:各自)?(?:的实段与间隙)?|'
-                                r'(?:(?:[\u3400-\u9fff]{1,8})的)?遮挡)',part):return False
+        if not _PROPERTY_LIST.fullmatch(c[2:]):return False
     return True
 
 def _source_gradient_permission(request):
