@@ -436,6 +436,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     contact_policy = None
     reference_inspection = None
     source_role_issue = field_refresh_issue or (saved_print.get("issue") if saved_print else None)
+    if (routed["route"]=="origin_batch" and source_paths and any(p.suffix.lower() in {".csv",".tsv",".txt",".xlsx"} for p in source_paths)
+            and re.search(r"(?:不要|不得|禁止|(?<!分)别|不)\s*(?:使用|用|打开|启动|调用)\s*Origin(?:Pro)?(?![a-z])",_unquoted_text(request),re.I)):
+        source_role_issue="原请求明确不使用 Origin；不能用批量建工程替代被禁止的原生建图操作。"
     raster_types = {".png", ".jpg", ".jpeg"}
     has_raster = any(p.suffix.lower() in raster_types for p in source_paths)
     from periodic_display_contacts import coordinate_source, wants_contacts

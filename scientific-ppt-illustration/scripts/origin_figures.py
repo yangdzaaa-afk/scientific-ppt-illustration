@@ -949,7 +949,7 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
                 resolve_polarization(panel,config.parent/panel["source"],defaults,bound_polar.get("requested_voltage_unit"),bare=bool(bound_polar.get("raw_technique")) and not group,time_options=bound_polar.get("gitt_display"),nyquist_options=bound_polar.get("nyquist_display"))
     if group_panel is not None:
         if (config.suffix.lower() not in {".csv", ".tsv", ".txt", ".xlsx"}
-                or not isinstance(group_panel, dict) or set(group_panel)-{"reverse_x","sheet"} != {"group_curves", "kind", "axes"}
+                or not isinstance(group_panel, dict) or set(group_panel)-{"reverse_x","sheet","colors"} != {"group_curves", "kind", "axes"}
                 or ("sheet" in group_panel and (config.suffix.lower()!=".xlsx"
                     or not isinstance(group_panel["sheet"],str) or not group_panel["sheet"].strip() or len(group_panel["sheet"])>31))
                 or ("reverse_x" in group_panel and type(group_panel["reverse_x"]) is not bool)
@@ -957,6 +957,12 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
                 or not isinstance(group_panel["axes"], list) or len(group_panel["axes"]) != 2
                 or not all(isinstance(v, str) and v.strip() for v in group_panel["axes"])):
             raise ValueError("Expected an explicit raw shared-X native line-group specification")
+        if "colors" in group_panel:
+            from origin_series import check_line_group_palette
+            from origin_native import table
+            check_line_group_palette(group_panel["colors"])
+            headers,_=table(config,group_panel)
+            if len(group_panel["colors"])!=len(headers)-1:raise ValueError("Each grouped raw Y series needs one source-order color")
         cfg["figures"][0]["panels"][0].update(group_panel)
     sheets = cfg["figures"]
     native_only = folder.suffix.lower() == ".opju"

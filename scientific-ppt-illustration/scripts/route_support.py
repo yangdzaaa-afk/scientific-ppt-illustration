@@ -2429,7 +2429,7 @@ def origin_group_build_intent(request):
     return (bool(re.search(r"origin|opju", text)) and
             (bool(re.search(r"原生分组|曲线原生组|曲线组内|组内批量(?:换|改|调)色|原生曲线组|原生折线组", text)) or
              (_group_ppt_delivery(text)[1] and re.search(r"绘制|画(?:一组|多条)|叠绘",text) and re.search(r"按组批量(?:换|调|改)色",text))) and
-            not re.search(r"不要|无需|禁止|别|不分组|不用|不想|不必|只读|放大|取样圈|缩放|inset|zoom", text))
+            not re.search(r"不要|无需|禁止|(?<!分)别|不分组|不用|不想|不必|只读|放大|取样圈|缩放|inset|zoom", text))
 
 
 def xps_overlay_intent(request):
@@ -2545,9 +2545,19 @@ def grouped_raw_request(request, source):
     sheet={"sheet":fields["sheet"]} if "sheet" in fields else {}
     if sheet and Path(source).suffix.lower()!=".xlsx":
         return {"missing":"工作表名只能绑定到原始 XLSX；文本表不含工作表。"}
+    if not sheet and re.search(r"(?:两|多|[2-9])(?:张|个)?工作表",rest):
+        return {"missing":"多张工作表不能作为一个共享 X 曲线组自动合并；请逐表明确原工作表名、X/Y 列、共同纵轴及相应色序，分别建立新工程。也可提供经核实的分面绘图规格。"}
     if not title:
         return {"missing": "请在请求中用引号给出共同纵轴名（含已知单位）。" + guidance}
     rest,embed = _group_ppt_delivery(rest)
+    # An ordered list belongs only to an independent, affirmative source-order clause.
+    rgb=r"#[0-9A-Fa-f]{6}"
+    palette=re.search(r"(?:^|[,;。])\s*按(?:源列|原表列|[Yy]列)顺序(?:使用|用|设为)\s*("+rgb+
+                      r"(?:\s*[,、]\s*"+rgb+r")*)\s*(?=[,;。.]|$)",rest)
+    colors=None
+    if palette:
+        colors=[v.upper() for v in re.findall(rgb,palette[1])]
+        rest=rest[:palette.start()]+","+rest[palette.end():]
     mapping = re.search(r"(?:第[一1]列|首列)\s*(?:作[为]?|[做当用]作|为|是|当|做|用)?\s*[Xx](?:轴)?\s*[,、;: ]*"
                         r"(?:其余|其他|剩余)(?:各|所有|数据)?列\s*(?:均|全|都)?(?:作[为]?|[做当用]作|为|是|当|做|用)?\s*[Yy](?:轴)?", rest)
     if not mapping:
@@ -2576,6 +2586,9 @@ def grouped_raw_request(request, source):
     result={"panel":{"kind":"line","group_curves":"require","axes":[headers[0],title],**sheet},
             "table":{**sheet,"columns":headers,"rows":len(values),
                      "numbers_sha256":sha256(values.astype("<f8").tobytes()).hexdigest()}}
+    if colors is not None:
+        if len(colors)!=len(headers)-1:return {"missing":"组内色序与实际 Y 列数不一致；每条原始系列需要一个确切 #RRGGBB，不循环补色。"}
+        result["panel"]["colors"]=colors
     if embed:result["delivery"]="embedded_origin_bundle"
     return result
 

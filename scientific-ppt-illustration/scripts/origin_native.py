@@ -52,13 +52,14 @@ def table(path, item, *, _polar_prepared=False):
             sheet = item.get("sheet", book.sheetnames[0])
             if item.get("group_curves")=="require" and "sheet" in item and sheet not in {ws.title for ws in book.worksheets}:
                 raise ValueError(f"未找到指定的数值工作表 {sheet!r}；不改选活动表或近似名称。")
-            axes = item.get("axes")
+            grouped=item.get("group_curves")=="require"
+            axes = item.get("axes",(None,None) if grouped else None)
             combo = item if item.get("kind") == "stacked_combo" else None
             if (not matrix and (item.get("group_curves") == "require" or combo is not None)
                     and isinstance(axes, (tuple, list)) and len(axes) == 2
                     and type(item.get("header_row", 1)) is int):
                 from workbook_percent import grouped_axis_rows
-                rows = list(grouped_axis_rows(book[sheet], axes, item.get("header_row", 1), combo=combo))
+                rows = list(grouped_axis_rows(book[sheet], axes, item.get("header_row", 1), combo=combo,condition_headers=grouped))
             else:
                 rows = list(book[sheet].values)
         finally:
@@ -92,6 +93,8 @@ def table(path, item, *, _polar_prepared=False):
             pass
         else:
             raise ValueError("原生曲线组需要明确命名的 X 列和系列表头；不能把首个实测点当作表头或图例。请在副本首行添加来自采集记录的列名并保留所有数据行。")
+        if len(set(headers))!=len(headers):
+            raise ValueError("原生曲线组发现重复的显示表头；请提供可区分各实测条件的源系列名。")
         if any(not name.strip() for name in headers):
             raise ValueError("原生曲线组的每一列都需要非空表头；不猜测原始系列名。")
     if path.suffix.lower() == ".xlsx":

@@ -1411,7 +1411,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 checked=json.loads((target.parent/"index.json").read_text(encoding="utf-8-sig"))["embedded_group_check"]
                 report={"embedded_group_check":checked,"activation":"not tested","edit_writeback":"not tested"}
             else:
-                if group_panel and "sheet" in group_panel and (set(frozen)!={source} or grouped_raw_request(text,source)!=grouped):
+                if group_panel and ("sheet" in group_panel or "colors" in group_panel) and (set(frozen)!={source} or grouped_raw_request(text,source)!=grouped):
                     raise ValueError("The grouped project no longer matches the explicitly bound worksheet")
                 target = _origin_build(source, destination, group_panel=group_panel) if group_panel else _origin_build(source, destination)
                 report = {"edit_writeback": "not tested", "visual_validation": "not_run"}
@@ -2075,6 +2075,7 @@ def _origin_build(source, destination, *, group_panel=None, required_group=None,
             if (actual.get("equal") is not True or actual.get("compared")!=table["rows"]*len(table["columns"])
                     or (actual.get("group") or {}).get("source_series")!=table["columns"][1:]
                     or (actual.get("group") or {}).get("source_worksheet")!=table.get("sheet")
+                    or "colors" in group_panel and (actual.get("group") or {}).get("colors")!=group_panel["colors"]
                     or sha256(source.read_bytes()).hexdigest()!=required_group["source_sha256"]):
                 raise ValueError("Embedded Origin group did not pass source, data and legend readback")
             data["embedded_group_check"]=actual

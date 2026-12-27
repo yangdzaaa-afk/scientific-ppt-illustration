@@ -60,7 +60,7 @@ def percent_basis(code, number):
             if display else 'stored_numeric'), n+1
 
 
-def _possible_format_override(cell):
+def _possible_format_override(cell, *, header=False):
     """Reject unresolved number-format overrides without evaluating any Excel formula.
 
     Read the sheet XML at most once per open worksheet, and only if a relevant
@@ -75,15 +75,17 @@ def _possible_format_override(cell):
         i=style.numFmtId
         code=BUILTIN_FORMATS.get(i,'') if i<BUILTIN_FORMATS_MAX_SIZE else book._number_formats[i-BUILTIN_FORMATS_MAX_SIZE]
         return '%' in code
-    if not hasattr(book,'_quantity_percent_styles'):
+    book_key='_condition_header_styles' if header else '_quantity_percent_styles'
+    sheet_key='_condition_header_index' if header else '_quantity_format_index'
+    if not hasattr(book,book_key):
         changes={i for i,s in enumerate(book._differential_styles.styles) if s.numFmt is not None}
-        inherited={i for i,s in enumerate(book._cell_styles) if pct_style(s)}
-        book._quantity_percent_styles=changes,inherited
-    changes,inherited=book._quantity_percent_styles
+        inherited={i for i,s in enumerate(book._cell_styles) if (s.numFmtId!=0 if header else pct_style(s))}
+        setattr(book,book_key,(changes,inherited))
+    changes,inherited=getattr(book,book_key)
     default_mask=(cell.number_format or 'General').casefold()=='general'
     if not changes and (not default_mask or not inherited):
         return None
-    if not hasattr(sheet,'_quantity_format_index'):
+    if not hasattr(sheet,sheet_key):
         rows={};cols=[];conditional=[]
         ns='{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
         with sheet._get_source() as stream:
@@ -97,12 +99,12 @@ def _possible_format_override(cell):
                 n.clear()
                 while n.getprevious() is not None:
                     del n.getparent()[0]
-        sheet._quantity_format_index=rows,cols,conditional
-    rows,cols,conditional=sheet._quantity_format_index
+        setattr(sheet,sheet_key,(rows,cols,conditional))
+    rows,cols,conditional=getattr(sheet,sheet_key)
     if any(cell.coordinate in region for region in conditional):
         return 'conditional formatting may override the selected cell number format'
     if default_mask and (cell.row in rows or any(lo<=cell.column<=hi for lo,hi in cols)):
-        return 'unverified inherited row/column percentage format'
+        return 'unverified inherited row/column header number format' if header else 'unverified inherited row/column percentage format'
     return None
 
 
@@ -134,7 +136,7 @@ def read_percent(record, cell, unit_info):
     return result
 
 
-def grouped_axis_rows(sheet, axes, header_row, *, combo=None):
+def grouped_axis_rows(sheet, axes, header_row, *, combo=None, condition_headers=False):
     """Read shared-X rows unchanged; reject a displayed percent axis on stored fractions.
 
     Only a declared percentage axis is in scope. Normal measured numbers, including
@@ -156,6 +158,9 @@ def grouped_axis_rows(sheet, axes, header_row, *, combo=None):
     for n, cells in enumerate(sheet.iter_rows(), 1):
         row = tuple(cell.value for cell in cells)
         if n == header_row and row:
+            if condition_headers:
+                from workbook_group_headers import labels
+                row=labels(cells,sheet)
             first = (0,) if percentage_axis(axes[0] or row[0]) else ()
             if combo is None:
                 columns = first + (tuple(range(1, len(row))) if percentage_axis(axes[1]) else ())
