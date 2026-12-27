@@ -683,6 +683,12 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             bound=group_bind(source,group_edit)
             if bound.pop("operations")!=args["operations"] or bound!=args.get("native_grouping_binding") or bound["source_sha256"]!=frozen[source]:
                 raise ValueError("Group/selected members changed after inspection")
+        if args.get("native_chart_line_binding") or any("chart_line_rgb" in op for op in args["operations"]):
+            from saved_chart_line import requested as saved_chart_request
+            chosen=saved_chart_request(manifest.metadata.get("request_text",""));receipt=args.get("native_chart_line_binding") or {}
+            if (not chosen or chosen.get("issue") or set(frozen)!={source} or receipt.get("source_sha256")!=frozen[source]
+                    or args["operations"]!=[{"slide":receipt.get("slide"),"chart_line_rgb":chosen}]):
+                raise ValueError("Current panel and exact line colour must be bound by the original saved-deck request")
         from named_mesh_edge import requested as mesh_edge_request, bind as bind_mesh_edge
         edge=mesh_edge_request(manifest.metadata.get("request_text",""))
         if edge or args.get("native_mesh_edge_binding"):

@@ -38,7 +38,7 @@ _THEN = re.compile(r"[,，;；。]?\s*(?:然后|随后|接着|再把|[,，;；]\
 _PARALLEL = re.compile(r"[,，;；。]\s*(?:同时|并且|另行)\s*")
 _PARALLEL_COMMAND = re.compile(r"^(?:请|再)?\s*(?:检查|核对|核查|审查|修改|设置|绘制|生成|导出|输出|格式化|分析|绘出|更新|制作|创建|将|把|给|统一修改)")
 _SCOPED_EDITS = ("optical_liquid_edit", "native_arrow_edit", "native_label_edit", "native_group_move",
-                 "native_shape_fill", "portable_sphere_edit", "saved_panel_order","native_grouping","native_layer_order","native_mesh_edge")
+                 "native_shape_fill", "portable_sphere_edit", "saved_panel_order","native_grouping","native_layer_order","native_mesh_edge","native_chart_line")
 _PPTX_PRINT_PRODUCERS = {"scene_compile", "crystal_structure", "template_style", "figure_reflow",
                          "localized_style_edit", "figure_local_revision", "powerpoint_motion",
                          "scientific_text_formatting", "microscopy"}
@@ -759,6 +759,13 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed=route("按参考图重建可编辑 PPT")
         routed.update(query=request,source_context="saved_chart_source_refresh" if refresh_edit else "saved_shared_chart_series_edit")
         source_role_issue=None;reference_inspection=None
+    local_series=None
+    if any(p.suffix.lower()=='.pptx' for p in source_paths) and not (chain or pending_chain or chart_edit or refresh_edit or edits or mesh_edge or native_grouping or layer_order) and ('曲线' in request or '系列' in request or '线条颜色' in request or '图线' in request):
+        from saved_chart_line import requested as local_chart_request
+        local_series=local_chart_request(request)
+        if local_series and repeated_attachments:local_series={'issue':'Attach the saved chart PPTX exactly once.'}
+    if local_series:
+        routed=route('局部样式修改');routed.update(query=request,source_context='saved_single_chart_line')
     if mesh_edge:
         routed=route('局部样式修改');routed.update(query=request,source_context='saved_visible_mesh_edge')
         source_role_issue=None;reference_inspection=None
@@ -989,6 +996,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"optical_liquid_edit":liquid_edit} if liquid_edit else {}),
         **({"native_group_move":group_move} if group_move else {}),
         **({"native_grouping":native_grouping} if native_grouping else {}),
+        **({"native_chart_line":local_series} if local_series else {}),
         **({"native_mesh_edge":mesh_edge} if mesh_edge else {}),
         **({"native_layer_order":layer_order} if layer_order else {}),
         **({"native_shape_fill":shape_fill} if shape_fill else {}),
@@ -1292,8 +1300,11 @@ def _source_args(plan):
             args[mode.replace('_review','_binding')] = type_source(paths[0],plan['workflow']['artifacts']['source_1']['sha256'])
         except (OSError,ValueError) as error:args['source_role_issue']=str(error)
         return args
-    if plan.get("native_grouping") or plan.get("native_layer_order") or plan.get("native_mesh_edge"):
-        if plan.get("native_mesh_edge"):
+    if plan.get("native_grouping") or plan.get("native_layer_order") or plan.get("native_mesh_edge") or plan.get("native_chart_line"):
+        if plan.get("native_chart_line"):
+            from saved_chart_line import bind
+            mode="native_chart_line"
+        elif plan.get("native_mesh_edge"):
             from named_mesh_edge import bind
             mode="native_mesh_edge"
         elif plan.get("native_layer_order"):
@@ -1795,7 +1806,7 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/origin-curves.md","references/origin-changes.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
-            if mode in {"native_grouping","native_layer_order","native_mesh_edge"}:
+            if mode in {"native_grouping","native_layer_order","native_mesh_edge","native_chart_line"}:
                 routed["parameters"]=binding.get("parameters",{});routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
             if mode == "native_group_move":
@@ -1965,8 +1976,8 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if plan.get("chart_source_refresh") and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A source-table revision cannot include external operations, assembly, renderer or host options"
         operations,assemble,renderer,allow_host=None,False,None,False
-    if (plan.get("native_grouping") or plan.get("native_layer_order") or plan.get("native_mesh_edge")) and (operations is not None or assemble or renderer or allow_host):
-        args["source_role_issue"]="A named layer edit cannot include other operations, assembly, renderer or host authorization"
+    if (plan.get("native_grouping") or plan.get("native_layer_order") or plan.get("native_mesh_edge") or plan.get("native_chart_line")) and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="A scoped native edit cannot include other operations, assembly, renderer or host authorization"
         operations,assemble,renderer,allow_host=None,False,None,False
     if ("current_time_charge" in plan or "condition_mean" in plan) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A source-bound arithmetic request cannot include host, edit, render or assembly flags" if "current_time_charge" in plan else "An exact conditional mean cannot include host, edit, render or assembly flags"

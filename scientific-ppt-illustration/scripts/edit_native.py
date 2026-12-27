@@ -1188,6 +1188,7 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
     timings["input_audit_ms"] = round((time.perf_counter() - started) * 1000, 3)
     by_index = {index: (part, root) for index, part, root in slides}
     changed = set()
+    chart_parts = {}
     changes = []
     checked_unchanged = []
     indexes = {}
@@ -1198,6 +1199,13 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
         fields = set(operation) - SELECTORS
         if fields & {"reflow", "group", "stack"}:
             indexes.pop(part, None)
+        if operation.keys()=={"slide","chart_line_rgb"}:
+            if len(operations)!=1:raise ValueError("One chart series only; no combined edits")
+            from saved_chart_line import inspect as inspect_line
+            receipt,blob=inspect_line(data,operation["chart_line_rgb"],apply=True)
+            if receipt["slide"]!=slide:raise ValueError("Resolved chart slide differs from the bound operation")
+            cp=receipt["changed_part"];chart_parts[cp]=blob;changed.add(cp)
+            changes.append({**receipt,"fields":["chart_line_rgb"]});continue
         if operation.keys() == {"slide", "stack"}:
             from figure_styles import stack
 
@@ -1300,11 +1308,12 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
     started = time.perf_counter()
     replacements = {part: E.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True)
                     for _, part, root in slides if part in changed}
+    replacements.update(chart_parts)
     timings["serialize_slides_ms"] = round((time.perf_counter() - started) * 1000, 3)
     from office_output import EDITOR, serialize, username
 
     core_part = "docProps/core.xml"
-    if changed and core_part in members:
+    if changed and not chart_parts and core_part in members:
         core = _parse(members[core_part])
         editor = core.find(EDITOR)
         author = username()
