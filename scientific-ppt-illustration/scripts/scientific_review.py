@@ -9,9 +9,8 @@ from hashlib import sha256
 from caption_source_scope import MANAGED
 from math_argument_visibility import visibility_issues
 from manuscript_objects import _structure
-from manuscript_quantities import _word
+from manuscript_quantities import _word, contiguous_word_groups
 from native_scripts import M, W, scientific_segments, script_char
-from office_text import _editable_groups
 from word_math import equation
 
 
@@ -130,7 +129,7 @@ def _samples(doc, root, paragraphs, rules):
     options = "|".join(map(re.escape, sorted(rules, key=len, reverse=True)))
     pattern = re.compile(rf"(?<!{boundary})(?:{options})(?!{boundary})")
     hits = {key: [] for key, _, _ in rules.values()}
-    for paragraph, runs in _editable_groups(root, W):
+    for paragraph, runs in contiguous_word_groups(root):
         chars = list(_characters(runs))
         text = "".join(c for c, _ in chars)
         for match in pattern.finditer(text):

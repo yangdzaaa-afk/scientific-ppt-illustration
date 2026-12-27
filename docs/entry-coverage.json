@@ -1846,10 +1846,11 @@
           "test_scientific_review.py",
           "test_word_bound_origin_copy.py",
           "test_word_physical_metric_headings.py",
+          "test_word_sample_annotation_boundaries.py",
           "test_word_table_metric_identity.py",
           "test_workbook_percentage_review.py"
         ],
-        "file_count": 10,
+        "file_count": 11,
         "run_request_examples": [
           {
             "test": "test_entry_gaps_round2.py",

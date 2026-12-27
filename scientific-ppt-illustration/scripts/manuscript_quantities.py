@@ -170,6 +170,22 @@ def _boundary(node):
     return "w:"+node.tag[len(W):] if node.tag.startswith(W) else node.tag
 
 
+def contiguous_word_groups(root):
+    """Group ordinary editable runs across empty annotations, never across another text owner."""
+    owner, pending = None, []
+    for p, runs in _editable_groups(root, W):
+        # Annotating ordinary text does not divide a quantity or sample name.
+        # A field, insertion, drawing, tab, break, etc. is NOT empty.
+        if owner is p and _next_content(pending[-1]) is runs[0]:
+            pending.extend(runs)
+        else:
+            if pending:
+                yield owner, pending
+            owner, pending = p, runs
+    if pending:
+        yield owner, pending
+
+
 def _word(path):
     with ZipFile(path) as archive:
         names = archive.namelist()
@@ -179,7 +195,7 @@ def _word(path):
         visibility = WordQuantityVisibility(archive)
     ordinals={p:i for i,p in enumerate(root.iter(W+"p"),1)}
     groups=[]
-    def finish(p,runs):
+    for p, runs in contiguous_word_groups(root):
         after=_boundary(_next_content(runs[-1]))
         if after is None:
             # A tracked paragraph mark can join/separate this text from the
@@ -191,16 +207,6 @@ def _word(path):
         raw, display, levels, flags = _project_runs(p, runs, visibility)
         groups.append(_WordGroup(p,raw,display,ordinals[p],
             _boundary(_next_content(runs[0],preceding=True)),after,flags,levels))
-    owner=None;pending=[]
-    for p,runs in _editable_groups(root,W):
-        # Bookmarks/proofing markers annotate text without truncating the unit or
-        # the digits. A field, insertion, drawing, tab, break, etc. is NOT empty.
-        if owner is p and _next_content(pending[-1]) is runs[0]:
-            pending.extend(runs)
-        else:
-            if pending:finish(owner,pending)
-            owner,pending=p,list(runs)
-    if pending:finish(owner,pending)
     return root,groups
 
 
