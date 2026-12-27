@@ -41,6 +41,31 @@ def check_twotheta(header):
     raise ValueError(f"Expected 2θ (2theta in degrees); got {header!r}. Convert Q, d-spacing or other axes explicitly.")
 
 
+# An intensity unit alone cannot distinguish a Rietveld observation from its
+# fit or residual. Match quantity roles, not sample names or the curve shape.
+_MODEL = r"(?:calc(?:ulated)?|fit(?:ted)?|model(?:led|ed)?|simulated|theoretical|residual|difference)"
+_SIGNAL = r"(?:intensit(?:y|ies)|counts?|cps|profiles?|patterns?|spectr(?:um|a)|curves?)"
+_XRD_OTHER = re.compile(
+    r"(?<![A-Za-z0-9])(?:[yi]\s*[_ (.-]?\s*(?:cal(?:c(?:ulated)?)?|fit(?:ted)?|diff|resid(?:ual)?)\)?(?![A-Za-z0-9])"
+    rf"|{_MODEL}[ -]+(?:(?:relative|powder|xrd|diffraction)[ -]+){{0,2}}{_SIGNAL}\b"
+    rf"|{_MODEL}\s*[(\[]\s*(?:counts?|cps)\s*[])]"
+    rf"|{_SIGNAL}\s*(?:[(:=]\s*|[ -]+){_MODEL}\b)"
+    r"|(?:计算|拟合|模拟|理论)(?:衍射)?(?:相对)?(?:强度|计数|图谱|曲线)"
+    r"|(?:差值|残差)(?:强度|计数|图谱|曲线)", re.I)
+
+
+def check_xrd_observation(header, *, require_named=False):
+    """Refuse explicit fit/model/difference channels in routes that promise a measured scan."""
+    label = str(header).strip().replace("_", " ").translate(str.maketrans("‐‑–−", "----"))
+    for tag in _XRD_OTHER.finditer(label):
+        if re.search(r"(?:\bnot(?: a)?|\bnon|未经|非|未)[ -]*$", label[:tag.start()], re.I):
+            continue
+        raise ValueError(f"Expected the observed XRD intensity, not the declared model/fit/residual channel {header!r}; "
+                         "supply the measured scan, not a calculated reference pattern.")
+    if require_named and not (re.search(r"intens|counts?|cps|强度|计数", label, re.I) or label == "I"):
+        raise ValueError("Second column must explicitly identify measured intensity/counts, not another coordinate")
+
+
 def new_output(path, *inputs):
     target = Path(path)
     if any(source is not None and target.resolve() == Path(source).resolve() for source in inputs):

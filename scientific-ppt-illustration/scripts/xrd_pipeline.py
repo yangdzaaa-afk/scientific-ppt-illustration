@@ -26,9 +26,10 @@ def _read_scan(path: Path, columns: tuple[int, int] = (0, 1), *, with_header=Fal
     from route_support import _read_raw_table
 
     table = _read_raw_table(path)
-    from spectral_inputs import check_twotheta
+    from spectral_inputs import check_twotheta, check_xrd_observation
 
     check_twotheta(table["header"][columns[0]])
+    check_xrd_observation(table["header"][columns[1]])
     cols = table["columns"]
     xy = list(cols[columns[0]]), list(cols[columns[1]])
     return (*xy, [table["header"][i] for i in columns]) if with_header else xy

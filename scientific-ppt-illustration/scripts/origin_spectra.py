@@ -178,13 +178,14 @@ def read_xy(path, *, columns=(0, 1), delimiter=None, sheet=None, axis_kind=None)
     start = 0 if numeric(rows[0]) is not None else 1
     scale = 1.0
     if start and axis_kind:
-        from spectral_inputs import energy_scale, check_twotheta
+        from spectral_inputs import energy_scale, check_twotheta, check_xrd_observation
 
         header = str(rows[0][c0]).lstrip("#").strip()
         if axis_kind == "energy":
             scale = energy_scale(header)
         elif axis_kind == "2theta":
             check_twotheta(header)
+            check_xrd_observation(rows[0][c1])
     xs, ys = [], []
     for k in range(start, len(rows)):
         pair = numeric(rows[k])
@@ -1249,7 +1250,7 @@ def identify_scan(x, y, spec=None, base=Path(".")):
 
 
 def identify_table(path, spec=None, base=Path(".")):
-    x, y = read_xy(path)
+    x, y = read_xy(path, axis_kind="2theta")
     return identify_scan(x, y, spec, base)
 
 

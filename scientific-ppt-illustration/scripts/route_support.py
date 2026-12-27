@@ -1554,9 +1554,10 @@ def _xrd_raw_plan(request: str, paths: list[Path]) -> dict[str, Any]:
         raise ValueError(
             f"{path.name} 第 1 列（{table['header'][0]}）的范围 {low:g}–{high:g} 不在 2θ 衍射角 0–180° 内，不能按 XRD 原始扫描处理"
         )
-    from spectral_inputs import check_twotheta
+    from spectral_inputs import check_twotheta, check_xrd_observation
 
     check_twotheta(table["header"][0])
+    check_xrd_observation(table["header"][1])
     if explicit_xrd_card_request(request):
         binding = xrd_peak_figure_parameters(request, native=True)
         if binding.get("missing"):
@@ -2558,7 +2559,7 @@ def xanes_source_table(source, *, energy_unit=None, declared_absorption=False, q
 
 def xrd_chart_source_table(scan, *, native=False):
     """Validate one explicitly labeled measured trace, without matching or charting."""
-    from spectral_inputs import check_twotheta
+    from spectral_inputs import check_twotheta, check_xrd_observation
     scan = Path(scan)
     if scan.suffix.lower() not in ({".csv", ".tsv", ".txt", ".xy", ".dat"} | ({".xlsx"} if native else set())):
         raise ValueError("Supply a two-column delimited scan with a 2theta/degree header and named intensity")
@@ -2567,8 +2568,7 @@ def xrd_chart_source_table(scan, *, native=False):
     if len(cols) != 2 or (not native and table["rows"] > 20000) or names[0].casefold() == "x":
         raise ValueError("Specify one 2theta/degree and one intensity column (up to 20,000 measured rows)")
     check_twotheta(names[0])
-    if not (re.search(r"intens|counts?|cps|强度|计数", names[1], re.I) or names[1].strip() == "I"):
-        raise ValueError("Second column must explicitly identify measured intensity/counts, not another coordinate")
+    check_xrd_observation(names[1], require_named=True)
     x = cols[0]
     if not 0 < min(x) < max(x) < 180:
         raise ValueError("2theta must be within (0, 180) degrees")
