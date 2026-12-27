@@ -29,7 +29,8 @@ def group_request(text):
 
 
 def requested_edit(text):
-    scoped=group_request(text)
+    from saved_slide_title import requested as saved_title
+    scoped=saved_title(text) or group_request(text)
     if scoped:return scoped
     # Consume the entire instruction. A literal label needs quoted new text;
     # native scripts require their own explicit intent and finite braced input.
@@ -199,7 +200,7 @@ def bind_saved_label(source,edit):
     from edit_native import N,_patch_input,_SlideIndex,_local,_identity
     if edit.get('issue'):raise ValueError(edit['issue'])
     by_text='text_equals' in edit
-    if by_text and (not edit.get('slide') or set(edit)!={'slide','text_equals','text'}):
+    if by_text and (not edit.get('slide') or set(edit)-{'named_slide_title'}!={'slide','text_equals','text'}):
         raise ValueError('Specify one slide, complete current label text and one literal replacement')
     if not by_text and (not edit.get('slide') or not edit.get('label')):
         raise ValueError('Specify one explicit slide and one quoted native label name or semantic ID')
@@ -230,6 +231,10 @@ def bind_saved_label(source,edit):
             _identity(n).get('hidden','0') not in ('0','false') for n in (node,*node.iterancestors())
             if _local(n) in ('sp','grpSp') and _identity(n) is not None):
         raise ValueError('Hidden label, group or slide; no visible label was bound')
+    if 'named_slide_title' in edit:
+        from saved_slide_title import check_role
+        if not by_text or edit['named_slide_title'] is not True:raise ValueError('An exact saved title selector is required')
+        check_role(root,node)
     if 'script_digit' in edit:
         from named_script_digit import bind
         op,target=bind(root,node,row,edit)

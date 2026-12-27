@@ -690,9 +690,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             if checked.pop("operations")!=args["operations"] or checked!=args.get("native_layer_order_binding") or checked["source_sha256"]!=frozen[source]:
                 raise ValueError("Layer target, neighbor or direction changed after inspection")
         from named_label_edit import group_request
-        group_label=group_request(manifest.metadata.get("request_text",""))
+        from saved_slide_title import requested as title_request
+        request_text=manifest.metadata.get("request_text","")
+        group_label=group_request(request_text) or title_request(request_text)
         label_binding=args.get("native_label_binding") or {}
-        if group_label or 'within_group' in label_binding.get('parameters',{}):
+        if group_label or {'within_group','named_slide_title'}.intersection(label_binding.get('parameters',{})):
             from named_label_edit import bind_saved_label
             if not group_label or group_label.get('issue') or set(frozen)!={source}:
                 raise ValueError("Need one source and one complete scoped label instruction")

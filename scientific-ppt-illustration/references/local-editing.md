@@ -331,3 +331,10 @@ their exact names, even when another panel has a label of the same name. Distanc
 and the before/after bounds are in slide coordinates; the edit changes the member's local offset.
 This is for a free, unrotated native text box in ordinary axis-aligned groups. It will not move the
 group, infer a label from visible words, move an attached endpoint or resize the source frame.
+
+**Saved English slide-title edit.** For example: `Please change only the slide 1 title from “Cooling trace”
+to “Cooling history”. Keep everything else unchanged. Save a separate PPTX.` Attach the saved deck and
+choose a new output path. The old text must match the complete text of one ordinary top-level text box
+explicitly named **Title** or **Slide title** on that slide. This does not choose a caption by appearance or
+edit chart titles, placeholders, chart data or themes. If the box is differently named, inspect its identity
+and explicitly request that named text-box edit instead.

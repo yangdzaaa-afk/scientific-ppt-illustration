@@ -105,6 +105,62 @@ def inspect(request, paths, kind):
         return info,None
     except (OSError,ValueError,TypeError,RecursionError,csv.Error,StopIteration) as exc:return info,str(exc)
 
+def _reviewed_state(prs, info, *, preparing=False):
+    """Bind literal glyph+baseline to its own textbox/axis; retain the generated formatting and chart."""
+    from copy import deepcopy
+    from lxml import etree
+    from native_scripts import A, script_char
+    def fail():
+        raise ValueError('Reviewed editable copy, owner or formatting changed')
+    if len(prs.slides)!=1:fail()
+    shapes=list(prs.slides[0].shapes)
+    if [s.name for s in shapes]!=['Title','Measured observations']+(['Reviewed copy'] if info['text'] else []):fail()
+    if not shapes[1].has_chart:fail()
+    slide=deepcopy(prs.slides[0]._element)
+    chart=deepcopy(shapes[1].chart._chartSpace)
+    texts=slide.xpath('./p:cSld/p:spTree/p:sp/p:txBody')
+    literal=[info['title']]+([info['text']] if info['text'] else [])
+    if len(texts)!=len(literal):fail()
+    plot=chart.chart.plotArea
+    ids=[e.get('val') for e in plot.xpath('./c:scatterChart/c:axId')]
+    if len(ids)!=2 or len(set(ids))!=2:fail()
+    for id_,value in zip(ids,info['axes'],strict=True):
+        owners=[axis for axis in plot.xpath('./c:valAx') if axis.xpath('./c:axId/@val')==[id_]]
+        rich=owners[0].xpath('./c:title/c:tx/c:rich') if len(owners)==1 else []
+        if len(rich)!=1:fail()
+        texts.append(rich[0]);literal.append(value)
+    def xml(node):
+        return etree.tostring(node,method='c14n',exclusive=True)
+    styles=[]
+    roles=['Title']+(['Reviewed copy'] if info['text'] else [])+['X axis title','Y axis title']
+    for body,want,role in zip(texts,literal,roles,strict=True):
+        pp=body.findall(A+'p')
+        if len(pp)!=1:fail()
+        actual=[]; fmt=[]
+        for run in list(pp[0]):
+            if run.tag in (A+'pPr',A+'endParaRPr'):continue
+            if run.tag!=A+'r' or [c.tag for c in run] not in ([A+'t'],[A+'rPr',A+'t']):fail()
+            props=run.find(A+'rPr')
+            level=int(props.attrib.pop('baseline','0')) if props is not None else 0
+            # Only the baseline is normalized. Compare every remaining run property
+            # per character, so splitting/merging identical runs is harmless.
+            leaf=run.find(A+'t');raw=leaf.text or '';leaf.text=None
+            if len(leaf):fail()
+            if props is not None and not props.attrib and not len(props):run.remove(props)
+            fmt_key=xml(run)
+            for ch in raw:
+                glyph,shift=script_char(ch) if preparing and not level else (ch,None)
+                actual.append((glyph,shift or level));fmt.append(fmt_key)
+            pp[0].remove(run)
+        if actual!=[(glyph,shift or 0) for glyph,shift in map(script_char,want)]:
+            raise ValueError(f'{role}: characters or native sub/superscripts differ from approved text. '
+                             'Use approved literal text and Unicode scripts, not inferred or mixed markup.')
+        styles.append(fmt)
+    # The runs above belonged only to the named objects. No other slide/chart
+    # change (extra shape, other axis, new text, move, marker change) is equivalent.
+    return styles,hashlib.sha256(xml(slide)).digest(),hashlib.sha256(xml(chart)).digest()
+
+
 def build(request, frozen, dest, expected):
     paths=list(frozen);info,issue=inspect(request,paths,'xy')
     if issue or info!=expected or any(hashlib.sha256(p.read_bytes()).hexdigest()!=digest for p,digest in frozen.items()):
@@ -134,11 +190,11 @@ def build(request, frozen, dest, expected):
         box.text_frame.word_wrap=True;box.text_frame.auto_size=MSO_AUTO_SIZE.NONE
     dest.parent.mkdir(parents=True,exist_ok=True)
     with TemporaryDirectory(dir=dest.parent) as td:
+        reviewed=_reviewed_state(c.presentation,info,preparing=True)
         deck=Path(td)/'slide.pptx';c.save(deck)
         verified=verify_chart_tables(deck,[(panel,names,rows)])
-        text=[s.text for s in Presentation(deck).slides[0].shapes if s.has_text_frame]
-        if info['title'] not in text or (info['text'] and info['text'] not in text):
-            raise ValueError('Reviewed editable copy changed')
+        if _reviewed_state(Presentation(deck),info)!=reviewed:
+            raise ValueError('Reviewed editable copy, owner or formatting changed')
         os.link(deck,dest)
     return dest,{'mode':'native_xy_slide','source_sha256':info['table_sha256'],'verification':verified,
                  'visual_validation':'not_run','powerpoint_validation':'not_run'}

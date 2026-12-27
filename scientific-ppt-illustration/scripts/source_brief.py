@@ -383,6 +383,11 @@ def describe_binding(mode, plan, args, *, inspect_content):
                 if not path:receipt["missing_inputs"]=["one saved native PPTX"]
                 elif not parameters.get("slide"):receipt["missing_inputs"]=["explicit slide number"]
                 receipt["delivery_boundary"]="Match exact current text on the selected slide only. No object-name fallback, substring replacement, chart/data edit or automatic resizing."
+            if parameters.get('named_slide_title'):
+                from saved_slide_title import BOUNDARY
+                receipt['required_inputs']=['one saved native PPTX','one numbered slide and its named ordinary title','quoted complete old and new text']
+                receipt['delivery_boundary']=BOUNDARY
+                if args.get('source_role_issue'):receipt['input_issue']=args['source_role_issue']
             if 'within_group' in parameters:
                 receipt['required_inputs']=['one saved native PPTX','one slide, unique quoted parent and descendant label','one literal replacement']
                 receipt['delivery_boundary']='Only this single plain native text box inside the named saved group changes; no change to same-named labels elsewhere, data or chart geometry.'

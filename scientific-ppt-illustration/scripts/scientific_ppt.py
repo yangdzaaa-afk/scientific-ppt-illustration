@@ -738,7 +738,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     from named_label_edit import requested_edit as requested_label_edit
     label_request=(edits.get('label') if one_deck else requested_label_edit(request)) if not chain and not pending_chain else None
     label_edit=label_request if saved_scope else None
-    if label_request and {'text_equals','within_group'}.intersection(label_request) and (not saved_scope or repeated_attachments):
+    if label_request and {'text_equals','within_group','named_slide_title'}.intersection(label_request) and (not saved_scope or repeated_attachments):
         label_edit=label_request
         source_role_issue='Attach exactly one saved native PPTX once for this label edit'
     if digit_edit:
@@ -1556,7 +1556,7 @@ def _describe_source(plan, args=None):
             if mode == "native_label_edit":
                 routed["parameters"]=binding["parameters"]
                 routed["documents"]=["references/local-editing.md"]
-                support["host_boundary"]=(binding["delivery_boundary"] if {"move_mm","script_digit"}.intersection(binding["parameters"]) else
+                support["host_boundary"]=(binding["delivery_boundary"] if {"move_mm","script_digit","named_slide_title"}.intersection(binding["parameters"]) else
                                           "Inspect a single saved native text box; only explicitly supplied glyphs and requested native script runs change.")
 
             if mode in ("portable_sphere_edit","portable_sphere_issue"):
@@ -1700,6 +1700,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             if not operations:args["source_role_issue"]="Need a unique full-frame native panel backdrop with an editable solid RGB fill; preserve inherited paper, gradients and theme colors rather than guessing"
     if (plan.get("native_panel_grid") or {}).get("source_pages") and (operations is not None or assemble or renderer or allow_host):
         args['source_role_issue']='Do not combine explicit slide selection with other edits, host execution, renderer or assembly overrides'
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if (plan.get("native_label_edit") or {}).get("named_slide_title") and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="One saved slide title edit cannot include extra operations, assembly, a renderer or host authorization"
         operations,assemble,renderer,allow_host=None,False,None,False
     if "text_equals" in (plan.get("native_label_edit") or {}) and (assemble or renderer or (allow_host and not plan.get("print_request"))):
         args["source_role_issue"]="A literal text-box edit does not assemble, render or start an unrelated host"
