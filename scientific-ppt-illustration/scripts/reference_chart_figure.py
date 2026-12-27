@@ -49,7 +49,7 @@ def precision_scope():
                      "tolerance still applies. This is not arbitrary decimal precision or a desktop application test."}
 
 
-def _read_table(table, *, seen=None):
+def _read_table(table, *, seen=None, min_rows=2):
     if not isinstance(table,dict) or set(table) != {"csv","sha256","provenance"}:
         raise ValueError("Supply inline UTF-8 CSV, sha256 and provenance; do not infer data from pixels")
     raw = table["csv"]
@@ -79,7 +79,8 @@ def _read_table(table, *, seen=None):
                 raise ValueError(f"{location}: a nonzero measurement underflows to zero in the native numeric chart")
             _preserve_distinctions(seen[min(j,1)], stored, original, location)
         rows.append(nums)
-    if len(rows)<2:raise ValueError("A chart needs at least two numeric rows")
+    if len(rows)<min_rows:
+        raise ValueError("A chart needs at least two numeric rows" if min_rows==2 else "The marker series needs an observed point")
     return header,rows
 
 

@@ -5722,6 +5722,7 @@
       "category": "science",
       "description": "从用户提供的表格或已计算结果绘制 PCA、UMAP、t-SNE、SHAP、SISSO、高通量筛选和模型诊断图，沿用已有数据图样式。只负责绘制和排版，不执行模型训练或替用户判断科学结论。",
       "aliases": [
+        "阶梯线与独立观测点",
         "PCA",
         "UMAP",
         "t-SNE",
@@ -5738,8 +5739,32 @@
       "command": "python scripts/origin_figures.py analyze jobs.json prepared",
       "trigger": "用户已有筛选结果、降维坐标或特征贡献表，需要制成科研图稿时使用。",
       "native_support": "algorithm-or-workflow",
+      "workflow_cues": [
+        {
+          "all": [
+            [
+              "阶梯线",
+              "后阶梯",
+              "前阶梯",
+              "阶跃线"
+            ],
+            [
+              "观测点",
+              "不连线",
+              "XY",
+              "CSV"
+            ]
+          ],
+          "entry": "scripts/tabular_slide.py:build",
+          "doc": "references/tabular-native-slide.md",
+          "command": "python scripts/scientific_ppt.py --brief --execute --request \"<original held XY request>\" --source state.csv --source observations.csv --output candidate.pptx"
+        }
+      ],
       "implementation_status": "partial",
       "implementation": [
+        "scripts/tabular_slide.py",
+        "scripts/held_xy.py",
+        "references/tabular-native-slide.md",
         "scripts/origin_screening.py",
         "scripts/origin_figures.py",
         "scripts/origin_publication.py",

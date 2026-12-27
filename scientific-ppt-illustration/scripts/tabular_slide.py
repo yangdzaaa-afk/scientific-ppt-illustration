@@ -27,6 +27,9 @@ _ABSENT_REF = re.compile(r"(?:(?:we|i) (?:have no|do not have (?:a|any)|don['’
 def intent(request, paths):
     if request.strip().startswith((APPROVE,ZH_APPROVE)):return 'xy'
     suffix=sorted(Path(p).suffix.lower() for p in paths)
+    if ('阶梯' in request or '阶跃' in request) and (not suffix or '.csv' in suffix):
+        from held_xy import requested
+        if requested(request) is not None:return 'held_xy'
     if suffix not in (['.csv'],['.csv','.json']):return None
     from route_support import unquoted_text
     q=unquoted_text(request).casefold()
@@ -53,6 +56,9 @@ def _csv(paths):
 
 def inspect(request, paths, kind):
     """Return an observed schema and actionable missing inputs. No layout or prose inference."""
+    if kind=='held_xy':
+        from held_xy import inspect as inspect_held
+        return inspect_held(request,paths)
     suffix=sorted(Path(p).suffix.lower() for p in paths)
     if suffix not in (['.csv'],['.csv','.json']):return {},XY_HELP
     raw=_csv(paths);info={'file':raw.name}
@@ -163,6 +169,10 @@ def _reviewed_state(prs, info, *, preparing=False):
 
 
 def build(request, frozen, dest, expected):
+    if expected.get('mode')=='independent_held_xy' or '阶梯' in request or '阶跃' in request:
+        from held_xy import requested,build as build_held
+        if expected.get('mode')=='independent_held_xy' or requested(request) is not None:
+            return build_held(request,frozen,dest,expected)
     paths=list(frozen);info,issue=inspect(request,paths,'xy')
     if issue or info!=expected or any(hashlib.sha256(p.read_bytes()).hexdigest()!=digest for p,digest in frozen.items()):
         raise ValueError(issue or 'Native XY inputs changed before build')

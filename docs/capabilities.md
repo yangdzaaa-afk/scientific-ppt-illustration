@@ -195,7 +195,7 @@ implemented **18** · partial **76** · planned **9** · workflow **27**
 | C097 | 真实尺度与显示尺度 | — | workflow | not-qualified | [references/scientific-design.md](../scientific-ppt-illustration/references/scientific-design.md) |
 | C115 | VESTA 批量构型排版与 SI 插图 | VESTA, POSCAR, CONTCAR, VASP, 吸附构型, 构型, 计算结构, 批量构型, 双位点, 放入SI, 加入SI, 插入SI, 排版, site_colors, 站点改色, 批量构型清单, VESTA 分组分页, adsorption, structures, 二十多个构型, 多个构型, 计算构型, SI 结构 | implemented | windows-vesta-and-office-sample | [scripts/vesta_si.py](../scientific-ppt-illustration/scripts/vesta_si.py) · [references/vesta-si.md](../scientific-ppt-illustration/references/vesta-si.md) |
 | C119 | 显微图排版、局部放大与比例尺 | 显微图, 比例尺, 标尺, 局部放大, 晶格条纹, TEM, HRTEM, SEM, EDS, mapping, micrograph, scale_bar, FFT, SAED, EELS, EBSD, AFM, 颗粒分割, 定量显微, 电子衍射, EDS mapping | implemented | automated-tests-passed | [scripts/micrograph_scale.py](../scientific-ppt-illustration/scripts/micrograph_scale.py) · [references/micrograph-scale.md](../scientific-ppt-illustration/references/micrograph-scale.md) |
-| C121 | 科研数据筛选与模型结果图 | PCA, UMAP, t-SNE, SHAP, SISSO, 高通量筛选, 模型诊断, 特征重要性, 降维, 数据筛选, machine learning, model diagnostics | partial | python-regression-and-catalog-entry | [scripts/origin_screening.py](../scientific-ppt-illustration/scripts/origin_screening.py) · [scripts/origin_figures.py](../scientific-ppt-illustration/scripts/origin_figures.py) |
+| C121 | 科研数据筛选与模型结果图 | 阶梯线与独立观测点, PCA, UMAP, t-SNE, SHAP, SISSO, 高通量筛选, 模型诊断, 特征重要性, 降维, 数据筛选, machine learning, model diagnostics | partial | python-regression-and-catalog-entry | [scripts/tabular_slide.py](../scientific-ppt-illustration/scripts/tabular_slide.py) · [scripts/held_xy.py](../scientific-ppt-illustration/scripts/held_xy.py) |
 
 ### spatial
 

@@ -7,9 +7,9 @@
     "tests": "scientific-ppt-illustration/tests"
   },
   "summary": {
-    "script_files": 455,
-    "handler_closure_scripts": 412,
-    "uncatalogued_scripts": 227,
+    "script_files": 456,
+    "handler_closure_scripts": 413,
+    "uncatalogued_scripts": 226,
     "capabilities_total": 130,
     "capabilities_by_status": {
       "implemented": 18,
@@ -307,7 +307,6 @@
       "svg_nested_curves",
       "svg_paint_separation",
       "svg_text_baseline",
-      "tabular_slide",
       "tafel_trace",
       "tga_derivative",
       "visual_scenes",
@@ -998,7 +997,7 @@
           "saved_slide_title",
           "scoped_shape_fill"
         ],
-        "closure_size": 412
+        "closure_size": 413
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1164,7 +1163,7 @@
           "saved_slide_title",
           "scoped_shape_fill"
         ],
-        "closure_size": 412
+        "closure_size": 413
       },
       "primary_in_dispatch": false,
       "primary_in_handler_closure": true,
@@ -1427,7 +1426,7 @@
           "saved_slide_title",
           "scoped_shape_fill"
         ],
-        "closure_size": 412
+        "closure_size": 413
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -2218,7 +2217,7 @@
           "tabular_slide",
           "visual_scenes"
         ],
-        "closure_size": 310
+        "closure_size": 311
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -3365,7 +3364,7 @@
           "reference_visible_disks",
           "shared_chart_series_edit"
         ],
-        "closure_size": 412
+        "closure_size": 413
       },
       "primary_in_dispatch": true,
       "primary_in_handler_closure": true,
@@ -8655,6 +8654,8 @@
       "category": "science",
       "status": "partial",
       "implementation_scripts": [
+        "scripts/tabular_slide.py",
+        "scripts/held_xy.py",
         "scripts/origin_screening.py",
         "scripts/origin_figures.py",
         "scripts/origin_publication.py"
@@ -8673,9 +8674,11 @@
       ],
       "catalog_fallback_route": null,
       "scripts_in_handler_closure": [
+        "scripts/held_xy.py",
         "scripts/origin_figures.py",
         "scripts/origin_publication.py",
-        "scripts/origin_screening.py"
+        "scripts/origin_screening.py",
+        "scripts/tabular_slide.py"
       ],
       "tier": "A_route"
     },
