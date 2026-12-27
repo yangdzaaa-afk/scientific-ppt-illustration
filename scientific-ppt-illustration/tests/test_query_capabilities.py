@@ -70,3 +70,9 @@ def test_article_figure_request_uses_skill_main_route_and_secondary_workflows():
     assert result["forbid_full_slide_picture"] is True
     assert [row["id"] for row in result["matches"][:3]] == ["C128", "C118", "C124"]
     assert result["secondary_routes"] == ["scripts/paper_series.py", "scripts/evidence_layout.py"]
+
+
+def test_specific_format_and_edit_terms_find_existing_capabilities():
+    rows=read_catalog()
+    for term,capability in [('XDI','C017'),('scan_window','C017'),('保留原始照片像素','C122'),('组内色阶','C117')]:
+        assert query(rows,text=term)[0]['id']==capability

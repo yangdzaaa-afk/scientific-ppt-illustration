@@ -2266,6 +2266,7 @@ def _brief_result(state):
                 if verified:
                     ids=verified["verified_ids"]
                     summary["native_labels"]={"verified_count":len(ids),"id_examples":ids[:4],"visibility":verified["visibility"]}
+            if "native_text_boundary" in report:summary["native_text_boundary"]=report["native_text_boundary"]
             if "native_gradient_stop" in report:summary["native_gradient_stop"]=report["native_gradient_stop"]
             if "shared_opaque_depth" in report:summary["shared_opaque_depth"]=report["shared_opaque_depth"]
             if any(k in (report.get("face_paint") or {}) for k in ("centered_radial_count","unresolved_ellipse_count")):

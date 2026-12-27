@@ -5,9 +5,11 @@ from pathlib import Path
 import re
 
 HELP = '请指定唯一原生组名、原主色与新主色（多页稿另给页码） #RRGGBB；只换组内显式同基色色阶，不猜测混合材质。'
+LABEL_BOUNDARY = '只保护 PowerPoint 原生文字及其格式。转曲字/矢量标注是普通绘图对象，不能自动识别，可能随组内绘图换色。'
+LABEL_REVIEW = LABEL_BOUNDARY + ' 若还要保留这些标注，请指明确切对象，先单独核实；若允许绘图路径一起换色，请明确只保留原生文字。'
 BOUNDARY = ('Only named-group drawing fills and strokes in one reversible RGB white/black tint family; '
-            'preserve gradient stops, alpha, geometry, labels, neutral inks and other groups. '
-            'Not a physical material or perceptual-brightness guarantee.')
+            'preserve gradient stops, alpha, geometry, native text, neutral inks and other groups. '
+            'Not a physical material or perceptual-brightness guarantee. '+LABEL_BOUNDARY)
 
 
 def requested(text):
@@ -16,7 +18,11 @@ def requested(text):
         return None
     head = PREFIX+'(?:'+PAGE+')?'+'('+Q+r')\s*(?:原生)?组(?:的)?(?:整套)?(?:配色|主色)(?:从|由)'
     if not re.match(head,text):return None
-    opt=r'(?:\s*[，,；;]\s*(?:保留|保持)(?:组内)?(?:原有)?(?:的)?(?:明暗|深浅|渐变|透明度|文字|标签)(?:(?:、|和|与|及)(?:明暗|深浅|渐变|透明度|文字|标签))*(?:不变)?)?'
+    # A quoted group name is data, not a label-preservation instruction.
+    scope = text[re.match(head,text).end():]
+    if re.search(r'转曲|转路径|矢量标注|轮廓字|(?<!原生文字)标签',scope):
+        return {'pigment_group':None,'issue':LABEL_REVIEW}
+    opt=r'(?:\s*[，,；;]\s*(?:保留|保持)(?:组内)?(?:原有)?(?:的)?(?:明暗|深浅|渐变|透明度|(?:原生)?文字(?:标签)?)(?:(?:、|和|与|及)(?:明暗|深浅|渐变|透明度|(?:原生)?文字(?:标签)?))*(?:不变)?)?'
     m=re.fullmatch(head+r'\s*#([0-9A-Fa-f]{6})\s*(?:换成|改成|改为|换为)\s*#([0-9A-Fa-f]{6})'+opt+
         r'(?:\s*[，,；;]\s*(?:其余|其他)组(?:都)?(?:不动|不变|保持不变))?\s*[。.]?\s*',text)
     if not m:return {'pigment_group':None,'issue':HELP}

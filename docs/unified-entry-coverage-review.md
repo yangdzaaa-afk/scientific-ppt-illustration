@@ -70,15 +70,17 @@
 | 档位 B（经执行链间接导入）能力数 | 57 |
 | 档位 C（仅直接脚本）能力数 | 7 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
-| 路由执行链传递导入闭包脚本数 | 408 |
-| scripts 目录 Python 文件数 | 451 |
-| 未被任何能力 implementation 收录的脚本数 | 223 |
+| 路由执行链传递导入闭包脚本数 | 412 |
+| scripts 目录 Python 文件数 | 455 |
+| 未被任何能力 implementation 收录的脚本数 | 227 |
 | science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->
 
 （本表由 `tools/entry_coverage_audit.py` 生成；`tests/test_entry_coverage_report.py::test_report_snapshot_matches_recomputed_audit` 逐行复算比对。）
 
 读法：统计分别来自路由描述、执行器允许集合及静态派发分支。只有三者相交才计入可执行总数；建议回退不计入。以下为历史 WS16 实验，不代表当前执行结果：WS16 新增 `scene_compile`（C077+C109）、`crystal_structure`（C070）与 `scene_workflow`（C047+C077+C079，C047 升为 A 档）。B 档 55 是"模块可被导入"的粗粒度间接，不等于功能被执行：`docs/indirect-capability-verification.md`（快照 4934008 的 63 条）逐条构造 `run_request` 任务实测。WS16 把 Scene IR 编译路由 `scene_compile`/`crystal_structure` 与场景工作流路由 `scene_workflow`（C047+C077+C079）接入后按新场景复跑（64 条，含新进入闭包的 C053 可变宽度路径）：executed 64 / imported_only 0 / not_reached 0，功能证据 yes 64 / partial 0 / no 0——较 WS13 的 yes 17 明显提升；原 8 条 partial 的未执行部分（contact_shadow/native_metal_sphere、主题 API、scene_update/versions/baseline/resolution、path_algorithms/path_geometry、world 渐变）均已接进统一入口并由探针任务实测执行。
+
+四个近期新增的脚本属于现有能力内部的执行步骤，并非四条独立入口。已有的端到端用例从统一入口实际调用了 `xrd_windows`（C017，核对观测窗口）、`xdi_transmission`（C017，绑定 XDI 已声明的信号列）、`native_panel_photo`（C122，验证获准保留的面板像素）和 `group_pigment`（C117，为指定组绑定可逆色阶）。能力查询可分别用 `scan_window`、`XDI`、`保留原始照片像素`、`组内色阶` 定位；不把导入可达或查询命中当成成功产物。
 
 ## 3. 路由覆盖总表
 

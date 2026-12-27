@@ -124,3 +124,14 @@ def test_can_omit_page_for_one_saved_slide_only(tmp_path):
     deck=Presentation(src);deck.slides.add_slide(deck.slide_layouts[6]);multi=tmp_path/'many.pptx';deck.save(multi)
     out=tmp_path/'no.pptx'
     assert run_request(q,sources=[multi],destination=out)['status']!='succeeded' and not out.exists()
+
+
+def test_unqualified_label_preservation_requires_real_scope(tmp_path):
+    from group_pigment import LABEL_BOUNDARY
+    src=sample(tmp_path);out=tmp_path/'ambiguous.pptx';q=ASK.replace('明暗和透明度','明暗、透明度和标签')
+    assert run_request(q,sources=[src],destination=out)['status']!='succeeded' and not out.exists()
+    for what in ('文字','原生文字','原生文字标签'):
+        dst=tmp_path/(what+'.pptx')
+        state=run_request(q.replace('标签',what),sources=[src],destination=dst)
+        assert state['status']=='succeeded'
+        assert state['artifacts']['result_1']['metadata']['report']['native_text_boundary']==LABEL_BOUNDARY

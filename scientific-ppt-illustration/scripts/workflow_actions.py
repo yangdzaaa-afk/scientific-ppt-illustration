@@ -761,6 +761,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             if bound.pop("operations")!=args["operations"] or bound!=fill or bound["source_sha256"]!=frozen[source]:
                 raise ValueError("The source, selected stop or requested pigment/alpha changed after inspection")
         report = patch_pptx(source, target, args["operations"], expected_sha256=frozen[source])
+        if "pigment_group" in fill.get("parameters",{}):
+            from group_pigment import LABEL_BOUNDARY
+            report["native_text_boundary"]=LABEL_BOUNDARY
         if layer:report["native_layer_order"]=args["native_layer_order_binding"]
         if digit:report["native_script_digit"]=digit_binding["targets"][0]
         if scoped:report["native_group_scoped_fill"]=fill["targets"][0]["group_scope"]
