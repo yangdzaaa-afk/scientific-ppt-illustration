@@ -283,8 +283,14 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     from molecular_file_request import candidate as molecule_candidate
     from method_flow import requested as method_flow_requested
     from named_native_grouping import requested as requested_grouping
+    from quantity_ref_review import requested as manifest_pair_request
+    # Only this bounded manifest review owns these two read-only clauses.
+    manifest_pair = (manifest_pair_request(request) if not source_paths or any(
+        p.suffix.lower() == ".json" for p in source_paths) else None)
+    if manifest_pair is not None and repeated_attachments:
+        manifest_pair = {"issue": "请只提供一次已绑定的稿件审查清单。"}
     native_grouping=requested_grouping(request)
-    parts = [request] if native_grouping or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
+    parts = [request] if manifest_pair is not None or native_grouping or local_journal or method_flow_requested(request) or molecule_candidate(request) or joint_report_candidate(request) or peer_stage(request) else _chain_parts(request)
     one_deck = len(source_paths)==1 and source_paths[0].suffix.lower()==".pptx"
     has_print_tail = one_deck and any(re.search(r"导出|输出|另存|\b(?:export|print)\b",_unquoted_text(t),re.I)
                                       for t in parts[1:])
@@ -297,7 +303,11 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     from saved_figure_print import binding as saved_print_binding
     saved_print=(saved_print_binding(request,source_paths[0]) if len(parts)==1 and len(source_paths)==1
                  and source_paths[0].suffix.lower()==".pptx" else None)
-    if local_journal:
+    if manifest_pair is not None:
+        routed = route("稿件联合审查")
+        routed.update(query=request, source_context="declared_quantity_and_field_review")
+        stages, chain = [routed["route"]], None
+    elif local_journal:
         from journal_local_typography import CANON
         routed = route(CANON)
         routed.update(query=request, source_context="local_typography_journal_candidate")
@@ -748,6 +758,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             "requested_deliverables": ["edited_pptx", "print_exports"]} if chain else {}),
         **({"scoped_edit_print":print_scope} if print_scope else {}),
         **({"unsupported_chain": pending_chain} if pending_chain else {}),
+        **({"manifest_pair": manifest_pair} if manifest_pair is not None else {}),
         **({"joint_journal": True} if joint_journal else {}),
         **({"local_journal": True} if local_journal else {}),
         **({"reference_inspection": reference_inspection} if reference_inspection else {}),
@@ -798,6 +809,13 @@ def _source_args(plan):
         return {"source_role_issue":plan.get("source_role_issue") or "Attach one saved native PPTX for this gradient stop"}
     if paths:
         args["source"] = paths[0]
+    if plan.get("manifest_pair") is not None:
+        from quantity_ref_review import bind
+        try:
+            _, args["manifest_pair"] = bind(paths, plan["manifest_pair"])
+        except (OSError, ValueError) as exc:
+            args["source_role_issue"] = str(exc)
+        return args
     if route_id == "document_comparison" and any(Path(f).suffix.lower() == ".docx" for f in paths):
         from journal_document_roles import comparison_pair
         if plan.get("source_role_issue"):
@@ -1274,6 +1292,15 @@ def _source_args(plan):
 
 def _describe_source(plan, args=None):
     route_id = plan["route"]["route"]
+    if plan.get("manifest_pair") is not None:
+        from quantity_ref_review import BOUNDARY, HELP
+        args = _source_args(plan) if args is None else args
+        issue = args.get("source_role_issue")
+        plan["source_binding"] = {"mode": "declared_quantity_and_field_review", "executor": "quantity_ref_review.run",
+                                  "state": "needs_input" if issue else "bound_not_executed",
+                                  "parameters": args.get("manifest_pair", {}), "delivery_boundary": BOUNDARY}
+        plan["route"]["support"].update(required_inputs=[HELP], missing_inputs=[issue] if issue else [], host_boundary=BOUNDARY)
+        return
     if route_id=="origin_lens" and any(Path(f).suffix.lower()==".opju" for f in plan["sources"]):
         binding=_source_args(plan) if args is None else args
         selection,issue=binding.get("saved_lens_range"),binding.get("source_role_issue")
@@ -1521,6 +1548,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if plan.get("manifest_pair") is not None and (destination is not None or operations is not None or allow_host or assemble or renderer):
+        args["source_role_issue"] = "This bounded manifest review accepts no destination, host, renderer or edits"
+        destination, operations, allow_host, assemble, renderer = None, None, False, False, None
     if (plan.get("word_pdf_figure") or plan.get("word_placed_type")) and (destination is not None or operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"] = "This bound print audit only returns a report; no destination, host, renderer or edits"
         destination, operations, allow_host, assemble, renderer = None, None, False, False, None
@@ -2019,7 +2049,8 @@ def main(argv=None):
         from shared_chart_series_edit import requested as shared_edit
         from reference_anchor_move import requested as anchor_request
         from route_support import pdf_type_parameters
-        routed = None if args.source or native_grouping_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_type_parameters(args.request) else route(args.request)
+        from quantity_ref_review import requested as manifest_pair_request
+        routed = None if args.source or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or pdf_type_parameters(args.request) else route(args.request)
         source_plan = None
         if routed is None or {"authored_native_scene","native_material_swatch","finite_molecule_file"}.intersection(routed.get("matched_triggers",())) or routed["route"] in {"xrd_peak_figure", "xanes_report", "native_cube_surface"}:
             source_plan = plan_request(args.request, sources=args.source, limit=args.limit)

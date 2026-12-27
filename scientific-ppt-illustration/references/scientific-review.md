@@ -73,3 +73,15 @@ python scripts/manuscript_review.py checks.json --previous first.json --output s
 按正/负/零选取常见数字格式节；不确定的自定义遮盖/缩放、条件格式节、可能改变该单元格数字格式的标准条件规则、未能核实的行列继承或与声明量纲的冲突，返回需复核，不自动改写 Excel、正文或 SI。仅检查存储值或已有数值缓存，不刷新域、不重算公式，也不认证完整 Excel 渲染。
 
 核对带书签的原生 OMML 公式时，保存有数字并不等于读者能看见它。根指数（`degHide`）及积分、求和等大运算符的上下限（`subHide/supHide`）若被隐藏且参数非空，会按显示的公式不符提示复核；未知、冲突的开关值单列为无法核实。正常省略空上下限、字体或上下限排在侧边/正上下方，不等于参数被改写。报告分别保留工作簿—正文/SI 的数字结论和公式的显示属性；此核查不自动展开、重写、重算公式或证明整份文档的排版。[Microsoft：根指数可见性](https://learn.microsoft.com/en-us/dotnet/api/documentformat.openxml.math.hidedegree?view=openxml-3.0.1)
+
+### One read-only report: quantities and selected native Word fields
+
+With one existing manuscript-review manifest, for example:
+
+```sh
+python scripts/scientific_ppt.py --brief --request '核对实验数值，同时只核查 SI 的原生 Word REF 域与书签' --source manifest.json --execute --audit-json review.json
+```
+
+The declared, nonempty `quantities` checks keep their own workbook sheets, cells, metric headings and exact Word observation bindings. **Only SI** in the second clause limits the native field inspection, not the quantity observations. Use `正文` or `正文和 SI` to select other field scopes. The existing `lint` section must enable every selected role in the manifest's named `main`/`SI` documents. This join does not run other manifest audits. The unmodified quantity-only and joint DOCX lint commands remain available separately.
+
+The plan identifies bound files without reporting measurements. Execution includes `checks.quantities`, `checks.lint[].native_word_references`, the explicit role scope and source hashes. Native REF/PAGEREF targets are checked in each saved document’s own main story; a missing local bookmark is not proof of a broken field in every story. No fields are refreshed, no manuscript is edited, and unsupported extra tasks require a separate binding rather than partial success.

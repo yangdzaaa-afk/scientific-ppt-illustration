@@ -1748,11 +1748,21 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         report = audit_documents(json.loads(source.read_text("utf-8-sig")), root=source.parent)
     elif route == "manuscript_review":
-        from manuscript_review import evaluate
-
-        previous = (json.loads(source_path("previous").read_text("utf-8-sig"))
-                    if args.get("previous") else None)
-        report = evaluate(json.loads(source.read_text("utf-8-sig")), root=source.parent, previous=previous)
+        from quantity_ref_review import requested, run
+        text = manifest.metadata["request_text"]
+        if "manifest_pair" in args or requested(text) is not None:
+            from workflow_engine import _digest
+            if (set(frozen) != {source} or _digest(source) != frozen[source]
+                    or set(args) != {"source", "manifest_pair"}):
+                raise ValueError("Use exactly the bound read-only manifest and selected scope; no other operations")
+            report = run(source, text, args["manifest_pair"])
+            if _digest(source) != frozen[source]:
+                raise ValueError("Manifest changed during review")
+        else:
+            from manuscript_review import evaluate
+            previous = (json.loads(source_path("previous").read_text("utf-8-sig"))
+                        if args.get("previous") else None)
+            report = evaluate(json.loads(source.read_text("utf-8-sig")), root=source.parent, previous=previous)
     elif route == "origin_delivery":
         from origin_delivery import validate as validate_delivery
 

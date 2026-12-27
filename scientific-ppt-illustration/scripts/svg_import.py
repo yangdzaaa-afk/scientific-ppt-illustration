@@ -181,7 +181,8 @@ def _properties(node,inherited,*,text=False):
     return result
 
 
-def _text_runs(node, properties):
+def _text_runs(node, properties, *, bindings=None):
+    from svg_text_baseline import font_binding
     fragments = [(node.text or '', properties)]
     for child in node:
         if isinstance(child.tag, str):
@@ -215,9 +216,8 @@ def _text_runs(node, properties):
         if paint is None:
             paint = ['000000', 0]
         color, alpha = (paint, 100) if isinstance(paint, str) else paint
-        family = style['font-family'].split(',')[0].strip().strip('"\'')
-        if not family:
-            raise ValueError('SVG font-family requires a concrete first font name')
+        family,binding=font_binding(style['font-family'])
+        if bindings is not None and binding not in bindings:bindings.append(binding)
         runs.append(dict(text=''.join(words), font_name=family, color=color, alpha=alpha,
                          size=_number(style['font-size'],'font-size',unit=True),
                          bold=style['font-weight']=='bold', italic=style['font-style']=='italic'))
@@ -227,7 +227,8 @@ def _text_runs(node, properties):
 
 
 def _text_geometry(node, properties, matrix):
-    runs = _text_runs(node, properties)
+    bindings=[]
+    runs = _text_runs(node, properties,bindings=bindings)
     text = ''.join(run['text'] for run in runs)
     font_size = max(run['size'] for run in runs)
     x = _number(node.get('x','0'),'text x',unit=True)
@@ -239,18 +240,26 @@ def _text_geometry(node, properties, matrix):
     sx,sy = hypot(a,b),hypot(c,d)
     if a*d-b*c <= 0 or not isclose(a*c+b*d,0,abs_tol=sx*sy*1e-9):
         raise ValueError('SVG text requires translation, rotation or positive orthogonal scale')
+    if not isclose(sx,sy,abs_tol=1e-12,rel_tol=1e-9):
+        raise ValueError('SVG alphabetic text cannot preserve nonuniform glyph scale in an editable unscaled native font')
     anchor = {'start':0, 'middle':.5, 'end':1}[properties['text-anchor']]
     # Place the native box via its center. PowerPoint rotates around that point.
-    center_x,center_y = x + (.5-anchor)*width, y - height/2
+    # In a fixed, zero-inset, single-line native text box TOP-anchor places
+    # the normal alphabetic baseline one largest run-em from the line top
+    # (measured in reopened LibreOffice Impress → PDF; not cross-host proof).
+    # Rotate the entire *local* frame about the true imported baseline,
+    # using an explicit em, never a fixed source or screen pixel distance.
+    center_x,center_y = x + (.5-anchor)*width, y-font_size+height/2
     left = a*center_x+c*center_y+e-width*sx/2
     top = b*center_x+d*center_y+f-height*sy/2
     for run in runs:
         run['size'] *= sy * 72/90
     return dict(type='text',
-                geometry=dict(x=left,y=top,width=width*sx,height=height*sy,text=text,runs=runs,literal_text=True),
+                geometry=dict(x=left,y=top,width=width*sx,height=height*sy,text=text,runs=runs,literal_text=True,alphabetic_top=True),
                 style=dict(font_size=font_size*sy*72/90,text_color=runs[0]['color'],
                            text_rotation=degrees(atan2(b,a)),
-                           text_alignment={'start':'left','middle':'center','end':'right'}[properties['text-anchor']]))
+                           text_alignment={'start':'left','middle':'center','end':'right'}[properties['text-anchor']]),
+                _svg_baseline={'anchor':properties['text-anchor'],'font_bindings':bindings,'basis':'single-line top anchor / largest normal run em'})
 
 
 def _scene_style(properties,matrix,*,gradient_registry=None,commands=None,viewport=None,gradient_mode='strict',
@@ -678,7 +687,9 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
         elif tag=='text':
             if clipped:
                 raise ValueError('SVG clipped text is unsupported')
-            result.update(_text_geometry(node,properties,current))
+            converted=_text_geometry(node,properties,current)
+            result['metadata']['svg_alphabetic_baseline']=converted.pop('_svg_baseline')
+            result.update(converted)
         else:
             data,parsed=source_paths[node]
             if in_symbol and any(paint_reference(properties[k]) for k in ('fill','stroke')):

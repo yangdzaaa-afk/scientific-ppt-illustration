@@ -150,6 +150,10 @@ def _installed_fonts(stamp):
     return available_fonts(max_files=5000)
 
 
+class FontFamilyUnavailable(ValueError):
+    """No exact requested family (or named fallback) matched the inventory."""
+
+
 def resolve_font(family, *, fallback_families=(), roots=DEFAULT_ROOTS, style=None):
     """Exact family match; fallback requires an explicit ordered allowlist."""
     if not isinstance(family,str) or not family.strip():raise ValueError('font family must be nonempty text')
@@ -165,7 +169,7 @@ def resolve_font(family, *, fallback_families=(), roots=DEFAULT_ROOTS, style=Non
         if found:
             f=found[0]
             return FontFace(f.path,f.family,f.style,f.index,family,candidate!=family)
-    raise ValueError('requested font family is unavailable; supply an explicit fallback family or font file')
+    raise FontFamilyUnavailable('requested font family is unavailable; supply an explicit fallback family or font file')
 
 
 @lru_cache(maxsize=12)

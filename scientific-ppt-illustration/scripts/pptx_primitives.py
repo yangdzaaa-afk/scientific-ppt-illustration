@@ -278,10 +278,14 @@ class Canvas:
     def text(
         self, name, text, x, y, w, h, size=14, hex_color='333333', *,
         font_name=None, bold=None, italic=None, text_alpha=100,
-        text_rotation=0, text_alignment=None, runs=None, literal_text=False,
+        text_rotation=0, text_alignment=None, runs=None, literal_text=False, alphabetic_top=False,
     ):
         from pptx.enum.text import PP_ALIGN
 
+        if type(alphabetic_top) is not bool or (alphabetic_top and (
+                not literal_text or not runs or text_alignment is None or
+                any(c in text or any(c in row['text'] for row in runs) for c in '\r\n'))):
+            raise ValueError('alphabetic_top requires a literal aligned single-line native text-run box')
         if type(literal_text) is not bool:
             raise ValueError('literal_text must be a boolean')
         finite_numbers((x, y, w, h, size, text_alpha, text_rotation), '文字参数')
@@ -327,7 +331,7 @@ class Canvas:
             frame.margin_left = frame.margin_right = frame.margin_top = frame.margin_bottom = 0
             frame.auto_size = MSO_AUTO_SIZE.NONE
             frame.word_wrap = False
-            frame.vertical_anchor = MSO_ANCHOR.BOTTOM
+            frame.vertical_anchor = MSO_ANCHOR.TOP if alphabetic_top else MSO_ANCHOR.BOTTOM
             paragraph.alignment = aligns[text_alignment]
         return shape
     def formula_text(self,name,formula,x,y,w,h,size=14,hex_color='333333',font_name=None,bold=False,auto_subscripts=True):

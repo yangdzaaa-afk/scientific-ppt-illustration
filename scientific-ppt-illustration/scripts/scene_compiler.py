@@ -265,7 +265,7 @@ def _prepare_path(geometry,context):
 
 
 def _prepare_text(geometry,context):
-    _keys(geometry,('x','y','width','height','text','runs','literal_text'),'text geometry',('x','y','width','height'))
+    _keys(geometry,('x','y','width','height','text','runs','literal_text','alphabetic_top'),'text geometry',('x','y','width','height'))
     box=_prepare_rect({key:geometry[key] for key in ('x','y','width','height')},context)
     literal=geometry.get('literal_text',False)
     if type(literal) is not bool:
@@ -300,6 +300,11 @@ def _prepare_text(geometry,context):
         text = _text(''.join(row['text'] for row in runs),'text',16000)
         if 'text' in geometry and geometry['text'] != text:
             raise ValueError('text must match the concatenated runs')
+    alphabetic_top=geometry.get('alphabetic_top',False)
+    if type(alphabetic_top) is not bool or (alphabetic_top and (
+            not literal or not runs or '\n' in text or '\r' in text or
+            (context.style or {}).get('text_alignment') not in ('left','center','right'))):
+        raise ValueError('Alphabetic text requires an explicit aligned single-line literal run frame')
     bounds = box.bounds
     rotation = context.style.get('text_rotation',0) if context.style else 0
     if rotation:
@@ -310,7 +315,9 @@ def _prepare_text(geometry,context):
         half_height = (abs(sin(angle))*width + abs(cos(angle))*height)/2
         cx,cy = left+width/2,top+height/2
         bounds = (cx-half_width,cy-half_height,cx+half_width,cy+half_height)
-    return PreparedGeometry((*box.payload,text,runs,literal),bounds)
+    payload=(*box.payload,text,runs,literal)
+    # Leave legacy scene-diff snapshots byte-for-byte unchanged.
+    return PreparedGeometry(payload+(True,) if alphabetic_top else payload,bounds)
 
 
 def default_registry():
@@ -328,7 +335,7 @@ def default_registry():
                             font_name=style['font_name'],bold=style['font_bold'],
                             italic=style['font_italic'],text_alpha=style['text_alpha'],
                             text_rotation=style['text_rotation'],
-                            text_alignment=style['text_alignment'],runs=payload[5],literal_text=payload[6]))
+                            text_alignment=style['text_alignment'],runs=payload[5],literal_text=payload[6],alphabetic_top=payload[7] if len(payload)>7 else False))
     # Registration is dependency-free; Shapely is loaded only by region prepare.
     from scene_regions import register_region
     register_region(registry,PreparedGeometry)
