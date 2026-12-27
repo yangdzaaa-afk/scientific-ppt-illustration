@@ -512,7 +512,24 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         ref = r"(?:参考(?:图|这张图)|这[张个幅]图|图[中里]|附件|附图|reference(?: image)?|attached image)"
         positive = [x for x in clauses if not re.match(negative, x, re.I)]
         style_veto = re.compile(negative+r".{0,8}(?:加|引入|使用|改成|做成).{0,8}(?:立体|3d|渐变|光泽|高光|纹理|阴影|特效)",re.I)
+        # “不要推断未画出的内部结构” forbids inference, not the separate
+        # explicit redraw. Do not promote a noun, quoted example or this
+        # negative clause alone into permission to build.
+        rebuild_verb=r'(?:重绘|重画|重建|重构|复刻|复原)'
+        redraw_directive=(r'^(?:请)?(?:(?:按(?:照)?|根据|依据)(?:这张|这幅|所附)?(?:参考图|原图|附图)'
+                          r'(?:原样|整体|完整|忠实)?'+rebuild_verb+r'|(?:完整|整体)'+rebuild_verb+r'当前可见)')
+        affirmed=any(re.search(redraw_directive,x) for x in positive)
+        hidden_noun=(r'(?:内部(?:结构|几何|部件|轮廓)?|背面(?:结构|几何|轮廓)?|'
+                     r'(?:隐藏|被遮挡|不可见)的?(?:结构|几何|部件|轮廓|表面)|结构|几何|部件|轮廓|厚度)')
+        inference_clause=(r'(?:请)?'+negative+r'(?:推断|猜测|推测|臆测|反推)(?:(?:原图|参考图)[中上里]?|图[中上里])?'
+                          r'(?:没有|未|没)(?:画出|绘出|绘制|描绘)的'+hidden_noun+
+                          r'(?:(?:、|和|或|及)'+hidden_noun+r'){0,7}')
+        # A mixed-language veto or cancellation remains outside this exception.
+        bounded=(affirmed and re.search(r'原生|可编辑|PPTX?|PowerPoint',q,re.I) and not re.search(
+            r"\b(?:no|not|never|without|avoid|skip|don['’]t)\b|取消(?:重建|重绘)|没(?:有)?要求(?:重建|重绘)|"
+            r'是否|能否|可否|如果|假设|怎么|如何|[?？吗]|(?:仅|只)(?:放原图|插入|粘贴|保留原图)',q,re.I))
         consent_to_draw = not any(re.search(negative+r".{0,12}"+draw,x,re.I) and
+                                  not (bounded and re.fullmatch(inference_clause,x)) and
                                   (not style_veto.search(x) or re.search(negative+r"\s*(?:重绘|重画|重建|复原|复刻)",x))
                                   for x in clauses)
         no_ppt = any(re.search(negative+r"\s*(?:再)?(?:生成|创建|输出|制作)\s*(?:新的?|任何|原生)?\s*(?:PPTX?|PowerPoint)",x,re.I)

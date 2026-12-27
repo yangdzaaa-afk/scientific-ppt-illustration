@@ -1480,6 +1480,7 @@
           "test_reference_anchor_move.py",
           "test_reference_chart_figure.py",
           "test_reference_flat_window.py",
+          "test_reference_inference_scope.py",
           "test_reference_label_family.py",
           "test_reference_relations.py",
           "test_reference_ruled_plane.py",
@@ -1529,7 +1530,7 @@
           "test_variable_arrows.py",
           "test_workflow_actions.py"
         ],
-        "file_count": 117,
+        "file_count": 118,
         "run_request_examples": [
           {
             "test": "test_coordination_bond_geometry.py",
