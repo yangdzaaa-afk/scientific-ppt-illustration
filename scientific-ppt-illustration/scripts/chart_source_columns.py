@@ -1,14 +1,28 @@
 # SPDX-License-Identifier: MIT
 """Bind the original worksheet layout inside each separate reviewed native XY chart."""
+import csv
 import re
 
 
 def validate(panel):
     if "workbook_layout" not in panel:return
-    if (panel["workbook_layout"] not in ("source_columns", "series_blocks")
+    layout=panel["workbook_layout"];colors=panel.get("colors")
+    if (layout not in ("source_columns", "series_blocks")
             or panel.get("kind") not in ("line", "line_symbol", "scatter")
-            or not isinstance(panel.get("colors"), list) or len(panel["colors"]) < 2):
-        raise ValueError("Use source_columns or series_blocks only on a reviewed, multi-series numeric XY panel")
+            or not isinstance(colors,list) or len(colors)<(1 if layout=="source_columns" else 2)):
+        raise ValueError("Use source_columns for a reviewed numeric XY table, or series_blocks for multiple series")
+    if len(colors)==1:
+        # A truncated palette is not a reason to discard neighbouring Y columns.
+        # Check the first CSV record here; the normal builder still verifies the
+        # full source digest, numeric rows, series identity and reopened workbook.
+        table=panel.get("table");raw=table.get("csv") if isinstance(table,dict) else None
+        if not isinstance(raw,str) or len(raw)>2_000_000 or "xy_tables" in panel or "data_windows" in panel:
+            raise ValueError("Single-series source_columns needs one ordinary reviewed X/Y table")
+        first=re.match(r"[^\r\n]*",raw).group().lstrip("\ufeff")
+        try:header=next(csv.reader([first],strict=True),[])
+        except csv.Error as error:raise ValueError("Invalid single-series CSV header") from error
+        if len(header)!=2 or header[0]==header[1] or not all(h.strip() for h in header):
+            raise ValueError("Single-series source_columns needs one named X and one distinct Y column")
 
 
 def bind(spec, request):

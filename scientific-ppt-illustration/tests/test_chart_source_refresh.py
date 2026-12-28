@@ -214,3 +214,63 @@ def test_review_separates_saved_y_bounds_from_rendered_trace_positions(tmp_path,
     receipt=json.loads((tmp_path/"revised"/"reconstruction.json").read_bytes())
     assert result["chart_source_refresh"]["saved_y_bounds"]==receipt["chart_source_refresh"]["saved_y_bounds"]==bound
     assert "all curves" in receipt["review_required"][0] and result["visual_validation"]=="not_run"
+
+
+def test_one_reviewed_series_can_be_refreshed_without_an_invented_peer(tmp_path):
+    from decimal import Decimal
+    # Three passes over the recorded stage positions: the second X=3 reading
+    # changes. Row ordering, not a deduplicated/sorted X lookup, is authoritative.
+    prefix='"Stage, mm",Voltage (V)\r\n'
+    raw=prefix+'5,0.15\r\n3,0.36\r\n3,0.42\r\n1,-0.10\r\n'
+    new=raw.replace('3,0.42','3,0.58')
+    cfg=tmp_path/'plan.json';ref=tmp_path/'guide.png'
+    Image.new('RGB',(540,360),'#eef0f0').save(ref)
+    panel={'id':'return','mark':'','kind':'line_symbol','box':[.05,.08,.90,.84],
+           'axes':['Stage position (mm)','Sensor output (V)'],'colors':['#4A6C7E'],
+           'ranges':{'x':[0,6,1],'y':[-.2,.8,.2]},'line_styles':['dash'],'workbook_layout':'source_columns',
+           'table':{'csv':raw,'sha256':digest(raw.encode()),'provenance':'synthetic'}}
+    cfg.write_text(json.dumps({'source':ref.name,'sha256':digest(ref.read_bytes()),'delivery_mode':'Native',
+                               'visual_review':False,'require_split':False,'chart_figure':{'panels':[panel]}}))
+    old=tmp_path/'orig.csv';rev=tmp_path/'rev.csv';old.write_bytes(raw.encode());rev.write_bytes(new.encode())
+    issued=tmp_path/'issued'
+    assert run_request('按参考图重建可编辑 PPT',sources=[ref,cfg],destination=issued)['status']=='succeeded'
+    files=[rev,issued/'figure.pptx',old,issued/'reconstruction.json'];pins=[v.read_bytes() for v in files]
+    req='用修订 CSV 只更新面板“return”中系列“Voltage (V)”的 Y 数据。';dst=tmp_path/'after'
+    assert run_request(req,sources=files,destination=dst)['status']=='succeeded'
+    assert [v.read_bytes() for v in files]==pins
+    report=json.loads((dst/'reconstruction.json').read_bytes());receipt=report['chart_source_refresh']
+    assert receipt['changed_points']==1 and receipt['changed_worksheet_rows_sample']==[4] and receipt['series_column']=='B'
+    assert receipt['x_header']=='Stage, mm' and report['native_workbook_readback']['return']['series']==1
+    assert receipt['saved_y_bounds']=={'min':'-0.2','max':'0.8'}
+    before,after=parts(pins[1]),parts((dst/'figure.pptx').read_bytes())
+    cp,bp,sp=receipt['chart_part'],receipt['workbook_part'],'ppt/slides/slide1.xml'
+    assert changed(before,after)=={cp,bp,sp}
+    ch=xml(before[cp]);series,=list(ch.iter(C+'ser'))
+    yy=series.find(f"{C}yVal/{C}numRef/{C}numCache/{C}pt[@idx='2']/{C}v")
+    assert Decimal(yy.text)==Decimal('0.42');yy.text='0.58'
+    assert canonical(ch)==canonical(xml(after[cp]))
+    w0,w1=parts(before[bp]),parts(after[bp]);assert changed(w0,w1)=={'xl/worksheets/sheet1.xml'}
+    sheet=xml(w0['xl/worksheets/sheet1.xml']);v=sheet.find(f".//{W}c[@r='B4']/{W}v")
+    assert Decimal(v.text)==Decimal('0.42');v.text='0.58'
+    assert canonical(sheet)==canonical(xml(w1['xl/worksheets/sheet1.xml']))
+    with BytesIO(after[bp]) as stream:
+        wb=load_workbook(stream,read_only=True,data_only=False)
+        assert list(wb.active.values)==[('Stage, mm','Voltage (V)'),(5,.15),(3,.36),(3,.58),(1,-.1)]
+        wb.close()
+    # A reported point is not permission to associate an arbitrary or stale chart/source.
+    second=tmp_path/'next.csv';second.write_bytes(new.replace('1,-0.10','1,-0.08').encode())
+    assert run_request(req,sources=[dst/'figure.pptx',dst/'reconstruction.json',old,second],destination=tmp_path/'stale')['status']=='needs_input'
+    for tag,bad in [('x',new.replace('5,0.15','4,0.15')),('outside',new.replace('3,0.58','3,0.9'))]:
+        wrong=tmp_path/(tag+'.csv');wrong.write_bytes(bad.encode())
+        assert run_request(req,sources=[wrong,*files[1:]],destination=tmp_path/(tag+'-out'))['status']=='needs_input'
+
+
+def test_one_series_uses_only_the_attested_two_column_layout():
+    from chart_source_columns import validate
+    p={'kind':'scatter','colors':['#000000'],'workbook_layout':'source_columns',
+       'table':{'csv':'measure (s),response\r\n0,1\r\n1,2\r\n'}}
+    validate(p)
+    for defect in ({'workbook_layout':'series_blocks'},{'kind':'column'},{'xy_tables':[]},{'data_windows':{}},
+                   {'colors':[]},{'table':{'csv':'x,A,B\n0,1,2\n'}},{'table':{'csv':'x,x\n0,1\n'}},
+                   {'table':{'csv':'x,\n0,1\n'}},{'table':{'csv':'"unclosed,y\n0,1\n'}}):
+        with pytest.raises(ValueError):validate({**p,**defect})
