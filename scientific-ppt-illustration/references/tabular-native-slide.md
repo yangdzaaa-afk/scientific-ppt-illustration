@@ -44,3 +44,27 @@ edits in PowerPoint do not write back into the instrument file.
 Format facts (not copied implementation):
 [SpectroChemPy — OMNIC common layout](https://github.com/spectrochempy/spectrochempy/blob/5b1259746b83254ad0d146fe23b992a38881a698/docs/sources/devguide/file_formats/omnic/common.rst)
 and [SPA primary vs associated data](https://github.com/spectrochempy/spectrochempy/blob/5b1259746b83254ad0d146fe23b992a38881a698/docs/sources/devguide/file_formats/omnic/spa.rst).
+
+
+### Bruker XRD: one native RAW range, no sidecar required
+
+Attach one file and ask “把这份 Bruker RAW 的 XRD 原始扫描画成原生可编辑 PPT。” This reads
+binary records, not an adjacent XY or BRML export. The chart uses the file's two-theta grid
+in degrees in acquisition order and the original intensity values. The intensity unit is not
+established by these records; no counts-to-cps, normalization, background fit or peak labels.
+The linked Excel table and alternative text preserve coordinate, range and data identities.
+
+- **RAW1.01**: one completed standard 304-byte-header range, fixed four-byte intensity and
+  declared coupled or detector scan. No per-point varying parameters; a recognized PSD
+  supplement is length-checked, not read as signal.
+- **RAW4.00**: one locked or unlocked coupled range with agreeing named 2Theta drive(s).
+  Scalar float32 intensity at the beginning of a 4- or 8-byte point record. Any extra
+  bytes per point are recorded as *uninterpreted*, never treated as intensity or uncertainty.
+  Missing/contradictory axes, ambiguous/multiple ranges, unknown records, and inconsistent
+  sizes require another reviewed input. A matching filename is not proof of the same scan.
+
+Format sources:
+[reductus RAW1.01 descriptors (Unlicense)](https://github.com/reductus/reductus/blob/2566a02f8e5bdbfc0976a7a30e095ea421bc2380/reductus/reflred/bruker.py),
+[FAIRmat RAW4 measurements (Apache-2.0)](https://github.com/FAIRmat-NFDI/readers-xrd/blob/a534bbc9309e4ab4a639da2f81286bc64724a3c5/src/fairmat_readers_xrd/bruker_raw_parser.py),
+[xylib format notes (LGPL-2.1)](https://github.com/wojdyr/xylib/blob/199a1eda5a16c0f4f89772e21ebe14f72499de0f/xylib/bruker_raw.h).
+This reader implements the bounded format contract independently; none of these packages is a runtime dependency.

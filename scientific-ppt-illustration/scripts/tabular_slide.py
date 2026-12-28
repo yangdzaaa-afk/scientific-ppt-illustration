@@ -27,6 +27,8 @@ _ABSENT_REF = re.compile(r"(?:(?:we|i) (?:have no|do not have (?:a|any)|don['’
 def intent(request, paths):
     if request.strip().startswith((APPROVE,ZH_APPROVE)):return 'xy'
     suffix=sorted(Path(p).suffix.lower() for p in paths)
+    if '.raw' in suffix and re.search(r'powerpoint|ppt',request,re.I) and re.search(r'XRD|diffraction|衍射|Bruker',request,re.I):
+        return 'bruker_raw_scan'
     if '.spa' in suffix and re.search(r'powerpoint|\bpptx?\b|ppt',request,re.I):
         return 'spa_primary'
     if ('阶梯' in request or '阶跃' in request) and (not suffix or '.csv' in suffix):
@@ -58,6 +60,9 @@ def _csv(paths):
 
 def inspect(request, paths, kind):
     """Return an observed schema and actionable missing inputs. No layout or prose inference."""
+    if kind=='bruker_raw_scan':
+        from bruker_powder import inspect as inspect_raw
+        return inspect_raw(request,paths)
     if kind=='spa_primary':
         from omnic_primary import inspect as inspect_spa
         return inspect_spa(request,paths)
@@ -174,6 +179,9 @@ def _reviewed_state(prs, info, *, preparing=False):
 
 
 def build(request, frozen, dest, expected):
+    if expected.get('mode')=='bruker_raw_pattern':
+        from bruker_powder import build as build_raw
+        return build_raw(request,frozen,dest,expected)
     if expected.get('mode')=='omnic_primary_spectrum':
         from omnic_primary import build as build_spa
         return build_spa(request,frozen,dest,expected)
@@ -218,3 +226,42 @@ def build(request, frozen, dest, expected):
         os.link(deck,dest)
     return dest,{'mode':'native_xy_slide','source_sha256':info['table_sha256'],'verification':verified,'numeric_precision':precision_scope(),
                  'visual_validation':'not_run','powerpoint_validation':'not_run'}
+
+
+def build_sampled_line(path,digest,dest,info,rows,*,title,chart_name,mode):
+    """Publish one verified native XY line with its instrument receipt, without resampling."""
+    from pptx.enum.chart import XL_AXIS_CROSSES, XL_TICK_LABEL_POSITION
+    from pptx.util import Pt
+    from pptx_primitives import Canvas,U
+    from panel_delivery import _chart
+    from reference_chart_figure import verify_chart_tables
+    from shared_axis_xy import SharedAxisXY
+    from native_scripts import normalize_runs
+    c=Canvas(960,620,portable=True)
+    names=[info['x_label'],info['y_label']]
+    p={'kind':'line','axes':names,'id':chart_name,'workbook_layout':'source_columns',
+       'reverse_x':info['x_last']<info['x_first']}
+    c.text('Title',title,54,19,850,46,size=24)
+    sh=_chart(c,p,names,rows,830,503,xy_data=SharedAxisXY(names[0]))
+    sh.left=int(55*U);sh.top=int(76*U)
+    ch=sh.chart;ch.series[0].format.line.width=Pt(1.6)
+    ch.category_axis.minimum_scale=min(info['x_first'],info['x_last'])
+    ch.category_axis.maximum_scale=max(info['x_first'],info['x_last'])
+    if p['reverse_x']:
+        ch.category_axis.reverse_order=True
+        ch.value_axis.tick_label_position=XL_TICK_LABEL_POSITION.NEXT_TO_AXIS
+        ch.category_axis.crosses=XL_AXIS_CROSSES.MAXIMUM
+    for axis in [ch.category_axis,ch.value_axis]:
+        normalize_runs(axis.axis_title.text_frame._txBody,braced=True)
+    # Persist evidence with the saved chart, not just an ephemeral task log.
+    source_receipt={k:v for k,v in info.items() if k!='file'}
+    sh._element.xpath('./p:nvGraphicFramePr/p:cNvPr')[0].set('descr',json.dumps(source_receipt,ensure_ascii=False,separators=(',',':')))
+    dest.parent.mkdir(parents=True,exist_ok=True)
+    with TemporaryDirectory(dir=dest.parent) as td:
+        tmp=Path(td)/'primary.pptx';c.save(tmp)
+        verified=verify_chart_tables(tmp,[(p,names,rows)])
+        from workflow_engine import _digest
+        if _digest(path)!=digest:raise ValueError('Instrument source changed during native chart generation.')
+        os.link(tmp,dest)
+    return dest,dict(info,mode=mode,verification=verified,
+                     visual_validation='not_run',powerpoint_validation='not_run')

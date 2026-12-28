@@ -6,13 +6,10 @@ documented by SpectroChemPy. No vendor library, filename heuristic or scan for
 plausible numeric blocks. Coordinates are derived from the declared endpoints.
 """
 from hashlib import sha256
-import json
 import math
-import os
 from pathlib import Path
 import re
 import struct
-from tempfile import TemporaryDirectory
 
 HELP = ('请明确要求把一份 SPA 的主谱按原始横轴和信号画成原生可编辑 PPT。'
         '仅支持已核的一般头与唯一主谱；不做背景扣除、变换、叠谱或寻峰。')
@@ -105,38 +102,6 @@ def build(request,frozen,dest,expected):
     info,rows=read(path)
     if info!=expected or info['source_sha256']!=digest:
         raise ValueError('Frozen SPA input changed before native chart generation.')
-    from pptx.enum.chart import XL_AXIS_CROSSES, XL_TICK_LABEL_POSITION
-    from pptx.util import Pt
-    from pptx_primitives import Canvas,U
-    from panel_delivery import _chart
-    from reference_chart_figure import verify_chart_tables
-    from shared_axis_xy import SharedAxisXY
-    from native_scripts import normalize_runs
-    c=Canvas(960,620,portable=True)
-    names=[info['x_label'],info['y_label']]
-    p={'kind':'line','axes':names,'id':'OMNIC primary spectrum','workbook_layout':'source_columns',
-       'reverse_x':info['x_last']<info['x_first']}
-    c.text('Title','Primary spectrum',54,19,850,46,size=24)
-    sh=_chart(c,p,names,rows,830,503,xy_data=SharedAxisXY(names[0]))
-    sh.left=int(55*U);sh.top=int(76*U)
-    ch=sh.chart;ch.series[0].format.line.width=Pt(1.6)
-    ch.category_axis.minimum_scale=min(info['x_first'],info['x_last'])
-    ch.category_axis.maximum_scale=max(info['x_first'],info['x_last'])
-    if p['reverse_x']:
-        ch.category_axis.reverse_order=True
-        ch.value_axis.tick_label_position=XL_TICK_LABEL_POSITION.NEXT_TO_AXIS
-        ch.category_axis.crosses=XL_AXIS_CROSSES.MAXIMUM
-    for axis in [ch.category_axis,ch.value_axis]:
-        normalize_runs(axis.axis_title.text_frame._txBody,braced=True)
-    # Persist evidence with the saved chart, not just an ephemeral task log.
-    source_receipt={k:v for k,v in info.items() if k!='file'}
-    sh._element.xpath('./p:nvGraphicFramePr/p:cNvPr')[0].set('descr',json.dumps(source_receipt,ensure_ascii=False,separators=(',',':')))
-    dest.parent.mkdir(parents=True,exist_ok=True)
-    with TemporaryDirectory(dir=dest.parent) as td:
-        tmp=Path(td)/'primary.pptx';c.save(tmp)
-        verified=verify_chart_tables(tmp,[(p,names,rows)])
-        from workflow_engine import _digest
-        if _digest(path)!=digest:raise ValueError('SPA changed during native chart generation.')
-        os.link(tmp,dest)
-    return dest,dict(info,mode='native_spa_primary_chart',verification=verified,
-                     visual_validation='not_run',powerpoint_validation='not_run')
+    from tabular_slide import build_sampled_line
+    return build_sampled_line(path,digest,dest,info,rows,title='Primary spectrum',
+                              chart_name='OMNIC primary spectrum',mode='native_spa_primary_chart')
