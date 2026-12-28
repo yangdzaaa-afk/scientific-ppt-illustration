@@ -486,6 +486,12 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             routed["route"] in {"scientific_ppt_illustration","scientific_data_plot","origin_curve_analysis"} and
             re.search(r"Origin|OPJU",request,re.I)):
         from instrument_origin import matches as instrument_input
+        if any(p.suffix.lower()==".bin" for p in source_paths):
+            from chi_lsv_text import matches as chi_text
+            if (re.search(r"(?<![A-Za-z])CHI(?:[0-9]{1,4}[A-Za-z]?)?(?![A-Za-z])|CH Instruments|辰华",request,re.I)
+                    or any(chi_text(p) for p in source_paths)):
+                source_role_issue="未解码或配对 CHI BIN。请在原厂软件从指定原件 Convert to Text，提供带方法、列名单位的 TXT/CSV；同名不可证明同源。"
+                routed["support"].update(missing_inputs=[source_role_issue])
         # A reviewed figures file declares its instrument attachment; file order is not a column mapping.
         if len(source_paths)==2 and source_paths[0].suffix.lower() in {".idf",".cor"} and source_paths[1].suffix.lower()==".json" and instrument_input(source_paths[1]):
             source_paths=source_paths[::-1]

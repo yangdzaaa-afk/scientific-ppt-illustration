@@ -8,6 +8,7 @@ import re
 import os
 from tempfile import TemporaryDirectory
 from instrument_xy import EXT, read, bounded
+from chi_lsv_text import EXT as CHI_TEXT, matches as chi_text
 
 BOUNDARY="原始数据只读；按主测量区原行序，不推断参比、面积、采样时间或设定电位。原生 OPJU 仍需 Windows Origin。"
 def _cfg(p,*,strict=False):
@@ -20,7 +21,7 @@ def _cfg(p,*,strict=False):
 
 def matches(path):
     p=Path(path)
-    if p.suffix.lower() in EXT:return True
+    if p.suffix.lower() in EXT or chi_text(p):return True
     cfg=_cfg(p)
     return isinstance(cfg,dict) and isinstance(cfg.get("figures"),list) and any(
         isinstance(panel,dict) and isinstance(panel.get("source"),str) and Path(panel["source"]).suffix.lower() in EXT
@@ -242,7 +243,7 @@ def _project(path,supplied,text,tmp):
     from polarization_voltage import requested as voltage
     path=Path(path).resolve(); origin_sha=hashlib.sha256(bounded(path)).hexdigest(); cfg=_cfg(path,strict=True)
     if cfg is None:
-        if path.suffix.lower() not in EXT:raise ValueError("Expected an identified instrument input")
+        if not matches(path):raise ValueError("Expected an identified instrument input")
         spec={"id":"panel1","source":path.name}
     else:
         if not (set(cfg)=={"figures"} and len(cfg["figures"])==1 and isinstance(cfg["figures"][0],dict)
@@ -253,7 +254,7 @@ def _project(path,supplied,text,tmp):
             set(spec)-{"source","id","technique","instrument_columns","curves","kind","axes"} or
             not isinstance(spec["id"],str) or not re.fullmatch(r"[\w-]{1,80}",spec["id"]) or spec.get("kind","line") not in {"line","scatter","line_symbol"}):
         raise ValueError("Unsupported instrument panel or plot options; use one explicitly selected curve")
-    raw=_local(path.parent,spec["source"],EXT)
+    raw=_local(path.parent,spec["source"],EXT|CHI_TEXT)
     if supplied and (len(supplied)!=1 or raw==path or Path(supplied[0]).resolve()!=raw):
         raise ValueError("Unexpected attachment: use the one instrument file named by the figures configuration")
     expected,needed,excluded,other_instructions,current_units,x_dimensions=_request(text)
@@ -265,6 +266,8 @@ def _project(path,supplied,text,tmp):
         expected=declared
     headers,rows,rec=read(raw,spec.get("instrument_columns"),expected_method=expected)
     tech=rec["technique"];roles=[c["role"] for c in rec["columns"]]
+    if raw.suffix.lower() in CHI_TEXT and re.search(r"电荷|库仑|(?<![a-z])q(?![a-z])|\bcharge\b|配对|重建电位|平移|偏移|\b(?:offset|shift|reconstruct|binary comparison)\b",text,re.I):
+        raise ValueError("This CHI plot uses the exported potential/current columns only. Charge is a separate source column, not computed or plotted; no binary comparison is performed.")
     xroles={"time"} if tech=="IT" else {"applied_potential","measured_potential","potential"}
     xs=[i for i,r in enumerate(roles) if r in xroles];yi=roles.index("current")
     if current_units-{rec["columns"][yi]["unit"]} or x_dimensions-({"time"} if tech=="IT" else {"potential"}):raise ValueError(_CURVE_HELP)

@@ -2,6 +2,8 @@
 
 所有调用均遵循 [后台会话保护及原生工程操作](origin-research.md)。多工程组图、原生工程精调、专业分析和投稿导出按需采用对应子命令。
 
+**CHI LSV 文本导出**：可直接提供单个 UTF-8 TXT/CSV，须有 CHI 型号、Linear Sweep Voltammetry 和一个逗号或制表符分列的带单位表。按导出行序画 Potential–Current，标准表保留可选 Charge/C，不从扫描设置重建坐标、电荷或参比。原始 BIN、同名配对、抽点前的原始序列和未证明的实测/设定属性不在该入口范围；需要核源时用原厂 Convert to Text 并记录源/导出哈希。
+
 ## IDF/COR 文本测量 → 单幅原生 OPJU
 
 对有明确 CV 方法、原始列头和单位的 CorrW ASCII `.cor`，可直接执行 `python scripts/scientific_ppt.py --brief --request "用 Origin 绘制 CV 曲线，输出原生 OPJU" --source scan.cor`。收件回执列出原始 SHA-256、各列角色/原单位、实际数据行段、主区点数及绑定的 X/Y 列号（从 0 开始）。确认后显式提供 `--execute --allow-host --output new.opju`；只有配有 Origin 的 Windows 才能交付工程。电压默认以 V 显示，源单位留在回执；不猜参比，也不把电流改成电流密度。

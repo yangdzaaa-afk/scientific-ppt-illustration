@@ -88,6 +88,9 @@ def _cor(lines):
     return method,fields,rows,i+1
 
 def read(path,reviewed=None,*,expected_method=None):
+    from chi_lsv_text import EXT as CHI_TEXT
+    if path.suffix.lower() not in EXT|CHI_TEXT:raise ValueError("Expected an identified text export, not a binary file")
+    units,labels,extra=UNITS,LABELS,{}
     raw=bounded(path);sha=hashlib.sha256(raw).hexdigest()
     try:lines=raw.decode("utf-8-sig").splitlines()
     except UnicodeError as exc:raise ValueError("Unsupported instrument encoding or binary stream; use an identified text export") from exc
@@ -101,13 +104,20 @@ def read(path,reviewed=None,*,expected_method=None):
                 all(isinstance(c,dict) and set(c)=={"role","unit"} for c in reviewed["columns"])):
             raise ValueError(f"{tech}: primary_data lines {start}–{start+len(rows)-1}, {len(rows)} rows × {n} columns, no measured headers/units. Bind instrument_columns.sha256={sha} and ordered columns with reviewed role/unit in figures; do not guess setpoint vs measured potential.")
         fields=reviewed["columns"];basis="user_reviewed_columns_bound_to_source_sha256";layout="IDF text v1 primary_data"
+    elif path.suffix.lower() in CHI_TEXT:
+        from chi_lsv_text import block
+        if reviewed is not None:raise ValueError("Do not replace CHI export column names with an external mapping")
+        method,fields,rows,start,extra=block(lines,_numeric,NUMBER)
+        tech=_method(method);pre=None;basis="source_headers";layout="CHI labeled LSV text export"
+        if expected_method and tech!=expected_method:raise ValueError("Requested method differs from the CHI text technique")
+        units={**UNITS,"charge":("C",)};labels={**LABELS,"charge":"Charge"}
     else:
         if reviewed is not None:raise ValueError("Do not replace COR source headers with a sidecar")
         method,fields,rows,start=_cor(lines);pre=None;tech=_method(method)
         if expected_method and tech!=expected_method:raise ValueError(f"Requested {expected_method} disagrees with declared method {tech}")
         basis="source_headers";layout="CorrW ASCII CV"
     if len(rows)<2:raise ValueError("Require at least two complete primary measurement rows")
-    if any(not isinstance(f["role"],str) or f["role"] not in UNITS or f["unit"] not in UNITS[f["role"]] for f in fields):
+    if any(not isinstance(f["role"],str) or f["role"] not in units or f["unit"] not in units[f["role"]] for f in fields):
         raise ValueError("Unknown instrument role/unit; retain the exact supported physical quantity and case-sensitive SI unit")
     roles=[f["role"] for f in fields]
     if len(set(roles))!=len(roles) or "current" not in roles:raise ValueError("Duplicate roles or missing measured current")
@@ -115,9 +125,9 @@ def read(path,reviewed=None,*,expected_method=None):
         raise ValueError("A current/time trace needs reviewed time and current columns")
     if tech!="IT" and (not set(roles)&{"potential","applied_potential","measured_potential"} or "time" in roles):
         raise ValueError("CV/LSV needs an identified potential/current pair; do not infer a potential ramp")
-    headers=[f"{LABELS[f['role']]} ({f['unit']})" for f in fields]
+    headers=[f"{labels[f['role']]} ({f['unit']})" for f in fields]
     receipt={"format":layout,"declared_method":method,"technique":tech,"source_sha256":sha,"columns":fields,
              "column_evidence":basis,"data_lines":[start,start+len(rows)-1],"rows":len(rows),"excluded_pretreatment":pre,
              "row_mapping":"worksheet data row k (1-based) = first data source line + k - 1; original order",
              "reference_electrode":"not established by this reader"}
-    return headers,rows,receipt
+    return headers,rows,{**receipt,**extra}
