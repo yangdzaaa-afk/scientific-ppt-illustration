@@ -40,7 +40,7 @@ python scripts/scientific_ppt.py --brief --request "按这张参考图原样重�
 | 新绘科研流程图、模型架构图或重设计去 AI 味 | [流程图表达与审图](references/scientific-process-graph.md)。先核对主线、分支与变化，用结构表达已知关系。忠实复刻保留原图风格。 |
 | 按 PNG/JPEG 复刻，或改已有参考稿 | [参考图重建](references/figure-reconstruction.md)。先看源指纹、像素候选和能力交接；复杂图由 Agent 审图并给出源绑定语义计划。只有受支持的精确扁平形状才可直接还原。不能把整张位图贴入 PPT 冒充原生重建。 |
 | 科研三维、晶格、颗粒、机理和遮挡 | [参考图/材质/迭代验收](references/agent-reference-workflows.md)、[投影表面](references/projected-surface.md)、[真正的体数据](references/volume-geometry.md)。有 CIF/坐标/Cube 才宣称真实结构；化学编辑与外观照图分开，见[有机合成](references/organic-synthesis.md)。 |
-| 已保存 PPT 局部改稿 | 页、对象、修改均明确，先直接执行上面的简报命令。仅缺 operations、源 Scene 标签或需按父组绑定，看[定点修改短卡](references/local-edit-quick.md)；复杂材质、面板重排、图表数据按[详册](references/local-editing.md)的小节标题选读，不必通读。仅要印刷才看[整页导出](references/figure-print.md)。 |
+| 已保存 PPT 局部改稿 | 页、对象、修改均明确，先直接执行上面的简报命令。只改已有 PPT 材质却提示参考图重建，或缺 operations、源 Scene 标签、需按父组绑定，看[定点修改短卡](references/local-edit-quick.md)；复杂材质、面板重排、图表数据按[详册](references/local-editing.md)的小节标题选读，不必通读。仅要印刷才看[整页导出](references/figure-print.md)。 |
 | Origin、XRD/XANES/EXAFS 或数据分析 | [Origin 编辑、OLE 与联动放大](references/origin-figures.md)、[数值分析与派生表](references/origin-research.md)、[XRD 物相](references/xrd-phases.md)。原生曲线组、工作表、图层、图例不能用独立色线或预览代替。只查 XRD 实测峰与明确候选物相的匹配证据也不必建图或启动 Origin，须给出辐射条件。 |
 | Word 主文、SI、期刊规则、图表引用、跨文件一致性 | [Word 语义与核查](references/manuscript-semantics-lint.md)、[稿件级联动](references/agent-paper-workflows.md)。明确只读/写稿、稿型与作用范围；多稿按命令所要求的角色传入，保护原生域、公式、Zotero 和上下标。 |
 | 显微、VESTA、场图、审稿回复或其他专项 | 由统一入口定位[完整任务索引](references/agent-capability-index.md)中相应的一项，仅加载那项所需文档；实测数据不是像素描出的估值。 |
