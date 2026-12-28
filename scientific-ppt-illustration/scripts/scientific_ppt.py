@@ -437,9 +437,17 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         svg_issue=(component or {}).get("issue")
         if component is not None and repeated_attachments:
             svg_issue="请只提供一次原始 SVG，避免把多份或重复输入当成同一幅图。"
-    if single_svg and (svg_issue or _authored_svg_request(request)):
+    # A request naming the SVG as its source is not a bitmap-reconstruction job.
+    # Preserve the old generic-reference paths when the request doesn't name SVG.
+    names_svg="svg" in request.casefold()
+    authorized_svg=(not chain and not pending_chain and (single_svg or names_svg)
+                    and _authored_svg_request(request))
+    if authorized_svg and names_svg and (not single_svg or repeated_attachments):
+        svg_issue="原样转换需要一份明确的源 SVG；请仅附一次，不用位图或其他参考文件替代。"
+    if svg_issue or (single_svg and authorized_svg):
         routed=route("编译 Scene IR")
-        routed.update(query=request,source_context="provided_vector_svg")
+        routed.update(query=request,source_context=("provided_vector_svg" if single_svg and not repeated_attachments
+                                                     else "expected_one_vector_svg"))
     elif len(source_paths)==1 and source_paths[0].suffix.lower()==".emf" and not chain and not pending_chain:
         from svg_conversion_request import emf_conversion_requested
         if emf_conversion_requested(request):
@@ -1908,6 +1916,11 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if plan["route"].get("source_context")=="provided_vector_svg" and (
+            (destination and Path(destination).suffix and Path(destination).suffix.lower()!=".pptx")
+            or operations is not None or allow_host or assemble or renderer):
+        args["source_role_issue"]="SVG 原样转换只输出新 PPTX 或无后缀目录，不附加编辑、组装或宿主操作。"
+        destination,operations,allow_host,assemble,renderer=None,None,False,False,None
     if args.get("explicit_lint_part") and (destination or operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"]="单稿只读核查不修改稿件、刷新域或启动宿主；使用 stdout，或明确另存 --audit-json。"
         destination,operations,allow_host,assemble,renderer=None,None,False,False,None

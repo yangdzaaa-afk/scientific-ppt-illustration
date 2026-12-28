@@ -3,24 +3,24 @@
 import re
 
 
-def _source_fidelity(text):
+def _source_fidelity(text, *, svg_replica=True):
     """A single as-authored conversion; preservation clauses name no edits."""
     src = re.fullmatch(
         r'(?:请)?(?:把|将)(?:这张|这幅|这份|此)?'
-        r'(?:([\u3400-\u9fffA-Za-z0-9·-]{0,32}?)(?:示意图?|图稿|原图|矢量图|流程图|原理图|结构图))?svg(?:源文件|文件)?'
-        r'(?:原样|忠实)(?:转成|转换成|转换为|转为|导入为)(?:一页)?'
+        r'(?:(?P<subject>[\u3400-\u9fffA-Za-z0-9·-]{0,32}?)(?:示意图?|图稿|原图|矢量图|流程图|原理图|结构图))?svg(?:源文件|文件)?'
+        r'(?:原样|忠实)(?P<verb>转成|转换成|转换为|转为|导入为|复刻为|复刻成)(?:一页)?'
         r'(?:原生可编辑|可编辑(?:的)?原生)(?:的)?(?:pptx?|powerpoint)'
-        r'(?:[：:，,；;](.+?))?[。.]*',text)
-    if not src:return False
+        r'(?:[：:，,；;](?P<tail>.+?))?[。.]*',text)
+    if not src or (not svg_replica and src['verb'].startswith('复刻')):return False
     # A documentary subject is not a free-form instruction slot.
-    if re.search(r'不|勿|仅|先|再|另|请|改|替|删|增加|移|调|导出|分析|不要|忽略|只|叠加|还是|是否|禁止',src[1] or ''):return False
-    return _preservation_clauses(src[2])
+    if re.search(r'不|勿|仅|先|再|另|请|改|替|删|增加|移|调|导出|分析|不要|忽略|只|叠加|还是|是否|禁止',src['subject'] or ''):return False
+    return _preservation_clauses(src['tail'])
 
 
 # A conjunction can be inside an authored property (实段与间隙), or it can
 # separate properties. Match whole properties first; never discard an unknown
 # operation. The free-text occlusion qualifier cannot consume a list separator.
-_PROPERTY = (r'(?:(?:原有|原来|原图|每层)(?:的)?)?(?:分组|层级|文字|文本|标签|箭头方向|布局|构图|尺寸|配色|颜色|线型|图层顺序|'
+_PROPERTY = (r'(?:(?:原有|原来|原图|每层)(?:的)?)?(?:分组|层级|文字|文本|标签|箭头方向|布局|构图|尺寸|(?:原)?配色|颜色|线型|图层顺序|'
              r'(?:[一两二三四几多]种)?(?:信号)?虚线(?:各自)?(?:的实段与间隙)?|'
              r'(?:(?:(?![和与及])[\u3400-\u9fff]){1,8}的)?遮挡)')
 _PROPERTY_LIST = re.compile(_PROPERTY+r'(?:(?:、|以及|和|与|及)'+_PROPERTY+r')*')
@@ -110,7 +110,7 @@ def verify_component_dashes(intent,scene):
         raise ValueError(f"源 SVG 可绑定的原生虚线实段/间距有 {len(styles)} 种，与要求不符；不补画或统一线型。")
 
 
-def conversion_mode(request):
+def conversion_mode(request, *, svg_replica=True):
     """Only an explicit conversion; do not quietly discard an additional chemistry edit."""
     # An outline is a filled, editable shape, NOT an editable centerline with
     # a native pen width. Only a complete conversion with a positive suffix
@@ -136,7 +136,7 @@ def conversion_mode(request):
                  r"(?:复刻|重建|重绘|转换)(?:为|成)?(?:一页)?(?:可编辑(?:的)?(?:原生)?|原生可编辑)"
                  r"(?:的)?(?:pptx?|powerpoint)(?:[：:，,；;](.+?))?[。.]?")
     ref=re.fullmatch(reference,compact)
-    return choice if (re.fullmatch(zh,compact) or _source_fidelity(compact) or (ref and _preservation_clauses(ref[1]))
+    return choice if (re.fullmatch(zh,compact) or _source_fidelity(compact,svg_replica=svg_replica) or (ref and _preservation_clauses(ref[1]))
                 or re.fullmatch(en,request.strip(),re.I)) else None
 
 
@@ -150,4 +150,4 @@ def emf_conversion_requested(request):
     if re.search('svg',request,re.I):
         return False
     mapped=re.sub('emf','SVG',request,flags=re.I)
-    return component_request(mapped) is None and conversion_mode(mapped) == 'strict'
+    return component_request(mapped) is None and conversion_mode(mapped,svg_replica=False) == 'strict'

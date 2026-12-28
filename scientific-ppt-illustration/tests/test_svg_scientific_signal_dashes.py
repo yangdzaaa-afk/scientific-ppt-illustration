@@ -136,3 +136,41 @@ def test_component_destination_does_not_grant_other_actions_or_guess_source_styl
     duplicate=tmp_path/'duplicate.pptx'
     assert run_request(q,sources=[src,src],destination=duplicate)['status']!='succeeded' and not duplicate.exists()
     assert not emf_conversion_requested(q.replace('SVG','EMF'))
+
+
+def test_named_svg_replica_uses_the_existing_strict_transfer(tmp_path):
+    from hashlib import sha256
+    from edit_native import N
+    from svg_conversion_request import emf_conversion_requested
+    q='将这份SVG原样复刻为原生可编辑的PPT，保留分组、图层顺序、文字与原配色'
+    src=tmp_path/'author.svg';src.write_text(doc(
+        '<g id="panel"><rect id="band" x="13" y="14" width="52" height="23" fill="#34718d"/>'
+        '<text id="name" x="15" y="70" font-family="Arial">sample A</text></g>'))
+    original=src.read_bytes();dst=tmp_path/'copy.pptx'
+    state=run_request(q,sources=[src],destination=dst)
+    assert state['status']=='succeeded' and state['metadata']['route']=='scene_compile'
+    assert state['artifacts']['result_1']['metadata']['report']['source_svg_sha256']==sha256(original).hexdigest()
+    with ZipFile(dst) as z:slide=E.fromstring(z.read('ppt/slides/slide1.xml'))
+    assert slide.xpath('//a:t/text()',namespaces=N)==['sample A']
+    assert len(slide.findall('.//p:sp',N))==2 and not slide.findall('.//p:pic',N)
+    assert src.read_bytes()==original
+    for text in [q+'，然后添加高光',q.replace('原样复刻为','仅作为参考重设计为'),
+                 '用 SVG 只作配色参考，按照片重新设计为原生可编辑PPT',q+'，转成位图']:
+        assert conversion_mode(text) is None
+    # The local EMF adapter maps its own conversion grammar, not literal SVG recreations.
+    assert not emf_conversion_requested(q.replace('SVG','EMF'))
+
+
+def test_named_svg_replica_does_not_choose_a_source_or_wrong_output(tmp_path):
+    q='将这份 SVG 原样复刻为原生可编辑的 PPT'
+    first,second=tmp_path/'first.svg',tmp_path/'second.svg'
+    first.write_text(doc(wire()));second.write_text(doc(wire('M3 11h90')))
+    original=first.read_bytes();out=tmp_path/'out.pptx'
+    from PIL import Image
+    raster=tmp_path/'role.png';Image.new('RGB',(32,24),'white').save(raster)
+    for inputs in ([],[first,first],[first,second],[raster],[raster,first],[first,raster]):
+        r=run_request(q,sources=inputs,destination=out)
+        assert r['status']=='needs_input' and not out.exists()
+    for path,options in ((tmp_path/'bad.pdf',{}),(out,{'assemble':True}),(out,{'allow_host':True}),(out,{'operations':[]})):
+        assert run_request(q,sources=[first],destination=path,**options)['status']=='needs_input' and not path.exists()
+    assert first.read_bytes()==original
