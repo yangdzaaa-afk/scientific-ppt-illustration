@@ -1196,7 +1196,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 with rule.open("rb") as f:
                     if file_digest(f, "sha256").hexdigest() != frozen[rule]:
                         raise ValueError("Supplied joint review rules changed since binding")
-        field_roles = journal_ref_roles(request) if lint_roles == "joint" else None
+        field_roles = journal_ref_roles(request, joint_read_only=True) if lint_roles == "joint" else None
         report = lint(source, single_role=lint_roles if lint_roles in {"main","si"} else "provided",
                       native_refs=("main" in field_roles if field_roles is not None else native_refs_requested(request)),
                       companion_native_refs=("si" in field_roles if field_roles is not None else None),

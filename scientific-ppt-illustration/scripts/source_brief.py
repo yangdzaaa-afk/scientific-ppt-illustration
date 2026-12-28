@@ -554,7 +554,7 @@ def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False)
         elif mode=="explicit_joint_lint":
             from caption_bindings import journal_ref_roles
             from journal_document_roles import lint_text
-            native = journal_ref_roles(lint_text(plan["request"]))
+            native = journal_ref_roles(lint_text(plan["request"]), joint_read_only=True)
             receipt["delivery_boundary"]="Read-only; use verified names or main-then-SI order. No figure, Word field refresh or journal compliance is certified."
             if native:
                 receipt["delivery_boundary"] += " Inspect saved local main-story REF/PAGEREF only in the listed roles; never resolve across files."

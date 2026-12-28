@@ -137,3 +137,23 @@ def test_second_stage_only_peels_complete_readonly_protections(tmp_path,suffix,o
 def test_protective_suffix_does_not_give_other_role_authority(tmp_path):
     state,ps,out=run(tmp_path,"先按 JACS 投稿要求排版正文，然后只核查 SI 的图表引用、原生 Word REF 域，不刷新这些域。")
     assert state["status"]=="needs_input" and not out.exists()
+
+def test_readonly_comma_joins_field_nouns_not_an_unrelated_protection(tmp_path):
+    from caption_bindings import journal_ref_roles
+    start = "只读核查正文和 SI 的图号、表号与题注，"
+    q = start+"以及正文和 SI 的原生 Word REF 域和书签，不修改原稿。"
+    state,ps,out=run(tmp_path,q,output=False)
+    report=state['artifacts']['result_1']['metadata']['report']
+    assert state['status']=='succeeded' and not out.exists()
+    assert report['native_word_references']['counts']=={'stale_cache':1}
+    assert report['companion']['native_word_references']['counts']=={'not_found_in_main_story':1}
+    for suffix in ["以及正文和 SI 的原生 Word REF 域的保护说明",
+                   "以及正文和 SI 的“原生 Word REF 域和书签”",
+                   "以及正文和 SI 的书签，不核查正文的书签，不核查 SI 的书签"]:
+        assert not journal_ref_roles(start+suffix,joint_read_only=True)
+    for suffix, expected in [("，但原生域只核查 SI 的书签。", {"si"}),
+                             ("，其中 SI 的原生 Word REF 域和书签不在本次核查范围内。", set()),
+                             ("，先暂停。", set())]:
+        qualified=start+"以及正文和 SI 的原生 Word REF 域和书签"+suffix
+        assert journal_ref_roles(qualified,joint_read_only=True)==journal_ref_roles(qualified)==expected
+    assert not journal_ref_roles(q)  # no widening of format/write workflows

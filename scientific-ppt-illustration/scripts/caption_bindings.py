@@ -118,10 +118,28 @@ def requested_field_refresh(unquoted):
     return False
 
 
-def journal_ref_roles(request):
+def _joint_read_object_list(request):
+    """A comma before 以及 can join two objects of the same explicit read-only verb."""
+    role = "(?:" + "|".join(_ROLES.values()) + ")"
+    roles = role + r"(?:\s*(?:和|与)\s*" + role + r")?"
+    label = r"(?:[图表]号|[图表题]注)"
+    labelled = label + r"(?:\s*(?:[、和与及]|以及)\s*" + label + r")*"
+    m = re.fullmatch(r"\s*(?:请)?只读" + _READ + r"\s*(?P<roles>" + roles
+                     + r")\s*的\s*" + labelled + r"\s*(?P<join>[,，]\s*以及\s*)(?P=roles)\s*的\s*"
+                       r"(?P<fields>[^，,。；;!?！？]+?)(?:[,，]\s*不修改原稿)?[。.]?\s*", request, re.I)
+    if m and _local_ref_only("检查正文的"+m["fields"]):
+        # Canonicalize the sole conjunction; any further scope or action is
+        # outside this complete grammar and falls back to the unchanged parser.
+        return request[:m.start("join")]+"，另核查"+request[m.end("join"):]
+    return request
+
+
+def journal_ref_roles(request, *, joint_read_only=False):
     """REF evidence is opt-in in the review stage, not a formatting/protection instruction."""
     from route_support import request_documents, unquoted_text
     request = unquoted_text(request)
+    if joint_read_only:
+        request = _joint_read_object_list(request)
     wanted, excluded, limited = set(), set(), set()
     for clause in _read_clauses(request):
         check = re.search(r"(?P<no>"+_NO+r")?(?:再)?\s*"+_READ, clause, re.I)
