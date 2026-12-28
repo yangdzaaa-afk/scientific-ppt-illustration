@@ -131,6 +131,57 @@ def bind_saved_fill(source,edit):
             'parameters':dict(edit),'target_count':len(targets),'targets':targets}
 
 
+def _painted_closed_path(segments):
+    """Sufficient positive certificate for literal native line/Q/C fill, no rasterization.
+
+    A Bézier and its chord have the same winding about a point outside their
+    control box. Split ambiguous pieces at 1/2 with exact integer arithmetic;
+    an odd winding proves interior for either winding rule. Failure to find
+    a bounded witness is not proof of emptiness and does not authorize an edit.
+    """
+    if not segments or len(segments)>4096:return False
+    xs,ys=zip(*(v for part in segments for v in part))
+    x,y=min(xs),min(ys);w,h=max(xs)-x,max(ys)-y
+    if not w or not h:return False
+    budget=200_000
+    def winding(pts,depth):
+        nonlocal budget
+        budget-=1
+        if budget<0:return None
+        a,b=pts[0],pts[-1];cross=a[0]*b[1]-a[1]*b[0]
+        outside=any(all(s*v[k]>0 for v in pts) for k in (0,1) for s in (-1,1))
+        if outside or len(pts)==2:
+            if not outside and not cross:return None  # witness on a line segment
+            return int(a[1]<=0<b[1] and cross>0)-int(b[1]<=0<a[1] and cross<0)
+        if depth==7:return None
+        levels=[pts];degree=len(pts)-1
+        while len(levels[-1])>1:
+            v=levels[-1];levels.append([(p[0]+q[0],p[1]+q[1]) for p,q in zip(v,v[1:])])
+        def side(j):
+            return [(v[j][0]<<(degree-i),v[j][1]<<(degree-i)) for i,v in enumerate(levels)]
+        l=winding(side(0),depth+1)
+        if l is None:return None
+        r=winding(side(-1)[::-1],depth+1)
+        return None if r is None else l+r
+    probes=[(8,8*x+i*w,8*y+j*h) for i,j in ((4,4),(2,4),(6,4),(4,2),(4,6),(2,2),(6,2),(2,6),(6,6),(1,4),(7,4),(4,1),(4,7))]
+    # Segment/control triangle centroids can reach a long thin diagonal region
+    # that a regular grid misses. These are only proposals; every hit is proved.
+    for index,seg in enumerate(segments[:24]):
+        a,b,c=seg[0],seg[1],seg[2] if len(seg)>2 else segments[(index+1)%len(segments)][-1]
+        if (b[0]-a[0])*(c[1]-a[1])!=(b[1]-a[1])*(c[0]-a[0]):
+            probes.append((3,a[0]+b[0]+c[0],a[1]+b[1]+c[1]))
+    for scale,qx,qy in probes:
+        if budget<=0:return False
+        number=0
+        for segment in segments:
+            n=winding([(scale*a-qx,scale*b-qy) for a,b in segment],0)
+            if n is None:break
+            number+=n
+        else:
+            if number%2:return True
+    return False
+
+
 def _eligible_shape(root,idx,node,row,name):
     from edit_native import N,_identity,_local
     if row['type']!='sp' or row['text'] or len(idx.ids.get(row['shape_id'],()))!=1:
@@ -149,13 +200,41 @@ def _eligible_shape(root,idx,node,row,name):
     sp=node.find('p:spPr',N);preset=sp.find('a:prstGeom',N) if sp is not None else None
     paths=sp.findall('a:custGeom/a:pathLst/a:path',N) if sp is not None else []
     def closed(p):
-        opened=False;count=0
-        for part in p:
-            kind=_local(part)
-            if kind=='moveTo' and not opened:opened=True
-            elif kind=='close' and opened:opened=False;count+=1
-            elif not opened or kind not in ('lnTo','arcTo','quadBezTo','cubicBezTo'):return False
-        return bool(count) and not opened and p.get('fill')!='none'
+        parts=list(p);move_tag='{'+N['a']+'}moveTo';close_tag='{'+N['a']+'}close'
+        if not parts or p.get('fill')=='none':return False
+        def coord(pt):
+            if (pt.tag!='{'+N['a']+'}pt' or len(pt) or set(pt.attrib)!={'x','y'} or
+                    any(not re.fullmatch(r'-?[0-9]{1,12}',pt.get(k,'')) for k in ('x','y'))):return None
+            return tuple(int(pt.get(k)) for k in ('x','y'))
+        # A final valid pen move after close paints nothing. It never contributes
+        # coordinates to the fill proof and is not stripped from the saved XML.
+        tail=len(parts)>=2 and parts[-2].tag==close_tag and parts[-1].tag==move_tag
+        if tail:
+            end=parts.pop()
+            if len(end)!=1 or end.attrib or ''.join(end.itertext()).strip() or coord(end[0]) is None:return False
+        opened=False;count=0;drawn=False;segments=[];literal=True
+        for part in parts:
+            k=_local(part)
+            if k=='moveTo' and not opened:
+                if len(part)!=1:return False
+                start=pos=coord(part[0]);opened=True;drawn=False
+                if pos is None:literal=False
+            elif k=='close' and opened and drawn:
+                if literal:segments.append((pos,start))
+                opened=False;count+=1
+            elif opened and k in ('lnTo','quadBezTo','cubicBezTo','arcTo'):
+                drawn=True
+                if k=='arcTo':literal=False;continue
+                if len(part)!={'lnTo':1,'quadBezTo':2,'cubicBezTo':3}[k]:return False
+                pts=tuple(coord(pt) for pt in part)
+                if any(v is None for v in pts):literal=False
+                if literal:segments.append((pos,*pts));pos=pts[-1]
+            else:return False
+        if not count or opened:return False
+        # An existing structurally closed guided/arc path keeps its previous
+        # boundary. Never use that fallback to expand eligibility for a tail.
+        if not literal:return not tail
+        return _painted_closed_path(segments)
     simple_presets={'rect','roundRect','ellipse','triangle','rtTriangle','diamond','hexagon','trapezoid','parallelogram'}
     if (not row['bounds_emu'] or min(row['bounds_emu'][2:])<=0 or (preset is not None)==bool(paths)
             or (preset is not None and preset.get('prst') not in simple_presets) or not all(closed(p) for p in paths)

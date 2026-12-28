@@ -109,3 +109,37 @@ def test_identical_existing_explicit_operation_remains_compatible(tmp_path,key,n
     p=fixture(tmp_path/'original.pptx');out=tmp_path/'new.pptx'
     r=run_request(query(name),sources=p,destination=out,operations=[{'slide':1,key:name,'fill_rgb':'#a376b8'}])
     assert r['status']=='succeeded' and out.is_file()
+
+@pytest.mark.parametrize("tail,accepted", [("move",True),("segment",False),("malformed",False),("only-close",False)])
+def test_final_move_after_closed_contour_changes_only_paint(tmp_path,tail,accepted):
+    source=fixture(tmp_path/"original.pptx")
+    prs=Presentation(source);s=prs.slides[0].shapes[0];sp=s._element.find('p:spPr',N)
+    pgeom=sp.find('a:prstGeom',N);tag=lambda k:'{'+N['a']+'}'+k
+    geometry=E.Element(tag('custGeom'));path=E.SubElement(E.SubElement(geometry,tag('pathLst')),tag('path'),w='80',h='60')
+    def point(what,x,y):
+        elem=E.SubElement(path,tag(what));return E.SubElement(elem,tag('pt'),x=str(x),y=str(y))
+    point('moveTo',10,10)
+    if tail!='only-close':point('lnTo',50,10);point('lnTo',30,40)
+    E.SubElement(path,tag('close'));pt=point('moveTo',20,15)
+    if tail=='segment':point('lnTo',24,18)
+    if tail=='malformed':pt.set('x','unknown')
+    sp.replace(pgeom,geometry);prs.save(source);before=source.read_bytes();out=tmp_path/"edited.pptx"
+    r=run_request(query('Sheet'),sources=[source],destination=out)
+    assert source.read_bytes()==before and out.exists()==accepted
+    if not accepted:assert r['status']=='needs_input';return
+    assert r['status']=='succeeded'
+    inp=Presentation(source).slides[0].shapes[0];edited=Presentation(out).slides[0].shapes[0]
+    assert E.tostring(inp._element.find('.//a:pathLst',N),method='c14n')==E.tostring(edited._element.find('.//a:pathLst',N),method='c14n')
+    assert str(edited.fill.fore_color.rgb)=='A376B8'
+
+def test_only_a_certified_painted_interior_counts_as_geometry():
+    from named_shape_fill import _painted_closed_path as visible
+    A=(0,0);B=(6,6);C=(17,17)
+    assert not visible([(A,A),(A,A)])
+    assert not visible([(A,B),(B,C),(C,A)])
+    assert not visible([(A,B),(B,(9,1)),((9,1),B),(B,A)])
+    outer=[((0,0),(80,0)),((80,0),(80,80)),((80,80),(0,80)),((0,80),(0,0))]
+    assert not visible(outer+outer)  # EVEN-ODD would be empty, so cannot certify
+    assert visible(outer+[((20,20),(20,60)),((20,60),(60,60)),((60,60),(60,20)),((60,20),(20,20))])
+    assert visible([((0,0),(899,900)),((899,900),(900,901)),((900,901),(0,0))])  # thin genuine triangle
+    assert visible([((0,0),(80,0),(30,60),(0,0)),((0,0),(0,0))])  # same ends, positive-area curve
