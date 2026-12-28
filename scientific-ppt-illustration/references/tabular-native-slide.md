@@ -72,3 +72,11 @@ Format sources:
 [xylib format notes (LGPL-2.1)](https://github.com/wojdyr/xylib/blob/199a1eda5a16c0f4f89772e21ebe14f72499de0f/xylib/bruker_raw.h).
 [Geddes' real converter fixture and reference manifest](https://github.com/jcwang587/geddes/tree/52b99df59bbd93d857e2204624e4b26d9c88d1e2/tests/data) distinguish range-local discriminator and optics fields; the fixture containing both is not supported as a whole.
 This reader implements the bounded format contract independently; none of these packages is a runtime dependency.
+
+### Bruker TopSpin：直接绘制已处理的一维 NMR 实数谱
+
+给 `--source` 两次：选原实验的 `<实验号>/pdata/<处理号>/1r` 和**同一原生目录**中 `procs`，两者顺序不限；示例：“把这组 Bruker 已处理的一维核磁谱画成原生可编辑 PPT”。不要把散落的同名文件拼成一组。原生一维 XY 图保留所有点、已存参考和高 ppm 在左的方向；附在图表上的来源说明记录实验/处理号、双文件 SHA256、原始符号极值和每个点的字节位置。目录和极值可以发现许多误配，但无头的 `1r` 不含可认证实验 ID。对来源有疑问时请回到完整原生处理目录。
+
+当前仅接受标准 ppm、明确 ¹H/¹³C 的完整一维实数谱，`FT_mod=6`、`PPARMOD=0`、整数 `DTYPP=0`、`BYTORDP=0/1`、无裁剪/反转、完整 XDIM 块且总字节数恰为 `4×SI`。零基第 i 点为 `OFFSET − i×SW_p/(SF×SI)`；原有处理强度为磁盘有符号整数乘 `2^NC_proc`，不代表摩尔浓度。长度、原始极值、状态参数或原生配套关系不符则停止；不削掉“多余”样本，不擅自 FFT、调整相位/基线/参考、积分或归属峰。`fid/ser + acqus` 是时域数据；原始采集字段 `TD/BYTORDA/DTYPA` 不能替代处理字段或证明 ppm 校准。已有审定 XY/积分工作流仍独立。
+
+字段依据：[Bruker TopSpin 处理手册](https://nmr.chem.ucsb.edu/docs/Bruker_NMR_Manuals/processing-reference_v007.pdf)；独立对照 [nmrglue 读器](https://github.com/jjhelmus/nmrglue/blob/47ff10934569211d7eec57766489a93bf627d6bb/nmrglue/fileio/bruker.py)（BSD-3-Clause，只作 QA，不复制或作为依赖）。公开实例：[BMRB BMSE000089 甘氨酸](https://bmrb.io/metabolomics/mol_summary/show_data.php?id=bmse000089)，Jofre、Anderson、Markley / Madison Metabolomics Consortium。

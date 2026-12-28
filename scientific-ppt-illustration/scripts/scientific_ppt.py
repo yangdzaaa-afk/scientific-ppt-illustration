@@ -757,10 +757,12 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     # A supplied data/edge table is not a raster reference. Do not invent an XY
     # mapping, manuscript sentence or a layout for a feedback cycle.
     from tabular_slide import intent as tabular_intent
+    from bruker_pdata import explicit as exact_nmr
+    exact_pdata=exact_nmr(request,source_paths)
     tabular = (tabular_intent(request,source_paths) if not chain and not pending_chain and not source_role_issue
-               and routed["route"] in {"reference_figure_reconstruction","scientific_ppt_illustration",
-                                       "scientific_data_plot","native_scene","scene_compile","figure_reflow"} else None)
-    if routed["route"]=="figure_reflow" and tabular!="edges":tabular=None
+               and (exact_pdata or routed["route"] in {"reference_figure_reconstruction","scientific_ppt_illustration",
+                                       "scientific_data_plot","native_scene","scene_compile","figure_reflow"}) else None)
+    if routed["route"]=="figure_reflow" and tabular!="edges" and not exact_pdata:tabular=None
     if tabular:
         if repeated_attachments:source_role_issue="Attach each distinct source exactly once"
         routed=route("编译 Scene IR" if tabular=="edges" else "原生场景")
@@ -1081,6 +1083,15 @@ def _source_args(plan):
     paths = plan["sources"]
     route_id = plan["route"]["route"]
     request = plan.get("source_request", plan["request"])
+    if paths and not plan.get('tabular_slide'):
+        from bruker_pdata import explicit as exact_nmr, has_instrument_source, HELP as nmr_help
+        if exact_nmr(request,()) and not has_instrument_source(paths):
+            return {"source_role_issue":nmr_help}
+    if plan.get('tabular_slide')!='bruker_processed_1d' and {Path(p).name for p in paths}=={'1r','procs'}:
+        # A style, caption or unrelated request has no source roles for this
+        # instrument pair. Preserve its existing route but never treat the
+        # binary as a reference picture, manuscript, or component recipe.
+        return {"source_role_issue":"The attached 1r and procs have no bound role in this request. Supply the requested source; no spectrum was drawn."}
     if route_id=="manuscript_format" and ("行号" in request or "逐行编号" in request):
         from word_line_start import bind, requested
         if requested(request):
@@ -1112,7 +1123,8 @@ def _source_args(plan):
         info,issue=inspect(request,paths,plan["tabular_slide"])
         issue=plan.get("source_role_issue") or issue
         bound={"tabular_info":info}
-        if "file" in info:bound["source"]=next(p for p in paths if Path(p).suffix.lower()=={'spa_primary':'.spa','bruker_raw_scan':'.raw'}.get(plan['tabular_slide'],'.csv'))
+        if plan['tabular_slide']=='bruker_processed_1d' and 'file' in info:bound['source']=next(p for p in paths if Path(p).name=='1r')
+        elif "file" in info:bound["source"]=next(p for p in paths if Path(p).suffix.lower()=={'spa_primary':'.spa','bruker_raw_scan':'.raw'}.get(plan['tabular_slide'],'.csv'))
         if issue:bound["source_role_issue"]=issue
         return bound
     fill_edit=plan.get("native_shape_fill") or {}
@@ -1581,6 +1593,8 @@ def _source_args(plan):
     if plan.get("source_role_issue"):
         args["source_role_issue"] = plan["source_role_issue"]
     elif route_id != "entity_provenance" and len(paths) > 1 + len(extras):
+        if any(Path(p).name in ("1r","procs") for p in paths):
+            return {"source_role_issue":"Unexpected extra instrument attachment(s) for "+route_id+"; supply only the files required by this action. No spectrum was drawn."}
         raise ValueError("unexpected extra source for " + route_id)
     args.update(zip(extras, paths[1:]))
     if (route_id=="reference_figure_reconstruction" and len(paths)==2
@@ -1725,7 +1739,9 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
         from tabular_slide import XY_HELP,EDGE_HELP,CHART_HELP
         bound=_source_args(plan) if args is None else args
         issue=bound.get("source_role_issue")
-        if kind=="bruker_raw_scan":
+        if kind=="bruker_processed_1d":
+            from bruker_pdata import HELP as help_text
+        elif kind=="bruker_raw_scan":
             from bruker_powder import HELP as help_text
         elif kind=="spa_primary":
             from omnic_primary import HELP as help_text
@@ -1734,7 +1750,7 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
         else:help_text={"xy":XY_HELP,"edges":EDGE_HELP,"chart":CHART_HELP}[kind]
         plan["source_binding"]={"mode":"tabular_"+kind,"state":"needs_input" if issue else "bound_not_executed",
                                 "parameters":bound["tabular_info"],"input_issue":issue,
-                                "executor":{"bruker_raw_scan":"bruker_powder.build → native XY chart","spa_primary":"omnic_primary.build → native XY chart","xy":"tabular_slide.build","held_xy":"tabular_slide.build → held_xy.build","edges":"scene_delivery.compile_scene_ir (after reviewed IR)",
+                                "executor":{"bruker_processed_1d":"bruker_pdata.build → native XY chart","bruker_raw_scan":"bruker_powder.build → native XY chart","spa_primary":"omnic_primary.build → native XY chart","xy":"tabular_slide.build","held_xy":"tabular_slide.build → held_xy.build","edges":"scene_delivery.compile_scene_ir (after reviewed IR)",
                                             "chart":None}[kind]}
         plan["route"]["support"].update(required_inputs=[help_text],missing_inputs=[issue] if issue else [],
                                          host_boundary="Native single-slide .pptx, not a visual reference bundle; no desktop validation.")
@@ -2711,7 +2727,8 @@ def _cli_request(parser, args):
         from reference_anchor_move import requested as anchor_request
         from route_support import pdf_source_threshold
         from quantity_ref_review import requested as manifest_pair_request
-        routed = None if args.source or _group_pigment_request(args.request) or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or refresh_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
+        from bruker_pdata import explicit as exact_nmr
+        routed = None if args.source or exact_nmr(args.request,()) or _group_pigment_request(args.request) or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or refresh_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         # The data-only receipt must not promise the generic plot-request bundle, even without the jobs file.
         if routed and {"ordered_xrd_offset_csv","condition_mean","current_time_charge","vamas_xps","athena_stored"}.intersection(routed.get("matched_triggers",())):routed=None
         from journal_document_roles import lint_roles

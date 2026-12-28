@@ -27,6 +27,9 @@ _ABSENT_REF = re.compile(r"(?:(?:we|i) (?:have no|do not have (?:a|any)|don['’
 def intent(request, paths):
     if request.strip().startswith((APPROVE,ZH_APPROVE)):return 'xy'
     suffix=sorted(Path(p).suffix.lower() for p in paths)
+    if (not paths or any(Path(p).name in ('1r','procs','fid','acqus','ser','2rr','proc2s') for p in paths)):
+        from bruker_pdata import intent as nmr_intent
+        if nmr_intent(request,paths):return 'bruker_processed_1d'
     if '.raw' in suffix and re.search(r'powerpoint|ppt',request,re.I) and re.search(r'XRD|diffraction|衍射|Bruker',request,re.I):
         return 'bruker_raw_scan'
     if '.spa' in suffix and re.search(r'powerpoint|\bpptx?\b|ppt',request,re.I):
@@ -60,6 +63,9 @@ def _csv(paths):
 
 def inspect(request, paths, kind):
     """Return an observed schema and actionable missing inputs. No layout or prose inference."""
+    if kind=='bruker_processed_1d':
+        from bruker_pdata import inspect as inspect_pdata
+        return inspect_pdata(request,paths)
     if kind=='bruker_raw_scan':
         from bruker_powder import inspect as inspect_raw
         return inspect_raw(request,paths)
@@ -179,6 +185,9 @@ def _reviewed_state(prs, info, *, preparing=False):
 
 
 def build(request, frozen, dest, expected):
+    if expected.get('mode')=='bruker_processed_1d':
+        from bruker_pdata import build as build_pdata
+        return build_pdata(request,frozen,dest,expected)
     if expected.get('mode')=='bruker_raw_pattern':
         from bruker_powder import build as build_raw
         return build_raw(request,frozen,dest,expected)
