@@ -51,6 +51,25 @@ def test_native_full_observations_and_source_pair(tmp_path,order,nc,text):
     assert ad==hashlib.sha256(a.read_bytes()).hexdigest() and bd==hashlib.sha256(b.read_bytes()).hexdigest()
 
 
+def test_zero_xdim_is_not_a_multidimensional_block_size(tmp_path):
+    a,b,vals=pair(tmp_path,nc='-2',extra={'XDIM':'0'})
+    info,rows=read([a,b])
+    assert info['parameters']['XDIM']=='0'
+    assert rows==[(8.25-2*i,v/4) for i,v in enumerate(vals)]
+    # Zero does not excuse anything else about this layout, source or length.
+    for i,overrides in enumerate(({'PPARMOD':'1'},{'STSI':'12'},{'FTSIZE':'32'},
+                                  {'DTYPP':'2'},{'YMAX_p':'6'},{'XDIM':'-1'},
+                                  {'XDIM':'17'},{'XDIM':'5'})):
+        x,y,_=pair(tmp_path,run=str(i+50),extra={'XDIM':'0',**overrides})
+        assert inspect(Q,[x,y])[1]
+    x,y,_=pair(tmp_path,run='70',drop='XDIM')
+    assert inspect(Q,[x,y])[1]
+    original=a.read_bytes()
+    for wrong in (original[:-4],original+bytes(4)):
+        a.write_bytes(wrong)
+        assert inspect(Q,[a,b])[1]
+
+
 def test_fid_is_never_a_ppm_spectrum(tmp_path):
     f=tmp_path/'fid';f.write_bytes(bytes(1024));a=tmp_path/'acqus';a.write_text('##$TD= 32\n##$BYTORDA= 0\n##$DTYPA= 0\n')
     for i,src in enumerate(([f],[a,f])):

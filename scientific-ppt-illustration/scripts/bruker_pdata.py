@@ -96,9 +96,12 @@ def read(paths):
         if not v.is_finite() or not math.isfinite(float(v)):raise ValueError("Non-finite "+k)
         return v
     n=integer('SI');xd=integer('XDIM');endian=integer('BYTORDP');nc=integer('NC_proc')
+    # TopSpin documents XDIM for multidimensional submatrices. A complete
+    # 1D 1r can report zero (no reordering); never use it to size or pad data.
+    # Keep nonzero layouts within the existing checked positive range.
     if (not 2<=n<=65536 or integer('PPARMOD')!=0 or integer('FT_mod')!=6 or integer('DTYPP')!=0 or
         endian not in (0,1) or not -32<=nc<=32 or integer('STSR')!=0 or integer('STSI')!=n or integer('FTSIZE')!=n
-        or not 1<=xd<=n or n%xd or d['REVERSE'].casefold()!='no' or integer('AXTYPE')!=0
+        or (xd!=0 and (not 1<=xd<=n or n%xd)) or d['REVERSE'].casefold()!='no' or integer('AXTYPE')!=0
         or dec('AXLEFT')!=0 or dec('AXRIGHT')!=0 or d['AXUNIT'] not in ('<>','<ppm>')):
         raise ValueError('Unsupported, clipped, padded, reversed, non-ppm or non-1D processing layout. '+HELP)
     if d['AXNUC'] not in ('<1H>','<13C>'):raise ValueError('Use a declared supported nucleus (1H or 13C)')
