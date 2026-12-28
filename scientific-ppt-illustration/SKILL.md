@@ -31,7 +31,7 @@ python scripts/scientific_ppt.py --brief --request "按这张参考图原样重�
 
 主文/SI 只读核查时，简报保留全部异常，已匹配的重复引用显示总数和示例。如需完整逐项记录，在同一条 `--brief --execute` 命令加 `--audit-json 新报告.json`；不指定则仍只写 stdout。
 
-具体参数与多步交接见[统一执行示例](references/workflow-execution.md)。点名 Figure 5b 换图并联动文稿时，用[已登记的系列](references/paper-series.md)核对当前图号、字母和实验键，不按旧字母或文件名猜。识别结果能执行时不用另写脚本。多处修改尽量一次绑定，一次批量编辑，一次看轻量预览；未改的页、原生对象和嵌入源保持不变。
+具体参数与多步交接见[统一执行示例](references/workflow-execution.md)。同一数据既要新图又要正文或图注时，由 Agent [按源拆步](references/workflow-execution.md#source-to-figure-and-prose)，不要求用户拆命令。点名 Figure 5b 换图并联动文稿时，用[已登记的系列](references/paper-series.md)核对当前图号、字母和实验键，不按旧字母或文件名猜。识别结果能执行时不用另写脚本。多处修改尽量一次绑定，一次批量编辑，一次看轻量预览；未改的页、原生对象和嵌入源保持不变。
 
 ## 按实际任务选读
 

@@ -112,3 +112,29 @@ python scripts/delivery_protocol.py publish delivery.json
 结构审计、文件存在和 Python 测试不能代替 PowerPoint、Origin、VESTA、Word 或 ChemDraw 的视觉验收。
 
 对已附来源的“样品身份 / 别名冲突”请求，统一入口的 `--brief` 先列出实际绑定的来源；`--brief --execute` 只读扫描全部来源，逐文件列哈希、跳过原因与候选行数，最多给 8 条可定位示例（优先不同来源和有歧义的位置）。数字统计的是候选行，不是已确认样品或独立实验；确认身份仍需人工复核。需要每一行证据，保留相同请求、相同来源和 `--execute`，只去掉 `--brief`。
+
+<a id="source-to-figure-and-prose"></a>
+### 一份已授权的数据，新做图并撰写正文或图注
+
+只有在**该附件就是指定数据源**、作图和成文都是真正要求时，Agent 才按下表拆解用户原话。引用示例、风格参考、不要读取、已有稿修订或只要单项，不走这张表；原话变更或来源不清时只处理能确认的部分，不索要假参考图或不存在的前后稿。此处是 Agent 的可读取交接约定，不是新的执行模式。不要把整串目标原样交给单动作 CLI 后硬做不相干的建议。
+
+<!-- inventory-handoff -->
+```json
+{
+  ".prj": {
+    "inventory": "列出这份 Athena PRJ 的谱组和通道",
+    "select": "从 Athena PRJ 导出组 <ID> 的 x 和 <channel> 为 CSV",
+    "outputs": ["selected.csv", "source.json"],
+    "plot": "按审定的原生 XY 单页配置和 CSV 原样生成可编辑 PPT。"
+  },
+  ".vms": {
+    "inventory": "列出 VAMAS XPS 谱块和通道",
+    "select": "将 VAMAS 第<block>个谱块的第<channel>个通道绘制为原生可编辑 PPT",
+    "outputs": ["figure.pptx", "selected.csv", "source.json"]
+  }
+}
+```
+
+1. 在原附件上执行对应的只读 inventory（统一入口 --brief --execute，不传输出）。这是源类型验证，不是凭后缀认定格式。用真实清单把用户指的对象绑定到组 ID 或谱块号和通道号。标签重名、两个数组错长或来源不明，不借另组、不截断、不补值；若只需记录无法配对，清单就是依据，无需故意发一次注定失败的导出。
+2. 按源格式执行 select，尖括号仅是占位符。PRJ 的绘图另按[原生 XY 单页](tabular-native-slide.md)绑定选列后的真实 CSV 哈希和已核轴标题；VAMAS 的这一步已经同时给出原生图，不要再画一次。需查更多组时逐项绑定；只有无法从原指令与材料确定的科学选择才需问作者。
+3. 把已取的表、来源回执、实际图以及未能成立的比较交给撰稿环节；可使用独立的科研表达 Skill，但并非运行时依赖。以图与回执核对正文和图注，区别同一文件、同一通道、同一次测量及独立重复。稿件与图能分别验收才报告完成；清单、模板或计划本身不等于交付。
