@@ -94,3 +94,76 @@ def test_standard_lsv_name_is_not_a_y_transform_and_no_charge_substitution(tmp_p
         b=plan_request(base+title,sources=p)['source_binding']
         assert b['state']=='invalid_supplied_input' and expected in b['input_issue'].lower()
     assert p.read_bytes()==before
+
+
+def test_optional_empty_results_section_preserves_measurements_and_source_lines(tmp_path):
+    original=src(tmp_path);headers,rows,plain=read(original,expected_method='LSV')
+    assert 'results_heading_line' not in plain
+    marked=tmp_path/'marked.txt';marked.write_text(original.read_text().replace('Potential/V,','Results:\n\nPotential/V,'))
+    h,r,rec=read(marked,expected_method='LSV')
+    assert (h,r)==(headers,rows) and r==ROWS
+    assert rec['results_heading_line']==9 and rec['header_line']==11 and rec['data_lines']==[12,15]
+    assert rec['columns']==plain['columns'] and rec['reported_settings']==plain['reported_settings']
+    assert rec['source_sha256']==sha256(marked.read_bytes()).hexdigest()!=plain['source_sha256']
+    w=tmp_path/'projection';w.mkdir();info,_,_=_project(marked,[],Q,w)
+    assert info['instrument']['selected_columns']=={'x':0,'y':1} and info['instrument']['unplotted_source_columns']==['Charge/C']
+    assert list(csv.reader((w/'acquired.csv').read_text().splitlines()))==[headers,*ROWS]
+
+
+def test_results_is_one_exact_empty_section_not_a_skip_until_numeric_switch(tmp_path):
+    p=src(tmp_path);s=p.read_text();marker='Results:\n';line='Potential/V,Current/A,Charge/C'
+    for bad in [
+        s.replace('Linear Sweep Voltammetry',marker+'Linear Sweep Voltammetry'),
+        s.replace('Instrument Model',marker+'Instrument Model'),s.replace(line,marker+marker+line),
+        s.replace(line,'Results: peak list\n'+line),s.replace(line,'Other:\n'+line),
+        s.replace(line,marker+'PeakPotential = 0.1\n'+line),s.replace(line,marker+'Note: report follows\n'+line),
+        s.replace(line,marker+'Segment 1:\n'+line),s.replace(line,marker+'x,y\n1,2\n'+line),
+        s.replace(line,marker+'0.01,0.02\n'+line),s.replace(line,marker+'Current,Potential\n'+line),
+        s.replace(line,line+'\n'+marker),s+'\n'+marker+line+'\n1,2,3\n2,3,4\n',
+        s.split(line)[0]+marker,s.split(line)[0]+marker+line+'\n0.1,0.2,0.3\n']:
+        p.write_text(bad)
+        with pytest.raises(ValueError):read(p,expected_method='LSV')
+
+
+@pytest.mark.parametrize('number',['0','12','007'])
+def test_optional_single_results_channel_is_source_metadata_not_a_column(tmp_path,number):
+    p=src(tmp_path,delim='\t',names=('Charge/C','Potential/V','Current/A'),rows=[[q,e,i] for e,i,q in ROWS])
+    source=p.read_text().replace('Charge/C\t','Results:\n\nChannel '+number+':\n\nCharge/C\t')
+    p.write_text(source);before=p.read_bytes();w=tmp_path/'projection';w.mkdir()
+    info,_,_=_project(p,[],Q,w);rec=info['instrument']
+    assert rec['results_heading_line']==9 and rec['declared_result_channel']=={'number_text':number,'line':11}
+    assert rec['header_line']==13 and rec['data_lines']==[14,17] and rec['selected_columns']=={'x':1,'y':2}
+    assert rec['source_sha256']==sha256(before).hexdigest() and p.read_bytes()==before
+    assert list(csv.reader((w/'acquired.csv').read_text().splitlines()))[1:]==[[q,e,i] for e,i,q in ROWS]
+
+
+def test_channel_is_neither_free_metadata_nor_a_second_trace(tmp_path):
+    p=src(tmp_path);s=p.read_text();table='Potential/V,Current/A,Charge/C\n';decl='Channel 0:'
+    for prefix in [decl,'Results: filled\n'+decl,'Results:\n'+decl+'\n'+decl,
+                   'Results:\n'+decl+'\nChannel 4:','Results:\nChannel 1: finite',
+                   'Results:\nChannel one:','Results:\n'+decl+'\nResult = 0.1',
+                   'Results:\n'+decl+'\n0,2,3','Results:\nOther section:\n'+decl]:
+        p.write_text(s.replace(table,prefix+'\n'+table))
+        with pytest.raises(ValueError):read(p,expected_method='LSV')
+    valid=s.replace(table,'Results:\n'+decl+'\n'+table)
+    for bad in [valid+decl+'\n'+table+'0,1,2\n1,2,3\n',valid.split(decl)[0]+decl+'\n']:
+        p.write_text(bad)
+        with pytest.raises(ValueError):read(p,expected_method='LSV')
+
+
+def test_explicit_channel_selection_must_refer_to_the_one_recorded_source_label(tmp_path):
+    p=src(tmp_path);without=p.read_text();with_id=without.replace('Potential/V,','Results:\nChannel 0:\nPotential/V,')
+    w=tmp_path/'empty';w.mkdir()
+    for source,bad in [(with_id,['只画通道 7。','Plot channel 7 only.','不要用通道 0。','通道 0, 7。','Channel 0, -1.',
+                                 'Plot channel 0.5.','Plot channel 0 and 3.','Channel 0; Channel 2.']),
+                       (without,['只画通道 0。','Plot channel 7 only.'])]:
+        p.write_text(source);before=p.read_bytes()
+        for extra in bad:
+            binding=plan_request(Q+extra,sources=p)['source_binding']
+            assert binding['state']=='invalid_supplied_input' and 'allow_host' not in str(binding['missing_inputs'])
+            with pytest.raises(ValueError):_project(p,[],Q+extra,w)
+            assert p.read_bytes()==before and not list(w.iterdir())
+    p.write_text(with_id)
+    for extra in ('','只画通道 0。','Plot channel 0 only.'):
+        binding=plan_request(Q+extra,sources=p)['source_binding']
+        assert binding['missing_inputs']==['allow_host'] and binding['parameters']['instrument']['declared_result_channel']['number_text']=='0'

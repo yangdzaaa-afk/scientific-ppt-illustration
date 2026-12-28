@@ -24,11 +24,32 @@ def matches(p):
     lines=prefix.removeprefix(b"\xef\xbb\xbf").decode("ascii",errors="replace").splitlines()
     return any(_MODEL.fullmatch(s.strip()) for s in lines) and any(s.strip().casefold()==_METHOD.casefold() for s in lines)
 
+def check_channel(text,declared):
+    """No channel selector/multiplexer: an explicit endorsement must name this single source label."""
+    cue=r"通道|(?<![A-Za-z])channels?(?![A-Za-z])"
+    if not re.search(cue,text,re.I):return
+    # Keep decimal points, channel lists and ambiguous qualifiers attached; never accept their first ID alone.
+    parts=re.split(r"[。；;！？!?\n]|\.(?![0-9])|[，,](?!\s*[+−-]?[0-9])",text)
+    choices=[part.strip() for part in parts if re.search(cue,part,re.I)]
+    m=re.fullmatch(r"(?:(?:请)?(?:只|仅)?(?:绘制|画|选择|用)?通道\s*|(?:(?:please |only )?(?:plot |draw |select |use ))?(?:only )?channel\s+)([0-9]+)(?:\s+only)?",choices[0],re.I) if len(choices)==1 else None
+    if not (declared and m and m[1]==declared["number_text"]):
+        label="Channel "+declared["number_text"] if declared else "no declared channel"
+        raise ValueError(f"Cannot bind that channel selection to this single CHI export ({label}); "
+                         "请提供指定通道的单独原厂导出，不能推测编号或合并通道。")
+
 def block(lines,numeric,number):
-    method=None;model=None;date=None;settings={};table=None;data_source=None
+    method=None;model=None;date=None;settings={};table=None;data_source=None;results=None;channel=None
     for index,raw in enumerate(lines):
         line=raw.strip()
         if not line:continue
+        if line=="Results:":
+            if not (method and model) or results is not None:raise ValueError("Misplaced or duplicate CHI Results: section")
+            results=index+1;continue
+        if results is not None and (m:=re.fullmatch(r"Channel ([0-9]+):",line)):
+            if channel is not None:raise ValueError("More than one CHI result channel; do not merge or choose between acquisitions")
+            channel={"number_text":m[1],"line":index+1};continue
+        if results is not None and not _COLUMN.fullmatch(re.split(r"[,\t]",line,maxsplit=1)[0].strip()):
+            raise ValueError("Expected the unit-labeled measurement table after the CHI Results: heading or its single channel label; result listings are not acquired rows")
         if line.casefold()==_METHOD.casefold():
             if method:raise ValueError("Multiple CHI technique declarations")
             method=(line,index+1)
@@ -68,5 +89,7 @@ def block(lines,numeric,number):
     if not 2<=end-start<=10000:raise ValueError("Require 2–10000 rows in the single CHI export block")
     rows=[numeric([v.strip() for v in lines[j].split(delimiter)],len(fields),j+1) for j in range(start,end)]
     return method[0],fields,rows,start+1,{"declared_model":model[0],"model_line":model[1],"method_line":method[1],
-        "header_line":table,"unplotted_source_columns":[f["header"] for f in fields if f["role"]=="charge"],"source_timestamp":date,"reported_settings":settings,"declared_data_source":data_source,
+        "header_line":table,**({"results_heading_line":results} if results is not None else {}),
+        **({"declared_result_channel":channel} if channel is not None else {}),
+        "unplotted_source_columns":[f["header"] for f in fields if f["role"]=="charge"],"source_timestamp":date,"reported_settings":settings,"declared_data_source":data_source,
         "binary_pair":"not assessed; no companion lookup","data_basis":"exported column values, at the precision and sampling of this text; not inferred from acquisition settings"}

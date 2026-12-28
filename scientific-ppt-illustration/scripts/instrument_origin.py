@@ -8,7 +8,7 @@ import re
 import os
 from tempfile import TemporaryDirectory
 from instrument_xy import EXT, read, bounded
-from chi_lsv_text import EXT as CHI_TEXT, matches as chi_text
+from chi_lsv_text import EXT as CHI_TEXT, matches as chi_text, check_channel
 
 BOUNDARY="原始数据只读；按主测量区原行序，不推断参比、面积、采样时间或设定电位。原生 OPJU 仍需 Windows Origin。"
 def _cfg(p,*,strict=False):
@@ -266,6 +266,7 @@ def _project(path,supplied,text,tmp):
         expected=declared
     headers,rows,rec=read(raw,spec.get("instrument_columns"),expected_method=expected)
     tech=rec["technique"];roles=[c["role"] for c in rec["columns"]]
+    if raw.suffix.lower() in CHI_TEXT:check_channel(text,rec.get("declared_result_channel"))
     if raw.suffix.lower() in CHI_TEXT and re.search(r"电荷|库仑|(?<![a-z])q(?![a-z])|\bcharge\b|配对|重建电位|平移|偏移|\b(?:offset|shift|reconstruct|binary comparison)\b",text,re.I):
         raise ValueError("This CHI plot uses the exported potential/current columns only. Charge is a separate source column, not computed or plotted; no binary comparison is performed.")
     xroles={"time"} if tech=="IT" else {"applied_potential","measured_potential","potential"}
