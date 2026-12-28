@@ -113,7 +113,7 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         "chart_plan_template": {"style_policy":{"mode":"preserve"},"source":str(path.resolve()),"sha256":inspected["sha256"],"delivery_mode":"Native","width_mm":180,"chart_figure":{"panels":[]}},
         "advanced_plan_template": {"style_policy":{"mode":"preserve"}, "source": str(path.resolve()), "sha256": inspected["sha256"],
                                    "delivery_mode": "Native", "scene_ir": {"schema_version": 1, "page": scene_page, "objects": []}},
-        "other_scientific_input_guides":{"disk_layers":"For a white page of overlapping round marks only: reference_reconstruction.py disk-layers PNG NEW_PLAN.json. Review inferred hidden arcs and order; use --visible-only for opaque flat particles when covered parts must stay unknown.", "visible_flat_polygons":"For a flat projected diagram, run reference_reconstruction.py visible-polygons PNG NEW_DIR for numbered measured perimeter candidates; review IDs, never infer hidden parts. See references/reference-reproduction.md#visible-polygon-candidates.", "signed_surface":"references/figure-reconstruction.md#signed-surface-reference"},
+        "other_scientific_input_guides":{"disk_layers":"Whole white page: disk-layers PNG NEW_PLAN.json (review hidden arcs/order; --visible-only for opaque flat disks). One agent-reviewed rim: local-arcs IMAGE BOXES.json NEW_DIR (evidence only).", "visible_flat_polygons":"For a flat projected diagram, run reference_reconstruction.py visible-polygons PNG NEW_DIR for numbered measured perimeter candidates; review IDs, never infer hidden parts. See references/reference-reproduction.md#visible-polygon-candidates.", "signed_surface":"references/figure-reconstruction.md#signed-surface-reference"},
         "capability_handoffs": [
             *_signed_surface_handoff(request, inspected["sha256"]),
             {"visual_feature":"flat diagrams, line art, ordinary publication schematics and modest tonal ramps",
@@ -610,6 +610,10 @@ def assess(pptx: Path, report_path: Path | None = None, *, reference=None, previ
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
+    local=commands.add_parser("local-arcs",help="Inspect visible circular rim evidence in agent-declared source boxes; not a drawing operation")
+    local.add_argument("reference",type=Path)
+    local.add_argument("declaration",type=Path)
+    local.add_argument("output",type=Path,help="New review directory; no geometry or PPTX issued")
     disks=commands.add_parser("disk-layers", help="Propose screen-space circles, overlap order and paint for review")
     disks.add_argument("--visible-only",action="store_true",help="For opaque flat disks, clip rear native pieces at foreground rims instead of supplying inferred whole disks")
     disks.add_argument("reference",type=Path)
@@ -651,7 +655,10 @@ def main(argv=None):
     assess_parser.add_argument("--panel-region",action="append",metavar="NAME",
                                help="Compare this exact stored region (up to 8); does not identify or revise objects")
     args = parser.parse_args(argv)
-    if args.action == "disk-layers":
+    if args.action == "local-arcs":
+        from reference_local_arcs import propose
+        result=propose(args.reference,args.declaration,args.output)
+    elif args.action == "disk-layers":
         from reference_disks import propose
         result=propose(args.reference,args.output,visible_only=args.visible_only)
     elif args.action == "visible-ruled-plane":
