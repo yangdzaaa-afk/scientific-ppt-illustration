@@ -116,7 +116,7 @@ def _declarations(node,inherited):
     parse_color(result['color']);parse_color(result['stop-color'],result['color'])
     opacity(result['stop-opacity'],'stop-opacity')
     if result['color-interpolation']!='sRGB':raise ValueError('SVG only sRGB color interpolation is supported')
-    return result
+    return result,supplied
 
 
 def _length(raw):
@@ -137,7 +137,7 @@ class GradientRegistry:
         if not identity:raise ValueError('SVG gradient definition requires id')
         if identity in self.raw:raise ValueError('SVG duplicate gradient id: '+identity)
         if len(self.raw)>=2000:raise ValueError('SVG gradient definition budget exceeded')
-        style=_declarations(node,{'color':inherited_color,'stop-color':'black',
+        style,_=_declarations(node,{'color':inherited_color,'stop-color':'black',
                                   'stop-opacity':'1','color-interpolation':'sRGB'})
         refs=[node.get(name) for name in ('href',XLINK_HREF) if node.get(name) is not None]
         if len(refs)>1:raise ValueError('SVG gradient requires at most one href')
@@ -154,19 +154,26 @@ class GradientRegistry:
         if attrs.get('gradientUnits','objectBoundingBox') not in ('objectBoundingBox','userSpaceOnUse'):
             raise ValueError('SVG unsupported gradientUnits')
         if attrs.get('spreadMethod','pad')!='pad':raise ValueError('SVG only pad gradient spread is supported')
+        # A cross-kind template may donate literal stops only. With both
+        # color and opacity locally specified, neither depends on styles of
+        # the referencer, donor or their ancestors in SVG's shadow tree.
+        literal_table=set(node.attrib)=={'id'}
         stops=[]
         for child in node:
             if not isinstance(child.tag,str):
                 if getattr(child,'tail',None) and child.tail.strip():
                     raise ValueError('SVG nonwhitespace gradient text is unsupported')
                 continue
-            stopstyle=_declarations(child,style)
+            stopstyle,declared=_declarations(child,style)
+            literal_table &= (set(declared)=={'stop-color','stop-opacity'} and
+                declared['stop-color'].strip().lower() not in ('inherit','currentcolor') and
+                declared['stop-opacity'].strip()!='inherit')
             offset=opacity(child.get('offset','0'),'stop offset')
             if stops and offset<stops[-1][0]:raise ValueError('SVG stop offsets must be nondecreasing')
             rgb,alpha=parse_color(stopstyle['stop-color'],stopstyle['color'])
             stops.append([offset,rgb,alpha*opacity(stopstyle['stop-opacity'],'stop-opacity')])
             if len(stops)>30:raise ValueError('SVG gradient stop budget exceeded (30 source stops)')
-        self.raw[identity]={'tag':tag,'href':parent,'attrs':attrs,'stops':stops}
+        self.raw[identity]={'tag':tag,'href':parent,'attrs':attrs,'stops':stops,'literal_table':literal_table}
 
     def resolve(self,identity,chain=()):
         if identity in chain:raise ValueError('SVG circular gradient href')
@@ -175,7 +182,8 @@ class GradientRegistry:
         if identity not in self.raw:raise ValueError('SVG missing gradient: #'+identity)
         raw=self.raw[identity]
         base=self.resolve(raw['href'],chain+(identity,)) if raw['href'] else None
-        if base and base['tag']!=raw['tag']:raise ValueError('SVG gradient href must target the same gradient type')
+        if base and base['tag']!=raw['tag'] and (raw['stops'] or not self.raw[raw['href']]['literal_table']):
+            raise ValueError('SVG cross-type gradient href requires a local literal stop table without geometry or inheritance')
         attrs={**(base['attrs'] if base else {}),**raw['attrs']}
         stops=raw['stops'] or (base['stops'] if base else [])
         if len(stops)<2:raise ValueError('SVG gradient requires at least two stops or inherited stops')

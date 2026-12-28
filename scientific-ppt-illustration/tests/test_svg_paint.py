@@ -72,6 +72,26 @@ def native_linear_rgba(shape,point):
 
 
 class SvgPaintTests(unittest.TestCase):
+    def test_cross_kind_gradient_may_borrow_a_local_literal_stop_table_only(self):
+        stops=('<stop style="stop-color:#126270;stop-opacity:.4"/><stop offset="1" '
+               'stop-color="#e4ab65" stop-opacity="1"/>')
+        for host,donor,attrs in [('linearGradient','radialGradient','x1="100%" x2="0%"'),
+                                ('radialGradient','linearGradient','r="70.71067811865475%"')]:
+            def source(d='',a='',s=stops,own=''):
+                return document(f'<defs>{a}<{donor} id="p" {d}>{s}</{donor}>'
+                    f'<{host} id="field" {attrs} href="#p">{own}</{host}></defs>'
+                    '<rect width="90" height="90" fill="url(#field)"/>')
+            direct=document(f'<defs><{host} id="field" {attrs}>{stops}</{host}></defs>'
+                            '<rect width="90" height="90" fill="url(#field)"/>')
+            self.assertEqual(leaves(import_svg(source()))[0]['style'],leaves(import_svg(direct))[0]['style'])
+            with self.assertRaisesRegex(ValueError,'strict mode'):strict_import_svg(source())
+            for denied in (source(d='gradientTransform="translate(1)"'),
+                 source(d='href="#other"',a=f'<{donor} id="other">{stops}</{donor}>'),
+                 source(s=stops.replace('stop-color:#126270','stop-color:currentColor')),
+                 source(s=stops.replace('stop-opacity:.4','stop-opacity:inherit')),
+                 source(s=stops.replace(' stop-opacity="1"','')),source(own=stops)):
+                with self.subTest(host=host,denied=denied),self.assertRaisesRegex(ValueError,'cross-type'):
+                    import_svg(denied)
     def test_quantized_redundant_pad_color_coalesces_but_distinct_paint_rejects(self):
         from svg_paint import _remap
         stops=[[0,'97A9B1',.99737501],[1,'97A9B1',0]]
