@@ -2853,6 +2853,20 @@ def _grouped_raw_request(request, source):
         return {"missing": "原始表无法作为共享 X 数值表读取：" + str(exc)}
     if values.shape[1] < 3 or len(set(headers)) != len(headers):
         return {"missing": "原生组需要一列 X、至少两列 Y 和各不相同的表头。"}
+    if title.endswith((")", "]")) and any(h.rstrip().endswith((")", "]")) for h in headers[1:]):
+        # This route plots unconverted source columns on one shared Y axis. Only
+        # a recognized, explicitly named measurement (not a sample/condition label)
+        # provides evidence that the column's own physical unit conflicts with it.
+        from manuscript_quantities import HEADER_UNIT, _unit
+        axis_unit = HEADER_UNIT.search(title)
+        if axis_unit and (target := _unit(axis_unit[1] or axis_unit[2])):
+            for col, header in enumerate(headers[1:], 2):
+                m = HEADER_UNIT.search(header.strip())
+                if m and (declared := _unit(m[1] or m[2])) and declared != target:
+                    quantity = header.strip()[:m.start()].strip().casefold()
+                    if quantity == declared[0].replace("_", " "):
+                        return {"missing": f"第 {col} 列 {header!r} 的声明单位与共同纵轴 {title!r} 不符；"
+                                "此原始曲线组不作换算。请另选同量纲列、分图，或提供注明换算的已审表。"}
     if expected_y is not None and expected_y!=len(headers)-1:
         return {"missing":f"声明 X 后面有 {expected_y} 个 Y 列，但原表实际为 {len(headers)-1}；不猜选或丢弃额外的列。"}
     if count is not None and len(headers)-1!=count:

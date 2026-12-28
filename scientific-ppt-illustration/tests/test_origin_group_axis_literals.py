@@ -89,3 +89,38 @@ def test_uncached_excel_formula_is_not_reinterpreted_as_a_reading(tmp_path):
     frozen = source.read_bytes()
     bound = grouped_raw_request(Q.format("¹³CO₂ / ¹²CO₂"), source)
     assert "missing" in bound and "panel" not in bound and source.read_bytes() == frozen
+
+
+def test_named_measurement_unit_conflict_is_not_a_sample_condition(tmp_path):
+    # Only unconverted raw grouped curves. Numeric condition names and ordinary
+    # sample labels are NOT measurement declarations; same units do not prove
+    # the same scientific quantity. Non-grouped/multi-axis contracts are separate.
+    rows = '0,1,20\n1,2,21\n'
+    src = tmp_path / 'source.csv'
+    cases = [
+        ('R8 change (%)', 'Temperature (°C)', 'Resistance change (%)', True),
+        ('A', 'Current [mA]', 'Current (A)', True),
+        ('A', 'Current density (mA/cm²)', 'Current density (A/m²)', True),
+        ('A', 'Temperature (K)', 'Temperature (°C)', True),
+        ('A', 'Current [μA]', 'Current (µA)', False),
+        ('R8 change (%)', 'Temperature (°C)', 'Unspecified response', False),
+        ('R8 change (%)', 'Relative humidity (%)', 'Resistance change (%)', False),
+        ('A', 'Series (K)', 'Current (A)', False),
+        ('A', 'Temperature (25 °C)', 'Current (A)', False),
+        ('A', 'T_{sample}', 'Current (A)', False),
+        ('A', 'Temperature (°C)', 'Temperature (°C)', False),
+    ]
+    for i, (a, b, title, conflict) in enumerate(cases):
+        source = f'Time (s),{a},{b}\n{rows}'.encode()
+        src.write_bytes(source)
+        for tail in ('', EMBED):
+            bind = plan_request(Q.format(title) + tail, sources=src)['source_binding']
+            if conflict:
+                assert 'table' not in bind and b in str(bind['missing_inputs']) and title in str(bind['missing_inputs'])
+                dest = tmp_path / f'no-{i}'
+                result = run_request(Q.format(title) + tail, sources=src, destination=dest)
+                assert result['status'] == 'needs_input' and not dest.exists()
+            else:
+                assert bind['parameters']['series_in_source_order'] == [a, b]
+                assert bind['missing_inputs'] == ['allow_host']
+            assert src.read_bytes() == source
