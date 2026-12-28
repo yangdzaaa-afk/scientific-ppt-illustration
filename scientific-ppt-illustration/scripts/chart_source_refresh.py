@@ -14,7 +14,7 @@ BOUNDARY = ("Only one panel's named Y column is revised in a new native figure. 
             "styles and saved axis settings are preserved. Automatic Y bounds can move ticks and traces with "
             "unchanged data. No live Origin, Office render, or Word-image synchronization.")
 HELP = ("Provide the issued native PPTX, matching reconstruction.json, the original full CSV and a revised "
-        "full CSV. Name one source_columns panel ID and one exact Y header; do not change X or another series.")
+        "full CSV. Name the exact Y header; if it occurs in several panels, specify the panel ID. Do not revise X or another series.")
 
 
 def requested(text):
@@ -22,13 +22,14 @@ def requested(text):
     from route_support import unquoted_text
     plain = unquoted_text(text)
     if not (re.search(r'修订\s*CSV|revised CSV', plain, re.I)
-            and re.search(r'面板|\bpanel\b', plain, re.I)
+            and (re.search(r'面板|\bpanel\b', plain, re.I) or '只更新系列' in plain
+                 or 'update only the y data of series' in plain.casefold())
             and re.search(r'系列|\bseries\b', plain, re.I)
             and re.search(r'更新|替换|修正|\b(?:update|replace|correct)\b', plain, re.I)):
         # A quoted instruction is an example, not a grant. If the literal
         # complete template is supplied, return clarification rather than
         # treating the attached source tables as a different scientific job.
-        if ("用修订 CSV 只更新面板" in text or "Update only the Y data of series" in text) and "CSV" in text:
+        if ("用修订 CSV 只更新面板" in text or "用修订 CSV 只更新系列" in text or "Update only the Y data of series" in text) and "CSV" in text:
             return {"issue":HELP}
         return None
     # Only a complete affirmative command grants a write. Never use quoted content
@@ -36,10 +37,10 @@ def requested(text):
     name = r'(?:“([^“”"\r\n]{1,128})”|"([^“”"\r\n]{1,128})")'
     token = r'(?:“([A-Za-z0-9_-]{1,48})”|"([A-Za-z0-9_-]{1,48})")'
     text = text.strip()
-    m = re.fullmatch(r'(?:请)?用修订\s*CSV\s*只更新面板'+token+'中系列'+name+r'的\s*Y\s*数据[。.]?', text)
-    if m:return {"panel":m[1] or m[2], "series":m[3] or m[4]}
-    m = re.fullmatch(r'Update only the Y data of series '+name+' in panel '+token+r' from the revised CSV[.]?', text)
-    if m:return {"series":m[1] or m[2], "panel":m[3] or m[4]}
+    m = re.fullmatch(r'(?:请)?用修订\s*CSV\s*只更新(?:面板'+token+'中)?系列'+name+r'的\s*Y\s*数据[。.]?', text)
+    if m:return {**({"panel":m[1] or m[2]} if m[1] or m[2] else {}), "series":m[3] or m[4]}
+    m = re.fullmatch(r'Update only the Y data of series '+name+'(?: in panel '+token+r')? from the revised CSV[.]?', text)
+    if m:return {"series":m[1] or m[2], **({"panel":m[3] or m[4]} if m[3] or m[4] else {})}
     return {"issue":HELP}
 
 
@@ -84,17 +85,9 @@ def _only(items, msg):
     return items[0]
 
 
-def _inspect(blob, report, edit, table_sha, header, rows, update=None, *, apply=False):
-    from office_output import xml, serialize
-    from openpyxl import load_workbook
-    from openpyxl.utils.cell import get_column_letter
+def _issued(blob, report):
     from pptx import Presentation
-    from edit_native import META_NS,META_URI,N,_identity,_metadata,_patch_input
-    from native_panel_charts import C,SS,_check_workbook
-    from reference_anchor_move import _unique
-    ns={**N,"c":C[1:-1]}
-    def _one(el,path):return _only(el.findall(path,ns),"Missing or ambiguous "+path)
-
+    from edit_native import _patch_input
     if (report.get("workflow")!="reference_figure_reconstruction" or report.get("backend")!="native_chart_figure"
             or report.get("delivery_mode")!="Native" or report.get("figure_sha256")!=_sha(blob)):
         raise ValueError("The attached deck is not the matching issued native figure")
@@ -107,10 +100,50 @@ def _inspect(blob, report, edit, table_sha, header, rows, update=None, *, apply=
     slide=deck.slides[0];panels=report["panels"];shapes=list(slide.shapes)
     charts=[s for s in shapes if s.has_chart];ids=[p["id"] for p in panels]
     if (not 1<=len(charts)<=16 or [s.name for s in charts]!=ids or len(set(ids))!=len(ids)
-            or edit["panel"] not in ids or slide._element.get('show','1') not in ('1','true')
+            or slide._element.get('show','1') not in ('1','true')
             or len({s.shape_id for s in shapes})!=len(shapes)
             or any(s._element.tag.endswith("}grpSp") for s in shapes)):
         raise ValueError("Missing, ambiguous or unsupported issued panel inventory")
+    return deck,shapes,charts,ids
+
+
+def _unique_visible_panel(issued, report, series):
+    from edit_native import _identity
+    _,_,charts,_=issued
+    visible=[];matches=[]
+    # Source-file order, matching CSV bytes, or an incomplete sidecar must
+    # not silently decide between two visible charts that use the same label.
+    for shape,panel in zip(charts,report["panels"],strict=True):
+        native=shape.chart.series
+        if not 1<=len(native)<=24:raise ValueError("Unsupported chart series inventory")
+        names=[s.name for s in native]
+        if names!=panel["series"]:
+            raise ValueError("Native and reported chart series inventories disagree; supply the matching figure and report")
+        hidden=_identity(shape._element).get("hidden","0")
+        if hidden in ("1","true"):continue
+        if hidden not in ("0","false"):raise ValueError("Unsupported chart visibility")
+        visible.append(shape.name+": "+", ".join(names[:3])+(" …" if len(names)>3 else ""))
+        matches.extend(shape.name for n in names if n==series)
+    if len(matches)!=1:
+        if matches:
+            raise ValueError("Specify the panel ID for this series / 请指定此系列的面板 ID: "+", ".join(dict.fromkeys(matches)))
+        raise ValueError("No visible series has that exact Y header. Visible panels and Y headers / 可见面板和列名: "+(", ".join(visible) or "(none)"))
+    return matches[0]
+
+
+def _inspect(blob, report, edit, table_sha, header, rows, update=None, *, apply=False, issued=None):
+    from office_output import xml, serialize
+    from openpyxl import load_workbook
+    from openpyxl.utils.cell import get_column_letter
+    from edit_native import META_NS,META_URI,N,_identity,_metadata
+    from native_panel_charts import C,SS,_check_workbook
+    from reference_anchor_move import _unique
+    ns={**N,"c":C[1:-1]}
+    def _one(el,path):return _only(el.findall(path,ns),"Missing or ambiguous "+path)
+
+    deck,shapes,charts,ids=issued or _issued(blob,report)
+    slide=deck.slides[0];panels=report["panels"]
+    if edit["panel"] not in ids:raise ValueError("Missing, ambiguous or unsupported issued panel inventory")
     i=ids.index(edit["panel"]);sh,p=charts[i],panels[i]
     # An author ID must not also identify an unrelated chart, label or key.
     if [s.shape_id for s in shapes if _metadata(_identity(s._element)).get("id")==edit["panel"]]!=[sh.shape_id]:
@@ -227,7 +260,7 @@ def _capture(paths, edit, frozen, *, apply=False):
     from lxml import etree
     from reference_anchor_move import _unique
     if edit.get("issue"):raise ValueError(edit["issue"])
-    if set(edit)!={"panel","series"}:raise ValueError(HELP)
+    if set(edit) not in ({"panel","series"},{"series"}):raise ValueError(HELP)
     paths=list(map(Path,paths))
     if sorted(p.suffix.lower() for p in paths)!=[".csv",".csv",".json",".pptx"] or len(set(paths))!=4:
         raise ValueError(HELP)
@@ -241,6 +274,10 @@ def _capture(paths, edit, frozen, *, apply=False):
     ppt,side=(next(p for p in paths if p.suffix.lower()==ext) for ext in (".pptx",".json"))
     try:
         rep=json.loads(blobs[side].decode('utf-8-sig'),object_pairs_hook=_unique)
+        issued=None
+        if "panel" not in edit:
+            issued=_issued(blobs[ppt],rep)
+            edit={**edit,"panel":_unique_visible_panel(issued,rep,edit["series"])}
         panel=_only([p for p in rep["panels"] if p["id"]==edit["panel"]],"Select exactly one issued panel ID")
         if "source_set_sha256" in panel:
             raise ValueError("Independent XY tables do not have a single shared-X CSV to refresh")
@@ -255,7 +292,7 @@ def _capture(paths, edit, frozen, *, apply=False):
             if before[:j]+before[j+1:]!=after[:j]+after[j+1:]:raise ValueError("Outside the selected Y column; X and other series cannot change")
             if before[j]!=after[j]:changes[r]=after[j]
         if not changes:raise ValueError("No revised Y measurements")
-        receipt,parts=_inspect(blobs[ppt],rep,edit,frozen[old],names,rows,(changes,frozen[new]),apply=apply)
+        receipt,parts=_inspect(blobs[ppt],rep,edit,frozen[old],names,rows,(changes,frozen[new]),apply=apply,issued=issued)
         receipt.update(before_table_sha256=frozen[old],after_table_sha256=frozen[new],original_figure_sha256=frozen[ppt],
                        original_report_sha256=frozen[side],changed_points=len(changes),
                        changed_worksheet_rows_sample=[r+2 for r in list(changes)[:16]],worksheet_row_sample_truncated=len(changes)>16)

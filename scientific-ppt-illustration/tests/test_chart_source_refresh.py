@@ -26,16 +26,17 @@ W = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 digest = lambda b: sha256(b).hexdigest()
 
 
-def inputs(folder, layout=True, y_range=None):
+def inputs(folder, layout=True, y_range=None, neighbor=OTHER):
     ref=folder/"guide.png";Image.new("RGB",(720,360),"#eeeded").save(ref)
     cfg=folder/"plan.json";spec={"source":ref.name,"sha256":digest(ref.read_bytes()),"delivery_mode":"Native","visual_review":False,"chart_figure":{"panels":[],"shared_legend":[.2,.01,.6,.1]}}
-    for i,(key,s) in enumerate([("south",OTHER),("north",OLD)]):
+    for i,(key,s) in enumerate([("south",neighbor),("north",OLD)]):
         p={"id":key,"mark":"ab"[i],"kind":"line_symbol","box":[.02+.50*i,.14,.46,.82],"axes":["Coordinate (mm)","Response (mV)"],
            "colors":["#3377A1","#943D52","#388468"],"line_styles":["dot","dash","solid"],
            "table":{"csv":s,"sha256":digest(s.encode()),"provenance":"synthetic"}}
         if y_range is not None:p["ranges"]={"y":y_range}
         if layout:p["workbook_layout"]="source_columns"
         spec["chart_figure"]["panels"].append(p)
+    if neighbor!=OTHER:spec["chart_figure"].pop("shared_legend")  # different labels cannot share a detached key
     cfg.write_text(json.dumps(spec));out=folder/"issued"
     assert run_request("按参考图重建可编辑 PPT",sources=[ref,cfg],destination=out)["status"]=="succeeded"
     old=folder/"z.csv";rev=folder/"a.csv"
@@ -274,3 +275,40 @@ def test_one_series_uses_only_the_attested_two_column_layout():
                    {'colors':[]},{'table':{'csv':'x,A,B\n0,1,2\n'}},{'table':{'csv':'x,x\n0,1\n'}},
                    {'table':{'csv':'x,\n0,1\n'}},{'table':{'csv':'"unclosed,y\n0,1\n'}}):
         with pytest.raises(ValueError):validate({**p,**defect})
+
+
+def test_unique_implicit_target_matches_explicit_cli_and_keeps_source_roles(tmp_path,capsys):
+    # Two visible panels; the selected label occurs on only one.
+    src=inputs(tmp_path,neighbor=OTHER.replace("Trace δ","Neighbor δ"))
+    args=[x for f in src for x in ("--source",str(f))]
+    outputs=[]
+    for name,query in [("named",Q),("unnamed",Q.replace("面板“north”中","")),("english",EN.replace(' in panel "north"',''))]:
+        dest=tmp_path/name
+        main(["--request",query,*args,"--execute","--brief","--output",str(dest)])
+        result=json.loads(capsys.readouterr().out);assert result["status"]=="succeeded"
+        outputs.append((dest/"figure.pptx").read_bytes())
+        receipt=json.loads((dest/"reconstruction.json").read_text())["chart_source_refresh"]
+        assert (receipt["panel_id"],receipt["series_column"],receipt["changed_worksheet_rows_sample"])==("north","C",[3,5])
+    assert outputs[0]==outputs[1]==outputs[2]
+    q=Q.replace("面板“north”中","")
+    for i,files in enumerate((src[:-1],src+[src[0]],src[:-1]+[src[2]])):
+        dst=tmp_path/f"wrong-roles-{i}";r=run_request(q,sources=files,destination=dst)
+        assert r["status"]=="needs_input" and not dst.exists()
+
+
+def test_implicit_target_does_not_guess_between_matching_panels(tmp_path,capsys):
+    src=inputs(tmp_path);q=Q.replace("面板“north”中","")
+    def blocked(query,name):
+        dest=tmp_path/name
+        with pytest.raises(SystemExit) as exit_status:
+            main(["--request",query,*[x for f in src for x in ("--source",str(f))],"--execute","--brief","--output",str(dest)])
+        assert exit_status.value.code==2
+        r=json.loads(capsys.readouterr().out);assert r["status"]=="needs_input" and not dest.exists()
+        return json.dumps(r,ensure_ascii=False)
+    # Only north matches the original CSV, but both charts have that label.
+    assert "south, north" in blocked(q,"ambiguous")
+    msg=blocked(q.replace("Trace δ","unknown voltage"),"absent")
+    assert "south: Trace α" in msg and "north: Trace α" in msg
+    # A sidecar-only claim that the neighbor lost its duplicate is insufficient.
+    rep=json.loads(src[3].read_bytes());rep["panels"][0]["series"][1]="renamed";src[3].write_text(json.dumps(rep))
+    assert "series inventories disagree" in blocked(q,"contradictory")

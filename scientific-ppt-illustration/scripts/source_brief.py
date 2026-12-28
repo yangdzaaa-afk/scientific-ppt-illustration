@@ -112,7 +112,7 @@ _DESCRIPTIONS = {
     "pdf_image_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive effective-PPI threshold"]),
     "pdf_type_review": ("paper_pdf_review.review",None,["one saved final PDF","one author-supplied positive point-size threshold"]),
     "saved_panel_order": ("edit_native.patch_pptx","new .pptx",["one saved native PPTX","explicit slide, complete ordered panel identities and companion labels","one existing row or column; retain current sizes"]),
-    "chart_source_refresh": ("chart_source_refresh.execute","new directory",["issued native chart PPTX + matching reconstruction.json","original and revised full CSVs; one panel ID and Y header"]),
+    "chart_source_refresh": ("chart_source_refresh.execute","new directory",["issued native chart PPTX + matching reconstruction.json","original and revised full CSVs; one exact Y header (panel ID when ambiguous)"]),
     "shared_chart_series_edit": ("shared_chart_series_edit.execute","new directory",["issued native chart figure.pptx and matching reconstruction.json","all panels and shared legend; one exact series; explicit RGB or stroke preset"]),
     "reference_anchor_move": ("reference_update.refresh","new directory",["exact saved flat native PPTX and its matching reconstruction.json","page, unique label, physical displacement and explicit logical-anchor intent; original reference raster optional"]),
     "scene_request": ("scene_workflow.run","new directory",["original Scene IR JSON", "finite edit or explicit lifecycle instruction"]),
