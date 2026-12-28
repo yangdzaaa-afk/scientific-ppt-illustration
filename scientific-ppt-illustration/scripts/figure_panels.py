@@ -184,14 +184,24 @@ def _copy_slide(item, original, slide, ids):
         raise ValueError("Expected a nonempty slide of native figures")
     if "panel_key" not in item and original._element.find(P + "cSld/" + P + "bg") is not None:
         raise ValueError("Use a native background shape in place of a slide background")
+    from native_panel_tables import is_table_frame, prepare as prepare_table
+    table_evidence={}
     for node in nodes:
         if node.find(".//" + P + "ph") is not None:
             raise ValueError("Use explicit shapes instead of master placeholders")
         for frame in node.iter(P + "graphicFrame"):
             from native_panel_charts import is_chart_frame,same_theme
             if frame is node and is_chart_frame(frame):
+                if item.get('_table_grid_chart_scale'):
+                    from native_panel_tables import require_chart_paint
+                    require_chart_paint(frame,original)
                 if not same_theme(original,slide):
                     raise ValueError('Native charts rely on donor theme; use matching source theme before assembly')
+                continue
+            if is_table_frame(frame):
+                if frame is not node or "panel_key" not in item or item.get('_reference_chart_scale'):
+                    raise ValueError("Native table panels require a top-level table in a standard grid, not a reference/embedded layout")
+                table_evidence[frame]=prepare_table(frame,original,slide,item["page_box_mm"][2]*EMU/item["size"][0])
                 continue
             objects = list(frame.iter(P + "oleObj"))
             if (
@@ -207,7 +217,8 @@ def _copy_slide(item, original, slide, ids):
                 raise ValueError(
                     "Use top-level ChemDraw drawings. Select Origin via embedded_panel."
                 )
-    _rebind(nodes, original, slide, ids,chart_scale=item["page_box_mm"][2]*EMU/item["size"][0] if item.get('_reference_chart_scale') else 1.)
+    chart_scale = item["page_box_mm"][2] * EMU / item["size"][0] if item.get("_reference_chart_scale") or item.get("_table_grid_chart_scale") else 1.
+    _rebind(nodes, original, slide, ids, chart_scale=chart_scale)
     backdrop=None
     if "panel_key" in item:
         from native_panel_backdrop import prepare
@@ -217,7 +228,7 @@ def _copy_slide(item, original, slide, ids):
     x, y, w, h = [v * EMU for v in item["page_box_mm"]]
     sw, sh = item["size"]
     scale = w / sw
-    groups, drawings, charts = [], [], []
+    groups, drawings, charts, tables = [], [], [], []
     def object_layer(node):
         if node.tag==P+"graphicFrame":return "application"
         if item.get("_preserved_photo") and node.tag==P+"pic":return "photo"
@@ -238,6 +249,8 @@ def _copy_slide(item, original, slide, ids):
                 name = key + "." + frame.find(".//" + P + "cNvPr").get("name")
                 if name in drawings:
                     raise ValueError(f"Ambiguous molecular drawing {name}")
+                if name in charts or any(t["name"] == name for t in tables):
+                    raise ValueError(f"Ambiguous native chart or table {name}")
                 xf = frame.find(P + "xfrm")
                 off, ext = xf.find(A + "off"), xf.find(A + "ext")
                 bounds = [
@@ -249,13 +262,13 @@ def _copy_slide(item, original, slide, ids):
                         (0, ext, "cy"),
                     )
                 ]
-                if is_chart_frame(frame):
-                    if name in charts:raise ValueError(f"Ambiguous native chart {name}")
+                if is_chart_frame(frame) or is_table_frame(frame):
                     ident=frame.find(P+'nvGraphicFramePr/'+P+'cNvPr')
                     ident.set('name',name)
                     _set_box(xf,bounds)
                     slide.shapes._spTree.insert_element_before(frame,'p:extLst')
-                    charts.append(name)
+                    if is_table_frame(frame):tables.append({"name":name,**table_evidence[frame]})
+                    else:charts.append(name)
                 else:
                     _ole(frame, slide, name, bounds)
                     drawings.append(name)
@@ -283,7 +296,7 @@ def _copy_slide(item, original, slide, ids):
         for node in block:
             _scale_text_and_strokes(node, scale)
             group._element.insert_element_before(node, "p:extLst")
-    item["native_objects"] = {**({"background":backdrop[1]} if backdrop else {}),"groups": groups, "drawings": drawings, **({"charts":charts} if charts else {}), "scale": scale}
+    item["native_objects"] = {**({"background":backdrop[1]} if backdrop else {}),"groups": groups, "drawings": drawings, **({"charts":charts} if charts else {}), **({"tables":tables} if tables else {}), "scale": scale}
 
 
 def _copy_origin(item, original, slide, ids):

@@ -257,6 +257,13 @@ def build_grid(paths,target,grid,frozen):
         if reference and grid['labels']:
             lab=measured['labels'][key];labels[ident]=[v/36000 for v in lab['box_emu']]
             panels[-1].update(label=lab['text'],_ref_label_body=label_bodies[key],_ref_label_box=lab['box_emu'])
+    # A table/chart combination was previously rejected. Scale the explicit
+    # chart paint for every selected donor in this new grid: a chart in the
+    # neighbouring file can otherwise outgrow the plotting area just as easily.
+    table_grid = not reference and any(sh.has_table for p,num in zip(seq,pages,strict=True)
+                                      for sh in donors[p].slides[num-1].shapes)
+    if table_grid:
+        for panel in panels:panel['_table_grid_chart_scale']=True
     photo_record=None
     if grid.get('preserve_source_photo'):
         if reference or single:raise ValueError('Preserving source photo pixels requires independent single-slide PPTX donors')
@@ -278,7 +285,16 @@ def build_grid(paths,target,grid,frozen):
                 if shape is None:raise ValueError("Saved panel backdrop is not its first full-frame native child")
                 fill=shape.find(P+'spPr/'+A+('solidFill' if rec['fill_kind']=='solid' else 'gradFill'))
                 if fill is None or digest(fill)!=rec['source_fill_sha256']:raise ValueError("Saved backdrop paint differs from the donor")
-            original=[s for s in donors[p].slides[item['slide']-1].shapes if s.has_chart]
+            source_shapes=donors[p].slides[item['slide']-1].shapes
+            tables=item['native_objects'].get('tables',[])
+            if tables:
+                from native_panel_tables import digest
+                for old,rec in zip((v for v in source_shapes if v.has_table),tables,strict=True):
+                    copies=[v for v in slide.shapes if v.has_table and v.name==rec['name']]
+                    if (len(copies)!=1 or digest(old.table._tbl)!=rec['source_table_sha256'] or
+                            digest(copies[0].table._tbl)!=rec['resized_table_sha256']):
+                        raise ValueError('Saved native table no longer matches the selected source or resized grid')
+            original=[s for s in source_shapes if s.has_chart]
             names=item['native_objects'].get('charts',[])
             if len(names)!=len(original):raise ValueError('Lost an original native chart')
             evidence=[]
@@ -289,7 +305,7 @@ def build_grid(paths,target,grid,frozen):
                 # The corresponding series cache is copied as XML, not redigitized.
                 c='{http://schemas.openxmlformats.org/drawingml/2006/chart}';from lxml import etree as ET
                 source_tree=old.chart.part._element;scale_receipt={}
-                if reference:
+                if reference or table_grid:
                     from copy import deepcopy
                     from native_panel_charts import scale_explicit_paint
                     source_tree=deepcopy(source_tree);factor=item['page_box_mm'][2]*36000/item['size'][0]
@@ -318,6 +334,7 @@ def build_grid(paths,target,grid,frozen):
         backdrops=[{'panel':i['panel_key'],'source':i['native_objects']['background']['source_level'],
                     'fill':i['native_objects']['background']['fill_kind']} for i in panels if 'background' in i['native_objects']]
         if backdrops:report['native_panel_backgrounds']=backdrops
-        if 'width_mm' in grid:report['print_type_review']=print_type_handoff(w)
+        if 'width_mm' in grid or any(i['native_objects'].get('tables') for i in panels):
+            report['print_type_review']=print_type_handoff(w)
         os.link(temp,target)
     return report
