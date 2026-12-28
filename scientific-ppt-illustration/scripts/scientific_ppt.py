@@ -812,7 +812,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                                       "先单独用“按这张参考图原样重建可编辑 PPT”附原图，审阅可见对象计划；"
                                       "保存后再用新 PPTX 的页码和对象名做局部修改。本次未写文件。")
         elif candidate and (inspect_only or not consent_to_draw):
-            source_role_issue = "No reconstruction requested: preserve the raster; no PPTX will be written."
+            source_role_issue = "原图未改，未生成 PPT。如需重建图中可见部分，请标明要编辑的对象及需要保留的遮挡关系（如有）。 / No PPT was created. To reconstruct the visible content, identify the editable objects and any occlusion boundaries."
         elif candidate and explicit_coords:
             source_role_issue = "Crystal coordinates require an explicit CIF/POSCAR, not a reference raster."
         elif candidate and (explicit_ref_draw or re.search(
