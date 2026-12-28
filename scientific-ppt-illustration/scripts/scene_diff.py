@@ -83,6 +83,11 @@ def _references(value, parameters):
 def _numeric_geometry(value):
     # Built-in geometry enums and literal text/path data are not expressions.
     if isinstance(value, dict):
+        # _prepare_text validates run size and alpha as numeric; a typeface,
+        # hex paint or literal words (even valid parameter names) are not.
+        if isinstance(value.get('runs'), list):
+            value = dict(value, runs=[{k: run[k] for k in ('size', 'alpha') if k in run}
+                                      for run in value['runs']])
         return {k: ([row[1:] for row in v] if k == 'commands' else _numeric_geometry(v))
                 for k, v in value.items()
                 if k not in ('text', 'd', 'op', 'cap', 'join', 'end_marker')}

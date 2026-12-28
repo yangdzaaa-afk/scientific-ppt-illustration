@@ -99,6 +99,21 @@ class SceneDiffTests(unittest.TestCase):
         self.assertEqual(report['affected_ids'], [])
         self.assertIn('parameter_dependencies', report['changes'][0]['categories'])
 
+    def test_rich_text_only_tracks_numeric_run_slots(self):
+        a = scene()
+        a['parameters'].update(Arial=12, FFFFFF=20, nominal=10, size='nominal * 2', opacity=90)
+        obj = a['objects'][-1]
+        obj['geometry'].update(text='A w', runs=[
+            {'text': 'A ', 'font_name': 'Liberation Serif', 'color': '123ABC', 'size': 'size'},
+            {'text': 'w', 'font_name': 'Arial', 'color': 'FFFFFF', 'alpha': 'opacity'}])
+        b = deepcopy(a)
+        b['parameters'].update(Arial=13, FFFFFF=21)
+        self.assertEqual(diff_scenes(a, b)['changes'], [])
+        b['parameters'].update(nominal=12, opacity=65)
+        r = diff_scenes(a, b)
+        self.assertEqual(r['affected_ids'], ['fixed'])
+        self.assertEqual(r['changes'][0]['parameters_after'], ['nominal', 'opacity', 'size'])
+
     def test_groups_style_overrides_transform_and_replacement_closure(self):
         a, b = scene(), scene()
         b['objects'][3]['style'] = {'fill': 'F0E0D0'}
