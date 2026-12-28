@@ -241,6 +241,67 @@ def _saved_edits(text,group=None):
                             ("liquid",liquid(text)), ("sphere",sphere(text))) if v}
 
 
+def _quoted_figure_instruction(text):
+    """A language task with quoted/reported drawing instructions, not quoted figure labels."""
+    meta=re.compile(r'翻译|解释|评价|评估|复述|转述|引用|点评|\b(?:translate|explain|evaluate|assess|paraphrase|restate|quote)\b',re.I)
+    build=re.compile(r'重绘|重画|重建|复刻|复原|还原|绘制|生成|制作|\b(?:reconstruct|recreate|redraw|rebuild|draw|create|generate|make)\b',re.I)
+    # Inline/fenced Markdown is literal too, including an unfinished quote.
+    code=re.sub(r'(?P<tick>`+)[\s\S]*?(?:(?P=tick)(?!`)|$)',lambda m:'\x00'*len(m[0]),text)
+    masked=_unquoted_text(code)
+    first=masked.find('\x00')
+    # An unquoted colon after a language task may introduce its operand too.
+    # For quoted operands test only their content: an outer redraw after a
+    # quoted label is not a quoted instruction.
+    if first>=0:
+        outer=masked.replace('\x00',' ')
+        marks=list(re.finditer('\x00+',masked))
+        spans=[text[m.start():m.end()] for m in marks]
+        head=re.split(r'[:：]',text[:first],maxsplit=1)
+        if len(head)==2 and meta.search(head[0]) and build.search(head[1]):
+            # The colon introduced an instruction; its own quoted label
+            # does not end the scope of "translate/explain this instruction".
+            spans.append(text[len(head[0])+1:])
+        # Same-delimiter nesting can be ambiguous. When the outer text
+        # itself names an instruction, the entire quoted extent is data.
+        if len(marks)>1 and re.search(r'指令|命令|\b(?:instruction|prompt|command)\b',outer,re.I):
+            spans.append(text[marks[0].start():marks[-1].end()])
+    else:
+        head=re.split(r'[:：]',text,maxsplit=1)
+        if len(head)!=2:
+            head=re.split(r'指令|命令|\b(?:instruction|command|prompt)\b',text,maxsplit=1,flags=re.I)
+        if len(head)!=2:return False
+        outer,body=head;spans=[body]
+    artifact=r'图|幻灯|可编辑|\b(?:pptx?|powerpoint|slides?|image|figure|diagram)\b'
+    if first<0:return bool(meta.search(outer) and any(re.search(artifact,x,re.I) for x in spans))
+    # Consult the same figure router as the entry point when an idiom is
+    # not a literal build verb; don't add a fresh synonym every time.
+    operands=[x.strip("\x00 \t\r\n“”‘’「」『』\"'`") for x in spans if re.search(artifact,x,re.I)]
+    if not outer.strip(' \t\r\n，,。.;；:：!?！？'):return True
+    if not any(build.search(x) or route(x)['route']=='reference_figure_reconstruction' for x in operands):
+        return bool(operands and meta.search(outer) and not build.search(outer))
+    # Multiple quoted spans can be nesting, examples or revisions. Do not
+    # grant an exception; in particular never discard the text between them.
+    if len(marks)!=1:return True
+    before,after=text[:first],text[marks[-1].end():]
+    # A quoted caption can itself sound like an imperative. Remove its
+    # *entire literal slot* only if it ends the request after a full instruction.
+    if not after.strip(' 。.;；'):
+        before=re.sub(r'[。，,.;；]\s*(?:the caption is|标签为|标题为|图注为)\s*$', '',before,flags=re.I)
+    order=(before+' '+after).strip(' \t\r\n，,。.;；:：')
+    figure=r'(?:这[张幅份])?(?:参考图|原图|附图|图)'
+    verb=r'(?:重建|重绘|复刻|复原)'
+    direct=(r'(?:请)?(?:现在|直接)?(?:按(?:照)?(?:已核对的|已审定的)?(?:计划|方案|指令)执行|'
+            r'执行(?:这(?:条|项)|该)?(?:指令|计划|方案)|'
+            r'(?:(?:按(?:照)?|根据)'+figure+r'(?:原样|忠实)?'+verb+'|'+verb+figure+r')'
+            r'(?:(?:为|成|一[张页])?原生可编辑的?\s*PPTX?|(?:为|成|一[张页])?可编辑(?:的|原生)?\s*PPTX?)?)|'
+            r'(?:please\s+)?(?:(?:execute|carry out|follow) (?:the |this |that )(?:reviewed )?(?:instruction|plan)|'
+            r'(?:redraw|rebuild|reconstruct) (?:the |this |that )(?:reference |attached )?(?:figure|image)'
+            r'(?: as (?:an? )?(?:editable |native )?(?:slide|PPTX?))?)')
+    # Full scope, not a verb prefix. Unaccounted-for qualifications may turn
+    # even a complete-looking first sentence into an example or an open choice.
+    return re.fullmatch(direct,order,re.I) is None
+
+
 def _discover(request: str, *, limit: int = 8, sources=None,
                  entity_labels=None, entity_aliases=None) -> dict:
     if not isinstance(request, str) or not request.strip():
@@ -248,6 +309,14 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     if type(limit) is not int or limit < 1:
         raise ValueError("limit must be positive")
     source_paths = _normalise_sources(sources)
+    # Do not dispatch or bind a reviewed drawing plan from the operand of a
+    # translation/explanation. It is text, not permission. Keep the original
+    # wording for the receipt; no source file is needed to explain this hold.
+    quoted_request=None
+    source_types=[p.suffix.lower() for p in source_paths]
+    if (len(source_types) in (1,2) and sum(t in {'.png','.jpg','.jpeg'} for t in source_types)==1
+            and source_types.count('.json')==len(source_types)-1 and _quoted_figure_instruction(request)):
+        quoted_request,request,source_paths=request,'仅讨论所引文字',[]
     repeated_attachments=isinstance(sources,(list,tuple)) and len(sources)!=len(source_paths)
     from named_mesh_edge import requested as requested_mesh_edge
     mesh_edge=requested_mesh_edge(request)
@@ -482,6 +551,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     contact_policy = None
     reference_inspection = None
     source_role_issue = svg_issue or (new_route or {}).get("issue") or field_refresh_issue or (saved_print.get("issue") if saved_print else None)
+    if quoted_request:
+        source_role_issue = ("所引内容是待翻译或讨论的指令，不是执行授权；没有生成文件。"
+                             "如需制图，请在引文之外另行明确要求。 / Quoted instructions are text, not a drawing request.")
     bode=None
     if (not chain and not pending_chain and not source_role_issue and len(source_paths)==1 and source_paths[0].suffix.lower()=='.json'
             and ('bode' in request.lower() or '波特' in request)):
@@ -1029,8 +1101,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     route_plan["matches_reference"] = "capabilities"
     return {
         "schema": "scientific-ppt-task-plan-v1",
-        "request": raw_lint or request,
-        **({"source_request": request} if raw_lint else {}),
+        "request": quoted_request or raw_lint or request,
+        **({"source_request": request} if quoted_request or raw_lint else {}),
         "advisory": True,
         "route": route_plan,
         "capabilities": capabilities,
