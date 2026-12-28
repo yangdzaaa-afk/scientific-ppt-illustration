@@ -1293,8 +1293,10 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         elif "velox_image" in args:
             from velox_image import build,request as velox_request
             opts=velox_request(manifest.metadata["request_text"],attached=True)
-            if opts!=args["velox_image"] or set(frozen)!={source}:raise ValueError("Velox source/request binding changed")
-            report=build(source,destination,opts,args["velox_binding"],frozen[source]);target=destination/"microscopy.pptx"
+            companion=source_path("velox_calibration_tiff") if args.get("velox_calibration_tiff") else None
+            if opts!=args["velox_image"] or set(frozen)!=({source,companion} if companion else {source}):raise ValueError("Velox source/request binding changed")
+            report=build(source,destination,opts,args["velox_binding"],frozen[source],
+                         companion=companion,companion_sha=frozen.get(companion));target=destination/"microscopy.pptx"
         elif args.get('bound_scale_edit'):
             from raw_micrograph import revise_bar,revision_request
             if revision_request(manifest.metadata['request_text'])!=args['bound_scale_edit']:

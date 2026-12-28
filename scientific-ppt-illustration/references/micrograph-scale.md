@@ -44,3 +44,5 @@ python scripts/micrograph_scale.py review marked.pptx bars.json
 PPT 内嵌真实栅格，独立原生横向标尺按 X 标定计算，图片外形保留 X/Y 实际比例。无符号 8/16 位样本原值不变；有符号 int16 无损加 32768 写入 PNG16，默认不拉伸对比度。如果需要看清很窄的强度范围，明确给出“显示窗 [-120, 450]”，只对显示图生成 8 位映射。原始 EMD 不变；`measurements.json` 留下数据集、帧号、元数据列、标定、来源与像素指纹、显示窗和截断数量。标尺与文字可分别在 PowerPoint 编辑；手动改动标尺长度后要重新核对物理意义。
 
 版式依据（独立实现，未复制读器代码）：[RosettaSciIO FEI Velox](https://github.com/hyperspy/rosettasciio/blob/ca69d3588af72aaefbac4373204925fbc4239466/rsciio/emd/_emd_velox.py) 与 [openNCEM Velox](https://github.com/ercius/openNCEM/blob/8f4827adb4c3f7965171ac4bb9f1c3881767cb38/ncempy/io/emdVelox.py)，均为 GPLv3 项目。
+
+若 `ImageSize` 大于存储矩阵，不能仅凭像素合并比例或中心偏移推算像距。此时请**明确附上同次采集、同一帧的原厂标定 TIFF 和原始 EMD（两个 `--source`，顺序不限）**。不按文件名自动搜图。仅接受已核实版本的 Ceta 单帧、完整未裁剪的有符号 16 位图像：探测器名和索引、读区、binning、矩阵宽高和方向必须一致；另核对 TIFF 探测器名/索引、带时区的绝对采集时刻及完整未旋转像素，不能用颜色拉伸图或截图。最终两轴标定须与独立的 [FEI Scan.PixelWidth/PixelHeight（米）](https://github.com/hyperspy/rosettasciio/blob/ca69d3588af72aaefbac4373204925fbc4239466/rsciio/tiff/_api.py) 分别吻合，不采用普通显示 DPI、不乘除 binning。收据包含两个输入的哈希、数据集和帧、标定与整图比较依据；这是同采集原厂输出的一致性核对，不是独立计量认证。没有可信的同帧 TIFF 时不生成物理比例尺。

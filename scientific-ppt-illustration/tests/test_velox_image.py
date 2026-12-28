@@ -116,3 +116,118 @@ def test_acquisition_binding_spectral_derivatives_and_per_frame_metadata(tmp_pat
                     raw=b'{"BinaryResult": {}, "BinaryResult": {}}';m[:,0]=0;m[:len(raw),0]=np.frombuffer(raw,"u1")
         dst=tmp_path/f"no-{i}";q=Q2.replace('frame 2','frame 1') if explicit else Q
         assert run_request(q,sources=[p],destination=dst)["status"]=="needs_input" and not dst.exists()
+
+
+def _camera_fixture(path, *, shape=(37,73), fault=None, factor=2, frames=1):
+    import h5py
+    def evidence(md):
+        b=md["BinaryResult"]; rows,cols=shape
+        b.update(AcquisitionUnit="CameraImage",DetectorIndex="7",PixelUnitY="m",
+                 ImageSize={"width":cols*factor,"height":rows*factor})
+        b["PixelSize"]["height"]=str(float(b["PixelSize"]["height"])*1e-9)
+        b["Offset"]={"x":-cols*float(b["PixelSize"]["width"])/2,
+                     "y":-rows*float(b["PixelSize"]["height"])/2}
+        d={"DetectorType":"ImagingDetector","DetectorName":b["Detector"],
+           "ReadOutArea":{"left":0,"top":0,"right":cols,"bottom":rows},
+           "Binning":{"width":str(factor),"height":str(factor)}}
+        md["Detectors"]={"Detector-7":d,"Detector-3":{"DetectorName":"unselected","DetectorType":"ImagingDetector"}}
+        if fault:fault(b,d,md)
+    a=fixture(path,detector="BM-Ceta",shape=shape,alternate=evidence,frames=frames)
+    with h5py.File(path,"a") as f:
+        f["Operations/CameraInputOperation/source"]=[b'{"dataPath":"/Data/Image/one","cameraName":"Ceta"}']
+    return a
+
+
+def _calibrated_tiff(path,plane,*,pitch=(1e-9,3e-9),det='BM-Ceta',index='7',ts='1970-01-01T00:00:01Z',
+                     mode='signed',rotation=1,fei=True):
+    import numpy as np
+    from PIL import TiffImagePlugin
+    plane=plane.astype(np.int32)
+    # Calibration metadata and samples are created independently of the metadata in the candidate EMD.
+    ifd=TiffImagePlugin.ImageFileDirectory_v2()
+    ifd[274]=rotation
+    if fei:
+        ifd[34682]=f"[Scan]\r\nPixelWidth={pitch[0]}\r\nPixelHeight={pitch[1]}\r\n"
+        ifd[34683]=f"<Metadata><Acquisition><AcquisitionStartDateTime>{ts}</AcquisitionStartDateTime></Acquisition><BinaryResult><Detector>{det}</Detector><DetectorIndex>{index}</DetectorIndex></BinaryResult></Metadata>"
+    # Test-only writer supports signed and unsigned TIFF16.
+    import tifffile
+    tags=[(int(k),'s',0,v,False) for k,v in ifd.items() if k!=274]+[(274,'H',1,rotation,False)]
+    arr=(plane+32768).astype(np.uint16) if mode=='biased' else plane.astype(np.int16)
+    tifffile.imwrite(path,arr,photometric='minisblack',metadata=None,extratags=tags,resolution=(25400,25400))
+    return path
+
+
+@pytest.mark.parametrize("shape,factor,encoding",[((37,73),2,'signed'),((41,41),4,'biased')])
+def test_binned_camera_needs_exact_calibrated_original_tiff(tmp_path,shape,factor,encoding):
+    pytest.importorskip("h5py");pytest.importorskip("tifffile")
+    import numpy as np
+    from PIL import Image
+    from pptx import Presentation
+    p=tmp_path/'camera.emd';raw=_camera_fixture(p,shape=shape,factor=factor);t=_calibrated_tiff(tmp_path/'independent.tif',raw[:,:,0],mode=encoding)
+    flags=["--source",str(t),"--source",str(p)]  # roles by type, not filename or attachment order
+    before=sha256(p.read_bytes()).hexdigest();ts=sha256(t.read_bytes()).hexdigest()
+    dst=tmp_path/'out';cli=[sys.executable,str(SCRIPTS/'scientific_ppt.py'),'--request',Q+'，用同一帧原厂标定 TIFF 核对像距','--brief',*flags]
+    spec=json.loads(subprocess.check_output(cli))['source_binding']['parameters']
+    assert spec['full_camera_readout']['declared_image_size_xy']==[shape[1]*factor,shape[0]*factor]
+    assert spec['calibration_tiff']['sha256']==ts and spec['pixel_nm_xy']==pytest.approx([1,3])
+    out=subprocess.run(cli+['--execute','--output',str(dst)],capture_output=True,text=True)
+    assert out.returncode==0,(out.stdout,out.stderr)
+    r=json.loads((dst/'measurements.json').read_text());assert r['source_sha256']==sha256(p.read_bytes()).hexdigest()==before
+    assert r['calibration_tiff']['sha256']==sha256(t.read_bytes()).hexdigest()==ts
+    assert r['full_camera_readout']['readout_ltrb']==[0,0,shape[1],shape[0]]
+    assert r['full_camera_readout']['binning_xy']==[factor,factor] and r['field_nm_xy']==pytest.approx([shape[1],shape[0]*3])
+    pic,bar,label,_=Presentation(dst/'microscopy.pptx').slides[0].shapes
+    assert np.array_equal(np.asarray(Image.open(io.BytesIO(pic.image.blob)),dtype=np.int32)-32768,raw[:,:,0])
+    assert label.text=='12 nm' and bar.width/pic.width*shape[1]==pytest.approx(12,abs=1e-4)
+    assert pic.width/pic.height==pytest.approx(shape[1]/(shape[0]*3),rel=1e-5)
+    bare=run_request(Q,sources=[p],destination=tmp_path/'bare')
+    assert bare['status']=='needs_input' and not (tmp_path/'bare').exists()
+
+
+def test_source_geometry_and_independent_tiff_must_both_agree(tmp_path):
+    h5=pytest.importorskip("h5py");pytest.importorskip("tifffile")
+    import numpy as np
+    cases=[lambda b,d,m:b.update(DetectorIndex=3),lambda b,d,m:m['Detectors']['Detector-3'].update(DetectorName=b['Detector']),
+           lambda b,d,m:d.update(DetectorType='Spectrometer'),lambda b,d,m:d['ReadOutArea'].update(left=1),
+           lambda b,d,m:d['ReadOutArea'].update(bottom=73,right=37),lambda b,d,m:d['Binning'].update(height=3),
+           lambda b,d,m:b['ImageSize'].update(width=73*2+1),lambda b,d,m:d['Binning'].update(width=True),
+           lambda b,d,m:b.pop('Offset'),lambda b,d,m:b['Offset'].update(x=2*float(b['Offset']['x'])),
+           lambda b,d,m:b.update(Transpose=True),lambda b,d,m:b.update(AcquisitionUnit="StemImage")]
+    def refuse(i,p,t):
+        dst=tmp_path/f'no-{i}'
+        state=run_request(Q,sources=[p,t],destination=dst)
+        assert state['status']=='needs_input' and not dst.exists(),(i,state)
+    for i,fn in enumerate(cases):
+        p=tmp_path/f's-{i}.emd';plane=_camera_fixture(p,fault=fn)[:,:,0]
+        t=_calibrated_tiff(tmp_path/f's-{i}.tif',plane);refuse(i,p,t)
+    p=tmp_path/'camera.emd';plane=_camera_fixture(p,shape=(41,41))[:,:,0]
+    for i,kw in enumerate((dict(pitch=(.25e-9,.75e-9)),dict(pitch=(3e-9,1e-9)),dict(fei=False),
+                           dict(ts='1970-01-01T00:00:05Z'),dict(ts='1970-01-01T00:00:01'),
+                           dict(det='Falcon'),dict(index='0'),dict(rotation=6))):
+        t=_calibrated_tiff(tmp_path/f'w-{i}.tif',plane,**kw);refuse('w'+str(i),p,t)
+    for i,a in enumerate((plane.T,plane[::-1],plane[:,:-1],plane+1,plane*2)):
+        t=_calibrated_tiff(tmp_path/f'pix-{i}.tif',a);refuse('pix'+str(i),p,t)
+    t=_calibrated_tiff(tmp_path/'good.tif',plane)
+    with h5.File(p,'a') as f:f['Data/Image/one/Data'].dims[0].label='x'
+    refuse('axis',p,t)
+    p=tmp_path/'version.emd';_camera_fixture(p,shape=(41,41))
+    with h5.File(p,'a') as f:del f['Version'];f['Version']=[b'{"format":"Velox","version":999}']
+    refuse('unknown-version',p,t)
+    p=tmp_path/'wrong-camera.emd';_camera_fixture(p,shape=(41,41))
+    with h5.File(p,'a') as f:
+        rec='Operations/CameraInputOperation/source';del f[rec]
+        f[rec]=[b'{"dataPath":"/Data/Image/one","cameraName":"Falcon"}']
+    refuse('camera-name',p,t)
+
+
+def test_adjusted_offset_cannot_make_sensor_pitch_or_swapped_axes_true(tmp_path):
+    pytest.importorskip("h5py");pytest.importorskip("tifffile")
+    for i,pitches in enumerate(((.25e-9,.75e-9),(3e-9,1e-9))):
+        def self_consistent(b,d,md):
+            b['PixelSize'].update(width=pitches[0],height=pitches[1])
+            b['Offset'].update(x=-73*pitches[0]/2,y=-37*pitches[1]/2)
+        p=tmp_path/f'c{i}.emd';raw=_camera_fixture(p,factor=4,fault=self_consistent)
+        t=_calibrated_tiff(tmp_path/f'c{i}.tif',raw[:,:,0],pitch=(1e-9,3e-9))
+        for j,sources in enumerate(([p],[p,t])):
+            dst=tmp_path/f'no{i}-{j}';r=run_request(Q,sources=sources,destination=dst)
+            assert r['status']=='needs_input' and not dst.exists()

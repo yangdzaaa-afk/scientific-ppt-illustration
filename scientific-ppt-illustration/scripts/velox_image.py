@@ -15,7 +15,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 HELP = ("One original Velox .emd; select dataset /Data/Image/<id>/Data and frame N "
-        "(one-based) when ambiguous; supply a new output directory.")
+        "(one-based) when ambiguous; original same-frame calibrated FEI TIFF only for a binned ImageSize conflict. New output directory.")
 BOUNDARY = ("Real-space image, not an elemental map or spectrum. Independent XY pitches from the selected frame. "
             "Embedded raster with editable horizontal bar and label; no intensity adjustment unless requested. No host.")
 UNITS = {"m": 1e9, "mm": 1e6, "µm": 1e3, "μm": 1e3, "um": 1e3, "nm": 1., "pm": .001, "Å": .1}
@@ -33,7 +33,9 @@ def request(text, *, attached=False):
         return None
     if re.search(r"题注|图注|标题|图例|配色|\b(?:title|legend|caption|word|docx)\b|正文|手稿",text,re.I):
         return None
-    base = re.sub(PATH, " ", text)
+    witness=r"(?:使用|用|以)?(?:同一?帧|同次采集)的?(?:原厂|FEI)?\s*标定?\s*TIFF?\s*(?:核对|校验|验证|校准)(?:像距|标定)?|(?:verify|check)\s+(?:calibration\s+)?(?:with|against)\s+(?:the\s+)?(?:same[- ]frame|matching)\s+(?:calibrated\s+)?(?:FEI\s+)?TIFF?\b"
+    requires_tiff=bool(re.search(witness,text,re.I))
+    base = re.sub(PATH, " ", re.sub(witness," ",text,flags=re.I))
     paths = re.findall(PATH,text)
     # Bind only named full dataset paths, never an informal group number silently.
     frames = re.findall(r"(?:\bframe\s*[:=#]?\s*(-?\d+)\b|第\s*(-?\d+)\s*帧)",base,re.I)
@@ -70,7 +72,7 @@ def request(text, *, attached=False):
         return {"issue": "Only one selected raster frame and a horizontal bar are supported. "+HELP}
     unit = found[0][1] if found else None
     if unit not in UNITS and found: return {"issue":"Use a supported explicit length unit"}
-    return {"group":paths[0] if paths else None,"frame":int(next(filter(None,frames[0]))) if frames else None,
+    return {**({"requires_tiff":True} if requires_tiff else {}),"group":paths[0] if paths else None,"frame":int(next(filter(None,frames[0]))) if frames else None,
             "bar":float(found[0][0]) if found else None,"unit":unit,"window":list(map(int,window[0])) if window else None}
 
 
@@ -123,13 +125,6 @@ def _raw_image_origin(f, g, b, h, mixed):
     unit=b.get("AcquisitionUnit","")
     if unit not in ("", "Image", "CameraImage", "StemImage", "STEMImage") or b.get("CompositionType","") not in ("",None):
         raise ValueError("Derived or non-image acquisition; refusing original-image export")
-    if "ImageSize" in b:
-        size=b["ImageSize"]
-        def positive_int(x):
-            if isinstance(x,bool) or not re.fullmatch(r"[1-9][0-9]*",str(x)):raise ValueError("Invalid declared ImageSize")
-            return int(x)
-        if not isinstance(size,dict) or (positive_int(size.get("height")),positive_int(size.get("width")))!=g["Data"].shape[:2]:
-            raise ValueError("Declared instrument ImageSize does not match this raster; its calibrated extent is not verified")
     if "Operations" not in f:
         if mixed or unit not in ("Image","CameraImage","StemImage","STEMImage"):
             raise ValueError("No unambiguous real-space raw acquisition identity for this image")
@@ -146,6 +141,73 @@ def _raw_image_origin(f, g, b, h, mixed):
             if _json(record[0]).get("dataPath")==g.name:hits.append(record.name)
     if len(hits)!=1:raise ValueError("Selected dataset is not uniquely bound to a camera/STEM input operation")
     return hits[0]
+
+
+def _integer(value, *, zero=False):
+    if type(value) not in (int,str) or not re.fullmatch(r"(?:0|[1-9][0-9]{0,8})",str(value)):
+        raise ValueError("Invalid integer in camera ImageSize/readout")
+    n=int(value)
+    if not zero and n==0:raise ValueError("Invalid zero camera ImageSize/binning")
+    return n
+
+
+def _extent(data, metadata, origin):
+    """Never infer pitch from ImageSize; corroborate a full binned camera frame."""
+    b=metadata["BinaryResult"]
+    if "ImageSize" not in b:return {}
+    size=b["ImageSize"]
+    if not isinstance(size,dict):raise ValueError("Invalid declared ImageSize")
+    full=tuple(_integer(size.get(k)) for k in ("width","height"))
+    stored=(data.shape[1],data.shape[0])  # Velox HDF5: y, x, frame; never transpose.
+    if full==stored:return {}
+    issue=("Declared ImageSize differs from the stored raster, without complete full-camera readout evidence. "
+           "Verify the same frame in a calibrated native export; do not infer a binning multiplier.")
+    if (not origin.startswith("/Operations/CameraInputOperation/") and origin!="BinaryResult.AcquisitionUnit: CameraImage") or (
+        b.get("AcquisitionUnit") not in ("Image","CameraImage") or data.dtype.kind!="i" or data.dtype.itemsize!=2
+        or not re.fullmatch(r"(?:BM[-_ ])?Ceta(?:[-_ ]?\d+[A-Za-z]?)?",b["Detector"],re.I)
+        or b.get("PixelUnitX")!="m" or b.get("PixelUnitY")!="m"):
+        raise ValueError(issue)
+    # Both the name and the index must resolve to the very same detector.
+    index=_integer(b.get("DetectorIndex"),zero=True)
+    detectors=metadata.get("Detectors")
+    key="Detector-"+str(index)
+    if not isinstance(detectors,dict) or len(detectors)>96:raise ValueError(issue)
+    matches=[k for k,d in detectors.items() if isinstance(d,dict) and d.get("DetectorName")==b["Detector"]]
+    if matches!=[key]:raise ValueError(issue)
+    if origin.startswith("/Operations/"):
+        op=_json(data.file[origin][0])
+        camera_name=re.sub(r"^BM[-_ ]","",b["Detector"],flags=re.I)
+        if not isinstance(op.get("cameraName"),str) or op["cameraName"].casefold()!=camera_name.casefold():
+            raise ValueError(issue)
+    d=detectors[key];area=d.get("ReadOutArea");binning=d.get("Binning")
+    if d.get("DetectorType")!="ImagingDetector" or not isinstance(area,dict) or not isinstance(binning,dict):
+        raise ValueError(issue)
+    rectangle=tuple(_integer(area.get(k),zero=True) for k in ("left","top","right","bottom"))
+    bx,by=(_integer(binning.get(k)) for k in ("width","height"))
+    if (rectangle!=(0,0,*stored) or bx!=by or not 2<=bx<=16
+            or full!=(stored[0]*bx,stored[1]*by)):
+        raise ValueError(issue)
+    # A software crop, transposition, or borrowed detector calibration can also
+    # yield integer size ratios. Only accept the unrotated full readout and the
+    # centered physical field declared by this frame (never compute pitch from it).
+    for i,expected in enumerate(({"","y","row","rows"},{"","x","column","columns"},{"","frame","frames","time"})):
+        if data.dims[i].label.strip().casefold() not in expected:raise ValueError(issue)
+    for obj in (b,d):
+        for k in ("Rotation","ImageRotation","Rotate","FlipX","FlipY","Transpose"):
+            if k in obj and str(obj[k]).casefold() not in ("0","0.0","false"):raise ValueError(issue)
+    offsets=b.get("Offset")
+    if not isinstance(offsets,dict):raise ValueError(issue)
+    for dim,axis,n in zip(("width","height"),("x","y"),stored,strict=True):
+        off=offsets.get(axis);step=b["PixelSize"].get(dim)
+        if type(off) not in (str,int,float) or type(step) not in (str,int,float):raise ValueError(issue)
+        try:w=-2*float(off);expected=n*float(step)
+        except (ValueError,OverflowError):raise ValueError(issue) from None
+        if not (0<w<math.inf and 0<expected<math.inf and math.isclose(w,expected,rel_tol=1e-5,abs_tol=0)):
+            raise ValueError(issue)
+    return {"full_camera_readout":{"declared_image_size_xy":list(full),"readout_ltrb":list(rectangle),
+            "binning_xy":[bx,by],"detector_definition":"Detectors/"+key,"physical_extent_check":
+            "centered full field agrees with stored width/height times BinaryResult.PixelSize; not used to derive pitch",
+            "pitch_basis":"BinaryResult.PixelSize per stored pixel; no binning multiplier, transpose or resampling"}}
 
 
 def _choose(f,spec,h):
@@ -201,20 +263,34 @@ def _choose(f,spec,h):
     import numpy as np
     lim=np.iinfo(data.dtype)
     if window and not lim.min<=window[0]<window[1]<=lim.max:raise ValueError("Display window must increase within the source dtype range")
-    return data,{"acquisition_evidence":origin,"detector":det,"dataset_path":data.name,"dataset_shape_yxf":list(data.shape),"source_dtype":data.dtype.str,
+    return data,metadata,{**_extent(data,metadata,origin),"acquisition_evidence":origin,"detector":det,"dataset_path":data.name,"dataset_shape_yxf":list(data.shape),"source_dtype":data.dtype.str,
         "frame_one_based":fr,"frame_index_zero_based":fr-1,"metadata_path":md.name,"metadata_column_zero_based":fr-1,
         "metadata_json_sha256":sha256(raw.rstrip(b'\0')).hexdigest(),"calibration_fields":"BinaryResult.PixelSize.width/height; BinaryResult.PixelUnitX/Y",
         "source_pixel_size_xy":[b["PixelSize"]["width"],b["PixelSize"]["height"]],"source_pixel_unit_xy":[b["PixelUnitX"],b["PixelUnitY"]],
         "pixel_nm_xy":[dx,dy],"field_nm_xy":[nx,ny],"bar_nm":nm,"bar_label":f"{n:.12g} {unit}","display_window":window}
 
 
-def inspect(src,spec,pixels=False):
+def inspect(src,spec,pixels=False,*,companion=None):
     h=_reader()
     try:
+        if spec.get("requires_tiff") and companion is None:
+            from velox_calibration_tiff import HELP as tiff_help
+            raise ValueError(tiff_help)
         if Path(src).suffix.lower()!=".emd":raise ValueError(HELP)
         with h.File(src,'r') as f:
-            d,plan=_choose(f,spec,h)
-            return plan,(d[:,:,plan["frame_index_zero_based"]] if pixels else None)
+            d,md,plan=_choose(f,spec,h)
+            binned="full_camera_readout" in plan
+            if not binned and companion is not None:raise ValueError("A second TIFF is only used for a full-camera ImageSize conflict; no extra source ignored")
+            if binned:
+                from velox_calibration_tiff import HELP as tiff_help, verify
+                if companion is None:raise ValueError(tiff_help)
+                if str(_json(f['Version'][0]).get("version")) not in ("6","7","8","9","10","11"):
+                    raise ValueError("Unsupported Velox version for a binned acquisition")
+                if d.shape[2]!=1:raise ValueError("The calibrated TIFF path requires a single acquisition frame, not an image stack")
+            arr=d[:,:,plan["frame_index_zero_based"]] if pixels or binned else None
+            if binned:
+                plan["calibration_tiff"]=verify(companion,arr,md,plan["pixel_nm_xy"])
+            return plan,(arr if pixels else None)
     except (OSError,UnicodeError,KeyError,TypeError,RuntimeError,RecursionError,OverflowError,AttributeError) as e:
         raise ValueError("Cannot verify local Velox image, frame and metadata: "+str(e)) from e
 
@@ -238,7 +314,7 @@ def _raster(arr,plan):
     return buf.getvalue(),desc,clipped
 
 
-def build(src,dst,spec,plan,expected_sha):
+def build(src,dst,spec,plan,expected_sha,*,companion=None,companion_sha=None):
     from cli_runtime import publish_new_directory
     from pptx_primitives import Canvas,U
     from pptx import Presentation
@@ -247,7 +323,9 @@ def build(src,dst,spec,plan,expected_sha):
 
     src,dst=Path(src),Path(dst)
     if dst.exists() or dst.is_symlink() or _digest(src)!=expected_sha:raise ValueError("Input changed or destination already exists")
-    current,arr=inspect(src,spec,True)
+    if companion is not None and (companion_sha!=plan.get("calibration_tiff",{}).get("sha256") or _digest(Path(companion))!=companion_sha):
+        raise ValueError("Calibration TIFF binding changed")
+    current,arr=inspect(src,spec,True,companion=companion)
     if current!=plan:raise ValueError("Selected image or calibration changed")
     png,desc,clips=_raster(arr,plan)
     nx,ny=plan["field_nm_xy"];factor=min(704/nx,452/ny);w,h=nx*factor,ny*factor
@@ -270,6 +348,6 @@ def build(src,dst,spec,plan,expected_sha):
                 "display_png_sha256":sha256(png).hexdigest(),"display_mapping":desc,"pixels_clipped_low_high":clips,
                 "picture_width_height_emu":[p.width,p.height],"bar_width_emu":bar.width,"host_validation":"not_run","delivery_mode":"Hybrid"}
         (stage/"measurements.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),"utf8")
-        if _digest(src)!=expected_sha:raise ValueError("EMD source changed during output")
+        if _digest(src)!=expected_sha or (companion is not None and _digest(Path(companion))!=companion_sha):raise ValueError("EMD source or calibration TIFF changed during output")
         publish_new_directory(stage,dst)
     return report

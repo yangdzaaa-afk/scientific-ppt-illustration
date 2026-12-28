@@ -882,7 +882,11 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             routed=route("显微图比例尺")
             routed.update(query=request,source_context="velox_calibrated_image")
             reference_inspection=None
-            if len(source_paths)!=1 or repeated_attachments or source_paths[0].suffix.lower()!=".emd":source_role_issue=velox_help
+            emd_paths=[p for p in source_paths if p.suffix.lower()==".emd"]
+            tif_paths=[p for p in source_paths if p.suffix.lower() in {".tif",".tiff"}]
+            if repeated_attachments or len(emd_paths)!=1 or len(tif_paths)>1 or len(source_paths)!=1+len(tif_paths):
+                source_role_issue=velox_help
+            else:source_paths=emd_paths+tif_paths
     raw_micro=None;raw_scale_edit=None
     if not pending_chain and len(source_paths)==1 and source_paths[0].suffix.lower()=='.pptx':
         from raw_micrograph import revision_request
@@ -891,7 +895,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             raw_scale_edit={"issue":str(error)};source_role_issue=str(error)
         if raw_scale_edit:
             routed=route("显微图比例尺");routed['query']=request;routed['source_context']='bound_micrograph_edit'
-    if not pending_chain and source_paths and source_paths[0].suffix.lower() in {'.tif','.tiff','.png','.jpg','.jpeg'}:
+    if velox is None and not pending_chain and source_paths and source_paths[0].suffix.lower() in {'.tif','.tiff','.png','.jpg','.jpeg'}:
         from raw_micrograph import raw_plan,raw_intent
         if raw_intent(request,source_paths[0]):
             routed=route("显微图比例尺")
@@ -1088,10 +1092,11 @@ def _source_args(plan):
         opts=plan["velox_image"]
         if issue:=plan.get("source_role_issue") or opts.get("issue"):
             return {"source_role_issue":issue,"velox_image":opts}
-        if len(paths)!=1:return {"source_role_issue":HELP,"velox_image":opts}
-        try: image,_=inspect(paths[0],opts)
+        if len(paths) not in (1,2):return {"source_role_issue":HELP,"velox_image":opts}
+        extra={"velox_calibration_tiff":paths[1]} if len(paths)==2 else {}
+        try: image,_=inspect(paths[0],opts,companion=extra.get("velox_calibration_tiff"))
         except (ValueError,OSError) as e:return {"source_role_issue":str(e),"velox_image":opts}
-        return {"source":paths[0],"velox_image":opts,"velox_binding":image}
+        return {"source":paths[0],"velox_image":opts,"velox_binding":image,**extra}
     if route_id == "xrd_candidate_report":
         from xrd_readonly import requested, HELP
         spec = requested(request) or {"issue":HELP}
