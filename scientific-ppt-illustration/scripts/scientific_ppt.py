@@ -900,10 +900,20 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                                  missing_inputs=[source_role_issue] if source_role_issue else ["new output directory"])
     if routed["route"]=="xrd_candidate_report" and (len(source_paths)>1 or repeated_attachments):
         source_role_issue="Exactly one original XRD scan is required, attached once; no substitution of a spec, second series or project."
+    vamas = None
+    if not pending_chain and (any(p.suffix.lower()==".vms" for p in source_paths) or "vamas_xps" in routed.get("matched_triggers",())):
+        from vamas_xps import request as vamas_request
+        vamas=vamas_request(request,attached=any(p.suffix.lower()==".vms" for p in source_paths))
+        if vamas is not None and "vamas_xps" not in routed.get("matched_triggers",()):
+            routed=route("列出 VAMAS XPS 谱块和通道")
+            routed.update(query=request,source_context="attached_vamas_xps")
     analysis_jobs = condition_mean = current_time_charge = None
     if routed["route"] == "analysis_jobs_prepare" and not pending_chain:
         from analysis_handoff import check_modes, inputs, intent, requested_mode
-        if "current_time_charge" in routed.get("matched_triggers",()):
+        if vamas is not None:
+            if len(source_paths)!=1 or repeated_attachments:
+                source_role_issue="Attach exactly one original VAMAS .vms file once"
+        elif "current_time_charge" in routed.get("matched_triggers",()):
             from current_time_charge import request as charge_request,source as charge_source,HELP as charge_help
             current_time_charge=charge_request(request) or {"issue":charge_help}
             if current_time_charge.get("issue"):source_role_issue=current_time_charge["issue"]
@@ -993,6 +1003,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             "executor":"figure_print.print_figures","delivery_boundary":"Whole pages from the original PPTX. No new desktop PowerPoint render on Linux; no alternate renderer substituted."}}
            if saved_print is not None else {}),
         **({"analysis_jobs":analysis_jobs} if analysis_jobs else {}),
+        **({"vamas_xps":vamas} if vamas is not None else {}),
         **({"current_time_charge":current_time_charge} if current_time_charge is not None else {}),
         **({"condition_mean":condition_mean} if condition_mean is not None else {}),
         **({"vtk_profile_request":vtk_profile} if vtk_profile is not None else {}),
@@ -1185,7 +1196,17 @@ def _source_args(plan):
         except ValueError as exc:
             return {"source_role_issue":str(exc)}
     if route_id == "analysis_jobs_prepare":
-        if "current_time_charge" in plan:args["current_time_charge"]=plan["current_time_charge"]
+        if "vamas_xps" in plan:
+            from vamas_xps import bind
+            args["vamas_xps"]=plan["vamas_xps"]
+            if paths and not plan.get("source_role_issue"):
+                try:
+                    args["vamas_inventory"],issue=bind(paths[0],plan["vamas_xps"])
+                    if args["vamas_inventory"] and args["vamas_inventory"]["source_sha256"]!=plan["workflow"]["artifacts"]["source_1"]["sha256"]:
+                        issue="VAMAS source changed during preflight"
+                    if issue:args["source_role_issue"]=issue
+                except (OSError,ValueError) as error:args["source_role_issue"]=str(error)
+        elif "current_time_charge" in plan:args["current_time_charge"]=plan["current_time_charge"]
         elif "condition_mean" in plan:args["condition_mean"]=plan["condition_mean"]
         else:args.update(analysis_jobs=plan.get("analysis_jobs",{}))
         if plan.get("source_role_issue"):
@@ -1605,6 +1626,16 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
                                     "executor":"word_line_start.apply","parameters":args.get("line_origin",{}),"boundary":HELP}
             plan["route"]["support"].update(required_inputs=[HELP],missing_inputs=[issue] if issue else [])
             return
+    if "vamas_xps" in plan:
+        from vamas_xps import HELP, BOUNDARY, summary
+        bound=_source_args(plan) if args is None else args
+        issue=bound.get("source_role_issue");info=bound.get("vamas_inventory",{})
+        plan["source_binding"]={"mode":"vamas_xps","executor":"vamas_xps.run",
+            "state":"needs_input" if issue else "bound_not_executed","input_issue":issue,
+            "parameters":summary(info),"source_sha256":info.get("source_sha256"),"delivery_boundary":BOUNDARY}
+        plan["route"]["support"].update(required_inputs=[HELP],missing_inputs=[issue] if issue else [],
+            host_boundary=BOUNDARY,produces=["block/channel inventory"] if plan["vamas_xps"].get("delivery")=="inventory" else ["native XY PPT and exact selected CSV with physical record mapping"])
+        return
     if rows:=plan.get("reaction_rows"):
         plan["source_binding"]={"mode":"declared_molecular_reaction_rows","state":"bound_not_executed",
                                 "executor":"organic_synthesis.build → organic_arrows.render_mechanism","parameters":rows}
@@ -1993,6 +2024,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_grouping") or plan.get("native_layer_order") or plan.get("native_mesh_edge") or plan.get("native_chart_line")) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A scoped native edit cannot include other operations, assembly, renderer or host authorization"
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if "vamas_xps" in plan and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="VAMAS inventory/plot does not authorize host, external edits or extra rendering"
         operations,assemble,renderer,allow_host=None,False,None,False
     if ("current_time_charge" in plan or "condition_mean" in plan) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A source-bound arithmetic request cannot include host, edit, render or assembly flags" if "current_time_charge" in plan else "An exact conditional mean cannot include host, edit, render or assembly flags"
@@ -2587,7 +2621,7 @@ def _cli_request(parser, args):
         from quantity_ref_review import requested as manifest_pair_request
         routed = None if args.source or _group_pigment_request(args.request) or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or refresh_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         # The data-only receipt must not promise the generic plot-request bundle, even without the jobs file.
-        if routed and {"ordered_xrd_offset_csv","condition_mean","current_time_charge"}.intersection(routed.get("matched_triggers",())):routed=None
+        if routed and {"ordered_xrd_offset_csv","condition_mean","current_time_charge","vamas_xps"}.intersection(routed.get("matched_triggers",())):routed=None
         from journal_document_roles import lint_roles
         single_lint=bool(routed and routed["route"]=="manuscript_lint" and lint_roles(args.request) in {"main","si","conflict"})
         source_plan = None
