@@ -17,7 +17,7 @@ _FIGURE = re.compile(r"\b(?:fig(?:ure)?|scheme|table)\s*([S]?\d+[A-Za-z]?|[A-Z])
 _PANEL = re.compile(r"(?:\(([a-z])\)|\b([a-z])[.)])", re.I)
 _ROLE_RULES = (
     ("design", ("design", "schematic", "strategy", "构筑", "设计")),
-    ("structure", ("tem", "sem", "stem", "haadf", "morphology", "结构", "形貌")),
+    ("structure", ("morphology", "结构", "形貌")),
     ("characterization", ("xrd", "xps", "xas", "xanes", "exafs", "raman", "ftir", "表征", "配位", "价态")),
     ("performance", ("activity", "yield", "selectivity", "faradaic", "performance", "产率", "选择性", "性能")),
     ("theory", ("dft", "dos", "pdos", "cohp", "neb", "计算", "理论", "自由能")),
@@ -25,6 +25,35 @@ _ROLE_RULES = (
     ("control", ("control", "blank", "对照", "空白")),
     ("mechanism", ("mechanism", "pathway", "intermediate", "机理", "中间体", "反应路径")),
     ("summary", ("conclusion", "summary", "概括", "总结")),
+)
+
+# ASCII lexical boundaries retain techniques next to Chinese characters and
+# hyphenated modifiers, without extracting "TEM" from ordinary English words.
+_MICROSCOPY = re.compile(r"(?<![A-Za-z0-9])(HR(?:S?TEM)|FESEM|ESEM|S?TEM|SEM|HAADF)s?(?![A-Za-z0-9])", re.I)
+_ERROR = r"(?:standard\s+error(?:\s+of\s+(?:the\s+)?mean)?|(?:均值|平均值)?标准误(?:差)?)"
+
+def _microscopy(text):
+    for m in _MICROSCOPY.finditer(text):
+        token = m.group(1)
+        left, right = text[max(0, m.start()-55):m.start()], text[m.end():m.end()+55]
+        if token.lower() == "sem" and (re.search(r"(?:±|\+\s*/\s*[-−]|"+_ERROR+r")\s*[（(]?\s*$", left, re.I)
+                or re.match(r"\s*[（(:：=]\s*"+_ERROR, right, re.I)):
+            continue  # explicit statistical meaning; do not treat every SEM as microscopy
+        if token.lower() == "stem":
+            if re.match(r"[ -]+(?:cells?\b|educat\w*\b)", right, re.I):
+                continue
+            if token != "STEM" and not (re.search(r"电镜|显微", left[-8:])
+                    or re.match(r"\s*(?:[-–/]\s*(?:EDS|EELS)|images?\b|micrographs?\b|图|成像)", right, re.I)):
+                continue  # ordinary English stem; an explicit microscopy context overrides casing
+        return True
+    return False
+
+# Suppress a scoped author/license label, not a sample called CC0 elsewhere.
+_LICENSE = re.compile(
+    r"(?:\bSPDX-License-Identifier|\bCreative Commons|\blicen[cs](?:ed\s+under|e)|许可(?:证)?|授权)\s*[:：]?\s*"
+    r"CC0(?:[- ]1\.0)?(?![A-Za-z0-9])"
+    r"|(?:^|(?<=[|;；:：]))\s*CC0[- ]1\.0(?:\s+Universal)?(?=\s*(?:[|;；。.\n]|$|(?:许可|授权|licen[cs]e)))",
+    re.I,
 )
 
 
@@ -64,14 +93,14 @@ def _ppt_text(path):
 
 def _entities(text):
     found = {}
-    for item in mentions(text):
+    for item in mentions(_LICENSE.sub(" ", text)):
         found.setdefault(item["id"], []).append(item["text"])
     return found
 
 
 def _roles(text):
     source = text.casefold()
-    return [role for role, terms in _ROLE_RULES if any(term in source for term in terms)]
+    return [role for role, terms in _ROLE_RULES if any(term in source for term in terms) or (role == "structure" and _microscopy(text))]
 
 
 def _palette_decisions(role_names, entities):
