@@ -154,3 +154,25 @@ def test_no_source_brief_guides_the_actual_inline_cli(tmp_path):
     result = cli(q, out)
     assert result['graph'] == bound['graph'] and result['visual_validation'] == 'not_run'
     inspect(out, [('登记批号', '称重', None), ('称重', '复核数据', None)])
+
+def test_model_graph_brief_requests_topology_without_inventing_steps(tmp_path):
+    q = "请画一张可编辑的模型架构图，区分冻结层和训练层"
+    result = subprocess.run([sys.executable, str(ROOT/"scripts/scientific_ppt.py"),
+                             "--brief", "--request", q], cwd=tmp_path, check=True, capture_output=True)
+    brief = json.loads(result.stdout)
+    assert brief["route"] == "scene_compile" and brief["scene_type"] == "process_graph"
+    assert "Scene IR JSON" in brief["missing_inputs"] and "candidates" not in brief
+    assert "references/scientific-process-graph.md" in brief["documents"]
+    assert run_request(q, destination=tmp_path/"unbound.pptx")["status"] == "needs_input"
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("text", [
+    "按参考图原样复刻模型架构图", "请画一张与原图一致的科研流程图",
+    "请检查已有流程图的分支", "画流程图时不要修改已有的模型架构图",
+    "把附件里的流程图去 AI 味", "请绘制网络架构图并导出 PDF",
+    "画一张科研流程图并在 Word 中替换图片", "请画一张球棍模型，参考流程图",
+])
+def test_process_planning_does_not_claim_edits_or_review(text):
+    from task_router import route
+    assert "scientific_process_graph" not in route(text).get("matched_triggers", ())

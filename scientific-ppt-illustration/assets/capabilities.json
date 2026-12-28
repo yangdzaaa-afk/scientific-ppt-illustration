@@ -2283,7 +2283,7 @@
       "name": "科研语义关系",
       "category": "science",
       "description": "对作者明确给定的科学节点、端口、边类型、条件归属和完整保护墨迹，规划有界过程图、标签与C1箭头；同一科学源可有不同页面实例。",
-      "trigger": "任务需要科研语义关系时按本条定位实现与限制。",
+      "trigger": "科研流程图、模型架构图、模型框架图、流程图去 AI 味、分支汇合和回流条件。",
       "native_support": "algorithm-or-workflow",
       "implementation_status": "partial",
       "implementation": [

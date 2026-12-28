@@ -1819,6 +1819,20 @@ def _route_uncached(text: str, read_records) -> dict:
             advice.update(primary="scripts/method_flow.py", documents=["references/scientific-process-graph.md"], capability_ids=["C043"])
             return assess_route(_advice(text, [advice], constraints, matches,
                                 "仅按声明的步骤、连接方向和条件输出原生流程图，不推断关系。"), text)
+    # Keep declared arrow chains above this planning fallback. Do not turn
+    # an edit, review or reference request into a new scene.
+    if ("scene_compile" not in blocked
+            and re.match(r"^\s*(?:请)?(?:帮我)?(?:新画|画|绘制|新建|生成|设计|制作|编译)"
+                         r"[^。！？；\n]{0,40}(?:流程图|模型架构图|模型框架图|网络架构图|科研架构图)", text)
+            and not re.search(r"按照原|照着|仿照|照图|原样|复刻|复原|还原|重绘|重画|参考|附件|已有|现有|这张|原图|修改|改色|替换|重设计|重做|编辑原|"
+                              r"不要画|无需|不画|别画|禁止|仅|只读|审阅|审查|检查|核查|导出|动画|Word|Origin|Excel|"
+                              r"\.(?:pptx?|png|jpe?g|svg|pdf)\b", text, re.I)):
+        item = next(row for row in ROUTES if row["route"] == "scene_compile")
+        advice = _route_summary(item, ["scientific_process_graph"], 8100)
+        advice["documents"] = ["references/scientific-process-graph.md", "references/scene-compiler.md"]
+        advice["capability_ids"] = ["C043", *advice["capability_ids"]]
+        return assess_route(_advice(text, [advice], constraints, matches,
+            "先核实输入、分支、变化和汇合，按已知关系编排 process_graph。导出后复核主线、公式与分支颜色。"), text)
     if "scene_compile" not in blocked and re.search(r"材质样块|材质样片",text):
         from native_material_swatch import requested
         if requested(text) is not None:

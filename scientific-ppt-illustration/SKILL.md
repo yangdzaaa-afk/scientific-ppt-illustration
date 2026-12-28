@@ -37,6 +37,7 @@ python scripts/scientific_ppt.py --brief --request "按这张参考图原样重�
 
 | 当前任务 | 先读或执行 |
 | --- | --- |
+| 新绘科研流程图、模型架构图或重设计去 AI 味 | [流程图表达与审图](references/scientific-process-graph.md)。先核对主线、分支与变化，用结构表达已知关系。忠实复刻保留原图风格。 |
 | 按 PNG/JPEG 复刻，或改已有参考稿 | [参考图重建](references/figure-reconstruction.md)。先看源指纹、像素候选和能力交接；复杂图由 Agent 审图并给出源绑定语义计划。只有受支持的精确扁平形状才可直接还原。不能把整张位图贴入 PPT 冒充原生重建。 |
 | 科研三维、晶格、颗粒、机理和遮挡 | [参考图/材质/迭代验收](references/agent-reference-workflows.md)、[投影表面](references/projected-surface.md)、[真正的体数据](references/volume-geometry.md)。有 CIF/坐标/Cube 才宣称真实结构；化学编辑与外观照图分开，见[有机合成](references/organic-synthesis.md)。 |
 | 已保存 PPT 局部改稿 | 页、对象、修改均明确，先直接执行上面的简报命令。仅缺 operations、源 Scene 标签或需按父组绑定，看[定点修改短卡](references/local-edit-quick.md)；复杂材质、面板重排、图表数据按[详册](references/local-editing.md)的小节标题选读，不必通读。仅要印刷才看[整页导出](references/figure-print.md)。 |

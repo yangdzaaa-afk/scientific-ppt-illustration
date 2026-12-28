@@ -2607,6 +2607,11 @@ def _cli_request(parser, args):
             "candidates": [{k: row[k] for k in ("id", "entry", "doc", "command") if k in row}
                            for row in routed["matches"][:args.limit]],
         }
+        if "scientific_process_graph" in routed.get("matched_triggers", ()):
+            # An unrelated reference-image candidate cannot supply graph topology.
+            brief.pop("candidates", None)
+            brief.update(entry="scripts/scientific_ppt.py", scene_type="process_graph",
+                         planning="先确认节点、端口、连线方向和条件，再编排 Scene IR。未知关系不补画。")
         if "pptx_object_inventory" in routed.get("matched_triggers",()):
             # This read-only operation already has an exact entry. Generic drawing
             # primitives from the catalog search aren't alternate inventory commands.
