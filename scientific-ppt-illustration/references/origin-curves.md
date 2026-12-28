@@ -42,6 +42,8 @@
 
 对数轴要求数据及误差下界为正。显式 x_scale、y_scale 取 linear 或 log10。tick_direction 取 in、out、both 或 none，minor_ticks 控制次刻度。max_ticks 控制线性坐标候选主刻度间隔，验收时检查实际显示。
 
+**已备好 Bode 幅值表并只要一个 OPJU**：可说“用 Origin 绘制 Bode 幅值图，输出原生 OPJU”，只附单面板 figures JSON。沿用 `technique: Bode magnitude`、`x_unit: frequencyValues`、`y_unit: ohm`；在 `curves` 中按名选择同目录 CSV/TSV 的实际 Hz 与总阻抗模值 Ω 列，并给出相符的两个轴标题，例如 `Frequency (Hz)`、`|Z| (Ω)`。预检显示列、点数、源哈希和真正轴型；有 Windows Origin 授权后才写新 OPJU。此短路径不从有符号的虚部算模、不将对数列再次取对数，也不兼做相位、拟合、PPT 或 OLE。
+
 ## 图例与样式
 
 新建专业图和独立 XY 曲线默认用原生图例，在重排图框后重新定位。临时隐藏图例，按实际渲染的曲线、符号、误差棒和图例尺寸搜索低遮挡区域。仅用于普通浅底图，索引 legend_check 为 review 或 oversize 时需检查，clear 仅代表候选框内未测到深色墨迹。单系列占位名 Y 默认隐藏。legend 可设 preserve、auto 或 hide。现有模板默认保留图例。文字裁切、浅色曲线、复杂底纹仍需核对。

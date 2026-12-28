@@ -6,6 +6,7 @@ import json
 
 
 def source_mode(plan):
+    if plan["route"].get("source_context")=="reviewed_bode_magnitude":return "reviewed_bode_magnitude"
     if plan.get("word_placed_type"):return "word_placed_type"
     if plan.get("word_pdf_figure"):return "word_pdf_figure"
     if plan.get("pdf_image_review"):return "pdf_image_review"
@@ -92,6 +93,7 @@ def source_mode(plan):
 
 # Output wording and display names, not a second set of executable validators.
 _DESCRIPTIONS = {
+    "reviewed_bode_magnitude": ("origin_figures.build","new .opju",["one figures JSON, one named positive frequency (Hz) and prepared |Z| (Ω) CSV/TSV trace","licensed Windows Origin for native OPJU"]),
     "origin_polarization": ("origin_figures.build","new .opju or new output directory",["one explicit figures JSON with local LSV/CV tables, or one declared two-column CV/LSV table","matching measured units, reference and current/area basis","private licensed Windows Origin"]),
     "native_material_swatch": ("material_compiler.emit_material","new .pptx or output directory",["one named standalone swatch shape, recipe and base colour; no file required"]),
     "authored_native_scene": ("scene_delivery.compile_scene_ir","new .pptx or output directory",["one authored Scene IR JSON with page and native objects"]),
@@ -179,6 +181,13 @@ def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False)
             receipt["delivery_boundary"] = "Read-only candidate evidence, not confirmed identity or a written graph. Unsupported source types are reported as skipped; no Office or Origin host."
             parameters["sources"] = [{"name":Path(path).name, "sha256":plan["workflow"]["artifacts"]["source_"+str(i)]["sha256"]}
                                      for i,path in enumerate(plan["sources"],1)]
+        elif mode=="reviewed_bode_magnitude":
+            from origin_bode_source import BOUNDARY
+            receipt["delivery_boundary"]=BOUNDARY
+            if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
+            elif args.get("bode_binding"):
+                parameters=args["bode_binding"]
+                receipt["source_sha256"]=parameters["source_sha256"]
         elif mode=="origin_polarization":
             from polarization_sources import BOUNDARY
             receipt["delivery_boundary"]=BOUNDARY

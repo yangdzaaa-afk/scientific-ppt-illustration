@@ -482,6 +482,20 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     contact_policy = None
     reference_inspection = None
     source_role_issue = svg_issue or (new_route or {}).get("issue") or field_refresh_issue or (saved_print.get("issue") if saved_print else None)
+    bode=None
+    if (not chain and not pending_chain and not source_role_issue and len(source_paths)==1 and source_paths[0].suffix.lower()=='.json'
+            and ('bode' in request.lower() or '波特' in request)):
+        from origin_bode_source import request as bode_request,bind as bode_bind
+        if bode_request(request):
+            # Reuse the generic native curve action, not a CV/EIS-fitting example.
+            routed=route("Origin 曲线")
+            routed.update(query=request,source_context="reviewed_bode_magnitude",matched_triggers=["reviewed_bode_magnitude"],
+                          documents=["references/origin-curves.md"])
+            try:
+                if repeated_attachments:raise ValueError("Attach the one Bode configuration once")
+                table_path,bode=bode_bind(source_paths[0])
+                source_paths.append(table_path)
+            except (OSError,ValueError,TypeError,KeyError) as exc:source_role_issue=str(exc)
     if (not chain and not pending_chain and not source_role_issue and source_paths and
             routed["route"] in {"scientific_ppt_illustration","scientific_data_plot","origin_curve_analysis"} and
             re.search(r"Origin|OPJU",request,re.I)):
@@ -1040,6 +1054,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"saved_figure_print":saved_print, "source_binding":{"mode":"saved_figure_print",
             "executor":"figure_print.print_figures","delivery_boundary":"Whole pages from the original PPTX. No new desktop PowerPoint render on Linux; no alternate renderer substituted."}}
            if saved_print is not None else {}),
+        **({"bode_binding":bode} if bode else {}),
         **({"analysis_jobs":analysis_jobs} if analysis_jobs else {}),
         **({"athena_stored":athena} if athena is not None else {}),
         **({"vamas_xps":vamas} if vamas is not None else {}),
@@ -1140,6 +1155,12 @@ def _source_args(plan):
         return {"source_role_issue":plan.get("source_role_issue") or "Attach one saved native PPTX for this gradient stop"}
     if paths:
         args["source"] = paths[0]
+    if plan["route"].get("source_context")=="reviewed_bode_magnitude":
+        if plan.get("source_role_issue"):return {**args,"source_role_issue":plan["source_role_issue"]}
+        bound=plan["bode_binding"];art=plan["workflow"]["artifacts"]
+        if [art[k]["sha256"] for k in ("source_1","source_2")]!=[bound["source_sha256"],bound["table_sha256"]]:
+            return {**args,"source_role_issue":"Bode sources changed during binding"}
+        return {**args,"bode_binding":bound}
     if plan.get("vtk_profile_request") is not None:
         if plan.get("source_role_issue"):
             return {"source_role_issue":plan["source_role_issue"]}
@@ -1892,7 +1913,11 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
                 routed["primary"] = routed["entry"] = "scripts/entity_source_scanner.py"
                 routed["parameters"] = {}  # pins are already shown once in the binding
                 support["host_boundary"] = binding["delivery_boundary"]
-            if mode=="origin_polarization":support["host_boundary"]=binding["delivery_boundary"]
+            if mode in {"origin_polarization","reviewed_bode_magnitude"}:support["host_boundary"]=binding["delivery_boundary"]
+            if mode=="reviewed_bode_magnitude":
+                support.update(produces=["one native OPJU"],composition_required=False)
+                routed["parameters"]={}
+                routed["secondary"]=[]
             if mode=="origin_project_inventory":
                 routed["parameters"]={}
                 support["host_boundary"]=binding["delivery_boundary"]
@@ -2068,6 +2093,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
             state["requested_deliverables"] = [dict(step, status="pending", path=None) for step in stages]
         return state
     args = _source_args(plan)
+    if plan["route"].get("source_context")=="reviewed_bode_magnitude" and (operations is not None or assemble or renderer):
+        args["source_role_issue"]="One native Bode OPJU only; no extra edits, assembly or renderer"
+        operations,assemble,renderer=None,False,None
     if plan["route"].get("source_context")=="provided_vector_svg" and (
             (destination and Path(destination).suffix and Path(destination).suffix.lower()!=".pptx")
             or operations is not None or allow_host or assemble or renderer):

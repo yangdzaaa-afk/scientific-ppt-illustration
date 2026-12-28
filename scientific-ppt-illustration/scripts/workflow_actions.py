@@ -117,6 +117,8 @@ def _missing_parameters(action, execution):
         return [args['native_panel_grid']['missing']]
     if args.get("source_role_issue"):
         return [args["source_role_issue"]]
+    if args.get("bode_binding") and args.get("destination") and Path(args["destination"]).suffix.lower()!=".opju":
+        return ["one new native .opju for the prepared Bode magnitude spectrum"]
     if (args.get("polarization_binding") or {}).get("instrument") and args.get("destination") and Path(args["destination"]).suffix.lower()!=".opju":
         return ["one new native .opju output for the instrument trace; no fallback delivery"]
     if (args.get("destination") and any(p.get("native_line_group") for p in (args.get("polarization_binding") or {}).get("panels",[]))
@@ -1506,6 +1508,12 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         target = destination
         report = build(source, destination, request=manifest.metadata["request_text"])
+    elif route in _ORIGIN and ("reviewed_bode_magnitude" in context.node.metadata.get("matched_triggers",()) or args.get("bode_binding")):
+        from origin_bode_source import request,build
+        if "reviewed_bode_magnitude" not in context.node.metadata.get("matched_triggers",()) or not request(manifest.metadata["request_text"]) or not args.get("bode_binding") or args.get("allow_host") is not True or destination.suffix.lower()!=".opju" or any(args.get(k) for k in ("operations","assemble","renderer")):
+            raise ValueError("Expected one source-bound prepared Bode spectrum and explicitly authorised native OPJU")
+        target=build(source,destination,args["bode_binding"],frozen)
+        report={"prepared_bode":args["bode_binding"],"desktop_edit_writeback":"not tested"}
     elif route in _ORIGIN:
         destination = Path(args["destination"]).absolute()
         if not _is_origin_analysis(source):
