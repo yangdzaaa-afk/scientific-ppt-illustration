@@ -5465,6 +5465,7 @@
           "test_lens_ordered_selection.py",
           "test_natural_rawdata_e2e.py",
           "test_origin_native_group.py",
+          "test_raw_lens_input_errors.py",
           "test_review_fixes_round3.py",
           "test_saved_lens_xrange.py",
           "test_scene_compiler_entry.py",
@@ -5473,7 +5474,7 @@
           "test_spectral_pipelines.py",
           "test_xanes_multisample.py"
         ],
-        "file_count": 15,
+        "file_count": 16,
         "run_request_examples": [
           {
             "test": "test_lens_explicit_coordinates.py",

@@ -1691,8 +1691,28 @@ def _source_args(plan):
     return args
 
 
+def _original_lens_csv(plan):
+    return (plan["route"]["route"]=="origin_lens" and not plan.get("unsupported_chain")
+            and not plan.get("print_request") and not plan.get("source_role_issue")
+            and len(plan["sources"])==1 and Path(plan["sources"][0]).suffix.lower()==".csv")
+
+
+def _lens_parse_issue(plan, message):
+    """An input error only. Never mark an ordinary natural request or its defaults as verified."""
+    plan["source_binding"]={"mode":"raw_origin_lens_input_error","state":"invalid_supplied_input","input_issue":message}
+    plan["route"]["support"]["missing_inputs"]=[message]
+    for n in plan["workflow"]["nodes"]:
+        if n["action"]=="route:origin_lens":n["metadata"]["support"]["missing_inputs"]=[message]
+
+
 def _describe_source(plan, args=None, *, reviewed_brief=False):
     route_id = plan["route"]["route"]
+    if args is None and _original_lens_csv(plan):
+        from route_support import raw_spectra_plan
+        try:raw_spectra_plan(plan["request"],plan["sources"],route_id)
+        except (ValueError,OSError) as error:
+            _lens_parse_issue(plan,str(error))
+            return
     if route_id=="manuscript_format" and ("行号" in plan["request"] or "逐行编号" in plan["request"]):
         from word_line_start import requested,HELP
         if requested(plan["request"]):
@@ -2174,7 +2194,11 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
 
         try:
             raw = raw_spectra_plan(request, paths, route_id)
-        except ExplicitLensWindowError as error:
+        except (ValueError,OSError) as error:
+            if _original_lens_csv(plan):
+                _lens_parse_issue(plan,str(error))
+            elif not isinstance(error,ExplicitLensWindowError):
+                raise  # other sources and XRD retain their existing contracts
             args["source_role_issue"] = str(error)
         else:
             if raw:

@@ -121,7 +121,9 @@ def test_preserve_source_decimal_digits_through_tsv_planning_and_prebuild(tmp_pa
 @pytest.mark.parametrize("token",["nan","-inf","not_numeric"])
 def test_malformed_kev_still_refused(tmp_path,token):
     src=data(tmp_path/"invalid.csv",[8.,8.1,token,8.3,8.4],[[0.,5.,3.,7.,1.]],"Energy_keV")
-    with pytest.raises(ValueError,match="第 4 行第 1 列.*不是有限数值"):
-        run_request("把 XANES 在 8.1 至 8.3 keV 放大，保留 Origin 原生联动。",sources=[src],destination=tmp_path/"no.opju")
+    state=run_request("把 XANES 在 8.1 至 8.3 keV 放大，保留 Origin 原生联动。",sources=[src],destination=tmp_path/"no.opju")
+    issue=state["action_registry"]["missing_parameters"]["route_1_origin_lens"]
+    assert state["status"]=="needs_input" and len(issue)==1 and "第 4 行第 1 列" in issue[0] and "不是有限数值" in issue[0]
+    assert not (tmp_path/"no.opju").exists()
     with pytest.raises(ValueError):
         lens.magnify_from_data(src,tmp_path/"no.opju",region=[8100.,8300.,0.,9.])

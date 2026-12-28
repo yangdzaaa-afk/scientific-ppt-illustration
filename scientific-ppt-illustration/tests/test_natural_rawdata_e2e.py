@@ -458,22 +458,26 @@ def test_lens_raw_flow_span_named_column_difference_and_host_boundary(tmp_path, 
 def test_non_spectral_first_column_gives_clear_error(tmp_path):
     bad = tmp_path / "labels.csv"
     bad.write_text("Sample,Value\nAg,1.0\nTi,2.0\nCu,3.0\nAg,4.0\nTi,5.0\n", encoding="utf-8")
-    for request in (XANES_REQUEST, XRD_REQUEST):
-        with pytest.raises(ValueError, match="labels.csv") as error:
-            run_request(request, sources=[bad], destination=tmp_path / "out.opju", allow_host=True)
-        assert "数值" in str(error.value)
+    def raw_lens_issue(src, message):
+        out=tmp_path/'no-native-result.opju'
+        state=run_request(XANES_REQUEST,sources=[src],destination=out,allow_host=True)
+        assert state['status']=='needs_input' and not out.exists()
+        missing=state['action_registry']['missing_parameters']['route_1_origin_lens']
+        assert len(missing)==1 and src.name in missing[0] and message in missing[0]
+    raw_lens_issue(bad,"数值")
+    with pytest.raises(ValueError, match="labels.csv") as error:
+        run_request(XRD_REQUEST, sources=[bad], destination=tmp_path / "out.opju", allow_host=True)
+    assert "数值" in str(error.value)
     non_monotonic = tmp_path / "jumbled.csv"
     non_monotonic.write_text("Energy_eV,Normalized_absorption\n"
                              + "\n".join(f"{e},{v}" for e, v in
                                          zip([1, 3, 2, 4, 5, 6, 7, 8], np.linspace(0, 1, 8)))
                              + "\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="单调"):
-        run_request(XANES_REQUEST, sources=[non_monotonic], destination=tmp_path / "o.opju", allow_host=True)
+    raw_lens_issue(non_monotonic,"单调")
     broken = tmp_path / "broken.csv"
     broken.write_text("Energy_eV,Normalized_absorption\n25500,0.1\n25501,0.2\n25502,NaN\n25503,0.4\n"
                       "25504,0.5\n25505,0.6\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="不是有限数值"):
-        run_request(XANES_REQUEST, sources=[broken], destination=tmp_path / "o.opju", allow_host=True)
+    raw_lens_issue(broken,"不是有限数值")
     with pytest.raises(ValueError, match="不在内置 XRD 物相库中"):
         run_request("读取原始 XRD 数据，自动识别物相并生成晶面标注和参考棒图的 Origin 工程，样品是 Xx2O3",
                     sources=[write_xrd_xy(tmp_path / "scan.xy")], destination=tmp_path / "o.opju",
