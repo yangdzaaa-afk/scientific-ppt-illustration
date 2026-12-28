@@ -857,6 +857,15 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         routed=route('原生上下标' if label_edit and 'formula' in label_edit else '局部样式修改')
         context='scoped_native_label_edit' if label_edit else 'scoped_optical_liquid_edit' if liquid_edit else 'scoped_native_arrow_edit'
         routed.update(query=request,source_context=context)
+    velox = None
+    if not pending_chain and (any(p.suffix.lower()==".emd" for p in source_paths) or re.search(r"(?i)velox|emd",request)):
+        from velox_image import request as velox_request, HELP as velox_help
+        velox=velox_request(request,attached=any(p.suffix.lower()==".emd" for p in source_paths))
+        if velox is not None:
+            routed=route("显微图比例尺")
+            routed.update(query=request,source_context="velox_calibrated_image")
+            reference_inspection=None
+            if len(source_paths)!=1 or repeated_attachments or source_paths[0].suffix.lower()!=".emd":source_role_issue=velox_help
     raw_micro=None;raw_scale_edit=None
     if not pending_chain and len(source_paths)==1 and source_paths[0].suffix.lower()=='.pptx':
         from raw_micrograph import revision_request
@@ -1023,6 +1032,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"portable_sphere_edit":sphere_edit} if sphere_edit else {}),
         **({"native_arrow_edit":arrow_edit} if arrow_edit else {}),
         **({"native_label_edit":label_edit} if label_edit else {}),
+        **({"velox_image":velox} if velox is not None else {}),
         **({"bound_scale_edit":raw_scale_edit} if raw_scale_edit else {}),
         **({"raw_micrograph":raw_micro} if raw_micro else {}),
         **({"source_role_issue": source_role_issue} if source_role_issue else {}),
@@ -1049,6 +1059,15 @@ def _source_args(plan):
             if plan.get("source_role_issue"):return {"source_role_issue":plan["source_role_issue"]}
             try:return bind(request,paths)
             except (OSError,ValueError) as error:return {"source_role_issue":str(error)}
+    if "velox_image" in plan:
+        from velox_image import inspect, HELP
+        opts=plan["velox_image"]
+        if issue:=plan.get("source_role_issue") or opts.get("issue"):
+            return {"source_role_issue":issue,"velox_image":opts}
+        if len(paths)!=1:return {"source_role_issue":HELP,"velox_image":opts}
+        try: image,_=inspect(paths[0],opts)
+        except (ValueError,OSError) as e:return {"source_role_issue":str(e),"velox_image":opts}
+        return {"source":paths[0],"velox_image":opts,"velox_binding":image}
     if route_id == "xrd_candidate_report":
         from xrd_readonly import requested, HELP
         spec = requested(request) or {"issue":HELP}
@@ -1626,6 +1645,16 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
                                     "executor":"word_line_start.apply","parameters":args.get("line_origin",{}),"boundary":HELP}
             plan["route"]["support"].update(required_inputs=[HELP],missing_inputs=[issue] if issue else [])
             return
+    if "velox_image" in plan:
+        from velox_image import HELP,BOUNDARY
+        a=_source_args(plan) if args is None else args;issue=a.get("source_role_issue")
+        plan["source_binding"]={"mode":"velox_calibrated_image","executor":"velox_image.build",
+            "state":"needs_input" if issue else "bound_not_executed","input_issue":issue,
+            "parameters":a.get("velox_binding",{}),"delivery_boundary":BOUNDARY,
+            "source_sha256":plan["workflow"]["artifacts"].get("source_1",{}).get("sha256")}
+        plan["route"]["support"].update(required_inputs=[HELP],missing_inputs=[issue] if issue else [],host_boundary=BOUNDARY,
+            produces=["Hybrid microscopy.pptx with an embedded raster, native horizontal scale bar and label; measurements.json"])
+        return
     if "vamas_xps" in plan:
         from vamas_xps import HELP, BOUNDARY, summary
         bound=_source_args(plan) if args is None else args
@@ -2026,6 +2055,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_grouping") or plan.get("native_layer_order") or plan.get("native_mesh_edge") or plan.get("native_chart_line")) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A scoped native edit cannot include other operations, assembly, renderer or host authorization"
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if "velox_image" in plan and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="Velox image export does not support extra operations, assembly or a host override"
         operations,assemble,renderer,allow_host=None,False,None,False
     if "vamas_xps" in plan and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="VAMAS inventory/plot does not authorize host, external edits or extra rendering"

@@ -36,3 +36,11 @@ python scripts/micrograph_scale.py review marked.pptx bars.json
 规范：[OME-TIFF 像素与 IFD 对应](https://ome-model.readthedocs.io/en/stable/ome-tiff/specification.html)；[OME 2016-06 Pixels 物理尺寸和单位](https://www.openmicroscopy.org/Schemas/Documentation/Generated/OME-2016-06/ome_xsd.html)。此入口不做显微粒子分割、立体结构反演或多通道配准。
 
 另存已出具的显微图时，可以给出修改前后的明确物理长度，例如“已保存的显微图 PPT 只改总览的比例尺：把 80 nm 改为 0.04 μm。局部图的比例尺不要动，另存一份。”两端独立换算；原长度必须符合所选已保存面板，不会据此重新标定像素。
+
+### 原始 Velox EMD 图像 → 可编辑比例尺
+
+在运行本技能的 Python 安装可选依赖 `h5py`；给统一入口一份原始 `.emd` 和一个新的输出目录。例如：“把这份 EMD 显微图放进 PPT，加 20 nm 可编辑比例尺。”多组时按提示写出完整的 `/Data/Image/<id>/Data`，多帧时指定“第 2 帧”（从 1 起）。含能谱的混合文件必须指定图像路径，即使只有一个图像组；不会把 EDS、FFT 或未知探测器当成显微照片。只接受原始相机/明暗场采集来源、与图像匹配的尺寸和本帧明确的双轴物理标定。
+
+PPT 内嵌真实栅格，独立原生横向标尺按 X 标定计算，图片外形保留 X/Y 实际比例。无符号 8/16 位样本原值不变；有符号 int16 无损加 32768 写入 PNG16，默认不拉伸对比度。如果需要看清很窄的强度范围，明确给出“显示窗 [-120, 450]”，只对显示图生成 8 位映射。原始 EMD 不变；`measurements.json` 留下数据集、帧号、元数据列、标定、来源与像素指纹、显示窗和截断数量。标尺与文字可分别在 PowerPoint 编辑；手动改动标尺长度后要重新核对物理意义。
+
+版式依据（独立实现，未复制读器代码）：[RosettaSciIO FEI Velox](https://github.com/hyperspy/rosettasciio/blob/ca69d3588af72aaefbac4373204925fbc4239466/rsciio/emd/_emd_velox.py) 与 [openNCEM Velox](https://github.com/ercius/openNCEM/blob/8f4827adb4c3f7965171ac4bb9f1c3881767cb38/ncempy/io/emdVelox.py)，均为 GPLv3 项目。

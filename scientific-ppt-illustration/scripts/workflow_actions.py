@@ -107,6 +107,11 @@ def _missing_parameters(action, execution):
     args = execution if isinstance(execution, Mapping) else {}
     if route == "scientific_data_plot" and (args.get("native_grouped_raw") or {}).get("reader_dependency"):
         return [args["native_grouped_raw"]["missing"]]  # Verify the table before requesting host access.
+    if "velox_image" in args:
+        if issue:=args.get("source_role_issue"):return [issue]
+        if not args.get("velox_binding") or not args.get("source"):return ["one calibrated Velox image frame"]
+        if not args.get("destination") or Path(args["destination"]).suffix:return ["new output directory, not a PPTX path"]
+        return []
     if (args.get('raw_micrograph') or {}).get('missing'):return [args['raw_micrograph']['missing']]
     if (args.get('native_panel_grid') or {}).get('missing'):
         return [args['native_panel_grid']['missing']]
@@ -1277,6 +1282,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             run(source, destination)
             target = destination / "fields.json"
             report = {"files": sorted(p.name for p in destination.iterdir()), "visual_validation": "not_run"}
+        elif "velox_image" in args:
+            from velox_image import build,request as velox_request
+            opts=velox_request(manifest.metadata["request_text"],attached=True)
+            if opts!=args["velox_image"] or set(frozen)!={source}:raise ValueError("Velox source/request binding changed")
+            report=build(source,destination,opts,args["velox_binding"],frozen[source]);target=destination/"microscopy.pptx"
         elif args.get('bound_scale_edit'):
             from raw_micrograph import revise_bar,revision_request
             if revision_request(manifest.metadata['request_text'])!=args['bound_scale_edit']:
@@ -2112,7 +2122,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         metadata.update(bundle=False, review_required=True)
     if route in {"field_panels", "microscopy"} and not assembled and not scale_only:
         metadata.update(bundle=True, status="prepared", completion_claim="panel_preparation_only")
-    if args.get("raw_micrograph"):
+    if args.get("raw_micrograph") or "velox_image" in args:
         metadata.update(bundle=True,status="assembled",completion_claim="source_bound_hybrid_micrograph_review_pending",review_required=True)
     return {output_id: Artifact(output_id, path=str(target.resolve()), metadata=metadata)}
 
