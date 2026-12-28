@@ -1764,6 +1764,30 @@ def route(text: str) -> dict:
     return result
 
 
+def _new_process_graph(text):
+    """Recognize an affirmative drawing target, not a comparison or an aside."""
+    from route_support import unquoted_text
+    graph = r"(?:流程图|模型架构图|模型框架图|网络架构图|科研架构图)"
+    if not re.search(graph, text[:80]):
+        return False
+    # Parenthetical / quoted labels may name another kind of figure. Match
+    # the main object only. Keep list punctuation (输入、卷积层和输出) intact.
+    literal_free = unquoted_text(text)
+    outside = re.sub(r"[（(][^()（）]*[）)]", " ", literal_free)
+    clause_end = r"[，,。！？!?；;：:()（）\n]"
+    contrast = r"不是|而非|并非|不要|不需要|不画|别画|禁止|无需|\b(?:not|rather than|instead of)\b"
+    head = re.split(clause_end + "|" + contrast, outside, maxsplit=1, flags=re.I)[0]
+    if not re.match(r"^\s*(?:请)?(?:帮我)?(?:新画|画|绘制|新建|生成|设计|制作|编译).{0,40}" + graph, head):
+        return False
+    # A restriction on content (仅区分两层) or decor (不要画边框) does not
+    # cancel the requested graph. Do not claim review-only work or an
+    # explicitly withdrawn graph, even if its name appeared affirmatively.
+    return not (any(re.search(r"(?:不要|不必|不需(?:要)?|不用|无需|别|勿|禁止|不)(?:再)?"
+                              r"(?:画|绘制|制作|生成)(?:了?\s*$|.{0,32}" + graph + r")", c)
+                    for c in re.split(clause_end, literal_free))
+                or re.search(r"(?:仅|只)(?:给(?:出)?|提供)(?:建议|说明|文字|方案)", literal_free))
+
+
 def _route_uncached(text: str, read_records) -> dict:
     # Explicit attachment wording has a legacy figure_reconstruction entry that
     # remains useful for existing callers. The maintained route_task handles
@@ -1822,10 +1846,9 @@ def _route_uncached(text: str, read_records) -> dict:
     # Keep declared arrow chains above this planning fallback. Do not turn
     # an edit, review or reference request into a new scene.
     if ("scene_compile" not in blocked
-            and re.match(r"^\s*(?:请)?(?:帮我)?(?:新画|画|绘制|新建|生成|设计|制作|编译)"
-                         r"[^。！？；\n]{0,40}(?:流程图|模型架构图|模型框架图|网络架构图|科研架构图)", text)
+            and _new_process_graph(text)
             and not re.search(r"按照原|照着|仿照|照图|原样|复刻|复原|还原|重绘|重画|参考|附件|已有|现有|这张|原图|修改|改色|替换|重设计|重做|编辑原|"
-                              r"不要画|无需|不画|别画|禁止|仅|只读|审阅|审查|检查|核查|导出|动画|Word|Origin|Excel|"
+                              r"只读|审阅|审查|检查|核查|导出|动画|Word|Origin|Excel|"
                               r"\.(?:pptx?|png|jpe?g|svg|pdf)\b", text, re.I)):
         item = next(row for row in ROUTES if row["route"] == "scene_compile")
         advice = _route_summary(item, ["scientific_process_graph"], 8100)

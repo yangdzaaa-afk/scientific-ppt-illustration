@@ -172,7 +172,26 @@ def test_model_graph_brief_requests_topology_without_inventing_steps(tmp_path):
     "请检查已有流程图的分支", "画流程图时不要修改已有的模型架构图",
     "把附件里的流程图去 AI 味", "请绘制网络架构图并导出 PDF",
     "画一张科研流程图并在 Word 中替换图片", "请画一张球棍模型，参考流程图",
+    "请画一张流程图，但不要绘制流程图，仅给建议", "请绘制模型框架图，但不要画了",
+    "请画可编辑模型架构图（请勿绘制模型架构图）",
 ])
 def test_process_planning_does_not_claim_edits_or_review(text):
     from task_router import route
     assert "scientific_process_graph" not in route(text).get("matched_triggers", ())
+
+@pytest.mark.parametrize(("request_text", "expected"), [
+    ("请绘制电化学阻抗谱的 Nyquist 图，不是流程图", "scientific_data_plot"),
+    ("请绘制一张 SEM 图片的比例尺，不是流程图", "microscopy"),
+    ("绘制SEM比例尺而非模型架构图", "microscopy"),
+    ("请绘制 EIS Nyquist 图（请勿绘制流程图）", "origin_curve_analysis"),
+    ("Draw a Nyquist plot, not a flowchart", "scientific_data_plot"),
+    ("请画一张模型架构图，不是 Nyquist 图", "scene_compile"),
+    ("请绘制仅包含输入、卷积层和输出的模型架构图", "scene_compile"),
+    ("请画一张可编辑的模型架构图，仅区分冻结层和训练层", "scene_compile"),
+    ("请画一张可编辑的模型架构图，区分冻结层和训练层，不要画装饰边框", "scene_compile"),
+])
+def test_only_the_requested_deliverable_selects_process_planning(request_text, expected):
+    from task_router import route
+    answer = route(request_text)
+    assert answer["route"] == expected
+    assert ("scientific_process_graph" in answer.get("matched_triggers", ())) == (expected == "scene_compile")
