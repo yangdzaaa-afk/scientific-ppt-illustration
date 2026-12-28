@@ -2,6 +2,21 @@
 
 所有调用均遵循 [后台会话保护及原生工程操作](origin-research.md)。多工程组图、原生工程精调、专业分析和投稿导出按需采用对应子命令。
 
+## IDF/COR 文本测量 → 单幅原生 OPJU
+
+对有明确 CV 方法、原始列头和单位的 CorrW ASCII `.cor`，可直接执行 `python scripts/scientific_ppt.py --brief --request "用 Origin 绘制 CV 曲线，输出原生 OPJU" --source scan.cor`。收件回执列出原始 SHA-256、各列角色/原单位、实际数据行段、主区点数及绑定的 X/Y 列号（从 0 开始）。确认后显式提供 `--execute --allow-host --output new.opju`；只有配有 Origin 的 Windows 才能交付工程。电压默认以 V 显示，源单位留在回执；不猜参比，也不把电流改成电流密度。
+
+此入口仅识别具有 `version=1`、明确方法和完整计数 `primary_data` 段的文本 IDF，以及明确声明 CV 的 CorrW 文本；不按扩展名判定厂商或通用兼容性。IDF 主区没有表头时，先检查采集协议，再用已有 figures 入口附带以下映射。**示例角色和列序不是 IDF 的通用默认值**；sha256 必须替换为该份文件回执给出的值。设定值绝不默认为实测值，有两种电位时显式选择 X；例如“使用实测电位，不要用设定电位作为横坐标”只在所选列确认为实测时继续。相反的选列或角色不明时会先询问，不会暗换列。`curves` 也接受规范化后的确切列名。当前支持明确的 CV/LSV，以及时间和电流均经审核的计时安培 IT；预处理块不进入主区，负号、往返扫描及重复 X 都按原行保留。
+
+```json
+{"figures":[{"panels":[{"id":"scan","source":"scan.idf","technique":"CV",
+  "instrument_columns":{"sha256":"<原始文件 SHA-256>","columns":[
+    {"role":"applied_potential","unit":"V"},{"role":"current","unit":"A"},{"role":"measured_potential","unit":"V"}]},
+  "curves":[{"x":2,"y":1}]}]}]}
+```
+
+用同一请求将 `--source` 指向上述 JSON（可再附同目录下被引用的原文件）。一份文件、一个主区和一个 XY 选择；不从电位差推断扫描速率、时间或循环号。该入口只画源表有符号电流，不把“累计和／绝对值／面积归一化”误当成原始电流。要求反转坐标轴显示时会单独提示该入口不写显示方向；这不是电流变号。不支持二进制/压缩包装、未知方法、EIS 和缺单位的 COR；这些情况在请求宿主权限前就会说明原因。需要 Bode/Nyquist 时请使用有显式频率单位及阻抗符号约定的已核验表，不从 `.cor` 的数字分布推断这些量。
+
 ## 不启动 Origin 的 XANES 吸收边报告
 
 `python scripts/scientific_ppt.py --brief --execute --request "只分析这份 XANES 的吸收边，给我报告" --source spectrum.csv`。支持两列实测数据（CSV、TSV 或空白分隔文本）：能量轴应有 eV/keV，纵轴应是吸收信号，不是 I0/I1 原始计数。无表头数据需依据采集元数据明确补充“横轴单位为 eV，第二列为吸收信号”，不能从数值量级猜单位。标准输出的 JSON 记录源文件 SHA-256、行数、列身份、单位转换、导数吸收边和供复核的近边窗口；不写工程、不移任何取样圈，也不是化学价态指认。也可明确要求“只分析 XANES 白线宽度”。局部峰两侧无独立半高交点时，FWHM 留空；若局部半显著度宽度可测，只用它确定展示窗口，不用远处 EXAFS 尾部代替半高交点。要作图需单独授权，保留原始数值、数据集引用与系列身份。

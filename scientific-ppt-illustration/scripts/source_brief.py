@@ -216,6 +216,9 @@ def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False)
                      **({"group":{"mode":"require","status":"bound_not_created","member_count":len(p["native_line_group"]["members"]),"first_members":p["native_line_group"]["members"][:4]}} if p.get("native_line_group") else {}),
                      "rows":p["table_rows"],"curves":p["curve_count"],"first_curve":{k:v for k,v in p["curves"][0].items() if not k.endswith("_sha256")}}
                     for p in checked["panels"][:4]]}
+                if "instrument" in checked:
+                    parameters["instrument"]=checked["instrument"]
+                    receipt.update(run_output="--output <new .opju>",required_inputs=["identified instrument data; checksum-bound column roles/units for headerless IDF","licensed Windows Origin for native output"])
         elif mode=="native_material_swatch":
             from native_material_swatch import BOUNDARY
             receipt["delivery_boundary"]=BOUNDARY

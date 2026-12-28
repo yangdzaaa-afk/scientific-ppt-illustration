@@ -482,6 +482,17 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     contact_policy = None
     reference_inspection = None
     source_role_issue = svg_issue or (new_route or {}).get("issue") or field_refresh_issue or (saved_print.get("issue") if saved_print else None)
+    if (not chain and not pending_chain and not source_role_issue and source_paths and
+            routed["route"] in {"scientific_ppt_illustration","scientific_data_plot","origin_curve_analysis"} and
+            re.search(r"Origin|OPJU",request,re.I)):
+        from instrument_origin import matches as instrument_input
+        # A reviewed figures file declares its instrument attachment; file order is not a column mapping.
+        if len(source_paths)==2 and source_paths[0].suffix.lower() in {".idf",".cor"} and source_paths[1].suffix.lower()==".json" and instrument_input(source_paths[1]):
+            source_paths=source_paths[::-1]
+        if instrument_input(source_paths[0]):
+            if repeated_attachments:source_role_issue="Attach each instrument input and mapping exactly once"
+            if routed["route"]=="scientific_ppt_illustration" and re.search(r"绘|画|作图|\b(?:plot|draw)\b",request,re.I):
+                routed=route("用 Origin 绘制 CV 极化曲线");routed.update(query=request,source_context="instrument_measurement_plot")
     if (routed["route"]=="origin_batch" and source_paths and any(p.suffix.lower() in {".csv",".tsv",".txt",".xlsx"} for p in source_paths)
             and re.search(r"(?:不要|不得|禁止|(?<!分)别|不)\s*(?:使用|用|打开|启动|调用)\s*Origin(?:Pro)?(?![a-z])",_unquoted_text(request),re.I)):
         source_role_issue="原请求明确不使用 Origin；不能用批量建工程替代被禁止的原生建图操作。"
@@ -1124,6 +1135,9 @@ def _source_args(plan):
     if route_id in {"scientific_data_plot","origin_curve_analysis"} and paths:
         from polarization_sources import matches, inspect
         if matches(paths[0],request):
+            if plan.get("source_role_issue"):
+                from instrument_origin import matches as instrument_input
+                if instrument_input(paths[0]):return {**args,"source_role_issue":plan["source_role_issue"]}
             try:
                 bound=inspect(paths[0],paths[1:],request)
                 if bound["source_sha256"]!=plan["workflow"]["artifacts"]["source_1"]["sha256"]:
@@ -2050,6 +2064,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if "script_digit" in (plan.get("native_label_edit") or {}) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A one-run digit edit cannot include external operations, assembly, renderer or host options"
         operations,assemble,renderer,allow_host=None,False,None,False
+    if (args.get("polarization_binding") or {}).get("instrument") and (operations is not None or assemble or renderer):
+        args["source_role_issue"]="Instrument trace delivery does not include additional actions, assembly or a renderer"
+        operations,assemble,renderer=None,False,None
     if plan.get("chart_source_refresh") and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="A source-table revision cannot include external operations, assembly, renderer or host options"
         operations,assemble,renderer,allow_host=None,False,None,False

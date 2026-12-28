@@ -117,6 +117,8 @@ def _missing_parameters(action, execution):
         return [args['native_panel_grid']['missing']]
     if args.get("source_role_issue"):
         return [args["source_role_issue"]]
+    if (args.get("polarization_binding") or {}).get("instrument") and args.get("destination") and Path(args["destination"]).suffix.lower()!=".opju":
+        return ["one new native .opju output for the instrument trace; no fallback delivery"]
     if (args.get("destination") and any(p.get("native_line_group") for p in (args.get("polarization_binding") or {}).get("panels",[]))
             and Path(args["destination"]).suffix.lower()!=".opju"):
         return ["one new .opju path for the native electrochemical curve group"]
@@ -1502,7 +1504,10 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 checked=inspect_polarization(source, [p for p in frozen if p!=source],text)
                 if checked!=args.get("polarization_binding") or checked["source_sha256"]!=frozen.get(source):
                     raise ValueError("Polarization source/axes or selected readings changed prior to native build")
-                target=_origin_build(source,destination,polarization_binding=checked)
+                if checked.get("instrument"):
+                    from instrument_origin import build as instrument_build
+                    target=instrument_build(source,[p for p in frozen if p!=source],text,destination,checked)
+                else:target=_origin_build(source,destination,polarization_binding=checked)
                 report={"polarization_source_checks":checked,"edit_writeback":"not tested","visual_validation":"not_run"}
             elif grouped.get("xps") or xps_overlay_intent(text):
                 if (not grouped.get("xps") or destination.suffix.lower() != ".opju"

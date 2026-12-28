@@ -193,8 +193,11 @@ def check_axis_instructions(request,panels):
                         raise ValueError(f"LSV/CV requested axis {title!r} conflicts with configured figure axis {p['axes'][axis]!r}")
 def matches(path,request):
     from polarization_voltage import raw_technique
-    return bool(raw_technique(path,request) or config(path) is not None)
+    from instrument_origin import matches as instrument
+    return bool(raw_technique(path,request) or config(path) is not None or instrument(path))
 def inspect(path,supplied=(),request=""):
+    from instrument_origin import matches as instrument, inspect as instrument_inspect
+    if instrument(path):return instrument_inspect(path,supplied,request)
     from origin_profiles import chart
     from origin_native import table
     from zipfile import ZipFile,BadZipFile
