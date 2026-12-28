@@ -189,18 +189,18 @@ def gallery(categories, english, *, home):
     lines = [f"## {title}", ""]
     if home:
         lines += [
-            "Select a preview to open the full-size image. Case pages document sources, reproduction and downloads."
+            "Open a PPTX to inspect the objects, not just the thumbnail. Each case includes its inputs, a request to try and the limits of the result."
             if english
-            else "点击缩略图查看原图，案例页提供来源、复现方法与可下载文件。",
+            else "点开 PPTX 检查对象，而不只看缩略图。每个案例都提供输入、可试的请求，以及这次结果的边界。",
             "",
         ]
     for category in categories:
-        cases = category["cases"]
-        take = (
-            4 if category["zh"] in {"有机合成与反应机理", "计算结果与三维结构"} else 2
-        )
-        selected = cases[:take] if home else cases
-        lines += [f"### {category[lang]}", "", '<table width="100%">']
+        if home and not category.get("featured"):
+            continue
+        selected = category["cases"]
+        if not home:
+            lines.extend([f"### {category[lang]}", ""])
+        lines.append('<table width="100%">')
         for offset in range(0, len(selected), 2):
             lines.append("<tr>")
             for case in selected[offset : offset + 2]:
@@ -212,10 +212,13 @@ def gallery(categories, english, *, home):
                 if case["download"]:
                     label = "Download" if english else "下载"
                     links += f' · <a href="{href(case["download"])}">{label}</a>'
+                detail = escape(case.get("description_" + lang, ""))
+                if detail:
+                    detail += "<br>"
                 lines += [
                     '<td width="50%" valign="top">',
                     f'<a href="{preview}"><img src="{preview}" width="100%" alt="{caption}"></a><br>',
-                    f"<strong>{caption}</strong><br>{links}",
+                    f"<strong>{caption}</strong><br>{detail}{links}",
                     "</td>",
                 ]
             lines.append("</tr>")
@@ -275,6 +278,7 @@ def main():
     pages = [
         *outputs,
         *ROOT.glob("docs/*.md"),
+        *(ROOT / "docs/gallery/workbench").rglob("*.md"),
         ROOT / "docs/gallery/publication-study/README.md",
     ]
     for path in set(pages):

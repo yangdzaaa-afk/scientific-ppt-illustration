@@ -6,9 +6,7 @@
 
 [English](README.en.md) · [使用指南](docs/README.md) · [完整能力](docs/capabilities.md) · [分类作品](docs/gallery/README.md) · [论文工作流](docs/publication.md)
 
-可选的自然语言入口：把 [Word 正文与 SI](word-manuscript-si-crossrefs/SKILL.md) 和 [Origin 谱图](originpro-spectra-grouped-curves/SKILL.md) 所在的两个目录与 `scientific-ppt-illustration` 并排放到技能目录，保留原目录名。两个入口共用主包，无需修改全局配置。
-
-如果普通请求没有选中科研工作流，可在原话前加 `$scientific-ppt-illustration`。例如「`$scientific-ppt-illustration` 核查 main.docx 和 SI.docx 的原生 REF 域和书签，列出错绑和缺失，不刷新域」。见[本机选择与验收边界](docs/skill-selection.md)。
+**试一句。** 附上源文件，同时说明要改和要保留的部分：「把导向件两边的这条带都换成暖棕色；前后遮挡不变，同色定位片别动。」若没有选中科研工作流，在请求前加 `$scientific-ppt-illustration`。
 
 <!-- counts:start -->
 
@@ -20,114 +18,27 @@
 
 ## 代表作品
 
-点击缩略图查看原图，案例页提供来源、复现方法与可下载文件。
-
-### 电化学与光谱
+点开 PPTX 检查对象，而不只看缩略图。每个案例都提供输入、可试的请求，以及这次结果的边界。
 
 <table width="100%">
 <tr>
 <td width="50%" valign="top">
-<a href="docs/gallery/output/electro/figure.png"><img src="docs/gallery/output/electro/figure.png" width="100%" alt="Pt 旋转圆盘电极"></a><br>
-<strong>Pt 旋转圆盘电极</strong><br><a href="docs/gallery/electro-study/README.md">案例</a> · <a href="docs/gallery/output/electro/figure.pptx">下载</a>
+<a href="docs/gallery/workbench/rutile/preview.webp"><img src="docs/gallery/workbench/rutile/preview.webp" width="100%" alt="只标记一处氧位点"></a><br>
+<strong>只标记一处氧位点</strong><br>单张 PNG 经人工核对重建：85 个原生对象，蓝色只标记这一处，不改变元素身份。<br><a href="docs/gallery/workbench/rutile/README.md">案例</a> · <a href="docs/gallery/workbench/rutile/one-site.pptx">下载</a>
 </td>
 <td width="50%" valign="top">
-<a href="docs/gallery/output/xas/figure.png"><img src="docs/gallery/output/xas/figure.png" width="100%" alt="Cu-CHA 原位 XAS"></a><br>
-<strong>Cu-CHA 原位 XAS</strong><br><a href="docs/gallery/xas-study/README.md">案例</a> · <a href="docs/gallery/output/xas/figure.pptx">下载</a>
-</td>
-</tr>
-</table>
-
-### 装置与材料示意
-
-<table width="100%">
-<tr>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/flow-cell/figure.png"><img src="docs/gallery/output/flow-cell/figure.png" width="100%" alt="MEA 双流道爆炸图"></a><br>
-<strong>MEA 双流道爆炸图</strong><br><a href="docs/gallery/README.md#工程下载索引">案例</a> · <a href="docs/gallery/output/flow-cell/figure.pptx">下载</a>
-</td>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/interface/figure.png"><img src="docs/gallery/output/interface/figure.png" width="100%" alt="晶格界面与缺陷放大"></a><br>
-<strong>晶格界面与缺陷放大</strong><br><a href="docs/gallery/README.md#工程下载索引">案例</a> · <a href="docs/gallery/output/interface/figure.pptx">下载</a>
-</td>
-</tr>
-</table>
-
-### 有机合成与反应机理
-
-<table width="100%">
-<tr>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/organic-rapamycin/page-1.png"><img src="docs/gallery/output/organic-rapamycin/page-1.png" width="100%" alt="雷帕霉素合成路线"></a><br>
-<strong>雷帕霉素合成路线</strong><br><a href="docs/gallery/chemistry.md">案例</a> · <a href="docs/gallery/output/organic-rapamycin/figure.pptx">下载</a>
-</td>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/organic-mechanism/page-1.png"><img src="docs/gallery/output/organic-mechanism/page-1.png" width="100%" alt="有机反应电子流"></a><br>
-<strong>有机反应电子流</strong><br><a href="docs/gallery/organic-mechanism-study/README.md">案例</a> · <a href="docs/gallery/output/organic-mechanism/figure.pptx">下载</a>
+<a href="docs/gallery/workbench/cable/preview.webp"><img src="docs/gallery/workbench/cable/preview.webp" width="100%" alt="放大海缆切口"></a><br>
+<strong>放大海缆切口</strong><br>PPT 的 185 条路径和 8 个文字框保留了细纤维。原 SVG 需先规整，不是原件一键直导。<br><a href="docs/gallery/workbench/cable/README.md">案例</a> · <a href="docs/gallery/workbench/cable/cable.pptx">下载</a>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<a href="docs/gallery/output/organic-events/page-2.png"><img src="docs/gallery/output/organic-events/page-2.png" width="100%" alt="单电子转移与 PCET"></a><br>
-<strong>单电子转移与 PCET</strong><br><a href="docs/gallery/chemistry.md">案例</a> · <a href="docs/gallery/output/organic-events/figure.pptx">下载</a>
+<a href="docs/gallery/workbench/ribbon/preview.webp"><img src="docs/gallery/workbench/ribbon/preview.webp" width="100%" alt="跨遮挡换一种材质"></a><br>
+<strong>跨遮挡换一种材质</strong><br>左边从导向件背后穿过，右边从前面穿过。一起改六个部件，同色定位片不动。<br><a href="docs/gallery/workbench/ribbon/README.md">案例</a> · <a href="docs/gallery/workbench/ribbon/warm.pptx">下载</a>
 </td>
 <td width="50%" valign="top">
-<a href="docs/gallery/output/furfural/page-1.png"><img src="docs/gallery/output/furfural/page-1.png" width="100%" alt="糠醛 ketyl 竞争路径"></a><br>
-<strong>糠醛 ketyl 竞争路径</strong><br><a href="docs/gallery/README.md#工程下载索引">案例</a> · <a href="docs/gallery/output/furfural/figure.pptx">下载</a>
-</td>
-</tr>
-</table>
-
-### 计算结果与三维结构
-
-<table width="100%">
-<tr>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/df/figure.png"><img src="docs/gallery/output/df/figure.png" width="100%" alt="Fe 空位迁移与局域投影"></a><br>
-<strong>Fe 空位迁移与局域投影</strong><br><a href="docs/gallery/df-study/README.md">案例</a> · <a href="docs/gallery/output/df/figure.pptx">下载</a>
-</td>
-<td width="50%" valign="top">
-<a href="docs/gallery/publication-study/plate.png"><img src="docs/gallery/publication-study/plate.png" width="100%" alt="VESTA 吸附构型组图"></a><br>
-<strong>VESTA 吸附构型组图</strong><br><a href="docs/gallery/publication-study/README.md">案例</a> · <a href="docs/gallery/publication-study/SI_Figures.pptx">下载</a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="scientific-ppt-illustration/docs/gallery/3d-structures/tio2-rutile-cod9004141-vtk.png"><img src="scientific-ppt-illustration/docs/gallery/3d-structures/tio2-rutile-cod9004141-vtk.png" width="100%" alt="金红石 TiO₂ 周期结构"></a><br>
-<strong>金红石 TiO₂ 周期结构</strong><br><a href="scientific-ppt-illustration/docs/gallery/3d-structures/README.md">案例</a>
-</td>
-<td width="50%" valign="top">
-<a href="scientific-ppt-illustration/docs/gallery/3d-structures/mixed-structure-scalar-field.png"><img src="scientific-ppt-illustration/docs/gallery/3d-structures/mixed-structure-scalar-field.png" width="100%" alt="原子结构与 Cube 等值面"></a><br>
-<strong>原子结构与 Cube 等值面</strong><br><a href="scientific-ppt-illustration/docs/gallery/3d-structures/README.md">案例</a>
-</td>
-</tr>
-</table>
-
-### 显微定量与机器学习
-
-<table width="100%">
-<tr>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/micro/figure.png"><img src="docs/gallery/output/micro/figure.png" width="100%" alt="显微图像与强度剖面"></a><br>
-<strong>显微图像与强度剖面</strong><br><a href="docs/gallery/micro-study/README.md">案例</a> · <a href="docs/gallery/output/micro/figure.pptx">下载</a>
-</td>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/ml/figure.png"><img src="docs/gallery/output/ml/figure.png" width="100%" alt="Fe 候选材料模型筛选"></a><br>
-<strong>Fe 候选材料模型筛选</strong><br><a href="docs/gallery/ml-study/README.md">案例</a> · <a href="docs/gallery/output/ml/figure.pptx">下载</a>
-</td>
-</tr>
-</table>
-
-### Word 与论文图稿
-
-<table width="100%">
-<tr>
-<td width="50%" valign="top">
-<a href="docs/gallery/publication-study/equations.png"><img src="docs/gallery/publication-study/equations.png" width="100%" alt="Word 原生分式与积分"></a><br>
-<strong>Word 原生分式与积分</strong><br><a href="docs/gallery/publication-study/README.md">案例</a> · <a href="docs/gallery/publication-study/SI-with-equations.docx">下载</a>
-</td>
-<td width="50%" valign="top">
-<a href="docs/gallery/raincloud.png"><img src="docs/gallery/raincloud.png" width="100%" alt="Origin 雨云图"></a><br>
-<strong>Origin 雨云图</strong><br><a href="docs/history.md#homepage-gallery">案例</a> · <a href="docs/gallery/raincloud.opju">下载</a>
+<a href="docs/gallery/workbench/grouped-data/preview.webp"><img src="docs/gallery/workbench/grouped-data/preview.webp" width="100%" alt="从八行数据核对误差棒"></a><br>
+<strong>从八行数据核对误差棒</strong><br>合成 CSV 生成正负柱、样本标准差和统计表。打开内嵌工作簿即可核查绘图值。<br><a href="docs/gallery/workbench/grouped-data/README.md">案例</a> · <a href="docs/gallery/workbench/grouped-data/voltages.pptx">下载</a>
 </td>
 </tr>
 </table>
@@ -135,6 +46,9 @@
 [完整作品库](docs/gallery/README.md)
 
 <!-- showcase:end -->
+
+<details>
+<summary>展开全部科研工作流</summary>
 
 <!-- overview:start -->
 
@@ -159,6 +73,8 @@
 
 <!-- overview:end -->
 
+</details>
+
 ## 论文图稿工作流
 
 ```text
@@ -174,6 +90,8 @@ Native 图稿由可编辑的幻灯片对象组成。Rendered 用图像呈现高�
 对已有文件可以先做[只读 PPTX 对象盘点](scientific-ppt-illustration/references/local-editing.md)，区分原生图形和包内 Origin 对象，不启动宿主。对论文可[只提取摘要/关键词或联合核对正文与 SI 的题注引用](scientific-ppt-illustration/references/manuscript-semantics-lint.md)。如果制图已成功、印刷失败，可[核对首件后只续印](scientific-ppt-illustration/references/figure-print.md)，不用重做 PPTX。
 
 ## 快速开始
+
+可选的自然语言入口：把 [Word 正文与 SI](word-manuscript-si-crossrefs/SKILL.md) 和 [Origin 谱图](originpro-spectra-grouped-curves/SKILL.md) 所在的两个目录与 `scientific-ppt-illustration` 并排放到技能目录，保留原目录名。两个入口共用主包，无需修改全局配置。
 
 在终端运行基础 Python 示例，生成可编辑的 `../work/device/scenes.pptx`。重复运行时指定新的输出目录。
 

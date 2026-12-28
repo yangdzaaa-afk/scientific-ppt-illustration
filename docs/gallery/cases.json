@@ -1,5 +1,48 @@
 [
   {
+    "zh": "可动手复验的四个样例",
+    "en": "Four examples you can edit",
+    "featured": true,
+    "cases": [
+      {
+        "zh": "只标记一处氧位点",
+        "en": "Mark one oxygen site",
+        "description_zh": "单张 PNG 经人工核对重建：85 个原生对象，蓝色只标记这一处，不改变元素身份。",
+        "description_en": "A reviewed reconstruction from one PNG: 85 native shapes. Blue marks one site, not a different element.",
+        "preview": "docs/gallery/workbench/rutile/preview.webp",
+        "guide": "docs/gallery/workbench/rutile/README.md",
+        "download": "docs/gallery/workbench/rutile/one-site.pptx"
+      },
+      {
+        "zh": "放大海缆切口",
+        "en": "Inspect the cable cutaway",
+        "description_zh": "PPT 的 185 条路径和 8 个文字框保留了细纤维。原 SVG 需先规整，不是原件一键直导。",
+        "description_en": "Zoom into 185 paths and 8 text boxes. The source SVG needed preparation before native import.",
+        "preview": "docs/gallery/workbench/cable/preview.webp",
+        "guide": "docs/gallery/workbench/cable/README.md",
+        "download": "docs/gallery/workbench/cable/cable.pptx"
+      },
+      {
+        "zh": "跨遮挡换一种材质",
+        "en": "Recolor one material across two depths",
+        "description_zh": "左边从导向件背后穿过，右边从前面穿过。一起改六个部件，同色定位片不动。",
+        "description_en": "Six parts change together behind one guide and in front of the other. The matching registration chip stays blue.",
+        "preview": "docs/gallery/workbench/ribbon/preview.webp",
+        "guide": "docs/gallery/workbench/ribbon/README.md",
+        "download": "docs/gallery/workbench/ribbon/warm.pptx"
+      },
+      {
+        "zh": "从八行数据核对误差棒",
+        "en": "Check error bars against eight readings",
+        "description_zh": "合成 CSV 生成正负柱、样本标准差和统计表。打开内嵌工作簿即可核查绘图值。",
+        "description_en": "A synthetic CSV yields signed means, sample SD and a table. Open the embedded workbook to inspect the plotted values.",
+        "preview": "docs/gallery/workbench/grouped-data/preview.webp",
+        "guide": "docs/gallery/workbench/grouped-data/README.md",
+        "download": "docs/gallery/workbench/grouped-data/voltages.pptx"
+      }
+    ]
+  },
+  {
     "zh": "电化学与光谱",
     "en": "Electrochemistry & spectroscopy",
     "cases": [
@@ -36,7 +79,8 @@
         "preview": "docs/gallery/output/interface/figure.png",
         "guide": "docs/gallery/README.md#工程下载索引",
         "download": "docs/gallery/output/interface/figure.pptx"
-      },      {
+      },
+      {
         "zh": "透明层与原生传质组图",
         "en": "Translucent interface and native transport plate",
         "preview": "docs/gallery/output/interface-study/shell.png",

@@ -2,3 +2,5 @@
 * text=auto eol=lf
 # Preserve archived source hashes and XYZ sidecar identities on checkout.
 scientific-ppt-illustration/examples/data/* text eol=lf
+# Keep the upstream SVG byte-exact: the optional artwork recipe checks its original digest.
+docs/gallery/workbench/cable/original.svg -text -diff

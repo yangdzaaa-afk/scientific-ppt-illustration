@@ -8,6 +8,31 @@
 
 ## 按科研任务浏览
 
+### 可动手复验的四个样例
+
+<table width="100%">
+<tr>
+<td width="50%" valign="top">
+<a href="workbench/rutile/preview.webp"><img src="workbench/rutile/preview.webp" width="100%" alt="只标记一处氧位点"></a><br>
+<strong>只标记一处氧位点</strong><br>单张 PNG 经人工核对重建：85 个原生对象，蓝色只标记这一处，不改变元素身份。<br><a href="workbench/rutile/README.md">案例</a> · <a href="workbench/rutile/one-site.pptx">下载</a>
+</td>
+<td width="50%" valign="top">
+<a href="workbench/cable/preview.webp"><img src="workbench/cable/preview.webp" width="100%" alt="放大海缆切口"></a><br>
+<strong>放大海缆切口</strong><br>PPT 的 185 条路径和 8 个文字框保留了细纤维。原 SVG 需先规整，不是原件一键直导。<br><a href="workbench/cable/README.md">案例</a> · <a href="workbench/cable/cable.pptx">下载</a>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="workbench/ribbon/preview.webp"><img src="workbench/ribbon/preview.webp" width="100%" alt="跨遮挡换一种材质"></a><br>
+<strong>跨遮挡换一种材质</strong><br>左边从导向件背后穿过，右边从前面穿过。一起改六个部件，同色定位片不动。<br><a href="workbench/ribbon/README.md">案例</a> · <a href="workbench/ribbon/warm.pptx">下载</a>
+</td>
+<td width="50%" valign="top">
+<a href="workbench/grouped-data/preview.webp"><img src="workbench/grouped-data/preview.webp" width="100%" alt="从八行数据核对误差棒"></a><br>
+<strong>从八行数据核对误差棒</strong><br>合成 CSV 生成正负柱、样本标准差和统计表。打开内嵌工作簿即可核查绘图值。<br><a href="workbench/grouped-data/README.md">案例</a> · <a href="workbench/grouped-data/voltages.pptx">下载</a>
+</td>
+</tr>
+</table>
+
 ### 电化学与光谱
 
 <table width="100%">

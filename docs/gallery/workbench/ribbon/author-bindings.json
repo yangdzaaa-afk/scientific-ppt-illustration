@@ -1,0 +1,84 @@
+{
+  "license": "CC0-1.0 · original synthetic author-declared example; no measured data.",
+  "diagram_sha256": "84900fbddef2be93c12362108ba2b176e774ccf84736a4a16d01c9717559c83a",
+  "material_id": "ribbon-polymer",
+  "names_by_svg_id": {
+    "paper": "Page / white",
+    "title": "Heading",
+    "subtitle": "Caption / cutaway",
+    "ribbon-rear": "Ribbon A / rear span",
+    "rear-lip": "Ribbon A / far lip",
+    "rear-face": "Ribbon A / face",
+    "rear-rim": "Ribbon A / lower rim",
+    "guide-a": "Guide A / in front",
+    "guide-b": "Guide B / behind ribbon",
+    "ribbon-front": "Ribbon B / front span",
+    "front-rim": "Ribbon B / lower rim",
+    "front-face": "Ribbon B / face",
+    "front-end": "Ribbon B / cut end",
+    "guide-a-leader": "Callout A / line",
+    "guide-b-leader": "Callout B / line",
+    "label-a": "Callout A / label",
+    "label-b": "Callout B / label",
+    "footer-rule": "Footer / rule",
+    "control-chip": "Independent registration chip",
+    "control-label": "Independent registration label",
+    "a-depth": "Guide A / depth",
+    "a-face": "Guide A / face",
+    "a-pin-1": "Guide A / pin-1",
+    "a-pin-2": "Guide A / pin-2",
+    "b-depth": "Guide B / depth",
+    "b-face": "Guide B / face",
+    "b-pin-1": "Guide B / pin-1",
+    "b-pin-2": "Guide B / pin-2"
+  },
+  "paint_roles_by_svg_id": {
+    "rear-lip": "side",
+    "rear-face": "face",
+    "rear-rim": "side",
+    "front-rim": "side",
+    "front-face": "face",
+    "front-end": "end"
+  },
+  "paint_role_mapping": {
+    "side": {
+      "source": [
+        "365B68"
+      ],
+      "replacement": [
+        "6D4833"
+      ]
+    },
+    "face": {
+      "source": [
+        "53839A",
+        "AAC6D1",
+        "427183"
+      ],
+      "replacement": [
+        "A36D51",
+        "DEC1A7",
+        "895840"
+      ],
+      "positions": [
+        0,
+        38000,
+        100000
+      ],
+      "alpha_percent": [
+        100,
+        94,
+        100
+      ]
+    },
+    "end": {
+      "source": [
+        "77A0AF"
+      ],
+      "replacement": [
+        "BF9579"
+      ]
+    }
+  },
+  "membership": "Only the named face, rim, end and far edge in both joined physical spans. The guides and same-colour chip are excluded. Do not unify the two spans into one contiguous PowerPoint group."
+}

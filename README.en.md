@@ -8,9 +8,7 @@ An AI-ready toolchain for turning supplied research data and structures into pub
 
 [简体中文](README.md) · [Documentation](docs/index.en.md) · [Full capabilities](docs/capabilities.md) · [Gallery](docs/gallery/index.en.md) · [Publication workflow](docs/publication.md)
 
-Optional discovery shortcuts for [Word manuscripts and SI](word-manuscript-si-crossrefs/SKILL.md) and [Origin spectra](originpro-spectra-grouped-curves/SKILL.md) share the main package. Install their folders alongside `scientific-ppt-illustration` under the same skills directory, keeping all three folder names.
-
-If automatic selection misses the scientific workflow, prefix the original request with `$scientific-ppt-illustration`. See the [Windows discovery checks](evidence/windows-skill-selection-20261226.md) for what was tested.
+**Try it.** Attach a source file, then tell the agent what must change and what must stay: “Recolor this ribbon on both sides of the guides; keep their stacking order and leave the registration chip alone.” Use `$scientific-ppt-illustration` if automatic discovery misses the task.
 
 <!-- counts:start -->
 
@@ -22,114 +20,27 @@ If automatic selection misses the scientific workflow, prefix the original reque
 
 ## Selected work
 
-Select a preview to open the full-size image. Case pages document sources, reproduction and downloads.
-
-### Electrochemistry & spectroscopy
+Open a PPTX to inspect the objects, not just the thumbnail. Each case includes its inputs, a request to try and the limits of the result.
 
 <table width="100%">
 <tr>
 <td width="50%" valign="top">
-<a href="docs/gallery/output/electro/figure.png"><img src="docs/gallery/output/electro/figure.png" width="100%" alt="Pt rotating-disk electrode"></a><br>
-<strong>Pt rotating-disk electrode</strong><br><a href="docs/gallery/electro-study/README.md">Case</a> · <a href="docs/gallery/output/electro/figure.pptx">Download</a>
+<a href="docs/gallery/workbench/rutile/preview.webp"><img src="docs/gallery/workbench/rutile/preview.webp" width="100%" alt="Mark one oxygen site"></a><br>
+<strong>Mark one oxygen site</strong><br>A reviewed reconstruction from one PNG: 85 native shapes. Blue marks one site, not a different element.<br><a href="docs/gallery/workbench/rutile/README.md">Case</a> · <a href="docs/gallery/workbench/rutile/one-site.pptx">Download</a>
 </td>
 <td width="50%" valign="top">
-<a href="docs/gallery/output/xas/figure.png"><img src="docs/gallery/output/xas/figure.png" width="100%" alt="Cu-CHA operando XAS"></a><br>
-<strong>Cu-CHA operando XAS</strong><br><a href="docs/gallery/xas-study/README.md">Case</a> · <a href="docs/gallery/output/xas/figure.pptx">Download</a>
-</td>
-</tr>
-</table>
-
-### Apparatus & materials
-
-<table width="100%">
-<tr>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/flow-cell/figure.png"><img src="docs/gallery/output/flow-cell/figure.png" width="100%" alt="MEA dual-channel exploded view"></a><br>
-<strong>MEA dual-channel exploded view</strong><br><a href="docs/gallery/index.en.md#download-index">Case</a> · <a href="docs/gallery/output/flow-cell/figure.pptx">Download</a>
-</td>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/interface/figure.png"><img src="docs/gallery/output/interface/figure.png" width="100%" alt="Lattice interface and defect inset"></a><br>
-<strong>Lattice interface and defect inset</strong><br><a href="docs/gallery/index.en.md#download-index">Case</a> · <a href="docs/gallery/output/interface/figure.pptx">Download</a>
-</td>
-</tr>
-</table>
-
-### Synthesis & mechanisms
-
-<table width="100%">
-<tr>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/organic-rapamycin/page-1.png"><img src="docs/gallery/output/organic-rapamycin/page-1.png" width="100%" alt="Rapamycin synthesis route"></a><br>
-<strong>Rapamycin synthesis route</strong><br><a href="docs/gallery/chemistry.md">Case</a> · <a href="docs/gallery/output/organic-rapamycin/figure.pptx">Download</a>
-</td>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/organic-mechanism/page-1.png"><img src="docs/gallery/output/organic-mechanism/page-1.png" width="100%" alt="Electron flow in organic reactions"></a><br>
-<strong>Electron flow in organic reactions</strong><br><a href="docs/gallery/organic-mechanism-study/README.md">Case</a> · <a href="docs/gallery/output/organic-mechanism/figure.pptx">Download</a>
+<a href="docs/gallery/workbench/cable/preview.webp"><img src="docs/gallery/workbench/cable/preview.webp" width="100%" alt="Inspect the cable cutaway"></a><br>
+<strong>Inspect the cable cutaway</strong><br>Zoom into 185 paths and 8 text boxes. The source SVG needed preparation before native import.<br><a href="docs/gallery/workbench/cable/README.md">Case</a> · <a href="docs/gallery/workbench/cable/cable.pptx">Download</a>
 </td>
 </tr>
 <tr>
 <td width="50%" valign="top">
-<a href="docs/gallery/output/organic-events/page-2.png"><img src="docs/gallery/output/organic-events/page-2.png" width="100%" alt="SET and PCET mechanisms"></a><br>
-<strong>SET and PCET mechanisms</strong><br><a href="docs/gallery/chemistry.md">Case</a> · <a href="docs/gallery/output/organic-events/figure.pptx">Download</a>
+<a href="docs/gallery/workbench/ribbon/preview.webp"><img src="docs/gallery/workbench/ribbon/preview.webp" width="100%" alt="Recolor one material across two depths"></a><br>
+<strong>Recolor one material across two depths</strong><br>Six parts change together behind one guide and in front of the other. The matching registration chip stays blue.<br><a href="docs/gallery/workbench/ribbon/README.md">Case</a> · <a href="docs/gallery/workbench/ribbon/warm.pptx">Download</a>
 </td>
 <td width="50%" valign="top">
-<a href="docs/gallery/output/furfural/page-1.png"><img src="docs/gallery/output/furfural/page-1.png" width="100%" alt="Competing furfural ketyl pathways"></a><br>
-<strong>Competing furfural ketyl pathways</strong><br><a href="docs/gallery/index.en.md#download-index">Case</a> · <a href="docs/gallery/output/furfural/figure.pptx">Download</a>
-</td>
-</tr>
-</table>
-
-### Computational results & 3D structures
-
-<table width="100%">
-<tr>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/df/figure.png"><img src="docs/gallery/output/df/figure.png" width="100%" alt="Fe vacancy migration and local projections"></a><br>
-<strong>Fe vacancy migration and local projections</strong><br><a href="docs/gallery/df-study/README.md">Case</a> · <a href="docs/gallery/output/df/figure.pptx">Download</a>
-</td>
-<td width="50%" valign="top">
-<a href="docs/gallery/publication-study/plate.png"><img src="docs/gallery/publication-study/plate.png" width="100%" alt="VESTA adsorption configurations"></a><br>
-<strong>VESTA adsorption configurations</strong><br><a href="docs/gallery/publication-study/README.md">Case</a> · <a href="docs/gallery/publication-study/SI_Figures.pptx">Download</a>
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="scientific-ppt-illustration/docs/gallery/3d-structures/tio2-rutile-cod9004141-vtk.png"><img src="scientific-ppt-illustration/docs/gallery/3d-structures/tio2-rutile-cod9004141-vtk.png" width="100%" alt="Periodic rutile TiO₂"></a><br>
-<strong>Periodic rutile TiO₂</strong><br><a href="scientific-ppt-illustration/docs/gallery/3d-structures/README.md">Case</a>
-</td>
-<td width="50%" valign="top">
-<a href="scientific-ppt-illustration/docs/gallery/3d-structures/mixed-structure-scalar-field.png"><img src="scientific-ppt-illustration/docs/gallery/3d-structures/mixed-structure-scalar-field.png" width="100%" alt="Atomic structure with a Cube isosurface"></a><br>
-<strong>Atomic structure with a Cube isosurface</strong><br><a href="scientific-ppt-illustration/docs/gallery/3d-structures/README.md">Case</a>
-</td>
-</tr>
-</table>
-
-### Microscopy & machine learning
-
-<table width="100%">
-<tr>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/micro/figure.png"><img src="docs/gallery/output/micro/figure.png" width="100%" alt="Microscopy and intensity profiles"></a><br>
-<strong>Microscopy and intensity profiles</strong><br><a href="docs/gallery/micro-study/README.md">Case</a> · <a href="docs/gallery/output/micro/figure.pptx">Download</a>
-</td>
-<td width="50%" valign="top">
-<a href="docs/gallery/output/ml/figure.png"><img src="docs/gallery/output/ml/figure.png" width="100%" alt="Model screening of Fe candidates"></a><br>
-<strong>Model screening of Fe candidates</strong><br><a href="docs/gallery/ml-study/README.md">Case</a> · <a href="docs/gallery/output/ml/figure.pptx">Download</a>
-</td>
-</tr>
-</table>
-
-### Word & publication figures
-
-<table width="100%">
-<tr>
-<td width="50%" valign="top">
-<a href="docs/gallery/publication-study/equations.png"><img src="docs/gallery/publication-study/equations.png" width="100%" alt="Native Word fraction and integral"></a><br>
-<strong>Native Word fraction and integral</strong><br><a href="docs/gallery/publication-study/README.md">Case</a> · <a href="docs/gallery/publication-study/SI-with-equations.docx">Download</a>
-</td>
-<td width="50%" valign="top">
-<a href="docs/gallery/raincloud.png"><img src="docs/gallery/raincloud.png" width="100%" alt="Native Origin raincloud plot"></a><br>
-<strong>Native Origin raincloud plot</strong><br><a href="docs/history.md#homepage-gallery">Case</a> · <a href="docs/gallery/raincloud.opju">Download</a>
+<a href="docs/gallery/workbench/grouped-data/preview.webp"><img src="docs/gallery/workbench/grouped-data/preview.webp" width="100%" alt="Check error bars against eight readings"></a><br>
+<strong>Check error bars against eight readings</strong><br>A synthetic CSV yields signed means, sample SD and a table. Open the embedded workbook to inspect the plotted values.<br><a href="docs/gallery/workbench/grouped-data/README.md">Case</a> · <a href="docs/gallery/workbench/grouped-data/voltages.pptx">Download</a>
 </td>
 </tr>
 </table>
@@ -137,6 +48,9 @@ Select a preview to open the full-size image. Case pages document sources, repro
 [Full gallery](docs/gallery/index.en.md)
 
 <!-- showcase:end -->
+
+<details>
+<summary>Browse all research workflows</summary>
 
 <!-- overview:start -->
 
@@ -161,6 +75,8 @@ Select a preview to open the full-size image. Case pages document sources, repro
 
 <!-- overview:end -->
 
+</details>
+
 ## Publication workflow
 
 ```text
@@ -176,6 +92,8 @@ Native artwork uses editable slide objects. Rendered views keep high-detail stru
 For an existing deck, [inventory native objects and embedded Origin objects](scientific-ppt-illustration/references/local-editing.md) without starting Office. For manuscripts, [extract selected front-matter fields or check citations against main/SI captions](scientific-ppt-illustration/references/manuscript-semantics-lint.md). If a figure builds but printing fails, [verify the saved PPTX and retry printing only](scientific-ppt-illustration/references/figure-print.md).
 
 ## Quick start
+
+Optional discovery shortcuts for [Word manuscripts and SI](word-manuscript-si-crossrefs/SKILL.md) and [Origin spectra](originpro-spectra-grouped-curves/SKILL.md) share the main package. Install their folders alongside `scientific-ppt-illustration` under the same skills directory, keeping all three folder names.
 
 Run the base Python example from a terminal. It writes an editable `../work/device/scenes.pptx`. Use a fresh output path on reruns.
 

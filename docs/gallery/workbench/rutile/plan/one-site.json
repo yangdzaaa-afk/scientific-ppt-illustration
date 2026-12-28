@@ -1,0 +1,80 @@
+[
+  {
+    "slide": 1,
+    "semantic_id": "O-upper-far-direction",
+    "within_semantic_id": "Site-O-upper-far",
+    "gradient_stops": [
+      {
+        "index": 1,
+        "rgb": "0000FD"
+      },
+      {
+        "index": 2,
+        "rgb": "0000FF"
+      },
+      {
+        "index": 3,
+        "rgb": "0000FF"
+      },
+      {
+        "index": 4,
+        "rgb": "0707E4"
+      },
+      {
+        "index": 5,
+        "rgb": "0A0ADE"
+      },
+      {
+        "index": 6,
+        "rgb": "0101E1"
+      },
+      {
+        "index": 7,
+        "rgb": "0000DF"
+      },
+      {
+        "index": 8,
+        "rgb": "0000DD"
+      }
+    ]
+  },
+  {
+    "slide": 1,
+    "semantic_id": "O-upper-far-rounding",
+    "within_semantic_id": "Site-O-upper-far",
+    "gradient_stops": [
+      {
+        "index": 1,
+        "rgb": "0E0EFF"
+      },
+      {
+        "index": 2,
+        "rgb": "0E0EFA"
+      },
+      {
+        "index": 3,
+        "rgb": "0000DA"
+      },
+      {
+        "index": 4,
+        "rgb": "0000B6"
+      },
+      {
+        "index": 5,
+        "rgb": "010186"
+      },
+      {
+        "index": 6,
+        "rgb": "00003E"
+      },
+      {
+        "index": 7,
+        "rgb": "000016"
+      },
+      {
+        "index": 8,
+        "rgb": "00001B"
+      }
+    ]
+  }
+]

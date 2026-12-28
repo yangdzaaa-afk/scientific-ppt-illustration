@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="395" viewBox="0 0 840 395">
+<defs><linearGradient id="ribbon-surface" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#53839A"/><stop offset="38%" stop-color="#AAC6D1" stop-opacity="0.94"/><stop offset="100%" stop-color="#427183"/></linearGradient></defs>
+<rect id="paper" x="0" y="0" width="840" height="395" fill="#FFFFFF"/>
+<text id="title" x="44" y="55" font-family="DejaVu Sans" font-size="28" fill="#223036">Two ribbon spans in a guide pair</text>
+<text id="subtitle" x="45" y="84" font-family="DejaVu Sans" font-size="16" fill="#506168">One material, two joined spans: under guide A and over guide B</text>
+<g id="ribbon-rear">
+<path id="rear-lip" d="M64 184 L744 155 L765 173 L85 202 Z" fill="#365B68" stroke="#283C43" stroke-width="1.1"/>
+<path id="rear-face" d="M64 184 L744 155 L744 195 L64 224 Z" fill="url(#ribbon-surface)" stroke="#283C43" stroke-width="1.1"/>
+<path id="rear-rim" d="M64 224 L744 195 L765 203 L85 232 Z" fill="#365B68" stroke="#283C43" stroke-width="1.1"/>
+</g>
+<g id="guide-a"><path id="a-depth" d="M204 124 L252 120 L266 132 L266 260 L252 269 L204 271 Z" fill="#9BA6A4" stroke="#4A5554" stroke-width="1.5"/><path id="a-face" d="M204 124 L252 120 L252 269 L204 271 Z" fill="#DDE0DB" stroke="#4A5554" stroke-width="1.5"/><circle id="a-pin-1" cx="228" cy="144" r="4" fill="#687570"/><circle id="a-pin-2" cx="228" cy="249" r="4" fill="#687570"/></g>
+<g id="guide-b"><path id="b-depth" d="M542 110 L590 106 L604 118 L604 246 L590 255 L542 257 Z" fill="#9BA6A4" stroke="#4A5554" stroke-width="1.5"/><path id="b-face" d="M542 110 L590 106 L590 255 L542 257 Z" fill="#DDE0DB" stroke="#4A5554" stroke-width="1.5"/><circle id="b-pin-1" cx="566" cy="130" r="4" fill="#687570"/><circle id="b-pin-2" cx="566" cy="235" r="4" fill="#687570"/></g>
+<g id="ribbon-front">
+<path id="front-rim" d="M377 211 L744 195 L765 203 L398 219 Z" fill="#365B68" stroke="#283C43" stroke-width="1.1"/>
+<path id="front-face" d="M377 171 L744 155 L744 195 L377 211 Z" fill="url(#ribbon-surface)" stroke="#283C43" stroke-width="1.1"/>
+<path id="front-end" d="M744 155 L765 173 L765 203 L744 195 Z" fill="#77A0AF" stroke="#283C43" stroke-width="1.1"/>
+</g>
+<path id="guide-a-leader" d="M229 278 L229 293 L154 293" fill="none" stroke="#65716E" stroke-width="1"/>
+<path id="guide-b-leader" d="M567 264 L567 293 L492 293" fill="none" stroke="#65716E" stroke-width="1"/>
+<text id="label-a" x="150" y="317" font-family="DejaVu Sans" font-size="17" fill="#253832">A  Guide in front</text>
+<text id="label-b" x="488" y="317" font-family="DejaVu Sans" font-size="17" fill="#253832">B  Ribbon in front</text>
+<line id="footer-rule" x1="44" x2="796" y1="344" y2="344" stroke="#D6DDDA" stroke-width="1"/>
+<rect id="control-chip" x="45" y="362" width="20" height="11" fill="#365B68"/>
+<text id="control-label" x="78" y="374" font-family="DejaVu Sans" font-size="14" fill="#536360">Independent registration chip (not part of the ribbon)</text>
+</svg>

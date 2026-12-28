@@ -1,0 +1,60 @@
+[
+  {
+    "slide": 1,
+    "batch_edit": {
+      "select": {
+        "metadata": {
+          "material": "ribbon-polymer",
+          "paint_role": "side"
+        }
+      },
+      "expected": 3,
+      "set": {
+        "fill_rgb": "6D4833"
+      }
+    }
+  },
+  {
+    "slide": 1,
+    "batch_edit": {
+      "select": {
+        "metadata": {
+          "material": "ribbon-polymer",
+          "paint_role": "face"
+        }
+      },
+      "expected": 2,
+      "set": {
+        "gradient_stops": [
+          {
+            "index": 1,
+            "rgb": "A36D51"
+          },
+          {
+            "index": 2,
+            "rgb": "DEC1A7"
+          },
+          {
+            "index": 3,
+            "rgb": "895840"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "slide": 1,
+    "batch_edit": {
+      "select": {
+        "metadata": {
+          "material": "ribbon-polymer",
+          "paint_role": "end"
+        }
+      },
+      "expected": 1,
+      "set": {
+        "fill_rgb": "BF9579"
+      }
+    }
+  }
+]
