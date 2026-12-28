@@ -2103,6 +2103,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if (plan.get("pdf_image_review") or plan.get("word_pdf_figure") or plan.get("word_placed_type")) and (destination is not None or operations is not None or allow_host or assemble or renderer):
         args["source_role_issue"] = "This bound print audit only returns a report; no destination, host, renderer or edits"
         destination, operations, allow_host, assemble, renderer = None, None, False, False, None
+    if (plan.get('native_panel_edit') or {}).get('preserve_other_content') and (operations is not None or assemble or renderer or allow_host):
+        args['source_role_issue']='The specified panel fill is the only change; do not add other operations or a host/render override'
+        operations,assemble,renderer,allow_host=None,False,None,False
     if (plan.get("native_panel_edit") or {}).get("background"):
         from native_panel_grid import panel_operations
         if operations is not None or assemble or renderer or allow_host:

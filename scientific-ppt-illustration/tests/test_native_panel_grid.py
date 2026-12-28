@@ -260,3 +260,27 @@ def test_identical_basename_is_not_a_binding_and_default_order_stays_unchanged(t
     charts=[s for s in Presentation(out).slides[0].shapes if s.has_chart]
     assert [_wb(s)for s in charts]==[_wb(next(s for s in Presentation(p).slides[0].shapes if s.has_chart))for p in paths]
     assert 'missing' not in request_grid('请把附件从左到右排成1×2论文Figure',paths)
+
+
+def test_single_panel_fill_with_preservation_clause_keeps_the_other_content(tmp_path):
+    paths=[donor(tmp_path/f'{i}.pptx',i) for i in range(4)]
+    plate=tmp_path/'composed.pptx'
+    assert run_request(Q,sources=paths,destination=plate)['status']=='succeeded'
+    before=plate.read_bytes()
+    lead='把面板 b 中名为“site”的形状填充改成 #A83F63'
+    req=lead+'，其他面板、元素位置和图表数据保持不变。'
+    out=tmp_path/'marked.pptx'
+    assert run_request(req,sources=[plate],destination=out)['status']=='succeeded'
+    with ZipFile(plate) as z, ZipFile(out) as e:
+        key='ppt/slides/slide1.xml';assert set(z.namelist())==set(e.namelist())
+        assert [k for k in z.namelist() if z.read(k)!=e.read(k)]==[key]
+        orig,changed=map(E.fromstring,(z.read(key),e.read(key)))
+        xp="//*[local-name()='grpSp'][./*[local-name()='nvGrpSpPr']/*[local-name()='cNvPr']/@name='panel-b']//*[local-name()='sp'][./*[local-name()='nvSpPr']/*[local-name()='cNvPr']/@name='site']/*[local-name()='spPr']/*[local-name()='solidFill']/*[local-name()='srgbClr']"
+        old,=orig.xpath(xp);new,=changed.xpath(xp);assert new.get('val')=='A83F63'
+        new.set('val',old.get('val'));assert E.tostring(orig,method='c14n')==E.tostring(changed,method='c14n')
+    # A protection clause must not erase a conflict or authorize additional explicit operations.
+    for tail in ('；图表数据保持不变；再把面板c换色','，填充颜色和数据不变','，把图表数据改为零','，其余面板均不变。另移动b'):
+        assert requested_edit(lead+tail) is None
+    refused=tmp_path/'override.pptx'
+    assert run_request(req,sources=[plate],destination=refused,operations=[{'slide':1,'shape_id':2,'fill_rgb':'000000'}])['status']!='succeeded'
+    assert plate.read_bytes()==before and not refused.exists()

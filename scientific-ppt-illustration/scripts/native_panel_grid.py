@@ -120,8 +120,16 @@ def requested_edit(text):
     # position, title similarity or an unrelated drawing in another panel.
     bg=re.fullmatch(r'\s*(?:请)?(?:只)?(?:把|将)?\s*(?:面板|子图|panel)\s*([a-z])\s*(?:的)?(?:原生)?背景(?:填充)?(?:颜色|色)?\s*(?:改为|改成|设为|换成)\s*(#[0-9a-f]{6})\s*[。.]?\s*',text,re.I)
     if bg:return {'panel':bg[1].lower(),'background':True,'rgb':bg[2][1:].upper()}
+    # A source-preserving tail is a constraint, not another edit. Only remove
+    # it before matching the existing single named solid-fill operation.
+    keep=re.fullmatch(r'(.+#[0-9a-f]{6})\s*[，,；;。]\s*([^。；;\n]+?)\s*(?:均|都)?(?:保持)?不变[。.]?\s*',text,re.I)
+    if keep:
+        terms=[v.strip() for v in re.split(r'[、和与及]',keep[2])]
+        if not terms or any(v not in {'其他面板','其余面板','其他子图','其余子图','元素位置','形状位置','图表数据','数据','文字'} for v in terms):
+            return None
+        text=keep[1]
     match=re.fullmatch(r'\s*(?:请)?(?:只)?(?:把|将)?\s*(?:面板|子图|panel)\s*([a-z])\s*(?:中|内|里的|中名为|里)\s*(?:名为|名称为)?\s*[“"]([^”"\n]{1,128})[”"]\s*(?:的)?(?:形状|对象)?\s*(?:的)?填充(?:颜色|色)?\s*(?:改为|改成|设为|换成)\s*(#[0-9a-f]{6})\s*[。.]?\s*',text,re.I)
-    return {'panel':match[1].lower(),'name':match[2],'rgb':match[3][1:].upper()} if match else None
+    return {'panel':match[1].lower(),'name':match[2],'rgb':match[3][1:].upper(),**({'preserve_other_content':True} if keep else {})} if match else None
 
 
 def panel_operations(donor,edit):
