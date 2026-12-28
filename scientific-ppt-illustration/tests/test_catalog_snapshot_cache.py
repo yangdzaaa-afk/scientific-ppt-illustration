@@ -142,3 +142,30 @@ def test_evidence_changed_before_snapshot_never_caches_an_old_pass(tmp_path, mon
             reader(tmp_path)
     with pytest.raises(ValueError, match="evidence"):
         reader(tmp_path)
+
+@pytest.mark.parametrize("change", ["different_clocks", "wrong_file", "changed_handle"])
+def test_evidence_handle_and_path_clocks(tmp_path, monkeypatch, change):
+    from types import SimpleNamespace
+
+    _, proof = package(tmp_path)
+    info = proof.stat()
+    original = qc.os.fstat
+    calls = 0
+
+    def fstat(fd):
+        nonlocal calls
+        actual = original(fd)
+        if not qc.os.path.samestat(actual, info):
+            return actual
+        calls += 1
+        return SimpleNamespace(st_dev=info.st_dev, st_ino=info.st_ino + (change == "wrong_file"),
+                               st_size=info.st_size, st_mtime_ns=info.st_mtime_ns,
+                               st_ctime_ns=info.st_ctime_ns + 100 + (calls if change == "changed_handle" else 0))
+
+    monkeypatch.setattr(qc.os, "fstat", fstat)
+    if change == "different_clocks":
+        assert qc.read_catalog(tmp_path)[0]["id"] == "C001"
+        assert calls == 2
+    else:
+        with pytest.raises(ValueError, match="changed during validation"):
+            qc.read_catalog(tmp_path)

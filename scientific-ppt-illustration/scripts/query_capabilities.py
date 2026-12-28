@@ -153,9 +153,16 @@ def _validate_powerpoint_evidence(record, root, proofs):
             raise ValueError('Missing or out-of-package PowerPoint evidence JSON: '+identity)
         try:
             with candidate.open(encoding='utf-8') as stream:
-                stamp = _stat_stamp(os.fstat(stream.fileno()))
+                # Windows may report creation time via stat and change time
+                # via fstat. Track each clock against its own API only.
+                named = os.stat(candidate)
+                opened = os.fstat(stream.fileno())
+                stamp = _stat_stamp(named)
+                handle_stamp = _stat_stamp(opened)
+                if not os.path.samestat(named, opened) or stamp[:2] != handle_stamp[:2]:
+                    raise ValueError('PowerPoint evidence changed during validation; retry: ' + relative)
                 proof = json.load(stream)
-                if _stat_stamp(os.fstat(stream.fileno())) != stamp:
+                if _stat_stamp(os.fstat(stream.fileno())) != handle_stamp:
                     raise ValueError('PowerPoint evidence changed during validation; retry: ' + relative)
         except (OSError, UnicodeError, json.JSONDecodeError) as error:
             raise ValueError('Invalid PowerPoint evidence JSON: '+identity) from error
