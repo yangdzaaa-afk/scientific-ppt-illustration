@@ -1139,7 +1139,7 @@ def _source_args(plan):
         issue=plan.get("source_role_issue") or issue
         bound={"tabular_info":info}
         if plan['tabular_slide']=='bruker_processed_1d' and 'file' in info:bound['source']=next(p for p in paths if Path(p).name=='1r')
-        elif "file" in info:bound["source"]=next(p for p in paths if Path(p).suffix.lower()=={'spa_primary':'.spa','bruker_raw_scan':'.raw'}.get(plan['tabular_slide'],'.csv'))
+        elif "file" in info:bound["source"]=next(p for p in paths if Path(p).suffix.lower()=={'spa_primary':'.spa','bruker_raw_scan':'.raw','xdi_single_transmission':'.xdi'}.get(plan['tabular_slide'],'.csv'))
         if issue:bound["source_role_issue"]=issue
         return bound
     fill_edit=plan.get("native_shape_fill") or {}
@@ -1780,7 +1780,9 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
         from tabular_slide import XY_HELP,EDGE_HELP,CHART_HELP
         bound=_source_args(plan) if args is None else args
         issue=bound.get("source_role_issue")
-        if kind=="bruker_processed_1d":
+        if kind=="xdi_single_transmission":
+            from xdi_native_trace import HELP as help_text
+        elif kind=="bruker_processed_1d":
             from bruker_pdata import HELP as help_text
         elif kind=="bruker_raw_scan":
             from bruker_powder import HELP as help_text
@@ -1791,7 +1793,7 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
         else:help_text={"xy":XY_HELP,"edges":EDGE_HELP,"chart":CHART_HELP}[kind]
         plan["source_binding"]={"mode":"tabular_"+kind,"state":"needs_input" if issue else "bound_not_executed",
                                 "parameters":bound["tabular_info"],"input_issue":issue,
-                                "executor":{"bruker_processed_1d":"bruker_pdata.build → native XY chart","bruker_raw_scan":"bruker_powder.build → native XY chart","spa_primary":"omnic_primary.build → native XY chart","xy":"tabular_slide.build","held_xy":"tabular_slide.build → held_xy.build","edges":"scene_delivery.compile_scene_ir (after reviewed IR)",
+                                "executor":{"xdi_single_transmission":"xdi_native_trace.build → native XY chart","bruker_processed_1d":"bruker_pdata.build → native XY chart","bruker_raw_scan":"bruker_powder.build → native XY chart","spa_primary":"omnic_primary.build → native XY chart","xy":"tabular_slide.build","held_xy":"tabular_slide.build → held_xy.build","edges":"scene_delivery.compile_scene_ir (after reviewed IR)",
                                             "chart":None}[kind]}
         plan["route"]["support"].update(required_inputs=[help_text],missing_inputs=[issue] if issue else [],
                                          host_boundary="Native single-slide .pptx, not a visual reference bundle; no desktop validation.")

@@ -25,14 +25,14 @@ def _monitor_unit(words):
     raise ValueError("Confirm or convert unrecognized XDI monitor units before a ratio")
 
 
-def source_table(path, mode, declared_unit=None):
+def source_table(path, mode, declared_unit=None, *, source_bytes=None):
     import numpy as np
     from route_support import _table_from_rows
     from spectral_inputs import energy_scale
     if mode not in MODES:
         raise ValueError(HELP)
     path = Path(path)
-    raw = path.read_bytes()
+    raw = path.read_bytes() if source_bytes is None else source_bytes
     try:
         lines = raw.decode("utf-8-sig").splitlines()
     except UnicodeDecodeError:
