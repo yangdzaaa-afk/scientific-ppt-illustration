@@ -144,6 +144,48 @@ class SymmetryTests(unittest.TestCase):
             plan=prepare_periodic_solid(x,((0,0,0),),Camera(scale=40),(('C',.2,'AABBCC','ceramic'),),bonds=(),boundary_policy='include_endpoints')
             self.assertEqual(len(plan.selection.finite.structure.atoms),1)
 
+    def test_corecif_site_defaults_require_exact_cell_formula_and_complete_hall_setting(self):
+        # Simple non-mineral control: a fully occupied, inversion-related FeO model.
+        cif=(SIMPLE.replace('_cell_length_a 5',"_symmetry_space_group_name_Hall '-P 1'\n"
+                    "_chemical_formula_sum 'Fe O'\n_cell_formula_units_Z 2\n_cell_length_a 5")
+             .replace('_atom_site_type_symbol\n','').replace('_atom_site_occupancy','_atom_site_U_iso_or_equiv')
+             .replace('C1 C .1 .2 .3 1','Fe1 .1 .2 .3 .005\nO .3 .4 .2 .006'))
+        x=expand_cif(cif); x.validate()
+        self.assertEqual([s.element for s in x.periodic.sites],['Fe','Fe','O','O'])
+        self.assertTrue(all(s.occupancy==1 and s.occupancy_su is None for s in x.periodic.sites))
+        details=json.loads(x.periodic.source_details)
+        self.assertEqual(set(details['corecif_site_defaults']),{'_atom_site_type_symbol','_atom_site_occupancy'})
+        self.assertNotIn('_atom_site_occupancy',details['fields'])
+        self.assertNotIn('_atom_site_type_symbol',json.loads(x.source_sites_json)[0])
+        self.assertEqual(json.loads(x.source_sites_json)[0]['_atom_site_u_iso_or_equiv'],'.005')
+        self.assertEqual(x.periodic.source_text,cif)
+        # A separate explicit type (including a label unlike that element) still wins.
+        explicit_type=cif.replace('_atom_site_label','_atom_site_type_symbol\n_atom_site_label').replace('Fe1 .1','Fe M1 .1').replace('O .3','O Q .3')
+        typed=expand_cif(explicit_type)
+        self.assertEqual(set(json.loads(typed.periodic.source_details)['corecif_site_defaults']),{'_atom_site_occupancy'})
+        # Not proof: Hall-number-only, coincident alternatives, contradictory formula, guessed type,
+        # an incomplete but closed identity-only subgroup, a partial/unknown site, or disorder.
+        bad=(cif.replace("'-P 1'","'P 1'"),cif.replace("'-P 1'","?"),cif.replace(" 2\n_cell_length_a"," 1\n_cell_length_a"),
+             cif.replace("'Fe O'","'Fe0.5 O'"),cif.replace("'Fe O'","'Fe Fe O'"),cif.replace('-x,-y,-z\n',''),
+             cif.replace('_IT_number 2','_IT_number 4'),cif.replace('Fe1 .1','M1 .1'),
+             cif.replace('O .3 .4 .2','O .1 .2 .3'),cif.replace('.005','?'),
+             cif.replace('_atom_site_U_iso_or_equiv','_atom_site_disorder_group'),
+             cif.replace('_atom_site_U_iso_or_equiv','_atom_site_occupancy').replace('.005','0.5').replace('.006','1'),
+             cif.replace('_atom_site_U_iso_or_equiv','_atom_site_occupancy').replace('.005','?').replace('.006','1'))
+        for candidate in bad:
+            with self.subTest(candidate=candidate),self.assertRaises(ValueError):expand_cif(candidate)
+
+    def test_default_hm_screw_axis_typography_keeps_token_boundaries(self):
+        from periodic_symmetry import _verify_default_symmetry, _operation
+        fields={'_space_group_name_hall':'P 2ac 2ab','_space_group_it_number':'19'}
+        ops=tuple(map(_operation,('x,y,z','-x+1/2,-y,z+1/2','x+1/2,-y+1/2,-z','-x,y+1/2,-z+1/2')))
+        key='_space_group_name_h-m_alt'
+        for valid in ('P 21 21 21','P 2_1 2_1 2_1','P212121'):
+            _verify_default_symmetry({**fields,key:valid},ops)
+        for invalid in ('P 2 121 21','P 21 21 2','P21 21 21','P 2_2 2_1 2_1'):
+            with self.subTest(label=invalid),self.assertRaises(ValueError):
+                _verify_default_symmetry({**fields,key:invalid},ops)
+
     def test_metric_uses_axis_scaled_dimensionless_residual(self):
         swap=SIMPLE.replace('-x,-y,-z','y,x,z')
         for a,b,c in (('.00001','.00002','1'),('.00001','.00002','100000'),('5','10','5')):

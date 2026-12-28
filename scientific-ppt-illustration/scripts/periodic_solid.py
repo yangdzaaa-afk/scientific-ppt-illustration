@@ -150,7 +150,7 @@ def prepare_periodic_solid(expanded,cells,camera,displays,*,bonds,boundary_polic
         raise ValueError('exactly one display row per element required')
     # Partial occupancies remain scientific records; do not depict them as a
     # particular fully occupied disordered realization in this opaque renderer.
-    source_occupancy=(nominal_fraction(row['_atom_site_occupancy']) for row in json.loads(expanded.source_sites_json))
+    source_occupancy=(nominal_fraction(row.get('_atom_site_occupancy','1')) for row in json.loads(expanded.source_sites_json))
     if any(s.occupancy!=1 for s in p.sites) or any(value!=1 for value in source_occupancy):
         raise ValueError('solid rendering requires explicit fully occupied sites; exact nominal occupancy must equal 1; disorder realization not inferred')
     selection=select_periodic(expanded,cells,bonds=bonds,boundary_policy=boundary_policy,max_atoms=cylinder_budget.max_atoms)

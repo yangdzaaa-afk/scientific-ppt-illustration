@@ -149,6 +149,59 @@ def _group(operations,lattice,budget):
     return parsed,residual
 
 
+def _default_composition(fields):
+    """Only simple integral formula units justify the restricted coreCIF defaults."""
+    from periodic_structure import ELEMENTS
+    formula=fields.get('_chemical_formula_sum')
+    z=fields.get('_cell_formula_units_z')
+    if not isinstance(formula,str) or len(formula)>256 or not isinstance(z,str) or not re.fullmatch(r'[1-9][0-9]{0,4}',z):
+        raise ValueError('simple elemental formula and positive integral Z required for omitted site fields')
+    counts={}
+    for item in formula.split():
+        m=re.fullmatch(r'([A-Z][a-z]?)([1-9][0-9]{0,4})?',item)
+        if not m or m[1] not in ELEMENTS or m[1] in counts:
+            raise ValueError('simple unambiguous elemental formula required for omitted site fields')
+        counts[m[1]]=int(m[2] or 1)*int(z)
+    if not counts:raise ValueError('empty formula for omitted site fields')
+    return counts
+
+
+@lru_cache(maxsize=32)
+def _hall_reference(hall):
+    # spglib is already a dependency of the optional CIF reader (pymatgen).
+    import spglib
+    for index in range(1,531):
+        group=spglib.get_spacegroup_type(index)
+        if group.hall_symbol == hall:
+            table=spglib.get_symmetry_from_database(index)
+            keys={_key(tuple(tuple(map(int,row)) for row in r),
+                       tuple(Fraction(float(v)).limit_denominator(48) for v in t))
+                  for r,t in zip(table['rotations'],table['translations'])}
+            return group,keys
+    raise ValueError('unrecognized source Hall setting for omitted site fields')
+
+
+def _verify_default_symmetry(fields, parsed):
+    hall=fields.get('_symmetry_space_group_name_hall',fields.get('_space_group_name_hall'))
+    if not isinstance(hall,str):raise ValueError('an explicit Hall setting is required for omitted site fields')
+    group,reference=_hall_reference(hall)
+    for k in ('_space_group_name_hall','_symmetry_space_group_name_hall'):
+        if k in fields and fields[k]!=hall:raise ValueError('contradictory Hall settings')
+    for k in ('_space_group_it_number','_symmetry_int_tables_number'):
+        if k in fields and int(fields[k])!=group.number:raise ValueError('space-group number and Hall setting disagree')
+    # H-M symbols may print screw axes as 21 or 2_1. Keep axis-token
+    # boundaries: 'P 2 121 21' is NOT the three axes in 'P 21 21 21'.
+    def hm(name):
+        return tuple(re.sub(r'([2346])_(?=[1-5])',r'\1',w) for w in name.split())
+    names={hm(alias) for name in (group.international_short,group.international_full,group.international)
+           for alias in name.split('=')}
+    for k in ('_space_group_name_h-m_alt','_symmetry_space_group_name_h-m'):
+        if k in fields and hm(fields[k]) not in names:
+            raise ValueError('space-group name and Hall setting disagree')
+    if {_key(*op) for op in parsed}!=reference:
+        raise ValueError('declared operation table does not match complete source Hall setting')
+
+
 def expand_cif(data, *, source_name='', provenance=(), budget=SymmetryBudget()):
     if type(budget) is not SymmetryBudget: raise ValueError('exact SymmetryBudget required')
     raw,value=_raw(data,PeriodicBudget())
@@ -175,11 +228,18 @@ def _expand(raw,source_name,provenance,budget):
     if len(opkeys)!=1 or type(fields[opkeys[0]]) is not list: raise ValueError('one explicit symmetry operation loop required')
     operations=tuple(fields[opkeys[0]])
     required=('_atom_site_label','_atom_site_type_symbol','_atom_site_fract_x','_atom_site_fract_y','_atom_site_fract_z','_atom_site_occupancy')
-    allowed=set(required)|{'_atom_site_symmetry_multiplicity','_atom_site_wyckoff_symbol','_atom_site_attached_hydrogens','_atom_site_calc_flag'}
+    type_key,occ_key=required[1],required[-1]
+    missing={k for k in (type_key,occ_key) if k not in fields}
+    expected=_default_composition(fields) if missing else None
+    if type_key in missing and any(k.startswith('_atom_type_') for k in fields):
+        raise ValueError('explicit atom-type table requires an explicit site type for this import')
+    allowed=set(required)|{'_atom_site_u_iso_or_equiv','_atom_site_symmetry_multiplicity','_atom_site_wyckoff_symbol','_atom_site_attached_hydrogens','_atom_site_calc_flag'}
     if any(k.startswith('_atom_site_') and k not in allowed for k in fields): raise ValueError('unsupported atom-site semantics')
-    if sum(set(required)<=set(k.lower() for k in loop) for loop in loops)!=1: raise ValueError('required source atom fields must share a loop')
+    site_columns=set(fields)&allowed
+    if not set(required)-missing<=site_columns or not any(site_columns<={k.lower() for k in loop} for loop in loops):
+        raise ValueError('required source atom fields must share a loop')
     n=len(fields[required[0]])
-    if not 1<=n<=budget.max_images or any(type(fields.get(k)) is not list or len(fields[k])!=n for k in required):
+    if not 1<=n<=budget.max_images or any(type(fields.get(k)) is not list or len(fields[k])!=n for k in site_columns):
         raise ValueError('source-site column/image budget')
     if n*len(operations)>budget.max_images: raise ValueError('source-operation image budget')
     if len(set(fields['_atom_site_label']))!=n: raise ValueError('unique asymmetric source labels required')
@@ -204,7 +264,16 @@ def _expand(raw,source_name,provenance,budget):
             oxidation[a]=_cif_number(b)[0]
     from pymatgen.core import Element, Species
     for i in range(n):
-        label=fields[required[0]][i];token=fields[required[1]][i]
+        label=fields[required[0]][i]
+        if type_key in missing:
+            m=re.fullmatch(r'([A-Z][a-z]?)(?:[0-9]+)?',label)
+            if not m or m[1] not in expected:raise ValueError('unambiguous formula element and optional numeric site label required')
+            token=m[1]
+        else:token=fields[type_key][i]
+        if '_atom_site_u_iso_or_equiv' in fields:
+            u,_=_cif_number(fields['_atom_site_u_iso_or_equiv'][i])
+            if u<0:raise ValueError('negative isotropic displacement is not supported')
+
         if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_.-]{0,39}',label): raise ValueError('bounded source label required')
         try:
             if re.fullmatch(r'[A-Z][a-z]?',token):element=Element(token).symbol;type_oxidation=None
@@ -218,14 +287,16 @@ def _expand(raw,source_name,provenance,budget):
             raise ValueError('implicit attached hydrogens cannot be materialized')
         if fields.get('_atom_site_calc_flag',['d']*n)[i] not in ('d','c'):
             raise ValueError('dummy/unknown calculated-site flags cannot be materialized')
-        values=tuple(fields[k][i] for k in required[2:])
+        values=tuple(fields[k][i] for k in required[2:-1])+('1' if occ_key in missing else fields[occ_key][i],)
         occupancy=nominal_fraction(values[-1])
+        if missing and occupancy!=1:raise ValueError('partial occupancy cannot use default site field interpretation')
         if not 0<=occupancy<=1:raise ValueError('exact nominal occupancy outside [0,1]')
         p1.append(' '.join((label,element,*values)))
         source_sites.append({k:fields[k][i] for k in allowed if k in fields})
     base=parse_cif('\n'.join(p1)+'\n')
     parsed,metric=_group(operations,base.lattice,budget)
-    sites=[];mapping=[]
+    if missing:_verify_default_symmetry(fields,parsed)
+    sites=[];mapping=[];default_positions=set()
     for src,row in zip(base.sites,source_sites):
         unique={}
         tokens=tuple(row['_atom_site_fract_'+v] for v in 'xyz')
@@ -245,10 +316,13 @@ def _expand(raw,source_name,provenance,budget):
         mult=row.get('_atom_site_symmetry_multiplicity')
         if mult is not None and (not re.fullmatch(r'\d+',mult) or int(mult)!=len(unique)):
             raise ValueError('declared special-position multiplicity differs from nominal explicit expansion; no coordinate repair')
+        if missing:
+            if default_positions.intersection(unique):raise ValueError('coincident sites cannot use default site fields')
+            default_positions.update(unique)
         for j,(f,aliases) in enumerate(unique.values(),1):
             identity=f'{src.identity}@{j}'
             sites.append(PeriodicSite(identity,src.element,f,base.lattice_geometry.world(f),src.occupancy,
-                occupancy_su=src.occupancy_su,oxidation_number=oxidation.get(row['_atom_site_type_symbol'])))
+                occupancy_su=src.occupancy_su,oxidation_number=oxidation.get(row.get(type_key,src.element))))
             mapping.append((identity,tuple(aliases)))
     details={'protocol':'explicit-cif-symmetry-v1','block':header,'fields':fields,'loops':loops,
         'declarations':declarations,'operations':operations,'source_sites':source_sites,
@@ -257,6 +331,13 @@ def _expand(raw,source_name,provenance,budget):
         'symmetry_authority':'source declaration retained; explicit operation table checked, no spacegroup inference or named-group equivalence claim',
         'uncertainties':'source scalar SU retained in source_sites; transformed covariance/cartesian SU not inferred',
         'occupancy':'site occupancy retained; no disorder realization or bond inference'}
+    if missing:
+        from collections import Counter
+        if Counter(site.element for site in sites)!=expected:
+            raise ValueError('expanded cell composition disagrees with declared formula times Z')
+        # source_sites/fields remain literal; distinguish resolved defaults from supplied measurements.
+        details['corecif_site_defaults']={k:('element from simple label component 0' if k==type_key else 'dictionary nominal default 1; not measured')
+                                          for k in sorted(missing)}
     periodic=_make(base.lattice,sites,'cif1-expanded',raw,source_name=source_name,provenance=provenance,
         symmetry='original source symmetry '+canonical(declarations),cell_su=base.cell_su,details=details)
     return ExpandedPeriodic(periodic,operations,tuple(mapping),canonical(source_sites),canonical(declarations),budget)
