@@ -26,6 +26,15 @@ from svg_clip import (ClipOptions,ClipRegistry,ClipDefinition,ClipShape,LocalCli
 
 SVG_NS='http://www.w3.org/2000/svg'
 XLINK_HREF='{http://www.w3.org/1999/xlink}href'
+_SOD='{http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd}'
+_INK='{http://www.inkscape.org/namespaces/inkscape}'
+# Inkscape writes these to an otherwise unchanged SVG on a plain Save. Do
+# not retain local document paths in the slide; external resources stay unsupported.
+_EDITOR_ROOT={_SOD+'version',_SOD+'docbase',_SOD+'docname',_INK+'version'}
+_VIEW_UI={'id','pagecolor','bordercolor','borderopacity','showguides','showgrid'} | {
+    _INK+k for k in ('pageopacity','pageshadow','showpageshadow','pagecheckerboard','deskcolor',
+                     'cx','cy','zoom','document-units','current-layer','window-width','window-height',
+                     'window-x','window-y','window-maximized','guide-bbox')}
 MAX_BYTES=1000000
 _PAINT_PROPERTIES=frozenset(('fill','stroke','fill-opacity','stroke-opacity','stroke-width',
     'stroke-linecap','stroke-linejoin','stroke-miterlimit','stroke-dasharray','fill-rule','color','opacity',
@@ -397,7 +406,23 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if identity in seen:raise ValueError('SVG duplicate id: '+identity)
             seen.add(identity);ids[identity]=node
         if not text_tail and node.tail and node.tail.strip():raise ValueError('SVG nonwhitespace text is unsupported')
-    check(root,'svg',allowed_root)
+    check(root,'svg',allowed_root|_EDITOR_ROOT)
+    # The private DOM only: source bytes/hash, display geometry and group IDs
+    # are unchanged. A namedview may also hold pages or an opaque export
+    # background; those are not harmless editor camera state.
+    views=root.findall(_SOD+'namedview')
+    if len(views)>1:raise ValueError('SVG supports at most one editor namedview')
+    for view in views:
+        if max_depth<2:raise ValueError('SVG nesting depth budget exceeded')
+        check(view,'editor namedview',_VIEW_UI)
+        if len(view) or (view.text or '').strip():
+            raise ValueError('SVG editor namedview must be empty; pages and other content are unsupported')
+        alpha=view.get(_INK+'pageopacity')
+        if ((alpha is not None and not re.fullmatch(r'(?:0+(?:\.0*)?|\.0+)',alpha.strip())) or
+            ('pagecolor' in view.attrib and (alpha is None or
+             not re.fullmatch(r'#[0-9a-fA-F]{6}',view.get('pagecolor'))))):
+            raise ValueError('SVG editor page background must be explicitly transparent')
+        root.remove(view)
     if type(static_classes) is not bool:raise ValueError('SVG static_classes must be a boolean')
     class_members={};palette=None
     if static_classes:
