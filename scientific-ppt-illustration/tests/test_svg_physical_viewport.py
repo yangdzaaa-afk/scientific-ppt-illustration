@@ -75,3 +75,25 @@ def test_previous_overrides_and_unsized_views_remain_unchanged():
 
 def test_physical_size_at_both_native_page_limits():
     assert import_svg(doc('width="1422.4mm" height="2.54cm"'))['page']=={'width':5040.,'height':90.}
+
+
+def test_unsized_small_viewbox_uses_intrinsic_ratio_not_a_physical_size(tmp_path):
+    from scientific_ppt import _brief_result
+    source=tmp_path/'small.svg'
+    source.write_text(doc('',body='<rect id="mark" x="8" y="11" width="9" height="7" fill="#ac6b44"/>',
+                          box='viewBox="-2 6 40 25"'))
+    dest=tmp_path/'native.pptx'
+    result=run_request('按这张参考图原样重建为可编辑原生PPT',sources=source,destination=dest)
+    assert result['status']=='succeeded'
+    report=_brief_result(result)['result']['metadata']['report']
+    stamp=report['svg_intrinsic_viewport']
+    assert stamp['viewBox']==[-2,6,40,25] and stamp['page']==[144,90]
+    assert report['source_svg_sha256']==sha256(source.read_bytes()).hexdigest()
+    prs=Presentation(dest);assert (prs.slide_width,prs.slide_height)==(1463040,914400)
+    row=next(r for r in read_inventory(dest)['slides'][0]['shapes'] if 'svg:mark' in r.get('semantic_ids',[]))
+    # Shift and scale apply equally to x and y; no default 300x150 distortion.
+    assert row['bounds_emu']==pytest.approx([36*10160,18*10160,32.4*10160,25.2*10160],abs=1)
+    for attrs,kwargs in [('width="40" height="25"',{}),('height="25px"',{}),('width="10mm" height="5mm"',{}),('',{'width':80}),('',{'width':120})]:
+        with pytest.raises(ValueError):import_svg(doc(attrs,box='viewBox="0 0 40 25"'),**kwargs)
+    for box in ('0 0 0 8','0 0 -2 8','0 0 1 1000'):
+        with pytest.raises(ValueError):import_svg(doc('',box='viewBox="'+box+'"'))

@@ -1738,7 +1738,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                 report["source_gradient_approximation"]=gradient_receipt(loaded)
             report.update(source_svg_sha256=loaded["metadata"]["source_sha256"],
                           source_boundary="Editable authored vector geometry and text, not an inferred chemical structure")
-            report.update({k:loaded["metadata"][k] for k in ("svg_opacity","svg_point_caps","svg_dashed_strokes","svg_static_classes") if k in loaded["metadata"]})
+            report.update({k:loaded["metadata"][k] for k in ("svg_opacity","svg_point_caps","svg_dashed_strokes","svg_static_classes","svg_intrinsic_viewport") if k in loaded["metadata"]})
             if "affine_stroke_outlines" in loaded["metadata"]:
                 report["affine_stroke_outlines"] = loaded["metadata"]["affine_stroke_outlines"]
             if "compound_fills" in loaded["metadata"]:

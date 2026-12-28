@@ -108,8 +108,18 @@ def _viewport_page(root, viewbox, width, height):
         if viewbox is None or not all(matches):
             raise ValueError('SVG physical page requires a viewBox and both physical root dimensions')
         raw = [_number(m[1], k) * emus_per_unit[m[2]] / 10160 for m, k in zip(matches, labels)]
+    intrinsic=None
+    if (viewbox is not None and all(root.get(k) is None for k in labels) and overrides==(None,None)
+            and 0<min(fallback)<90):
+        # A viewBox specifies document coordinates and intrinsic aspect ratio,
+        # not a physical or pixel destination. Only this unsized case can pick
+        # a minimal legal slide. Never resize a declared print page or override.
+        short=min(fallback)
+        raw=[90. if v==short else 90.*(v/short) for v in fallback]
+        intrinsic={'viewBox':list(viewbox),'page':raw,'units':'Canvas logical pixels',
+                   'basis':'Uniform fit to minimum native page; SVG declares no physical width or height.'}
     page = tuple(_dimension(o if o is not None else v, k) for k, v, o in zip(labels, raw, overrides))
-    return page, has_physical
+    return page, has_physical, intrinsic
 
 
 def _alpha(text,label):
@@ -398,7 +408,7 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     if root.get('version','1.1') not in ('1.0','1.1','2.0'):raise ValueError('SVG unsupported version')
     viewbox=_numbers(root.get('viewBox'),'viewBox') if 'viewBox' in root.attrib else None
     if viewbox is not None and len(viewbox)!=4:raise ValueError('SVG viewBox requires four numbers')
-    page, physical_page = _viewport_page(root, viewbox, width, height)
+    page, physical_page, intrinsic_page = _viewport_page(root, viewbox, width, height)
     if viewbox is None:viewbox=(0,0,*page)
     matrix=multiply(parse_transform(root.get('transform','')),
                     viewport_transform(viewbox,*page,root.get('preserveAspectRatio','xMidYMid meet')))
@@ -789,6 +799,8 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
                         'rendered_error_bound':None}},
         'objects':[{'id':'svg_root','type':'group','children':children,
                     'metadata':{'source_tag':'svg','source_id':root.get('id')}}]}
+    if intrinsic_page:
+        scene['metadata']['svg_intrinsic_viewport']=intrinsic_page
     if physical_page:
         scene['metadata']['physical_root_dimensions'] = {
             'width':root.get('width'), 'height':root.get('height'),
