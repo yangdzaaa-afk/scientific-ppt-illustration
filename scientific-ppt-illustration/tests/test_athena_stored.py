@@ -1,5 +1,5 @@
 """Wholly synthetic Athena projects; no external software or user research data."""
-import csv,gzip,json,hashlib,sys
+import csv,gzip,json,hashlib,sys,subprocess
 from pathlib import Path
 import pytest
 S=Path(__file__).resolve().parents[1]/'scripts';sys.path.insert(0,str(S))
@@ -12,7 +12,7 @@ H='# Athena project file -- Demeter version 0.9.26'
 x=['-1.005','0.000','0.000','-0.2500'];y=['1.3e-3','0.04','-0.023','3.7'];i0=['600','580','570','549']
 def payload():
     return {'_____header1':H,'aaaaa':{'args':{'label':'shared','datatype':'chi','fft_kw':'3'},'x':['1','2'],'y':['0.3','0.4']},
-            'bbbbb':{'args':{'label':'shared','datatype':'xmu','is_nor':'1','bkg_eshift':'2.03','is_kev':'1'},'x':x,'y':y,'i0':i0,'signal':['100','230','-50','9']},
+            'bbbbb':{'args':{'label':'shared','datatype':'xmu','is_nor':'1','bkg_eshift':'2.03','is_kev':'1'},'x':x.copy(),'y':y.copy(),'i0':i0.copy(),'signal':['100','230','-50','9']},
             '_____order':['bbbbb','aaaaa'],'_____journal':['project comment intentionally not promoted to evidence']}
 def legacy():
     a=lambda vals:'('+','.join("'"+v+"'" for v in vals)+');'
@@ -52,3 +52,45 @@ def test_labels_or_missing_channels_not_a_selection(tmp_path):
         state=run_request(q,sources=[p],destination=d);assert state['status']=='needs_input' and not d.exists()
     assert run_request(INV,sources=[p,p],destination=d)['status']=='needs_input' and not d.exists()
     with pytest.raises(ValueError):run(p,'wrong',{'delivery':'inventory'},None)
+
+def test_opaque_source_locator_and_explicit_ragged_selection(tmp_path):
+    # A source locator is not the provenance of the named project array. Do not open it or repeat it.
+    pathtext=r'Q:\fictional-folder\new\never-open.dat'
+    text=legacy().replace("'label','shared'", "'label','shared','source',\""+pathtext+"\"",1)
+    text=text.replace("'600','580','570','549'", "'600','580','570','549','-1234'")
+    p=tmp_path/'only.prj';p.write_bytes(gzip.compress(text.encode()));raw=p.read_bytes()
+    plan=plan_request(INV,sources=[p])['source_binding'];assert plan['parameters']['groups'],plan['input_issue'];g=plan['parameters']['groups'][0]
+    assert g['channel_lengths']==dict(x=4,y=4,i0=5,signal=4) and g['unaligned_with_x']==['i0']
+    result=run_request(INV,sources=[p]);assert result['status']=='succeeded' and 'fictional-folder' not in json.dumps(result)
+    assert run_request(GET,sources=[p],destination=tmp_path/'bad')['status']=='needs_input' and not (tmp_path/'bad').exists()
+    out=tmp_path/'ok';assert run_request(GET.replace('i0','y'),sources=[p],destination=out)['status']=='succeeded'
+    assert list(csv.reader((out/'selected.csv').read_text().splitlines()))==[['x','y'],*map(list,zip(x,y))]
+    rec=json.loads((out/'source.json').read_text());assert 'fictional-folder' not in str(rec) and rec['source_sha256']==hashlib.sha256(raw).hexdigest()
+    assert p.read_bytes()==raw
+
+@pytest.mark.parametrize('bad',[
+    r"""'label',"Q:\fictional-folder\file" """,
+    r"""'bkg_eshift',"Q:\fictional-folder\file" """,
+    r"""'anything_else',"Q:\fictional-folder\file" """,
+    r"""'titles',['source',"Q:\fictional-folder\file"] """,
+    r"""'source',"Q:\fictional-folder\$variable" """,
+    r"""'source',"Q:\fictional-folder\@array" """,
+    r"""'source',"relative\folder\file" """,
+    r"""'source',"Q:\a\"quoted\"\file" """,
+    r"""'source',"Q:\foo",'source',"Q:\other" """,
+])
+def test_source_exception_does_not_relax_other_values(tmp_path,bad):
+    p=tmp_path/'x.prj';p.write_text(legacy().replace("'bkg_eshift','2.03'",bad,1))
+    with pytest.raises(ValueError):project_data(p)
+
+def test_select_shorter_or_longer_unaligned_while_full_inventory_remains_reachable(tmp_path):
+    p=tmp_path/'many.prj';o=payload()
+    for i in range(15):o['q'+str(i)]={'args':{},'x':['1','2'],'y':['4','5']};o['_____order'].append('q'+str(i))
+    o['q14']['i0']=['100'];o['bbbbb']['i0']+=['5'];p.write_text(json.dumps(o))
+    binding=plan_request(INV,sources=[p])['source_binding'];assert binding['parameters']['groups'],binding['input_issue'];brief=binding['parameters'];assert len(brief['groups'])==16 and brief['remaining_groups']==1
+    complete=json.loads(subprocess.check_output([sys.executable,str(S/'scientific_ppt.py'),'--brief','--execute','--request',INV,'--source',str(p)],text=True));full=complete['result']['metadata']['report']
+    assert len(full['groups'])==17 and full['groups'][-1]['channel_lengths']=={'x':2,'y':2,'i0':1}
+    for group in ('q14','bbbbb'):
+        export=GET.replace('bbbbb',group);dest=tmp_path/group
+        assert run_request(export,sources=[p],destination=dest)['status']=='needs_input' and not dest.exists()
+        assert run_request(export.replace('i0','y'),sources=[p],destination=dest)['status']=='succeeded'

@@ -231,3 +231,5 @@ CSV、TSV 或分隔 TXT 可以只读这个任务**明确命名的数值列**。�
 同样的显示名称不代表同一次测量。对一份 .prj 运行统一入口：**列出这份 Athena PRJ 的谱组和通道**（只读、无输出路径）；再如 **从 Athena PRJ 导出组 abcde 的 x 和 i0 为 CSV**，以清单中的实际组 ID 替代例子，并指定新的输出目录。返回的 selected.csv 与 source.json 保留项目字节哈希、组、通道、点序、数组定位和已保存的处理参数。仅导出指定的 y、i0、signal 或 stddev，不暗选同名组，也不按 X 排序。另需作图时，先明确物理轴、单位和文字，再将这份 CSV 交给[现有原生 XY 入口](tabular-native-slide.md)；不需安装 Larch 或启动宿主。
 
 支持单个有界 gzip 成员或明文的 [Demeter JSON 与旧式记录](https://bruceravel.github.io/demeter/documents/Athena/output/project.html)。旧式只读可辨识的字面数据记录，不执行 Perl，不恢复拟合工具或脚本。未识别的记录请从 Athena 另存 JSON，或按明确组、能量/波数和所需处理状态导出列文件。上游 [Demeter 储存定义](https://github.com/bruceravel/demeter/blob/master/lib/Demeter/Data/Athena.pm) 与 [Larch 读取实现](https://github.com/xraypy/xraylarch/blob/master/larch/io/athena_project.py) 可供核对；Larch 常规读取会整理横轴，不宜作为源点顺序的凭证。参数 fft_kw 不是当前数组已乘的 k 权重；is_kev 描述导入列，不直接证明已存 x 的单位；bkg_eshift 不是再次加到 x 的指示。不从 Y 重建 ln(I₀/I)、归一化、能量校准、背景扣除或拟合结果。需要这些分析，请另核源单位及处理状态，复用本指南对应的数值入口。
+
+清单里的 points 是本组 x 的记录数；channel_lengths 按通道报告实际长度。可选通道和 x 不等长时仍列在清单中，只有选定的两列等长才导出，不截尾、填充或猜测配对。简报最多列16组；按同一句清点请求加 --execute 获得完整只读清单。旧式项目的顶层 source 元数据若只是带盘符的双引号路径，读取器舍弃其内容，不打开文件，也不把路径加入回执；其他转义/插值不因此获准。

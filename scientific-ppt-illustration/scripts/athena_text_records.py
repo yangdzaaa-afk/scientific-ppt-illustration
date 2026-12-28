@@ -24,8 +24,15 @@ def specs(body):
                     _,i=seq(i,{'[':']','(':')','{':'}'}[t],depth+1);out.append(None)
                 elif t.startswith("'"):out.append(re.sub(r"\\(['\\])",r'\1',t[1:-1]))
                 elif t.startswith('"'):
-                    if re.search(r'[\\$@]',t[1:-1]):raise ValueError('Unsupported escaped/interpolated legacy metadata')
-                    out.append(t[1:-1])
+                    value=t[1:-1]
+                    # Only a top-level, literal source locator may be discarded. It does not
+                    # identify the stored arrays and must not be decoded, read or reported.
+                    if (depth==0 and len(out)%2==1 and out[-1]=='source'
+                            and re.fullmatch(r'[A-Za-z]:\\[^"<>|?*:$@\x00-\x1f]{1,1024}',value)):
+                        out.append(None)
+                    else:
+                        if re.search(r'[\\$@]',value):raise ValueError('Unsupported escaped/interpolated legacy metadata')
+                        out.append(value)
                 elif t=='undef':out.append(None)
                 elif t not in (']','}',')',',','=>'):out.append(t)
                 else:raise ValueError('Unexpected Athena metadata delimiter')

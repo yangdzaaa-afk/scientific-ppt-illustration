@@ -95,14 +95,15 @@ def project_data(path):
             if c not in g: continue
             if not isinstance(g[c],list) or not 1<=len(g[c])<=100000:raise ValueError('Unsupported channel or channel length')
             channels[c]=[number(v) for v in g[c]]
-        if len({len(v) for v in channels.values()})!=1:raise ValueError('Unequal lengths within stored group')
+        lengths={c:len(v) for c,v in channels.items()}
+        mismatched=[c for c,n in lengths.items() if n!=lengths['x']]
         label=args.get('label'); state={}
         for a in STATE:
             if a in args:
                 if not isinstance(args[a],(str,bool)) or len(str(args[a]))>128:raise ValueError('Non-scalar saved processing state')
                 state[a]=args[a]
         if label is not None and (not isinstance(label,str) or len(label)>256 or any(ord(c)<32 for c in label)):raise ValueError('Unsupported display label')
-        groups.append(dict(id=k,label=label,points=len(channels['x']),channels=list(channels),locations={c:loc[c] for c in channels},saved_parameters=state,declared_xy=declared_axes(state),
+        groups.append(dict(id=k,label=label,points=lengths['x'],channels=list(channels),channel_lengths=lengths,unaligned_with_x=mismatched,locations={c:loc[c] for c in channels},saved_parameters=state,declared_xy=declared_axes(state),
                            units='not independently established for the stored columns; input is_kev is not a stored-unit declaration'))
         arrays[k]=channels
     return dict(format=dialect,compression=pack,source_sha256=hashlib.sha256(raw).hexdigest(),groups=groups,group_count=len(groups),scope=BOUNDARY),arrays
@@ -121,13 +122,20 @@ def request(text,attached=False):
     if re.search(r'列出|清点|导出|查看|\blist\b|\bexport\b|\binspect\b',q,re.I):return {'issue':HELP}
     return None
 def summary(index):
-    return {k:index[k] for k in ('group_count','compression','format') if k in index}|{'groups':[{k:g[k] for k in ('id','label','channels','points','saved_parameters','declared_xy')} for g in index.get('groups',[])[:16]]}
+    shown=index.get('groups',[])[:16]
+    remainder=max(0,index.get('group_count',0)-len(shown))
+    return {k:index[k] for k in ('group_count','compression','format') if k in index}|({'remaining_groups':remainder,'details':'Run the read-only inventory with --execute for all groups'} if remainder else {})|{'groups':[{k:g[k] for k in ('id','label','channels','points','channel_lengths','unaligned_with_x','saved_parameters','declared_xy')} for g in shown]}
+def pairing_issue(arrays,scope):
+    group=arrays.get(scope.get('group'),{})
+    column=scope.get('channel')
+    if column not in group:return 'Select an exact stored group ID and channel from the inventory; labels may repeat'
+    nx,ny=len(group['x']),len(group[column])
+    if nx!=ny:return f'Stored x has {nx} points but {column} has {ny}; no row alignment is established. No truncation, padding, or resampling.'
+    return None
 def bind(path,scope):
     if scope.get('issue'):return {},scope['issue']
     index,arrays=project_data(path)
-    if scope['delivery']=='csv' and (scope['group'] not in arrays or scope['channel'] not in arrays[scope['group']]):
-        return index,'Select an exact stored group ID and channel from the inventory; labels may repeat'
-    return index,None
+    return index,pairing_issue(arrays,scope) if scope['delivery']=='csv' else None
 def run(path,expected,scope,out):
     index,all_values=project_data(path)
     if index['source_sha256']!=expected:raise ValueError('Athena project changed after source binding')
@@ -135,7 +143,7 @@ def run(path,expected,scope,out):
         if out:raise ValueError('Inventory only; omit output')
         return None,dict(index,delivery='athena_stored_inventory')
     group=scope['group'];channel=scope['channel']
-    if group not in all_values or channel not in all_values[group]:raise ValueError('Missing selected group or channel')
+    if issue:=pairing_issue(all_values,scope):raise ValueError(issue)
     dest=Path(out)
     if dest.exists() or dest.is_symlink() or dest.suffix or not dest.parent.is_dir():raise ValueError('Supply a new output directory')
     from cli_runtime import publish_new_directory
