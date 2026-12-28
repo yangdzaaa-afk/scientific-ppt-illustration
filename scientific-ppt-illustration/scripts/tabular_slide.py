@@ -66,6 +66,9 @@ def _csv(paths):
 
 def inspect(request, paths, kind):
     """Return an observed schema and actionable missing inputs. No layout or prose inference."""
+    if kind=='independent_native_instrument_pair':
+        from native_source_panels import inspect as inspect_pair
+        return inspect_pair(request,paths)
     if kind=='xdi_single_transmission':
         from xdi_native_trace import inspect as inspect_xdi
         return inspect_xdi(request,paths)
@@ -191,6 +194,9 @@ def _reviewed_state(prs, info, *, preparing=False):
 
 
 def build(request, frozen, dest, expected):
+    if expected.get('mode')=='independent_native_instrument_pair':
+        from native_source_panels import build as build_pair
+        return build_pair(request,frozen,dest,expected)
     if expected.get('mode')=='xdi_single_transmission':
         from xdi_native_trace import build as build_xdi
         return build_xdi(request,frozen,dest,expected)

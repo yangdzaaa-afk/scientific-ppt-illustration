@@ -84,3 +84,9 @@ This reader implements the bounded format contract independently; none of these 
 当前仅接受标准 ppm、明确 ¹H/¹³C 的完整一维实数谱，`FT_mod=6`、`PPARMOD=0`、整数 `DTYPP=0`、`BYTORDP=0/1`、无裁剪/反转，且总字节数恰为 `4×SI`。对这种完整一维谱，`XDIM=0` 表示本入口不做子矩阵重排，保留该字段原值，不用它推断大小；正 `XDIM` 仍须整除 `SI`。这不适用于二维、多维或填充数据。依据：[Bruker 参数手册 §2.5，XDIM](https://nmr.chem.ucsb.edu/docs/Bruker_NMR_Manuals/processing-reference_v007.pdf#page=38)。零基第 i 点为 `OFFSET − i×SW_p/(SF×SI)`；原有处理强度为磁盘有符号整数乘 `2^NC_proc`，不代表摩尔浓度。长度、原始极值、状态参数或原生配套关系不符则停止；不削掉“多余”样本，不擅自 FFT、调整相位/基线/参考、积分或归属峰。`fid/ser + acqus` 是时域数据；原始采集字段 `TD/BYTORDA/DTYPA` 不能替代处理字段或证明 ppm 校准。已有审定 XY/积分工作流仍独立。
 
 字段依据：[Bruker TopSpin 处理手册](https://nmr.chem.ucsb.edu/docs/Bruker_NMR_Manuals/processing-reference_v007.pdf)；独立对照 [nmrglue 读器](https://github.com/jjhelmus/nmrglue/blob/47ff10934569211d7eec57766489a93bf627d6bb/nmrglue/fileio/bruker.py)（BSD-3-Clause，只作 QA，不复制或作为依赖）。公开实例：[BMRB BMSE000089 甘氨酸](https://bmrb.io/metabolomics/mol_summary/show_data.php?id=bmse000089)，Jofre、Anderson、Markley / Madison Metabolomics Consortium。
+
+### 两种独立仪器记录，同页并排而不启动 Origin
+
+已确认每幅图的量和方向后，Agent 可在一句请求内复用以上单谱入口，不需作者写 JSON。例如：
+「把下面两幅图并排做成一页原生可编辑 PPT，不启动 Origin。左图：把这份 SPA 的主谱画成原生可编辑的 PPT；右图：把这份 XDI 的样品透射谱 ln(i0/itrans) 画成原生可编辑的 PPT。」
+英文首句为 “Place the two panels side by side in one editable native PowerPoint slide without starting Origin.”，然后写 “Left panel: …; Right panel: …”。附件可乱序；程序核同一条已有单源指令与唯一原件的绑定。当前只支持 Bruker 单扫描 RAW、OMNIC 单主谱 SPA、XDI 明示透射通道中**两种不同格式各一份**；二者分别保留原坐标、工作表、单位及源哈希，不能共用量纲或据此推定同一样品。用一次 `--brief --execute` 写到新的 `.pptx` 即可。未明确左右图/科学通道、还有额外输出或操作时，保留完整用户意图，先澄清或分别安排，不替用户猜选，也不要求启动桌面。拼版生成的是新的可编辑定量草图；正式发表前仍检查标题和刻度等排版。

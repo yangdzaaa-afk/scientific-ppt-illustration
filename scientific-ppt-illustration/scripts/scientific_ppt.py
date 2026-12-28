@@ -777,6 +777,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                and (exact_pdata or routed["route"] in {"reference_figure_reconstruction","scientific_ppt_illustration",
                                        "scientific_data_plot","native_scene","scene_compile","figure_reflow"}) else None)
     if routed["route"]=="figure_reflow" and tabular!="edges" and not exact_pdata:tabular=None
+    from native_source_panels import intent as pair_intent
+    if not chain and not pending_chain and not source_role_issue and pair_intent(request,source_paths):
+        tabular="independent_native_instrument_pair"
     if tabular:
         if repeated_attachments:source_role_issue="Attach each distinct source exactly once"
         routed=route("编译 Scene IR" if tabular=="edges" else "原生场景")
@@ -1137,8 +1140,13 @@ def _source_args(plan):
         from tabular_slide import inspect
         info,issue=inspect(request,paths,plan["tabular_slide"])
         issue=plan.get("source_role_issue") or issue
+        if info.get("pending") and plan["tabular_slide"]=="independent_native_instrument_pair":
+            frozen={v["path"]:v["sha256"] for v in plan["workflow"]["artifacts"].values() if v["kind"]=="file"}
+            for pending,path in zip(info["pending"],paths,strict=True):
+                pending["source_sha256"]=frozen[str(path)]
         bound={"tabular_info":info}
-        if plan['tabular_slide']=='bruker_processed_1d' and 'file' in info:bound['source']=next(p for p in paths if Path(p).name=='1r')
+        if plan['tabular_slide']=='independent_native_instrument_pair' and paths:bound['source']=paths[0]
+        elif plan['tabular_slide']=='bruker_processed_1d' and 'file' in info:bound['source']=next(p for p in paths if Path(p).name=='1r')
         elif "file" in info:bound["source"]=next(p for p in paths if Path(p).suffix.lower()=={'spa_primary':'.spa','bruker_raw_scan':'.raw','xdi_single_transmission':'.xdi'}.get(plan['tabular_slide'],'.csv'))
         if issue:bound["source_role_issue"]=issue
         return bound
@@ -1780,7 +1788,9 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
         from tabular_slide import XY_HELP,EDGE_HELP,CHART_HELP
         bound=_source_args(plan) if args is None else args
         issue=bound.get("source_role_issue")
-        if kind=="xdi_single_transmission":
+        if kind=="independent_native_instrument_pair":
+            from native_source_panels import HELP as help_text
+        elif kind=="xdi_single_transmission":
             from xdi_native_trace import HELP as help_text
         elif kind=="bruker_processed_1d":
             from bruker_pdata import HELP as help_text
@@ -1793,10 +1803,13 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
         else:help_text={"xy":XY_HELP,"edges":EDGE_HELP,"chart":CHART_HELP}[kind]
         plan["source_binding"]={"mode":"tabular_"+kind,"state":"needs_input" if issue else "bound_not_executed",
                                 "parameters":bound["tabular_info"],"input_issue":issue,
-                                "executor":{"xdi_single_transmission":"xdi_native_trace.build → native XY chart","bruker_processed_1d":"bruker_pdata.build → native XY chart","bruker_raw_scan":"bruker_powder.build → native XY chart","spa_primary":"omnic_primary.build → native XY chart","xy":"tabular_slide.build","held_xy":"tabular_slide.build → held_xy.build","edges":"scene_delivery.compile_scene_ir (after reviewed IR)",
+                                "executor":{"independent_native_instrument_pair":"bound native traces → native_panel_grid.build_grid","xdi_single_transmission":"xdi_native_trace.build → native XY chart","bruker_processed_1d":"bruker_pdata.build → native XY chart","bruker_raw_scan":"bruker_powder.build → native XY chart","spa_primary":"omnic_primary.build → native XY chart","xy":"tabular_slide.build","held_xy":"tabular_slide.build → held_xy.build","edges":"scene_delivery.compile_scene_ir (after reviewed IR)",
                                             "chart":None}[kind]}
         plan["route"]["support"].update(required_inputs=[help_text],missing_inputs=[issue] if issue else [],
                                          host_boundary="Native single-slide .pptx, not a visual reference bundle; no desktop validation.")
+        if kind=="independent_native_instrument_pair":
+            for node in plan["workflow"]["nodes"]:
+                if node["action"]=="route:native_scene":node["metadata"]["support"]=dict(plan["route"]["support"])
         return
     if plan.get("manifest_pair") is not None:
         from quantity_ref_review import BOUNDARY, HELP
@@ -2635,6 +2648,8 @@ def _brief_result(state):
                 summary["shared_series_edit"]=report["shared_series_edit"]
             if report.get("workflow")=="reference_anchor_move":
                 summary.update({k:report[k] for k in ("updated_pptx","updated_report","delta_source_px","original_raster_checked")})
+            if report.get("mode")=="independent_native_instrument_pair":
+                summary["panels"]=[{"position":v["position"],"source":v["source"],**{k:v["instrument_binding"][k] for k in ("source_sha256","points","x_label","y_label")}} for v in report["panels"]]
             summary["details"] = "omit --brief for the complete report"
             if report.get("event_declarations"):
                 ev=report["event_declarations"]
