@@ -150,6 +150,12 @@ def _missing_parameters(action, execution):
         return [k for k in ("source","donor","origin_pair_binding","destination") if not args.get(k)]
     if route not in _FILE_ROUTES and route not in _READ_ONLY:
         return ["explicit action or direct script required"]
+    if route=="analysis_jobs_prepare" and "athena_stored" in args:
+        if not args.get("source"):return ["one original Athena .prj"]
+        if args["athena_stored"].get("delivery")=="inventory":
+            return ["inventory is read-only; omit --output"] if args.get("destination") else []
+        out=Path(args["destination"]) if args.get("destination") else None
+        return [] if out and not out.suffix and out.parent.is_dir() else ["new output directory for selected.csv and source.json"]
     if route=="analysis_jobs_prepare" and "vamas_xps" in args:
         if not args.get("source"):return ["one original VAMAS .vms"]
         if args["vamas_xps"].get("delivery")=="inventory":
@@ -645,7 +651,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         raise ValueError("The host-free VTK profile requires its frozen mesh and portable PPT assembly")
     if assembled and route not in _PANEL_ROUTES:
         raise ValueError("Assembly requires microscopy, field panels or a 3-D scene")
-    if route in _FILE_ROUTES and not (route=="analysis_jobs_prepare" and ((args.get("condition_mean") or {}).get("delivery")=="stdout" or (args.get("vamas_xps") or {}).get("delivery")=="inventory")):
+    if route in _FILE_ROUTES and not (route=="analysis_jobs_prepare" and ((args.get("condition_mean") or {}).get("delivery")=="stdout" or (args.get("vamas_xps") or args.get("athena_stored") or {}).get("delivery")=="inventory")):
         destination = Path(args["destination"])
         if destination.exists() or destination.is_symlink():
             raise FileExistsError(destination)
@@ -1352,6 +1358,13 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             raise ValueError(spec["missing"])
         report = portable_peak_figure(source, destination, spec, frozen[source])
         target = destination / "figure.pptx"
+    elif route=="analysis_jobs_prepare" and "athena_stored" in args:
+        from athena_stored import request, run
+        text=manifest.metadata["request_text"]
+        if (set(frozen)!={source} or request(text,attached=source.suffix.lower()==".prj")!=args["athena_stored"]
+                or any(args.get(k) for k in ("operations","renderer","allow_host","assemble"))):
+            raise ValueError("Use one frozen .prj and a bound group/channel; no unrelated operations")
+        target,report=run(source,frozen[source],args["athena_stored"],args.get("destination"))
     elif route=="analysis_jobs_prepare" and "vamas_xps" in args:
         from vamas_xps import request, run
         text=manifest.metadata["request_text"]
@@ -2106,6 +2119,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         if report.get("delivery")=="signed_current_time_charge":metadata.update(status="candidate_written",completion_claim="signed_charge_csv_and_native_chart")
         if report.get("delivery")=="offset_csv_only":metadata.update(bundle=False,completion_claim="offset_table_only")
         if "arithmetic_mean" in report:metadata.update(bundle=False,completion_claim="selected_arithmetic_mean_only")
+        if "athena_stored" in args:metadata.update(bundle=True,completion_claim="selected_stored_arrays_only")
         if "group_summaries" in report:metadata.update(bundle=False,status="candidate_written",completion_claim="grouped_chart_and_table_candidate")
     if route == "figure_print":
         metadata.update(bundle=True, review_required=True)

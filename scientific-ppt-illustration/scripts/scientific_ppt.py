@@ -926,6 +926,10 @@ def _discover(request: str, *, limit: int = 8, sources=None,
                                  missing_inputs=[source_role_issue] if source_role_issue else ["new output directory"])
     if routed["route"]=="xrd_candidate_report" and (len(source_paths)>1 or repeated_attachments):
         source_role_issue="Exactly one original XRD scan is required, attached once; no substitution of a spec, second series or project."
+    athena=None
+    if not pending_chain and "athena_stored" in routed.get("matched_triggers",()):
+        from athena_stored import request as athena_request
+        athena=athena_request(request)
     vamas = None
     if not pending_chain and (any(p.suffix.lower()==".vms" for p in source_paths) or "vamas_xps" in routed.get("matched_triggers",())):
         from vamas_xps import request as vamas_request
@@ -936,7 +940,9 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     analysis_jobs = condition_mean = current_time_charge = None
     if routed["route"] == "analysis_jobs_prepare" and not pending_chain:
         from analysis_handoff import check_modes, inputs, intent, requested_mode
-        if vamas is not None:
+        if athena is not None:
+            if len(source_paths)!=1 or repeated_attachments:source_role_issue="Attach one original Athena .prj only once"
+        elif vamas is not None:
             if len(source_paths)!=1 or repeated_attachments:
                 source_role_issue="Attach exactly one original VAMAS .vms file once"
         elif "current_time_charge" in routed.get("matched_triggers",()):
@@ -1029,6 +1035,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             "executor":"figure_print.print_figures","delivery_boundary":"Whole pages from the original PPTX. No new desktop PowerPoint render on Linux; no alternate renderer substituted."}}
            if saved_print is not None else {}),
         **({"analysis_jobs":analysis_jobs} if analysis_jobs else {}),
+        **({"athena_stored":athena} if athena is not None else {}),
         **({"vamas_xps":vamas} if vamas is not None else {}),
         **({"current_time_charge":current_time_charge} if current_time_charge is not None else {}),
         **({"condition_mean":condition_mean} if condition_mean is not None else {}),
@@ -1235,7 +1242,17 @@ def _source_args(plan):
         except ValueError as exc:
             return {"source_role_issue":str(exc)}
     if route_id == "analysis_jobs_prepare":
-        if "vamas_xps" in plan:
+        if "athena_stored" in plan:
+            from athena_stored import bind
+            args["athena_stored"]=plan["athena_stored"]
+            if paths and not plan.get("source_role_issue"):
+                try:
+                    args["athena_inventory"],issue=bind(paths[0],plan["athena_stored"])
+                    if args["athena_inventory"] and args["athena_inventory"]["source_sha256"]!=plan["workflow"]["artifacts"]["source_1"]["sha256"]:
+                        issue="Athena project changed during preflight"
+                    if issue:args["source_role_issue"]=issue
+                except (OSError,ValueError) as error:args["source_role_issue"]=str(error)
+        elif "vamas_xps" in plan:
             from vamas_xps import bind
             args["vamas_xps"]=plan["vamas_xps"]
             if paths and not plan.get("source_role_issue"):
@@ -1675,6 +1692,16 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
         plan["route"]["support"].update(required_inputs=[HELP],missing_inputs=[issue] if issue else [],host_boundary=BOUNDARY,
             produces=["Hybrid microscopy.pptx with an embedded raster, native horizontal scale bar and label; measurements.json"])
         return
+    if "athena_stored" in plan:
+        from athena_stored import HELP, BOUNDARY, summary
+        bound=_source_args(plan) if args is None else args
+        issue=bound.get("source_role_issue");info=bound.get("athena_inventory",{})
+        plan["source_binding"]={"mode":"athena_stored","executor":"athena_stored.run",
+            "state":"needs_input" if issue else "bound_not_executed","input_issue":issue,
+            "parameters":summary(info),"source_sha256":info.get("source_sha256"),"delivery_boundary":BOUNDARY}
+        plan["route"]["support"].update(required_inputs=[HELP],missing_inputs=[issue] if issue else [],
+            host_boundary=BOUNDARY,produces=["stored group/channel inventory"] if plan["athena_stored"].get("delivery")=="inventory" else ["exact selected CSV plus stored group/channel receipt"])
+        return
     if "vamas_xps" in plan:
         from vamas_xps import HELP, BOUNDARY, summary
         bound=_source_args(plan) if args is None else args
@@ -2081,6 +2108,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
         operations,assemble,renderer,allow_host=None,False,None,False
     if "velox_image" in plan and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="Velox image export does not support extra operations, assembly or a host override"
+        operations,assemble,renderer,allow_host=None,False,None,False
+    if "athena_stored" in plan and (operations is not None or assemble or renderer or allow_host):
+        args["source_role_issue"]="Stored Athena arrays require no host or extra operation"
         operations,assemble,renderer,allow_host=None,False,None,False
     if "vamas_xps" in plan and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="VAMAS inventory/plot does not authorize host, external edits or extra rendering"
@@ -2678,7 +2708,7 @@ def _cli_request(parser, args):
         from quantity_ref_review import requested as manifest_pair_request
         routed = None if args.source or _group_pigment_request(args.request) or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or refresh_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         # The data-only receipt must not promise the generic plot-request bundle, even without the jobs file.
-        if routed and {"ordered_xrd_offset_csv","condition_mean","current_time_charge","vamas_xps"}.intersection(routed.get("matched_triggers",())):routed=None
+        if routed and {"ordered_xrd_offset_csv","condition_mean","current_time_charge","vamas_xps","athena_stored"}.intersection(routed.get("matched_triggers",())):routed=None
         from journal_document_roles import lint_roles
         single_lint=bool(routed and routed["route"]=="manuscript_lint" and lint_roles(args.request) in {"main","si","conflict"})
         source_plan = None
