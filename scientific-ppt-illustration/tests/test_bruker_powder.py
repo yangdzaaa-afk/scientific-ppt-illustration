@@ -86,3 +86,45 @@ def test_do_not_guess_multisource_or_combine_analysis(tmp_path):
     for i,(req,src,extra)in enumerate([(Q,files,{}),(Q+'同时标出所有物相。',files[:1],{}),(Q,files[:1],{'allow_host':True})]):
         d=tmp_path/f'{i}.pptx';r=run_request(req,sources=src,destination=d,**extra)
         assert r['status']!='succeeded' and not d.exists()
+
+
+def _range_text(name=b'PSD_DISCRIM', value=b'0.125;0.375', reserved=0):
+    return struct.pack('<III24s',10,36+len(value),reserved,name)+value
+
+def _insert_range_sections(raw,*sections):
+    r=61+36
+    data=b''.join(sections)
+    item=bytearray(raw)
+    put(item,r+140,'I',struct.unpack_from('<I',raw,r+140)[0]+len(data))
+    return item[:r+160]+data+item[r+160:]
+
+@pytest.mark.parametrize('stride,setting',[(4,b'0.125;0.375'),(8,b'1.0;3.25')])
+def test_range_discriminator_is_not_a_numeric_data_channel(tmp_path,stride,setting):
+    from openpyxl import load_workbook
+    src=tmp_path/'s.raw';d=tmp_path/'d.pptx'
+    bare=v4(stride=stride);src.write_bytes(bare);prior,rows=read(src)
+    local=_range_text(value=setting);wrapped=_insert_range_sections(bare,local)
+    src.write_bytes(wrapped);info,with_setting=read(src)
+    assert rows==with_setting and prior['data_range_sha256']==info['data_range_sha256']
+    assert prior['source_sha256']!=info['source_sha256'] and 'range_psd_discriminator' not in prior
+    field=info['range_psd_discriminator']
+    assert wrapped[field['byte_offset']:field['byte_offset']+field['byte_count']]==local
+    assert info['primary_byte_offset']-prior['primary_byte_offset']==len(local)
+    assert info['uninterpreted_bytes_per_record']==stride-4
+    assert run_request(Q,sources=[src],destination=d)['status']=='succeeded'
+    with ZipFile(d) as z:
+        w=load_workbook(BytesIO(z.read(next(n for n in z.namelist() if n.startswith('ppt/embeddings/')))))
+        assert list(w.active.values)==[(info['x_label'],info['y_label']),*rows];w.close()
+
+@pytest.mark.parametrize('sections',[
+    [_range_text(name=b'OPTICS_V5')],[_range_text(name=b'PSD_DISCRIM\x00X')],
+    [_range_text(reserved=1)],[_range_text(),_range_text()],[_range_text(value=b'0.6;0.5')],
+    [_range_text(value=b'1.0;1.0')],[_range_text(value=b'0.1;nan')],[_range_text(value=b'0.1;0.5\x00')],
+    [_range_text(value=b'0.1; 0.5')],[_range_text(value=b'0.1;3e2')],[_range_text(value=b'0.1;0.4;1.0')],
+    [struct.pack('<II',777,8)], [struct.pack('<II',40,8)]*513,
+])
+def test_unrecognized_or_ambiguous_range_field_produces_no_curve(tmp_path,sections):
+    src=tmp_path/'s.raw';src.write_bytes(_insert_range_sections(v4(),*sections))
+    src.with_suffix('.xy').write_text('2theta Y\n1 7\n2 8\n')
+    d=tmp_path/'d.pptx'; plan=run_request(Q,sources=[src],destination=d)
+    assert plan['status']=='needs_input' and not d.exists()

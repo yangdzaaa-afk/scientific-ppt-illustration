@@ -68,10 +68,26 @@ def _v4(b):
     if stride not in (4,8):raise ValueError('RAW4.00 needs a recognized leading float32 intensity record.')
     p=r+160;end=p+_u(b,r+140)
     if end>len(b):raise ValueError('Truncated RAW4.00 range sections.')
-    angles=[];seen=0
+    angles=[];seen=0;discriminator={}
     while p<end:
         kind,size=_span(b,p,end);seen+=1
-        if seen>512 or kind not in (40,50,110):raise ValueError('Unsupported RAW4.00 range record or record budget.')
+        if seen>512:raise ValueError('RAW4.00 range record budget exceeded.')
+        if kind==10:
+            # A range text record is not necessarily inert: OPTICS_V5, for
+            # example, is different. Recognize one evidenced acquisition field.
+            if (discriminator or not 36<size<=100 or b[p+8:p+36]!=b'\0'*4+b'PSD_DISCRIM'.ljust(24,b'\0')):
+                raise ValueError('Unsupported or repeated RAW4.00 range text field; no spectrum emitted.')
+            value=b[p+36:p+size];number=rb'(?:0|[1-9][0-9]*)\.[0-9]+'
+            if not re.fullmatch(number+b';'+number,value):
+                raise ValueError('Unsupported PSD_DISCRIM decimal pair.')
+            low,high=map(float,value.split(b';'))
+            if not (math.isfinite(low) and math.isfinite(high) and low<high):
+                raise ValueError('PSD_DISCRIM must be a finite ascending pair.')
+            discriminator={'range_psd_discriminator':{
+                'byte_offset':p,'byte_count':size,
+                'use':'acquisition setting, not an axis, ordinate, scale factor or post-acquisition correction'}}
+        elif kind not in (40,50,110):
+            raise ValueError(f'Unsupported RAW4.00 range record type {kind} ({size} bytes).')
         if kind==50:
             if size<64:raise ValueError('Truncated RAW4.00 drive.')
             if _label(b,p+12)=='2Theta':angles.append((p+56,_d(b,p+56)))
@@ -81,7 +97,7 @@ def _v4(b):
     return (r,p,n,stride,start,step,mode,
             dict(version='RAW4.00',axis_evidence='coupled scan and corroborating 2Theta drive positions',
                  start_byte_offset=r+72,step_byte_offset=r+80,two_theta_drive_offsets=[i for i,_ in angles],
-                 extra_header_bytes=end-(r+160)))
+                 extra_header_bytes=end-(r+160),**discriminator))
 
 def read(path):
     path=Path(path)
