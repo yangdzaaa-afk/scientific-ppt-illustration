@@ -88,6 +88,40 @@ class SceneSvgPathTests(unittest.TestCase):
             source=scene('');source['objects'][0]['geometry']=geometry
             with self.subTest(geometry=geometry),self.assertRaises(ValueError):SceneCompiler().prepare(source)
 
+    def test_minimum_viewport_requires_exact_authored_line_and_only_translations(self):
+        from svg_import import import_svg
+        def read(body,box='0 0 180 120'):
+            return import_svg(f'<svg xmlns="http://www.w3.org/2000/svg" width="180" height="120" viewBox="{box}" '
+                              f'fill="none" stroke="#123456">{body}</svg>')
+        def line(d):return '<path id="p" d="'+d+'"/>'
+        for d,shift,axis in [('M73.4 2L73.5 7','',0),('M66.6 2L66.7 7','',0),
+                             ('M-73.4 7L-73.5 2','',0),('M2 73.4L7 73.5','',1),
+                             ('M0 0L.1 5','translate(73.4 10)',0)]:
+            with self.subTest(d=d,shift=shift):
+                doc=read(f'<g transform="{shift}">'+line(d)+'</g>')
+                node=doc['objects'][0]['children'][0]['children'][0]
+                if d!='M66.6 2L66.7 7':self.assertTrue(node['geometry']['literal_translation_line'])
+                shape=SceneCompiler().compile(doc).objects[node['id']]
+                self.assertEqual((shape.width,shape.height)[axis],round(.1*U))
+                native=shape._element.xpath('.//a:path')[0]
+                self.assertEqual(native.get(('w','h')[axis]),'100')
+                self.assertEqual({pt.get(('x','y')[axis]) for pt in native.xpath('.//a:pt')},{'0','100'})
+        for body in [line('M73.400000000000002 2L73.5 7'),line('M73.4 2l.09999999999999 5'),
+                     '<line x1="73.400000000000002" x2="73.5" y1="2" y2="7"/>',
+                     '<polyline points="73.400000000000002,2 73.5,7"/>',
+                     '<g transform="translate(73.4 2) scale(.99999999999999999)">'+line('M0 0L.1 5')+'</g>',
+                     '<g transform="translate(73.4 2)">'+line('M0 0L.09999999999999999 5')+'</g>',
+                     line('M73.4 2Q73.45 4 73.5 7'),line('M0 0L.0999 5'),
+                     '<path stroke="none" fill="#123456" d="M73.4 2L73.5 7"/>']:
+            with self.subTest(body=body),self.assertRaisesRegex(ValueError,'path viewport'):
+                read(body)
+        with self.assertRaisesRegex(ValueError,'path viewport'):
+            read(line('M73.4 2L73.5 7'),'0 0 180.000000000000001 120')
+        # Keep the source check on replay, including edits to a saved flagged scene.
+        doc=read(line('M73.4 2L73.5 7')); node=doc['objects'][0]['children'][0]
+        node['geometry']['d']='M73.400000000000002 2L73.5 7'
+        with self.assertRaisesRegex(ValueError,'path viewport'):SceneCompiler().prepare(doc)
+
     def test_exact_axis_line_does_not_get_rejected_as_a_thin_region(self):
         source=scene('M10 20h100');source['objects'][0]['style']={'fill':None,'stroke':'123456'}
         shape=SceneCompiler().compile(source).objects['curve']

@@ -437,6 +437,12 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
     if viewbox is None:viewbox=(0,0,*page)
     matrix=multiply(parse_transform(root.get('transform','')),
                     viewport_transform(viewbox,*page,root.get('preserveAspectRatio','xMidYMid meet')))
+    # Prove one-to-one root units from original text, not a rounded viewport
+    # transform. More general valid SVG continues to use the ordinary guard.
+    root_w,root_h=(root.get(k,'').strip().removesuffix('px') for k in ('width','height'))
+    literal_view=(width is None and height is None and root_w.isascii() and root_w.isdigit()
+                  and root_h.isascii() and root_h.isdigit() and ('viewBox' not in root.attrib or
+                  root.get('viewBox').replace(',',' ').split()==['0','0',root_w,root_h]))
     root_properties=_properties(root,_DEFAULT_STYLE)
 
     # Index and validate the entire source tree before expanding any reference.
@@ -773,6 +779,14 @@ def import_svg(source,*,width=None,height=None,max_elements=2000,max_depth=16,ma
             if clipped and isinstance(style['fill'],dict):
                 raise ValueError('SVG clipped gradients are unsupported; original paint frame must be preserved')
             result.update(type='svg_path',geometry={'d':data,'matrix':list(current)},style=style)
+            if (tag=='path' and literal_view and not (clipped or affine or instance_path or paint_evidence)
+                and len(parsed)==2 and parsed[1][0]=='L' and current[:4]==(1,0,0,1)):
+                from scene_svg_paths import literal_minimum_line
+                if (any(literal_minimum_line(data,parsed,axis,parsed[0][1+axis]+current[4+axis],
+                    parsed[1][1+axis]+current[4+axis],style) for axis in (0,1)) and
+                    all(set(re.findall(r'([A-Za-z]+)\s*\(',e.get('transform',''))) <= {'translate'}
+                        for e in (node,*node.iterancestors()))):
+                    result['geometry']['literal_translation_line']=True
             if properties['opacity']!=1:
                 from svg_group_opacity import single
                 single(result,properties['opacity'],contexts[identity],clipped)
