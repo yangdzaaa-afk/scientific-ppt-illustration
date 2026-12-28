@@ -26,3 +26,21 @@
 只给两张原始的两列数值 CSV 就能在同一张原生 XY 图上绘制，不需要参考图、JSON 或 Office 宿主。例如：「把两份 CSV 画在同一张原生可编辑的 XY 图中。第一份后阶梯线，新值从该时刻起保持；第二份只画圆点不连线，各用各的 X。纵轴为“Pressure (kPa)”，保留原生图例。」按原话和附件顺序执行 `scientific_ppt.py --brief --execute --request … --source setpoint.csv --source observations.csv --output candidate.pptx`。前阶梯请明确“新值保持至该时刻”；不猜哪一侧保持。两份 X 表头相同，原始 X 位置彼此独立。X/Y 表头在括号或方括号内写单位（无量纲用 [1]），两个 Y 与所指定纵轴单位相同。标记可用圆、方或三角点；要求“两组同色”时仍用线/点区分。
 
 内嵌工作簿的 **Source** 保留原始记录；**StepVertices** 只存关联到原表的固定行绘图公式，不能作为额外测量。后阶梯在相邻时间之间保持前一行值，前阶梯保持后一行值；同一 X 的多次状态变更按源序显示，不声称其中间态有持续时间，也不在首末记录外延长。乱序状态、冲突单位或非有限/缺失记录需先澄清。只改已有原表单元格有公式依赖；增加行数需重新绑定，桌面 PowerPoint 对内嵌工作簿/图表缓存的刷新仍需实机验证。
+
+
+### One OMNIC SPA primary spectrum (no desktop)
+
+Attach one SPA and ask “把这份 SPA 的主谱画成原生可编辑的 PPT。” This reads a counted record
+directory, one general header and its unique primary signal; it does not infer the payload from
+a plausible curve or a neighboring export. Supported here: a descending linear wavenumber axis
+in cm⁻¹ with 2–10,000 finite observations, and a declared absorbance, single-beam or percent
+transmittance signal. No intensity calibration, smoothing, background correction or peak assignment.
+Wavelength, Raman shift, unknown units, associated interferograms without a supported primary,
+and multiple or conflicting primaries require another reviewed input. A separate sample or
+background interferogram is not a spectrum. The original hash, primary record extent and
+sample-index mapping stay with the editable chart. Re-run from the source to regenerate; data
+edits in PowerPoint do not write back into the instrument file.
+
+Format facts (not copied implementation):
+[SpectroChemPy — OMNIC common layout](https://github.com/spectrochempy/spectrochempy/blob/5b1259746b83254ad0d146fe23b992a38881a698/docs/sources/devguide/file_formats/omnic/common.rst)
+and [SPA primary vs associated data](https://github.com/spectrochempy/spectrochempy/blob/5b1259746b83254ad0d146fe23b992a38881a698/docs/sources/devguide/file_formats/omnic/spa.rst).

@@ -1053,7 +1053,7 @@ def _source_args(plan):
         info,issue=inspect(request,paths,plan["tabular_slide"])
         issue=plan.get("source_role_issue") or issue
         bound={"tabular_info":info}
-        if "file" in info:bound["source"]=next(p for p in paths if Path(p).suffix.lower()==".csv")
+        if "file" in info:bound["source"]=next(p for p in paths if Path(p).suffix.lower()==('.spa' if plan['tabular_slide']=='spa_primary' else '.csv'))
         if issue:bound["source_role_issue"]=issue
         return bound
     fill_edit=plan.get("native_shape_fill") or {}
@@ -1613,12 +1613,14 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
         from tabular_slide import XY_HELP,EDGE_HELP,CHART_HELP
         bound=_source_args(plan) if args is None else args
         issue=bound.get("source_role_issue")
-        if kind=="held_xy":
+        if kind=="spa_primary":
+            from omnic_primary import HELP as help_text
+        elif kind=="held_xy":
             from held_xy import HELP as help_text
         else:help_text={"xy":XY_HELP,"edges":EDGE_HELP,"chart":CHART_HELP}[kind]
         plan["source_binding"]={"mode":"tabular_"+kind,"state":"needs_input" if issue else "bound_not_executed",
                                 "parameters":bound["tabular_info"],"input_issue":issue,
-                                "executor":{"xy":"tabular_slide.build","held_xy":"tabular_slide.build → held_xy.build","edges":"scene_delivery.compile_scene_ir (after reviewed IR)",
+                                "executor":{"spa_primary":"omnic_primary.build → native XY chart","xy":"tabular_slide.build","held_xy":"tabular_slide.build → held_xy.build","edges":"scene_delivery.compile_scene_ir (after reviewed IR)",
                                             "chart":None}[kind]}
         plan["route"]["support"].update(required_inputs=[help_text],missing_inputs=[issue] if issue else [],
                                          host_boundary="Native single-slide .pptx, not a visual reference bundle; no desktop validation.")

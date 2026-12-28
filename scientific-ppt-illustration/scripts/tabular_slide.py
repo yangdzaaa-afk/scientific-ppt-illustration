@@ -27,6 +27,8 @@ _ABSENT_REF = re.compile(r"(?:(?:we|i) (?:have no|do not have (?:a|any)|don['’
 def intent(request, paths):
     if request.strip().startswith((APPROVE,ZH_APPROVE)):return 'xy'
     suffix=sorted(Path(p).suffix.lower() for p in paths)
+    if '.spa' in suffix and re.search(r'powerpoint|\bpptx?\b|ppt',request,re.I):
+        return 'spa_primary'
     if ('阶梯' in request or '阶跃' in request) and (not suffix or '.csv' in suffix):
         from held_xy import requested
         if requested(request) is not None:return 'held_xy'
@@ -56,6 +58,9 @@ def _csv(paths):
 
 def inspect(request, paths, kind):
     """Return an observed schema and actionable missing inputs. No layout or prose inference."""
+    if kind=='spa_primary':
+        from omnic_primary import inspect as inspect_spa
+        return inspect_spa(request,paths)
     if kind=='held_xy':
         from held_xy import inspect as inspect_held
         return inspect_held(request,paths)
@@ -169,6 +174,9 @@ def _reviewed_state(prs, info, *, preparing=False):
 
 
 def build(request, frozen, dest, expected):
+    if expected.get('mode')=='omnic_primary_spectrum':
+        from omnic_primary import build as build_spa
+        return build_spa(request,frozen,dest,expected)
     if expected.get('mode')=='independent_held_xy' or '阶梯' in request or '阶跃' in request:
         from held_xy import requested,build as build_held
         if expected.get('mode')=='independent_held_xy' or requested(request) is not None:
