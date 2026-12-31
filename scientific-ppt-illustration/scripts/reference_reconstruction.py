@@ -311,6 +311,9 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
     from scene_oblique_tube import request_guide
     guide=request_guide(request)
     if guide:packet['reviewed_oblique_frustum']=guide
+    from apparatus_workflow import relevant, handoff
+    if relevant(request):
+        packet["apparatus_review"] = handoff(path, inspected["sha256"], w, h)
     return packet
 
 

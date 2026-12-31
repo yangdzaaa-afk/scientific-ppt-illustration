@@ -148,6 +148,8 @@ def _missing_parameters(action, execution):
         return required
     if route=="reference_figure_reconstruction" and (args.get("shared_chart_series_edit") or args.get("chart_source_refresh")):
         return [k for k in ("source","shared_series_binding","destination") if not args.get(k)]
+    if route=="reference_figure_reconstruction" and args.get("apparatus_move"):
+        return [k for k in ("source","destination") if not args.get(k)]
     if route=="reference_figure_reconstruction" and args.get("reference_anchor_move"):
         return [k for k in ("source","anchor_receipt","destination") if not args.get(k)]
     if route=="scene_compile" and args.get("method_flow"):
@@ -671,7 +673,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         # read-only inspection), not a panel bundle directory.
         scale_deck = (route == "microscopy" and not assembled and source is not None
                       and source.suffix.lower() == ".pptx")
-        if destination.suffix.lower() == ".pptx" and not scale_deck and (assembled or route in bundles):
+        if destination.suffix.lower() == ".pptx" and not scale_deck and (assembled or route in bundles) and not (route == "reference_figure_reconstruction" and args.get("apparatus_move")):
             raise ValueError("This job produces a bundle. Supply a new output directory, without .pptx")
     if assembled:
         from panel_delivery import build
@@ -1875,6 +1877,16 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         if not edit or edit.get("issue") or edit!=args[mode] or args.get("allow_host") or args.get("operations"):
             raise ValueError("Unbound shared chart series edit or extra operation")
         report=execute(list(frozen),edit,frozen,destination,args["shared_series_binding"]);target=output_path(destination)/"figure.pptx"
+    elif route=="reference_figure_reconstruction" and args.get("apparatus_move"):
+        from apparatus_workflow import move_request, bind_move, publish
+        edit = move_request(manifest.metadata.get("request_text",""))
+        if not edit or edit != args["apparatus_move"] or len(frozen) != 1:
+            raise ValueError("Unbound apparatus move")
+        bound = bind_move(source,edit)
+        if not bound:
+            raise ValueError("No matching apparatus in the saved PPTX")
+        report = publish(source,destination,frozen,edit=bound,mode="saved_move")
+        target = destination if destination.suffix.lower()==".pptx" else destination/"figure.pptx"
     elif route=="reference_figure_reconstruction" and args.get("reference_anchor_move"):
         from reference_anchor_move import execute,requested,output_path
         edit=requested(manifest.metadata.get("request_text",""))
@@ -1889,7 +1901,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             config = source_path("reference_plan")
             from reference_reconstruction import bound_reference_plan
             spec = bound_reference_plan(config,source,frozen[source],expected_plan_sha256=frozen[config],require_portable=args.get("require_portable_reference") is True)
-        elif source.suffix.lower() == ".png":
+        elif source.suffix.lower() in {".png", ".jpg", ".jpeg"}:
             from figure_reconstruction import flat_objects
             spec = args.get("reference_spec") or flat_objects(source)
         else:
@@ -1931,9 +1943,16 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         else:
             import sys
             spec.setdefault("visual_review", sys.platform == "win32")
-        report = build_reference(config, destination, spec_override=spec,
-                                 **({"required_groups":required_groups} if required_groups else {}),
-                                 **({"expected_plan_sha256":frozen[config]} if spec.get("portable_spheres") is True or "shared_opaque_depth" in spec else {}))
+        if "apparatus_map" in spec:
+            from apparatus_workflow import publish
+            if source.suffix.lower() not in {".png", ".jpg", ".jpeg"} or args.get("scheme_split_native"):
+                raise ValueError("Use the exact raster and apparatus plan, not a standalone file or chemistry task")
+            report = publish(source, destination, frozen, spec=spec,
+                             mode="reviewed_map" if args.get("reference_plan") else "local_trace")
+        else:
+            report = build_reference(config, destination, spec_override=spec,
+                                     **({"required_groups":required_groups} if required_groups else {}),
+                                     **({"expected_plan_sha256":frozen[config]} if spec.get("portable_spheres") is True or "shared_opaque_depth" in spec else {}))
         target = destination / "figure.pptx"
     elif route == "path_text_edit":
         from path_text import build
@@ -2087,7 +2106,7 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
     elif route == "figure_source_inspection":
         metadata.update(host_started="graphs" in report, completion_claim="source_inventory_only")
     elif route == "reference_figure_reconstruction":
-        metadata.update(bundle=True, host_started=False if (args.get("reference_anchor_move") or args.get("shared_chart_series_edit") or args.get("chart_source_refresh")) else bool(spec.get("visual_review")))
+        metadata.update(bundle=target!=destination, host_started=False if (args.get("apparatus_move") or args.get("reference_anchor_move") or args.get("shared_chart_series_edit") or args.get("chart_source_refresh")) else bool(spec.get("visual_review")))
     elif route in {"chemdraw_revision", "origin_pie", "origin_lens", "origin_spectra", "origin_curve_style",
                    "figure_print", "powerpoint_motion", "origin_decks", "origin_batch", "iteration_preview"}:
         metadata.update(host_started=True, review_required=True)

@@ -14,6 +14,7 @@ def source_mode(plan):
     if plan.get("saved_panel_order"):return "saved_panel_order"
     if plan.get("chart_source_refresh"):return "chart_source_refresh"
     if plan.get("shared_chart_series_edit"):return "shared_chart_series_edit"
+    if plan.get("apparatus_move"):return "apparatus_move"
     if plan.get("reference_anchor_move"):return "reference_anchor_move"
     route = plan["route"]["route"]
     if route in {"scientific_data_plot","origin_curve_analysis"} and plan.get("sources"):
@@ -116,6 +117,7 @@ _DESCRIPTIONS = {
     "saved_panel_order": ("edit_native.patch_pptx","new .pptx",["one saved native PPTX","explicit slide, complete ordered panel identities and companion labels","one existing row or column; retain current sizes"]),
     "chart_source_refresh": ("chart_source_refresh.execute","new directory",["issued native chart PPTX + matching reconstruction.json","original and revised full CSVs; one exact Y header (panel ID when ambiguous)"]),
     "shared_chart_series_edit": ("shared_chart_series_edit.execute","new directory",["issued native chart figure.pptx and matching reconstruction.json","all panels and shared legend; one exact series; explicit RGB or stroke preset"]),
+    "apparatus_move": ("apparatus_workflow.publish", "new .pptx or directory", ["one mapped PPTX", "one named part and direction or pixel offset"]),
     "reference_anchor_move": ("reference_update.refresh","new directory",["exact saved flat native PPTX and its matching reconstruction.json","page, unique label, physical displacement and explicit logical-anchor intent; original reference raster optional"]),
     "scene_request": ("scene_workflow.run","new directory",["original Scene IR JSON", "finite edit or explicit lifecycle instruction"]),
     "portable_sphere_edit": ("edit_native.patch_pptx","new .pptx",["newly issued portable PPTX","one native sphere/explicit atom and RGB"]),
@@ -376,6 +378,11 @@ def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False)
             parameters=plan[mode];receipt.update(args.get("shared_series_binding",{}))
             if args.get("source_role_issue"):receipt["input_issue"]=args["source_role_issue"]
             receipt["delivery_boundary"]=BOUNDARY
+        elif mode=="apparatus_move":
+            parameters=plan["apparatus_move"]
+            if args.get("source_role_issue"):
+                receipt["input_issue"]=args["source_role_issue"]
+            receipt["delivery_boundary"]="Move one part and reroute its own lines in a new PPTX. No manual drag automation."
         elif mode=="reference_anchor_move":
             bound=args.get('anchor_receipt',{})
             parameters=bound.get('parameters',plan['reference_anchor_move'])
@@ -678,7 +685,13 @@ def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False)
                         parameters={"portable_spheres":True,"declared_sphere_owners":scene_check["declared_sphere_owners"]}
                 receipt["plan_kind"] = ("scene_ir" if "scene_ir" in spec else
                                         "chart_figure" if "chart_figure" in spec else "object plan")
-                if reviewed_brief and not receipt["missing_inputs"] and plan_sha and digest:
+                if "apparatus_map" in spec:
+                    from apparatus_workflow import describe_map
+                    graph=describe_map(spec,path,digest)
+                    receipt.update(plan_kind="reviewed apparatus map", apparatus_map=True,
+                                   delivery_boundary="Bound components and endpoints; no physical inference or automatic visual acceptance.")
+                    parameters={"nodes":len(graph["nodes"]), "links":len(graph["links"])}
+                elif reviewed_brief and not receipt["missing_inputs"] and plan_sha and digest:
                     if "scene_ir" in spec:
                         from reference_handoff_brief import reviewed_scene
                         summary=reviewed_scene(config,spec,digest,plan_sha,checked=scene_check)
@@ -686,7 +699,13 @@ def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False)
                     elif not (spec.get("objects") or spec.get("chart_figure") or spec.get("composition")):
                         raise ValueError("Supply a reviewed, nonempty set of objects, a scene or a chart plan")
             elif args.get("reference_spec"):
-                receipt["plan_kind"] = "exact flat primitives"
+                if "apparatus_map" in args["reference_spec"]:
+                    graph=args["reference_spec"]["apparatus_map"]
+                    receipt.update(plan_kind="local apparatus trace", apparatus_map=True,
+                                   delivery_boundary="Offline OCR and line trace; inspect labels and direction after rendering.")
+                    parameters={"nodes":len(graph["nodes"]), "links":len(graph["links"])}
+                else:
+                    receipt["plan_kind"] = "exact flat primitives"
     except (ValueError, OSError, KeyError, BadZipFile) as error:
         # Invalid supplied content is distinct from an absent attachment.
         receipt["input_issue"] = str(error)

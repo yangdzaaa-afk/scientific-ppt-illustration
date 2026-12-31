@@ -6367,6 +6367,11 @@
         "scripts/reference_relations.py",
         "scripts/reference_update.py",
         "scripts/reference_anchor_move.py",
+        "scripts/apparatus_intake.py",
+        "scripts/apparatus_map.py",
+        "scripts/apparatus_map_routes.py",
+        "scripts/apparatus_workflow.py",
+        "references/apparatus-map.md",
         "scripts/reference_composition.py",
         "scripts/preview_layout.py",
         "scripts/task_router.py",
@@ -6381,16 +6386,18 @@
         "appearance=auto、anchor_id、relations、review_regions、light_from、particle_fields",
         "composition.movable、composition.select 或 composition.preview_count=1..5、preview_layout",
         "delivery_mode=Native|Hybrid、require_split、visual_review",
-        "白底分离纯色矩形、椭圆 PNG 可直接识别，其他内容需要指定重建对象"
+        "白底分离纯色矩形、椭圆 PNG 可直接识别；简单装置图可本地追踪，复杂图由 Agent 审图补足对象和端口"
       ],
       "dependencies": [
         "Python standard library",
         "Pillow、python-pptx、lxml",
         "Shapely 2 for particle placement, composition ranking, relation routing and automatic label placement",
+        "NumPy, SciPy and local Tesseract (eng) only for automatic apparatus tracing",
         "Windows PowerPoint only for host reopen/export review"
       ],
       "examples": [
         "tests/test_reference_workflow.py",
+        "tests/test_apparatus_workflow.py",
         "tests/test_reference_relations.py",
         "tests/test_reference_composition.py",
         "tests/test_powerpoint_visual_review.py",

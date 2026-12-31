@@ -1093,6 +1093,22 @@ def _discover(request: str, *, limit: int = 8, sources=None,
             pending_chain = [{"request":request,"route":routed["route"]}] + [
                 {"request":t,"route":_stage_route(t,secondary=True)} for t in tail]
         request = whole
+    apparatus_edit = None
+    if len(source_paths) == 1 and source_types == [".pptx"] and not (chain or pending_chain or repeated_attachments or quoted_request):
+        from apparatus_workflow import move_request, bind_move
+        candidate = move_request(request)
+        if candidate:
+            try:
+                bound = bind_move(source_paths[0], candidate)
+            except ValueError as exc:
+                bound = {"issue": str(exc)}
+            if bound:
+                apparatus_edit = candidate
+                routed = route("按参考图重建可编辑 PPT")
+                routed.update(query=request, source_context="saved_apparatus_move",
+                              primary="scripts/apparatus_workflow.py", documents=["references/apparatus-map.md"])
+                source_role_issue = bound.get("issue")
+                reference_inspection = None
     capabilities = routed["matches"][:limit]
     # ``capabilities`` already carries the ranked catalog matches; drop the
     # identical list from the embedded route summary to avoid sending every
@@ -1124,6 +1140,7 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         **({"contact_policy":contact_policy} if contact_policy else {}),
         **({"chart_source_refresh":refresh_edit} if refresh_edit else {}),
         **({"shared_chart_series_edit":chart_edit} if chart_edit else {}),
+        **({"apparatus_move":apparatus_edit} if apparatus_edit else {}),
         **({"reference_anchor_move":anchor_edit} if anchor_edit else {}),
         **({"saved_panel_order":panel_order} if panel_order else {}),
         **({"saved_figure_print":saved_print, "source_binding":{"mode":"saved_figure_print",
@@ -1170,6 +1187,9 @@ from origin_saved_request import ROUTES as SAVED_ORIGIN
 
 def _source_args(plan):
     """Bind positional files and natural-language request inputs; never run an action."""
+    if plan.get("apparatus_move"):
+        return {"source":plan["sources"][0], "apparatus_move":plan["apparatus_move"],
+                "source_role_issue":plan.get("source_role_issue")}
     if issue:=(plan.get("native_group_move") or {}).get("issue"):
         return {"source_role_issue":issue}
     paths = plan["sources"]
@@ -1781,16 +1801,23 @@ def _source_args(plan):
         elif reference_inspection.get("chemistry_handoff"):
             args["reference_plan_required"] = True
             reference_inspection["automatic_limit"] = "Flat primitives do not establish molecular identity, bond order or electron flow; review the author source before drawing."
-        elif Path(paths[0]).suffix.lower() == ".png":
-            from figure_reconstruction import flat_objects
-            try:
-                args["reference_spec"] = flat_objects(Path(paths[0]))
-            except ValueError as error:
-                args["reference_plan_required"] = True
-                reference_inspection["automatic_limit"] = str(error)
         else:
-            args["reference_plan_required"] = True
-            reference_inspection["automatic_limit"] = "JPEG needs an agent-reviewed object plan"
+            from figure_reconstruction import flat_objects
+            path = Path(paths[0])
+            limit = "JPEG needs an agent-reviewed object plan"
+            if path.suffix.lower() == ".png":
+                try:
+                    args["reference_spec"] = flat_objects(path)
+                except ValueError as error:
+                    limit = str(error)
+            if not args.get("reference_spec") and not args.get("source_role_issue"):
+                from apparatus_workflow import automatic
+                candidate = automatic(path, request, reference_inspection)
+                if candidate:
+                    args["reference_spec"] = candidate
+                else:
+                    args["reference_plan_required"] = True
+                    reference_inspection["automatic_limit"] = limit
     if route_id == "xrd_peak_figure":
         from route_support import xrd_peak_figure_parameters
         args["xrd_chart"] = xrd_peak_figure_parameters(request)
@@ -2055,6 +2082,10 @@ def _describe_source(plan, args=None, *, reviewed_brief=False):
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/local-editing.md"]
                 support["host_boundary"]=binding["delivery_boundary"]
+            if mode == "apparatus_move" or binding.get("apparatus_map"):
+                routed["parameters"] = binding.get("parameters", {})
+                routed["documents"] = ["references/apparatus-map.md"]
+                support["host_boundary"] = binding["delivery_boundary"]
             if mode in ("reference_anchor_move","shared_chart_series_edit","chart_source_refresh"):
                 routed["parameters"]=binding.get("parameters",{})
                 routed["documents"]=["references/local-editing.md"]
@@ -2447,6 +2478,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if plan.get('shared_chart_series_edit') and (operations is not None or assemble or allow_host):
         args['source_role_issue']='Do not combine a scoped shared-series edit with other operations, assembly or host execution'
         operations=None
+    if plan.get("apparatus_move") and (operations is not None or assemble or allow_host or renderer):
+        args["source_role_issue"] = "An apparatus move is an isolated host-free operation"
+        operations = None
     if plan.get('reference_anchor_move') and (operations is not None or assemble or allow_host):
         args['source_role_issue']='Do not combine an anchored source refresh with native operations, assembly or host execution'
         operations=None
@@ -2735,6 +2769,8 @@ def _brief_result(state):
                 summary["chart_source_refresh"]=report["chart_source_refresh"]
             if report.get("workflow")=="shared_chart_series_edit":
                 summary["shared_series_edit"]=report["shared_series_edit"]
+            if report.get("backend") == "apparatus_map":
+                summary.update({k:report[k] for k in ("origin", "target", "changed", "rerouted", "dx", "dy", "delivery_status", "review") if k in report})
             if report.get("workflow")=="reference_anchor_move":
                 summary.update({k:report[k] for k in ("updated_pptx","updated_report","delta_source_px","original_raster_checked")})
             if report.get("mode")=="independent_native_instrument_pair":
