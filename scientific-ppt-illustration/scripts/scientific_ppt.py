@@ -1166,6 +1166,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     }
 
 
+from origin_saved_request import ROUTES as SAVED_ORIGIN
+
 def _source_args(plan):
     """Bind positional files and natural-language request inputs; never run an action."""
     if issue:=(plan.get("native_group_move") or {}).get("issue"):
@@ -1173,6 +1175,12 @@ def _source_args(plan):
     paths = plan["sources"]
     route_id = plan["route"]["route"]
     request = plan.get("source_request", plan["request"])
+    if route_id in SAVED_ORIGIN:
+        from origin_saved_request import bind
+        try:
+            return bind(route_id,request,paths)
+        except (ValueError,OSError,ImportError) as error:
+            return {"source_role_issue":str(error)}
     if paths and not plan.get('tabular_slide'):
         from bruker_pdata import explicit as exact_nmr, has_instrument_source, HELP as nmr_help
         if exact_nmr(request,()) and not has_instrument_source(paths):
@@ -1808,6 +1816,12 @@ def _lens_parse_issue(plan, message):
 
 def _describe_source(plan, args=None, *, reviewed_brief=False):
     route_id = plan["route"]["route"]
+    if route_id in SAVED_ORIGIN:
+        from origin_saved_request import missing
+        binding=_source_args(plan) if args is None else args
+        plan["source_binding"]={k:v for k,v in binding.items() if k in ("source","origin_bound","needs_host","source_role_issue")}
+        plan["route"]["support"]["missing_inputs"]=missing(route_id,binding)
+        return
     if args is None and _original_lens_csv(plan):
         from route_support import raw_spectra_plan
         try:raw_spectra_plan(plan["request"],plan["sources"],route_id)
@@ -2286,6 +2300,9 @@ def run_request(request, *, sources=(), destination=None, operations=None, allow
     if "declared_method_flow" in plan["route"].get("matched_triggers", ()) and (operations is not None or assemble or renderer or allow_host):
         args["source_role_issue"]="流程图不包含其他改写、组装、渲染器覆盖或主机执行。"
         operations, assemble, renderer, allow_host = None, False, None, False
+    if route_id in SAVED_ORIGIN and (operations is not None or assemble or renderer):
+        args["source_role_issue"]="不混合执行额外修改、组装或渲染。"
+        operations,assemble,renderer=None,False,None
     if (plan.get("local_journal") or "word_figure_image" in args or route_id in {"word_figure_sync", "origin_peer_style"}) and (operations is not None or assemble or renderer):
         args["source_role_issue"] = "Unsupported extra operations, assembly or renderer override; no staged work will run"
         operations, assemble, renderer = None, False, None

@@ -9,7 +9,10 @@ from origin_algorithms import match_sheet_name, resolve_strict_col_index
 
 
 @contextmanager
-def sheets(path, item):
+def sheets(path, item, cached=None):
+    if cached is not None:
+        yield lambda key: cached
+        return
     if path.suffix.lower() == ".xlsx":
         import openpyxl
 
@@ -49,17 +52,22 @@ def blank(v):
     return v is None or isinstance(v, str) and not v.strip()
 
 
-def curve_table(path, item, *, _polar_prepared=False):
-    specs = item["curves"]
-    if not isinstance(specs, list) or not specs or item.get("kind") == "contour":
-        raise ValueError("curves requires one or more XY selections")
+def curve_table(path, item, *, _polar_prepared=False, _cached=None):
     headers, columns, bindings = [], [], []
     from polarization_sources import active as is_polarization, binding as polarization_binding
     polar = [] if is_polarization(item) else None
     if polar is not None and not _polar_prepared:
         from polarization_voltage import resolve
         resolve(item,path,{})
-    with sheets(path, item) as fetch:
+    pairing = None
+    with sheets(path, item, _cached) as fetch:
+        if item.get("auto_yerr"):
+            from origin_errors import pair_curves
+            specs, pairing = pair_curves(fetch, item)
+        else:
+            specs = item["curves"]
+        if not isinstance(specs, list) or not specs or item.get("kind") == "contour":
+            raise ValueError("curves requires one or more XY selections")
         for spec in specs:
             if (
                 set(spec)
@@ -83,6 +91,10 @@ def curve_table(path, item, *, _polar_prepared=False):
             ix = [resolve_strict_col_index(names, spec[k]) for k in roles]
             if len(set(ix)) != len(ix):
                 raise ValueError("Duplicate column within a curve")
+            if (not pairing and len(ix) == 3 and path.suffix.lower() == ".xlsx"
+                    and "technique" not in item):
+                from origin_errors import check_explicit
+                check_explicit(names[ix[1]], names[ix[2]])
             if polar is not None:
                 polar.append(polarization_binding(item, names[ix[0]], names[ix[1]], names[ix[2]] if len(ix)==3 else None))
             policy = spec.get("missing", item.get("missing", "reject"))
@@ -158,6 +170,15 @@ def curve_table(path, item, *, _polar_prepared=False):
             from nyquist_trace import verify_labels
             verify_labels([headers[b["y"]] for b in bindings])
         item["polarization_basis"] = polar
+    if pairing:
+        from origin_errors import check_formats
+        check_formats(path, bindings)
+        # Leave inferred yerr out of the request: on re-read, check identity
+        # again rather than treating last time's ordinal as user authority.
+        item.setdefault("curves", [{"x": s["x"], "y": s["y"]} for s in specs])
+        item["error_pairing"] = pairing
+        if len(bindings) == 1:
+            item.setdefault("axes", headers[:2])
     item["column_map"] = bindings
     return headers, data
 

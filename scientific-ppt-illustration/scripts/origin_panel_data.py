@@ -65,19 +65,31 @@ def read_updates(value, root, panels):
     return updates
 
 
-def _plots(op, graph):
+def _plots(op, graph, state=None):
     """Read graph datasets even when an OLE carries no visible worksheets."""
     import numpy as np
 
     names = list(dict.fromkeys(p.name for layer in graph for p in layer.plot_list()))
     if not names or any(not DATASET.fullmatch(name) for name in names):
         raise ValueError("Use qualified native XY datasets")
+    xnames = {}
+    if state is not None:
+        for curve in state["curves"]:
+            for key in (curve["dataset"], curve["error"]):
+                if key:
+                    if xnames.setdefault(key, curve["x"]) != curve["x"]:
+                        raise ValueError("One dataset uses multiple X bindings")
+        if set(names) - xnames.keys():
+            raise ValueError("Native plot and worksheet names differ")
+        # Some hosts expose the Y error only in the primary XYRange.
+        names = list(xnames)
     probe = op.new_sheet()
     try:
         probe.cols = 2 * len(names)
         result = {}
         for i, name in enumerate(names):
-            probe.lt_exec(f"col({2 * i + 1})=xof({name});col({2 * i + 2})={name};")
+            xname = xnames.get(name, f"xof({name})")
+            probe.lt_exec(f"col({2 * i + 1})={xname};col({2 * i + 2})={name};")
             x, y = (np.asarray(probe.to_list(2 * i + j), dtype=float) for j in (0, 1))
             if len(x) < 2 or len(x) != len(y):
                 raise ValueError(f"Cannot verify plotted XY coordinates for {name}")
@@ -122,12 +134,13 @@ def _sheet(op, spec):
     return sheet, columns[spec["x"]], columns[spec["y"]]
 
 
-def _prepare(op, spec, project, baseline, appearance):
+def _prepare(op, spec, project, baseline, appearance, original_state=None):
     import numpy as np
     from origin_native import select_graph, table
-    from origin_projects import column_formulas, fingerprint
+    from origin_projects import fingerprint
+    from origin_refresh_guard import inspect_project, native_values, visibility
 
-    _, data = table(spec["data"], {})
+    headers, data = table(spec["data"], {})
     name = spec["dataset"]
     if data.shape[1] != 2 or name not in baseline:
         raise ValueError(
@@ -138,10 +151,6 @@ def _prepare(op, spec, project, baseline, appearance):
         raise ValueError(
             "Use a finite measured series with the same X values and row order"
         )
-    new_y = data[:, 1]
-    changed = int(np.count_nonzero(old_y != new_y))
-    if not changed:
-        raise ValueError("The selected dataset has no numerical change")
     if any(claim["row"] > len(old_y) for claim in spec["claims"]):
         raise ValueError("Claim row lies outside the plotted dataset")
     op.new()
@@ -149,30 +158,29 @@ def _prepare(op, spec, project, baseline, appearance):
     if not op.open(str(project)):
         raise ValueError("Cannot open Origin project copy")
     graph = select_graph(op, spec["graph"])
-    shared = [
-        other.name
-        for other in op.graph_list("p")
-        if other.name != graph.name
-        and any(plot.name == name for layer in other for plot in layer.plot_list())
-    ]
-    if shared:
-        raise ValueError(f"Dataset is shared with other project graphs: {shared}")
+    sheet, x, y = _sheet(op, spec)
+    protection, state = inspect_project(op, graph, sheet, x, y, name)
     if (
-        not _same_plots(baseline, _plots(op, graph))
+        (original_state is not None and state != original_state)
+        or not _same_plots(baseline, _plots(op, graph, state))
         or _appearance(op, graph) != appearance
     ):
         raise ValueError(
             "Source project graph differs from the currently embedded panel"
         )
-    sheet, x, y = _sheet(op, spec)
     if not np.array_equal(sheet.to_list(x), old_x) or not np.array_equal(
         sheet.to_list(y), old_y
     ):
         raise ValueError(
             "The selected worksheet columns are not the complete plotted series"
         )
-    if column_formulas(sheet)[y]:
-        raise ValueError("Select a measured Y column without a worksheet formula")
+    units = native_values(headers, data, sheet, x, y, spec["claims"])
+    new_y = data[:, 1]
+    changed = int(np.count_nonzero(old_y != new_y))
+    if not changed:
+        raise ValueError("The selected dataset has no numerical change")
+    expected = baseline | {name: (old_x, new_y)}
+    report = visibility(state, baseline, expected)
     excluded = {(spec["book"], spec["sheet"], y)}
     protected = fingerprint(op, ignore_values=excluded)
     sheet.from_list(y, new_y.tolist())
@@ -183,11 +191,12 @@ def _prepare(op, spec, project, baseline, appearance):
     if not op.open(str(project)):
         raise ValueError("Cannot reopen revised Origin project copy")
     graph = select_graph(op, spec["graph"])
-    expected = baseline | {name: (old_x, new_y)}
+    sheet, x, y = _sheet(op, spec)
     if (
-        fingerprint(op, ignore_values=excluded) != protected
+        inspect_project(op, graph, sheet, x, y, name) != (protection, state)
+        or fingerprint(op, ignore_values=excluded) != protected
         or _appearance(op, graph) != appearance
-        or not _same_plots(expected, _plots(op, graph))
+        or not _same_plots(expected, _plots(op, graph, state))
     ):
         raise ValueError(
             "Reopened project changed an unselected dataset, graph property or value"
@@ -208,6 +217,9 @@ def _prepare(op, spec, project, baseline, appearance):
             "dataset": name,
             "points": len(old_y),
             "changed_points": changed,
+            "protection": protection,
+            "units": units,
+            "visibility": report,
             "claims": samples,
         },
     )
@@ -265,19 +277,20 @@ def stage_updates(deck, page, panels, updates, work):
     from origin_decks import opened
     from origin_figures import clipboard_snapshot, restore, transfer
     from origin_projects import worksheet_rows
+    from origin_refresh_guard import bindings, probe
     from origin_session import origin_session
 
     work.mkdir()
     rows = scan(deck)
     donor = work / "donor.pptx"
     pairs, records, expected_plots, appearances = {}, {}, {}, {}
-    colors, sheets = {}, {}
+    colors, sheets, states = {}, {}, {}
     sequence = ctypes.windll.user32.GetClipboardSequenceNumber
     with origin_session() as op:
         with powerpoint_session() as app:
             clipboard = clipboard_snapshot()
             initial = sequence()
-            state = [initial]
+            clipboard_state = [initial]
             doc = app.Presentations.Add(False)
             try:
                 with ZipFile(deck) as package:
@@ -286,9 +299,13 @@ def stage_updates(deck, page, panels, updates, work):
                         old = opened(op, package, rows[target], work)
                         appearance = _appearance(op, old)
                         project = work / f"panel-{i}.opju"
-                        baseline = _plots(op, old)
+                        state = None
                         if "data" in spec:
-                            graph, expected, report = _prepare(op, spec, project, baseline, appearance)
+                            with probe(op):
+                                state = bindings(op, old)
+                        baseline = _plots(op, old, state)
+                        if "data" in spec:
+                            graph, expected, report = _prepare(op, spec, project, baseline, appearance, state)
                         else:
                             graph, expected, report = old, baseline, {"claims": []}
                         if "series_colors" in spec:
@@ -302,10 +319,11 @@ def stage_updates(deck, page, panels, updates, work):
                         size = [op.lt_float("page.width"), op.lt_float("page.height")]
                         title = f"Panel{i}"
                         slide = doc.Slides.Add(i, 12)
-                        pasted = transfer(graph, slide, {"size": size}, state)
+                        pasted = transfer(graph, slide, {"size": size}, clipboard_state)
                         pasted.Name = title
                         del pasted, slide
                         pair = f"{i}/{title}"
+                        states[pair] = state
                         sheets[pair] = saved
                         if "series_colors" in spec:
                             colors[pair] = wanted
@@ -320,8 +338,8 @@ def stage_updates(deck, page, panels, updates, work):
                     doc.Close()
                     del doc
                 finally:
-                    if state[0] != initial:
-                        restore(clipboard, state[0])
+                    if clipboard_state[0] != initial:
+                        restore(clipboard, clipboard_state[0])
         incoming = scan(donor)
         with ZipFile(donor) as package:
             for pair, expected in expected_plots.items():
@@ -331,8 +349,13 @@ def stage_updates(deck, page, panels, updates, work):
                     raise ValueError(f"{pair}: worksheet values or formulas changed during embedding")
                 if pair in colors and _plot_colors(graph) != colors[pair]:
                     raise ValueError(f"{pair}: embedded Origin series colors differ")
+                state = states[pair]
+                if state is not None:
+                    with probe(op):
+                        if bindings(op, graph) != state:
+                            raise ValueError(f"{pair}: native ranges, groups or lens changed")
                 if (
-                    not _same_plots(expected, _plots(op, graph))
+                    not _same_plots(expected, _plots(op, graph, state))
                     or _appearance(op, graph) != appearances[pair]
                 ):
                     raise ValueError(

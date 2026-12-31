@@ -52,17 +52,17 @@
 | 规划中（planned）能力数 | 9 |
 | 实现文件缺失数（能力 implementation 列表） | 0 |
 | 声明路由数（task_router.ROUTES） | 46 |
-| 内联路由数（_local_route/_route_uncached） | 14 |
+| 内联路由数（_local_route/_route_uncached） | 18 |
 | route_task 顶层路由数 | 1 |
 | 仅建议回退（不可执行）路由数 | 1 |
-| 可执行路由总数 | 61 |
-| run_request 可接受的路由数 | 61 |
+| 可执行路由总数 | 65 |
+| run_request 可接受的路由数 | 65 |
 | 可被执行器接受但未在路由清单发现的路由数 | 0 |
 | 有派发分支但不可执行的路由数 | 0 |
 | 可执行但缺派发分支的路由数 | 0 |
 | primary 脚本缺失的路由数 | 0 |
 | primary 不在执行链迁移闭包内的路由数 | 0 |
-| primary 未被任何能力 implementation 收录的路由数 | 12 |
+| primary 未被任何能力 implementation 收录的路由数 | 16 |
 | 被声明路由 capability_ids 引用的能力数 | 30 |
 | 被任意路由（含内联/建议）引用的能力数 | 32 |
 | 未被声明路由引用的能力数 | 100 |
@@ -70,9 +70,9 @@
 | 档位 B（经执行链间接导入）能力数 | 57 |
 | 档位 C（仅直接脚本）能力数 | 7 |
 | 档位 D（规划中或无实现脚本）能力数 | 34 |
-| 路由执行链传递导入闭包脚本数 | 434 |
-| scripts 目录 Python 文件数 | 477 |
-| 未被任何能力 implementation 收录的脚本数 | 247 |
+| 路由执行链传递导入闭包脚本数 | 441 |
+| scripts 目录 Python 文件数 | 484 |
+| 未被任何能力 implementation 收录的脚本数 | 254 |
 | science 类未被声明路由引用的能力数 | 10 |
 <!-- audit-snapshot:end -->
 
@@ -144,6 +144,10 @@
 | `image_placement` | `scripts/graphical_abstract.py` | route_task | 原生/文件；source, destination | L834: graphical_abstract | 3 / 1 |  |
 | `origin_curve_style` | `scripts/origin_figures.py` | inline | 宿主；source, spec, destination, allow_host | L558: origin_projects | 15 / 0 |  |
 | `word_figure_sync` | `scripts/figure_sync.py` | inline | 一份已保存 DOCX + PPTX、完整图号、全新审阅目录 + allow_host；授权后再提供收据、指纹和候选路径 | 整图/局部核对；凭已审阅指纹另存候选稿 | tests/test_peer_sync_entry.py | 不用阴性识别判缺失；保持裁剪、正文、题注及引用 XML；Word 分页未验证 |
+| `origin_named_panels` | `scripts/origin_named_panels.py` | inline | OPJU、原稿 PPTX、图名和子图号、allow_host | 命名图页原位替换 OLE/EMF | tests/test_origin_named_panels.py | 新副本，核对原始数据与字号，不代替真机激活 |
+| `origin_layout_page` | `scripts/origin_projects.py` | inline | 方案、列出的工程、复用收据、allow_host | 新建或复用布局 | tests/test_origin_named_panels.py | 仅私有 Origin，工程可能含未选数据 |
+| `origin_author_style` | `scripts/origin_author_style.py` | inline | 参考图或样式 JSON | 汇总作者样式 | tests/test_origin_named_panels.py | 打开工程需授权 |
+| `origin_error_preview` | `scripts/origin_errors.py` | inline | Excel | 核对误差列配对 | tests/test_origin_named_panels.py | 只读，不建图 |
 | `origin_peer_style` | `scripts/origin_peer_style.py` | inline | 目标 OPJU、明确同类 peers（独立原生文件或同页唯一名称）、新 OPJU、allow_host | 实测有效绘图区和字号/线宽，保持原有数据分组 | tests/test_peer_sync_entry.py | 返回整页放置尺寸，不写回原 PPT 或以占位尺寸作规范 |
 | `word_xanes_briefing` | `scripts/word_xanes_report.py` | inline | 主文与 SI DOCX、共享能量轴 XANES、明确谱数/单位和新目录 | 只读核查 + 半高交点 + 原生 XY 图与表 | tests/test_word_xanes_report.py | 完整证据另存；可选私有 PowerPoint 验证，不启动 Word/Origin |
 | `xanes_report` | `scripts/origin_spectra.py` | inline | 只读；有明示轴单位的能量/吸收表 | raw_xanes_report → xanes_zoom | tests/test_xanes_report_workflow.py | 不启动 Origin；局部白线 FWHM 未独立解析时不报告数值 |

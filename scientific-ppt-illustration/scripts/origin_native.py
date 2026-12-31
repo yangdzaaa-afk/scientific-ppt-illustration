@@ -47,7 +47,12 @@ def check_workbook_readings(rows, sheet, first_row, columns=None):
 
 def table(path, item, *, _polar_prepared=False):
     """Read explicit XY or matrix inputs. Never infer physical coordinates."""
-    if "curves" in item:
+    excel_xy = (path.suffix.lower() == ".xlsx" and item.get("group_curves") != "require"
+                and item.get("kind", "line") in ("line", "line_symbol", "scatter", "column")
+                and not {"technique", "drawing", "pr_curve"}.intersection(item))
+    if type(item.get("auto_yerr", False)) is not bool or (item.get("auto_yerr") and not excel_xy):
+        raise ValueError("auto_yerr requires a boolean on an ordinary Excel XY panel")
+    if "curves" in item or item.get("auto_yerr"):
         from origin_curves import curve_table
 
         result=curve_table(path, item, _polar_prepared=_polar_prepared)
@@ -94,6 +99,12 @@ def table(path, item, *, _polar_prepared=False):
     h = item.get("header_row", 1)
     if type(h) is not int or h < 1 or (matrix and "header_row" in item):
         raise ValueError("header_row is 1-based and for XY data only")
+    if excel_xy and "auto_yerr" not in item and h <= len(rows):
+        from origin_errors import has_errors
+        if has_errors(rows[h-1]):
+            from origin_curves import curve_table
+            item["auto_yerr"] = True
+            return curve_table(path, item, _cached=(sheet, rows))
     rows = rows[h - 1 :]
     if not rows:
         raise ValueError("Empty data")
@@ -430,6 +441,10 @@ def create(op, path, item, opts, preset, *, parsed=None):
         from origin_layers import series_colors
 
         defaults["colors"] = series_colors([headers[m["y"]] for m in bindings])
+    if "_author_style" in item:
+        from origin_author_style import appearance as author_appearance
+
+        opts = author_appearance(item, len(bindings), opts)
     appearance = defaults | opts
     # Record and verify what Origin can actually store after an OPJU round trip.
     from origin_publication import METRICS, stored_points
@@ -727,8 +742,17 @@ def verify_points(op, graph, item):
         windows(graph[0], item, verify=True)
     if "legend_tokens" in item:
         legend = graph[0].label("Legend")
-        if not legend or legend.text.split() != item["legend_tokens"].split():
+        if not legend or legend.text.splitlines() != item["legend_tokens"].splitlines():
             raise ValueError("Origin legend lost its linked series order")
+    check = item.get("legend_check", {})
+    if check.get("status") == "clear" and "rendered_box_px" in check:
+        graph[0].activate()
+        legend = graph[0].label("Legend")
+        if (not legend or op.lt_float("legend.show") != 1
+                or not math.isclose(legend.get_float("fsize"), check["legend_pt"], abs_tol=.01)
+                or any(not math.isclose(op.lt_float("legend."+dim), check[dim], abs_tol=3)
+                       for dim in ("left", "top"))):
+            raise ValueError("Verified legend placement or type size changed during save")
     if "legend_pt" in expected and (legend := graph[0].label("Legend")):
         if not math.isclose(legend.get_float("fsize"), expected["legend_pt"], abs_tol=0.01):
             raise ValueError("Origin legend size changed during save")

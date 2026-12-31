@@ -25,6 +25,8 @@ from workflow_engine import Artifact, NodeContext, WorkflowEngine
 
 
 Action = Callable[[NodeContext], Any]
+from origin_saved_request import ROUTES as SAVED_ORIGIN
+
 _PATCH = {"localized_style_edit", "figure_local_revision", "figure_reflow"}
 _ORIGIN = {"scientific_data_plot", "origin_curve_analysis"}
 _HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_talk", "chemdraw_revision",
@@ -32,7 +34,7 @@ _HOST_BUILDS = _ORIGIN | {"vesta_batch_si", "paper_linked_revision", "research_t
                           "figure_print", "powerpoint_motion", "origin_decks", "origin_batch",
                           "iteration_preview"}
 _ORGANIC = {"organic_mechanism", "organic_synthesis_route", "coordination_diagram"}
-_READ_ONLY = {"xrd_candidate_report", "xanes_report", "document_comparison", "publication_pdf_review", "style_audit", "figure_source_inspection",
+_READ_ONLY = {"origin_error_preview","xrd_candidate_report", "xanes_report", "document_comparison", "publication_pdf_review", "style_audit", "figure_source_inspection",
               "manuscript_semantics", "manuscript_lint", "entity_provenance", "review_response_mapping",
               "paper_visual", "document_audit", "manuscript_review", "origin_delivery"}
 
@@ -58,6 +60,7 @@ _OPTIONAL_SOURCES = {"native_cube_surface": ("volume_options",), "manuscript_lin
                      "origin_decks": ("report",), "origin_batch": ("reuse",),
                      "scene_workflow": ("baseline_pptx", "edited_pptx")}
 _FILE_ROUTES = _HOST_BUILDS | _ORGANIC | _PATCH | _PANEL_ROUTES | {
+    "origin_named_panels", "origin_layout_page", "origin_author_style",
     "word_xanes_briefing", "word_figure_sync", "origin_peer_style",
     "graphical_abstract", "image_placement", "native_scene", "experimental_device_scene",
     "reference_figure_reconstruction", "path_text_edit", "paper_visual_consistency",
@@ -105,6 +108,9 @@ def source_fields(route, source):
 def _missing_parameters(action, execution):
     route = action.removeprefix("route:")
     args = execution if isinstance(execution, Mapping) else {}
+    if route in SAVED_ORIGIN:
+        from origin_saved_request import missing
+        return missing(route,args)
     if route == "scientific_data_plot" and (args.get("native_grouped_raw") or {}).get("reader_dependency"):
         return [args["native_grouped_raw"]["missing"]]  # Verify the table before requesting host access.
     if "velox_image" in args:
@@ -681,6 +687,9 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         else:
             report = build(route, source, destination, allow_host=args.get("allow_host") is True)
         target = destination / "figures.pptx"
+    elif route in {"origin_error_preview","origin_author_style","origin_layout_page","origin_named_panels"}:
+        from origin_saved_request import execute
+        target,report=execute(route,manifest.metadata["request_text"],frozen,args)
     elif route in {"word_figure_sync","origin_peer_style"}:
         from peer_sync_request import execute
         target, report = execute(route, manifest.metadata["request_text"], frozen, destination, bool(args.get("allow_host")))
@@ -2070,6 +2079,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         metadata.update(review_required=True, completion_claim="entity_candidates_only")
     if assembled:
         metadata.update(bundle=True, host_started=report["host_started"])
+    elif route in SAVED_ORIGIN:
+        metadata.update(host_started=bool(args.get("needs_host")),review_required=True)
     elif route == "figure_source_inspection":
         metadata.update(host_started="graphs" in report, completion_claim="source_inventory_only")
     elif route == "reference_figure_reconstruction":
@@ -2099,6 +2110,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
         route == "reference_figure_reconstruction" and report.get("delivery_mode") != "Native"
     ):
         metadata.update(status="candidate_written")
+    if route == "origin_author_style":
+        metadata.update(status="candidate_written", completion_claim="style_json_only_not_applied")
     if route in {"word_figure_sync","origin_peer_style"}:
         stage = report["stage"]
         metadata.update(bundle=stage=="review", host_started=stage!="candidate", review_required=True,

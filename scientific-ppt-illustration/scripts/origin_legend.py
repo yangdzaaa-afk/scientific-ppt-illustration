@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops
 
 
 def policy(spec):
@@ -109,7 +109,7 @@ def ink_mask(image):
     rgb = np.asarray(image.convert("RGB"), dtype=np.int16)
     # Sample the interior sparsely to avoid a large sort for repeated probes.
     bg = np.median(rgb[::8, ::8], axis=(0, 1))
-    return np.abs(rgb - bg).max(axis=2) > 8
+    return np.abs(rgb - bg).max(axis=2) > 1
 
 
 def best_position(mask, width, height, *, rules=None):
@@ -155,100 +155,158 @@ def best_position(mask, width, height, *, rules=None):
     return left, top, hits
 
 
-def arrange(op, graph, item, project):
-    """Place the native legend on the final axes without saving expGraph history."""
-    from origin_native import reopen
+def _clear(mask, box, rules):
+    h, w = mask.shape
+    x, y, r, b = box
+    if not 0 <= x < r <= w or not 0 <= y < b <= h:
+        return False
+    pad = max(2, round(min(w, h) * 0.016))
+    if rules is not None and rules.get("edge_only", True) and min(x/w, y/h, 1-r/w, 1-b/h) > 0.1:
+        return False
+    for region in (rules or {}).get("regions", []):
+        l, t, right, bottom = region["box"]
+        if x-pad < right*w and r+pad > l*w and y-pad < bottom*h and b+pad > t*h:
+            return False
+    return not mask[max(0, y-pad):b+pad, max(0, x-pad):r+pad].any()
 
-    graph.activate()
-    layer = graph[0]
-    layer.activate()
+
+def _footprint(hidden, shown, rect, left, top):
+    """Union the rendered glyphs with the native rectangle, including blank gaps."""
+    if hidden.size != shown.size:
+        raise ValueError("Page moved during Origin legend measurement")
+    changed = ImageChops.difference(hidden, shown).getbbox()
+    if not changed:
+        return None
+    return (min(changed[0], rect[0])-left, min(changed[1], rect[1])-top,
+            max(changed[2], rect[2])-left, max(changed[3], rect[3])-top)
+
+
+def _move(op, x, y):
+    # The first assignment can detach an automatic corner anchor.
+    for _ in range(2):
+        op.lt_exec(f"legend.left={x};legend.top={y};doc -uw;")
+        if abs(op.lt_float("legend.left")-x) <= 3 and abs(op.lt_float("legend.top")-y) <= 3:
+            return True
+    return False
+
+
+def _layouts(item, original, rows):
+    rules = item.get("legend_policy", {})
+    columns = rules.get("columns", "auto")
+    if not rows:
+        yield original, None
+        return
+    if columns != "auto":
+        yield legend_text(rows, columns), columns
+        return
+    if "order" not in rules:
+        # Preserve an existing wrap/order whenever it fits, including after a reframe.
+        yield original, max(len(re.findall(r"\\[lL]\(", line)) for line in original.splitlines())
+        rows = [rf"\l({i}) %({i})" for i in re.findall(r"\\[lL]\((\d+)\)", original)]
+    for count in range(1, min(4, len(rows))+1):
+        text = legend_text(rows, count)
+        if text != original or "order" in rules:
+            yield text, count
+
+
+def _probe(op, graph, item, folder):
+    from math import ceil, floor
+
     n = op.lt_float
-    if not layer.label("Legend") or n("legend.show") != 1:
-        return graph
-    name = graph.name
-    # expGraph stores the export path in project history even for a disposable
-    # duplicate graph. Measure on the working copy, then resume from disk.
-    if not op.save(str(project)):
-        raise ValueError("Cannot save graph before legend measurement")
-    old = int(n("layer.unit"))
-    try:
-        op.lt_exec("layer.unit=1;doc -uw;")
-        x, y, w, h = [n("layer." + k) / 100 for k in ("left", "top", "width", "height")]
-        pw, ph = n("page.width"), n("page.height")
-        lw, lh = n("legend.width"), n("legend.height")
-        if min(w, h, pw, ph, lw, lh) <= 0:
-            raise ValueError("Invalid legend geometry")
-        with TemporaryDirectory(dir=project.parent) as d:
-            probe = Path(d) / "mask.png"
-            op.lt_exec("legend.show=0;doc -uw;")
-            graph.save_fig(str(probe), width=1000)
-            with Image.open(probe) as im:
-                sx, sy = im.width / pw, im.height / ph
-                left, top, right, bottom = [
-                    round(v)
-                    for v in (
-                        im.width * x,
-                        im.height * y,
-                        im.width * (x + w),
-                        im.height * (y + h),
-                    )
-                ]
-                mask = ink_mask(im.crop((left, top, right, bottom)))
-    finally:
-        op.lt_exec(f"layer.unit={old};legend.show=1;doc -uw;")
-    graph = reopen(op, project, name)
-    layer = graph[0]
+    legend = graph[0].label("Legend")
+    original = legend.text.replace("\r\n", "\n")
+    rows = legend_rows(item, original)
     rules = item.get("legend_policy")
-    pos = best_position(mask, round(lw * sx), round(lh * sy), rules=rules)
-    legend = layer.label("Legend")
-    rows = legend_rows(item, legend.text)
-    if rows:
-        columns = (rules or {}).get("columns", "auto")
-        # Always begin with unwrapped rows on a reframe. Reversing a second
-        # time must not change the order or lose per-plot legend links.
-        candidates = [columns] if columns != "auto" else range(1, min(4, len(rows)) + 1)
-        winner = None
-        for count in candidates:
-            text = legend_text(rows, count)
-            if legend.text.replace("\r\n", "\n") != text:
-                legend.text = text
-                op.lt_exec("doc -uw;")
-            trial = best_position(
-                mask,
-                round(n("legend.width") * sx),
-                round(n("legend.height") * sy),
-                rules=rules,
-            )
-            if (
-                winner is None
-                or trial
-                and (winner[0] is None or trial[2] < winner[0][2])
-            ):
-                winner = (trial, text, count)
-            if trial and not trial[2]:
-                break
-        pos, text, item["legend_columns"] = winner
+    if rules is not None:
+        policy(rules)
+    pt = legend.get_float("fsize")
+    old = int(n("layer.unit"))
+    op.lt_exec("layer.unit=1;doc -uw;")
+    x, y, w, h = [n("layer." + k) / 100 for k in ("left", "top", "width", "height")]
+    pw, ph = n("page.width"), n("page.height")
+    if min(w, h, pw, ph, pt) <= 0:
+        raise ValueError("Invalid legend geometry")
+
+    def render(key):
+        path = folder / f"{key}.png"
+        graph.save_fig(str(path), width=1600)
+        with Image.open(path) as im:
+            return im.convert("RGB")
+
+    op.lt_exec("legend.show=0;doc -uw;")
+    hidden = render("hidden")
+    op.lt_exec(f"legend.show=1;layer.unit={old};doc -uw;")
+    sx, sy = hidden.width / pw, hidden.height / ph
+    left, top = round(hidden.width*x), round(hidden.height*y)
+    mask = ink_mask(hidden.crop((left, top, round(hidden.width*(x+w)), round(hidden.height*(y+h)))))
+
+    def geometry():
+        a, b, width, height = [n("legend."+k) for k in ("left", "top", "width", "height")]
+        if min(width, height) <= 0:
+            raise ValueError("Invalid legend dimensions")
+        return floor(a*sx), floor(b*sy), ceil((a+width)*sx), ceil((b+height)*sy)
+
+    def verify(key):
+        shown = render(key)
+        box = _footprint(hidden, shown, geometry(), left, top)
+        return box if box and _clear(mask, box, rules) else None
+
+    attempts = 0
+    for text, columns in _layouts(item, original, rows):
         if legend.text.replace("\r\n", "\n") != text:
             legend.text = text
             op.lt_exec("doc -uw;")
-        item["legend_tokens"] = text
-    if pos is None or (rules is not None and pos[2]):
-        item["legend_check"] = {
-            "status": "no clear position, original retained for review"
-        }
+        if not attempts and text == original and "corner" not in (rules or {}):
+            box = verify("original")
+            if box:
+                return text, columns, pt, None, box, attempts
+        attempts += 1
+        a, b, r, bottom = geometry()
+        pos = best_position(mask, r-a, bottom-b, rules=rules)
+        if not pos or pos[2]:
+            continue
+        target = round((left+pos[0])/sx), round((top+pos[1])/sy)
+        if _move(op, *target):
+            box = verify(attempts)
+            if box:
+                return text, columns, pt, target, box, attempts
+    return None, None, pt, None, None, attempts
+
+
+def arrange(op, graph, item, project):
+    """Probe on unsaved state, then replay only a verified clear placement."""
+    from origin_native import reopen
+
+    graph.activate()
+    graph[0].activate()
+    if not graph[0].label("Legend") or op.lt_float("legend.show") != 1:
         return graph
-    a, b, hits = pos
-    px, py = round((left + a) / sx), round((top + b) / sy)
-    # The first move detaches Origin's auto-positioned corner anchor.
-    op.lt_exec(f"legend.left={px};legend.top={py};doc -uw;")
-    if abs(n("legend.left") - px) > 3 or abs(n("legend.top") - py) > 3:
-        op.lt_exec(f"legend.left={px};legend.top={py};doc -uw;")
-    if abs(n("legend.left") - px) > 3 or abs(n("legend.top") - py) > 3:
+    name = graph.name
+    if not op.save(str(project)):
+        raise ValueError("Cannot save graph before legend measurement")
+    # expGraph records temporary filenames. Always discard every probe, even on failure.
+    try:
+        with TemporaryDirectory(dir=project.parent) as folder:
+            text, columns, pt, target, box, attempts = _probe(op, graph, item, Path(folder))
+    finally:
+        graph = reopen(op, project, name)
+    legend = graph[0].label("Legend")
+    if not box:
+        item["legend_check"] = {"status": "no clear position, original retained for review",
+                                "attempts": attempts}
+        return graph
+    if legend.text.replace("\r\n", "\n") != text:
+        legend.text = text
+        op.lt_exec("doc -uw;")
+    if target and not _move(op, *target):
         raise ValueError("Origin refused legend position")
+    if legend.text.replace("\r\n", "\n") != text or not abs(legend.get_float("fsize")-pt) <= .01:
+        raise ValueError("Legend links or font size changed")
+    if columns is not None:
+        item.update(legend_tokens=text, legend_columns=columns)
     item["legend_check"] = {
-        "status": "review" if hits else "clear",
-        "ink_pixels": hits,
-        "left": px,
-        "top": py,
+        "status": "clear", "ink_pixels": 0, "attempts": attempts,
+        "left": op.lt_float("legend.left"), "top": op.lt_float("legend.top"),
+        "rendered_box_px": list(box), "legend_pt": pt,
     }
     return graph

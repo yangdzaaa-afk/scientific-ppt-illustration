@@ -2,6 +2,21 @@
 
 所有调用均遵循 [后台会话保护及原生工程操作](origin-research.md)。多工程组图、原生工程精调、专业分析和投稿导出按需采用对应子命令。
 
+<a id="named-origin"></a>
+## 按图名换图、复用布局和样式
+
+命令从本 Skill 根目录运行。下例先核对已有对象；仅已授权私有 Origin、剪贴板与 PowerPoint 后追加 `--execute --allow-host --output revised.pptx`。
+
+```powershell
+python scripts/scientific_ppt.py --brief --request "从同一份 OPJU 里取 LSV 和 Nyquist，替换 Figure 3 的 b、c，其他不动，另存一份可编辑的 PPT。" --source original.pptx --source data.opju
+```
+
+- 分别绑定唯一图页短名或长名和选择窗格中的 `Figure 3b`、`Figure 3c`。若幻灯片名或独立标题为 `Figure 3`，也可用 `b`、`c`。不按前后顺序、近邻字母或幻灯片序号猜。未授权时只能核对 PPT 侧，工程图名待验。只处理独占且未裁剪变换的原生 OLE 整幅图，单图层常规 XY，宽高比须匹配；保留外部编号和框位，在临时副本匹配实际字号。重新提取内嵌工程，核对图名、原始 XY、误差列及字号；额外图页、未选数值列、无法匹配的文字角色或缩放则停。仍需实机双击试改、回写、复开和视觉复核。
+- 原生组图用同一入口 `--request "按布局方案生成 Origin LayoutPage"`，附布局 JSON 和所列工程，授权后以新 OPJU 输出。由 Agent 根据已确认的板位准备方案，例如 `{"page_mm":[180,90],"panels":[{"source":"data.opju","graph":"LSV","panel_id":"b","label":"b"},{"source":"data.opju","graph":"Nyquist","panel_id":"c","label":"c"}]}`。手调后复用：`{"layout_from":"edited.opju","panels":[{"source":"data.opju","graph":"LSV","panel_id":"b"}]}`，另附已编辑工程及原配的 `edited.opju.layout.json`；只更新所指槽位，读回手调位置和编号。**布局链接只指向选中图，但 OPJU 可携带整个原始工程及旧版本，外发前审查。**
+- `--request "帮我看看这个表的标准差配对对不对" --source data.xlsx --execute` 只读返回表名、行列、单位和误差类型。普通 XY 工作簿如 `Time (s) / A mean (V) / A SD (V)` 按样品身份和单位配对，不依赖相邻列。显式面板可用 `auto_yerr:true`，已明确的 `curves[].yerr` 优先；关闭用 `auto_yerr:false`。只认同单位非负对称幅值，CI 须先核实为半宽。多 Y 未给公共轴标题时再核实，百分比和上下界不猜。
+- `--request "按这两份参考图提取一下 Origin 样式" --source a.json --source b.json --execute --output author.json` 使用已提取的 origin-style-1；也可传单图工程并在授权后加 `--allow-host`。颜色需 `extract-style --include-colors`。各字段取过半一致值，冲突留空。需要旧预设补缺时用 `python scripts/origin_author_style.py a.json b.json --preset prior.json --output author.json`。构建配置用 `"style_source":"author.json"`，只为新建非模板 XY 图补缺，不让旧图坐标范围覆盖新数据。原生联动图例用 `"legend":"auto"`，可配 `"legend_policy":{"columns":"auto","corner":"top-right"}`，按实际导出图检查曲线、符号和误差棒遮挡。
+- 已登记系列换数继续用 [paper_series 的 origin_data](paper-series.md)。只改已确认的可写实测列；保护、公式、链接、分析派生或共享依赖不明时停止。复核回执里的 protection 和 visibility：before/after/newly_outside 分开列出坐标范围外的点和对称误差端点，行号从 1 起算。intentional_zoom 表示已验证的放大层，不自动改轴或删点。
+
 **CHI LSV 文本导出**：可直接提供单个 UTF-8 TXT/CSV，须有 CHI 型号、Linear Sweep Voltammetry 和一个逗号或制表符分列的带单位表。按导出行序画 Potential–Current，标准表保留可选 Charge/C，不从扫描设置重建坐标、电荷或参比。原始 BIN、同名配对、抽点前的原始序列和未证明的实测/设定属性不在该入口范围；需要核源时用原厂 Convert to Text 并记录源/导出哈希。
 
 ## IDF/COR 文本测量 → 单幅原生 OPJU
@@ -372,3 +387,11 @@ XANES 输入支持标明 eV 或 keV 的能量轴；分析和放大窗统一使�
 程序在私有 Origin 实例中打开副本，先移动放大窗，再平移取样圈，保存新 OPJU 后重新打开。报告包含前后取样范围、放大窗位置、数据集名、联动图例及文件摘要。使用 LabTalk 触发原生图形事件，`mouse_drag` 为 `not_tested`，鼠标命中与拖动手感需要另测。原始工程不写入。仅使用可信的自有工程，勿载入陌生的可执行脚本或工程。
 
 **整幅替换与兼容预览。** PowerPoint 可以在同一位置给不同版本保存不同的表示。固定框位替换时，若所选 Origin 对象还带一个同 ID、同名的静态 EMF 备用图，只有当它在同一兼容槽内、EMF 原字节与 OLE 对应的导出预览相同、图片几何及外观一致且无其他对象共用待写媒体时，才会把该备用图一并同步。共享同一预览关系但只有这一逻辑槽使用它时，无需额外复制数据；为备用图改变过裁剪/内容、选中了另一工程、无法确认来源、或普通图形也引用该预览时，保留原件并停下。不会新增作者未提供的兼容版本，也不把不同条件下显示的两个对象擅自合并。独立静态兼容图不与框位重排组合执行；输出后需在目标 PowerPoint/Origin 版本确认实际显示与激活。[Open XML 的兼容性分支](https://learn.microsoft.com/en-us/office/open-xml/general/introduction-to-markup-compatibility)
+
+### 可选图注事实交接（不要求安装其他技能）
+
+仅在要交接图注核对时，给 `python scripts/origin_figures.py build plan.json new_folder` 的计划顶层加入
+`"caption_facts":{"a":{"sample":"Cu1","unit":"mA cm⁻²","error_type":"SD","error_source":"replicates","n":3,"version":"v2"}}`。
+键为实际面板 id，值只能用已获准公开且有依据的简短标签；不填私有代号、路径或个人信息。六个字段均可省略，空映射也可。不得把点数、技术重复、曲线或列数填入 n。误差统计量限 SD、SEM、SE、CI、ERR（泛指，不能证明统计类型）。参比作为单位的一部分保留，不能擅换为 RHE。
+
+只在多面板或单面板 PPT 目录构建时启用。新文件 `panel-facts.json` 使用 `panel-facts/1`，以最终页号和 id 定位，deck_sha256 绑定本次 PPT；未提供的事实为 null。declared 标明人工声明字段。已配对的误差列仅交接从零开始的 y、yerr 列号、统计类型与单位，不复制表头、工作表名、源路径或数据。配对信息一致时可填入统计类型和单位；不同系列须逐条复核，不可把某条曲线的统计类型当成整图结论。project_reopened 为 true 只说明发布时成功重开 Origin 项目，不代表 OLE 激活或回写；无证据留空。分享前复核字段及对应版本，只交付所需文件，不把 request/index 当成精简事实。此步骤不写图注，不审定科学事实。

@@ -15,10 +15,17 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+from origin_saved_request import ROUTES as SAVED_ORIGIN
+
 _ROOT = Path(__file__).resolve().parents[1]
 
 
 ROUTE_SUPPORT: dict[str, dict[str, Any]] = {
+    **{route: {"implementation_status":"partial", "required_inputs":[boundary],
+               "produces":[suffix or "read-only report"], "execution":executor,
+               "host_boundary":boundary, "evidence_level":"source-bound candidate; review required",
+               "missing_defaults":[boundary]}
+       for route,(executor,suffix,boundary) in SAVED_ORIGIN.items()},
     "journal_guidelines": {
         "implementation_status": "partial", "required_inputs": ["journal search JSON or guide", "new JSON"],
         "produces": ["evidenced Word role rules"], "execution": "journal_guidelines.generate",

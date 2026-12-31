@@ -15,6 +15,8 @@ description: pptskill。科研 Word 正文与 SI 按 JACS 等期刊排版、原�
 
 - **研究方法流程图**：已明确的步骤和关系可直接写成「画一张可编辑的研究流程图：取样→过滤→留样」，不需要背景图。多输入、判断和汇合用[明示箭头和条件](references/scientific-process-graph.md)；未给定的机理、连接或条件不补全。
 
+- **按图名换已有 PPT、沿用 Origin 手调布局、检查 Excel 误差列、提取参考图样式**：见[Origin 局部交付](references/origin-figures.md#named-origin)。例如“从同一份 OPJU 里取 LSV 和 Nyquist，替换 Figure 3 的 b、c”，附工程和原稿；只问未绑定的图名或板位，不把页序当图号。只读配对无需宿主。图注事实表按需导出，不要求另一 Skill。
+
 - **按同组图改一个 Origin 子图，或按最新版 PPT 更新 Word 组图**：按[同组实测与换图](references/peer-figure-sync.md)直接传完整原话（保留目录路径）。指定主图 PPT 和 DOCX、仅预览且已允许私有 PowerPoint 时，用 scientific_ppt.py --brief --execute --allow-host 和新输出目录一次生成全图/局部审阅包，再凭明确授权和收据指纹生成 Word 候选稿；同组曲线另存新 OPJU。占位图不能定规格，核实原图全幅与局部后再判断标注。简报已列全图、局部路径和指纹，无需再读脚本源码或整份收据。
 
 - **材料齐全、动作明确**：同一条命令带用户原话、全部授权源文件和新输出，直接 `--brief --execute`。它会先路由和绑定，不必先跑 `task_router.py`、完整 plan 或读取全目录。只读检查不传 `--output`；不修改源稿。

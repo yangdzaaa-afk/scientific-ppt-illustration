@@ -563,26 +563,18 @@ def aligned_boxes(frames, cw, ch):
 def layout(config, base, output):
     from origin_native import reframe
 
-    panels = config["panels"]
-    cols = config.get("columns", 2)
-    if (
-        not 1 <= len(panels) <= 36
-        or type(cols) is not int
-        or not 1 <= cols <= len(panels)
-    ):
-        raise ValueError("Invalid grid")
+    import secrets
+    import sys
+    import origin_layout_bindings as bindings
 
-    def lu(mm):
-        return round(number(mm, 0, 1000) * 1000 / 25.4)
-
-    width, height = map(lu, config["page_mm"])
-    gap = lu(config.get("gap_mm", 2))
-    margin = lu(config.get("margin_mm", 3))
-    rows = math.ceil(len(panels) / cols)
-    cw = (width - 2 * margin - (cols - 1) * gap) / cols
-    ch = (height - 2 * margin - (rows - 1) * gap) / rows
-    if min(cw, ch) < 100:
-        raise ValueError("Panels too small")
+    panels, prior = bindings.plan(config, base)
+    if bindings.sidecar(output).exists():
+        raise FileExistsError(bindings.sidecar(output))
+    if output.suffix.lower() != ".opju":
+        raise ValueError("Provide a new OPJU path")
+    if not prior:
+        width, height, cols, margin, gap, cw, ch = _grid(config, panels)
+    print(bindings.WARNING, file=sys.stderr)
     with workspace(output) as (op, d):
         bridge = Path(__file__).with_name("origin_layout_page.c")
         op.new()
@@ -592,25 +584,17 @@ def layout(config, base, output):
         align = config.get("align", "axes")
         if align not in ("axes", "page"):
             raise ValueError("align must be axes or page")
-        graphs = []
+        template = stage(base / config["layout_from"], d) if prior else None
+        graphs = bindings.prepare(op, d, base, panels, template)
+        if prior:
+            bindings.replace(op, prior, panels)
+            bindings.finish(op, d, output, prior)
+            return
+        record = {"schema": "FigurePage/1", "id": secrets.token_hex(12),
+                  "slots": {}, "size": [width, height], "warning": bindings.WARNING}
         targets = []
         tags = []
         font = number(config.get("label_pt", 10), 4, 40)
-        for i, panel in enumerate(panels):
-            if panel.keys() - {"source", "label"}:
-                raise ValueError("Only source and optional label are supported")
-            copy = stage(base / panel["source"], d)
-            before = {g.name for g in op.graph_list("p")}
-            op.set_lt_str("spiPath", str(copy))
-            op.lt_exec('pe_cd /; doc -a "%(spiPath$)";')
-            added = [g for g in op.graph_list("p") if g.name not in before]
-            if len(added) != 1:
-                raise ValueError("Use one graph page per input project")
-            g = added[0]
-            g.activate()
-            if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", g.name):
-                raise ValueError("Unsupported graph name")
-            graphs.append(g)
         expected = {}
         if align == "axes":
             frames = [frame(op, g) for g in graphs]
@@ -640,30 +624,26 @@ def layout(config, base, output):
                 w, h = min(cw, ch * ratio), min(ch, cw / ratio)
                 dx, dy = (cw - w) / 2, (ch - h) / 2
             x, y = ox + dx, oy + dy
+            tag_pos = None
             if "label" in panel:
-                if not re.fullmatch("[A-Za-z0-9]{1,3}", panel["label"]):
-                    raise ValueError("Use a short panel label")
                 tx, ty = x, y
                 if align == "axes":
-                    tx = ox + max(0, edges[0] - lu(12))
-                    ty = oy + max(0, edges[1] - lu(8))
-                tags.append((f"Tag{i + 1}", panel["label"], round(tx), round(ty)))
-            targets.append(
-                f'"FigurePage","{g.name}","Panel{i + 1}",{round(x)},{round(y)},{round(w)},{round(h)}'
-            )
+                    tx = ox + max(0, edges[0] - _lu(12))
+                    ty = oy + max(0, edges[1] - _lu(8))
+                tag = bindings.objects(record, panel["panel_id"])[1]
+                tag_pos = [round(tx), round(ty), font]
+                tags.append((tag, panel["label"], round(tx), round(ty)))
+            targets.append(bindings.bind(record, panel, [x, y, w, h], tag_pos))
         op.lt_exec(
             f'pe_cd /;win -t layout Layout "FigurePage";page.unit=1;page.width={width};page.height={height};'
         )
         if op.get_lt_str("%H") != "FigurePage":
             raise ValueError("Layout name conflict")
 
-        def invoke(func):
-            for args in targets:
-                op.lt_exec(f"spiRC=0;spiRC=spi_{func}({args});")
-                if op.lt_float("spiRC") != 1:
-                    raise ValueError(f"Layout {func} failed for {args}")
-
-        invoke("insert")
+        for args in targets:
+            op.lt_exec(f"spiRC=0;spiRC=spi_insert({args});")
+            if op.lt_float("spiRC") != 1:
+                raise ValueError(f"Layout insert failed for {args}")
         for tag, text, x, y in tags:
             op.lt_exec(
                 f'label -s -n {tag} "{text}";{tag}.fsize={font};{tag}.attach=1;{tag}.left={x};{tag}.top={y};'
@@ -674,13 +654,7 @@ def layout(config, base, output):
         op.new()
         if not op.open(str(path)):
             raise ValueError("Cannot reopen layout")
-        op.lt_exec("win -a FigurePage;")
-        if op.get_lt_str("%H") != "FigurePage" or any(
-            abs(op.lt_float("page." + k) - v) > 1
-            for k, v in (("width", width), ("height", height))
-        ):
-            raise ValueError("Layout page changed")
-        invoke("verify")
+        bindings.inspect(op, record, verify=True)
         if expected:
             errors = []
             names = {g.name: g for g in op.graph_list("p")}
@@ -703,8 +677,29 @@ def layout(config, base, output):
             if max(errors) > 0.05:
                 raise ValueError("Reopened axis placement differs by more than 0.05 mm")
             print(json.dumps({"max_frame_error_mm": max(errors)}))
-        for tag, text, x, y in tags:
-            if not math.isclose(op.lt_float(tag + ".fsize"), font, abs_tol=0.05):
-                raise ValueError("Layout label missing")
         op.new()
-        publish(path, output)
+        bindings.deliver(path, output, record, publish)
+
+
+def _lu(mm):
+    return round(number(mm, 0, 1000) * 1000 / 25.4)
+
+
+def _grid(config, panels):
+    cols = config.get("columns", min(2, len(panels)))
+    if (
+        not 1 <= len(panels) <= 36
+        or type(cols) is not int
+        or not 1 <= cols <= len(panels)
+    ):
+        raise ValueError("Invalid grid")
+
+    width, height = map(_lu, config["page_mm"])
+    gap = _lu(config.get("gap_mm", 2))
+    margin = _lu(config.get("margin_mm", 3))
+    rows = math.ceil(len(panels) / cols)
+    cw = (width - 2 * margin - (cols - 1) * gap) / cols
+    ch = (height - 2 * margin - (rows - 1) * gap) / rows
+    if min(cw, ch) < 100:
+        raise ValueError("Panels too small")
+    return width, height, cols, margin, gap, cw, ch

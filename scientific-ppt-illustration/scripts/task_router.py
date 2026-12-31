@@ -963,6 +963,21 @@ _TEMPLATE_REFUSED = re.compile(
 def _local_route(query_text, matches, aliases, blocked, constraints):
     source, compact = _normalise(query_text)
     candidates = []
+    from origin_saved_request import intent as origin_intent, ROUTES as saved_origin
+    selected=origin_intent(query_text)
+    if selected and selected not in blocked:
+        _,suffix,boundary=saved_origin[selected]
+        items=(
+            {"route":"origin_named_panels","primary":"scripts/origin_named_panels.py","capability_ids":("C017",)},
+            {"route":"origin_layout_page","primary":"scripts/origin_projects.py","capability_ids":("C017",)},
+            {"route":"origin_author_style","primary":"scripts/origin_author_style.py","capability_ids":("C017",)},
+            {"route":"origin_error_preview","primary":"scripts/origin_errors.py","capability_ids":("C017",)},
+        )
+        item={**next(x for x in items if x["route"]==selected),
+              "documents":("references/origin-figures.md",), "secondary":("scripts/origin_saved_request.py",),
+              "verification":"review","required_mode":"native_or_hybrid" if suffix else "metadata_or_manual",
+              "forbid_full_slide_picture":True,"capability_ids":("C017",)}
+        return _advice(query_text,[_route_summary(item,[selected],8600)],constraints,matches,boundary)
     if "figure_source_inspection" not in blocked and re.search(r"origin|opju?",query_text,re.I):
         from saved_origin_inventory import requested as existing_inventory
         if existing_inventory(query_text) is not None:

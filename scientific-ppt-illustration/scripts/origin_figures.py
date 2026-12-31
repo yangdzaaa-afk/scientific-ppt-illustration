@@ -554,6 +554,7 @@ def publish(op, folder, sheets):
 def _publish_with_app(op, folder, sheets, app):
     from origin_native import reopen
 
+    reopened_projects = set()
     pages = [p["options"]["page"] for p in sheets]
     if any(p != pages[0] for p in pages):
         raise ValueError("PowerPoint needs a common page size. Build separate decks.")
@@ -595,6 +596,7 @@ def _publish_with_app(op, folder, sheets, app):
                         stage = app.Presentations.Add(False)
                         stage_slide = stage.Slides.Add(1, 12)
                     g = reopen(op, item["_project"], item["graph"])
+                    reopened_projects.add(key)
                     if item.get("native_line_group"):
                         from origin_series import native_line_group
 
@@ -770,6 +772,7 @@ def _publish_with_app(op, folder, sheets, app):
         raise ValueError("Origin objects changed after PowerPoint reopen")
     for key in rows:
         _origin_row_match(rows[key], reopened[key], key)
+    return reopened_projects
 
 
 def check_render(sheet, preview):
@@ -852,6 +855,10 @@ def _request(config, purpose=None):
     if isinstance(cfg.get("journal"), str):
         cfg.setdefault("publication_style", cfg.pop("journal"))
     style_project = None
+    author = None
+    for sheet in cfg["figures"]:
+        for panel in sheet["panels"]:
+            panel.pop("_author_style", None)
     if "learn_from" in cfg:
         from paper_scope import apply, learn
 
@@ -872,7 +879,9 @@ def _request(config, purpose=None):
             _inherit_style(cfg, learned)
         else:
             profile = read(sample)
-            if profile.get("format") == "origin-style-1":
+            if profile.get("format") == "origin-author-style-1":
+                author = profile
+            elif profile.get("format") == "origin-style-1":
                 from origin_style import load_profile
 
                 _inherit_style(cfg, load_profile(profile))
@@ -891,8 +900,18 @@ def _request(config, purpose=None):
     if "style_source" in cfg:
         from origin_style import load_profile
 
-        inherited = load_profile(read(config.parent / cfg["style_source"]))
-        _inherit_style(cfg, inherited)
+        record = read(config.parent / cfg["style_source"])
+        if record.get("format") == "origin-author-style-1":
+            if author is not None:
+                raise ValueError("Select one author style")
+            author = record
+        else:
+            _inherit_style(cfg, load_profile(record))
+    if author is not None:
+        from origin_author_style import bind
+        if style_project:
+            raise ValueError("Extract the current graph first and combine styles with --preset")
+        bind(cfg, author)
     return cfg, defaults, style_project
 
 
@@ -967,6 +986,10 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
     sheets = cfg["figures"]
     native_only = folder.suffix.lower() == ".opju"
     panels = [p for s in sheets for p in s["panels"]]
+    caption_facts = cfg.pop("caption_facts", None)
+    if caption_facts is not None:
+        from origin_caption_facts import collect, validate
+        validate(caption_facts, panels, native_only)
     for p in panels:
         if "pr_curve" in p:
             from origin_pr_curve import _bound_curves
@@ -1311,6 +1334,7 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
             )
         if cfg.get("consistent_style") and not portable:
             shared_style(sheets)
+        reopened_projects = set()
         if portable:
             from figure_panels import assemble, render
 
@@ -1331,7 +1355,7 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
                 render(path, sheets)
         else:
             with _copy_group_worksheet(op) if preserve_group_sheet else nullcontext():
-                publish(op, folder, sheets)
+                reopened_projects = publish(op, folder, sheets) or set()
         for i, sheet in enumerate(sheets, 1):
             if not portable:
                 check_render(sheet, folder / f"page-{i}.png")
@@ -1361,7 +1385,7 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
                     )
                 embed(folder / "figures.pptx", packed, () if extra is True else extra)
                 packed.replace(folder / "figures.pptx")
-        require(folder / "figures.pptx")
+        delivered = require(folder / "figures.pptx")
         font_check = {}
         if devices:
             from device_fonts import audit
@@ -1386,6 +1410,9 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
         if "semantic_palette" in cfg:
             index["semantic_palette"] = cfg["semantic_palette"]
         dump(folder / "index.json", index)
+        if caption_facts is not None:
+            dump(folder / "panel-facts.json", collect(
+                sheets, caption_facts, delivered["sha256"], reopened_projects))
 
 
 def _plot_summary(op, name):

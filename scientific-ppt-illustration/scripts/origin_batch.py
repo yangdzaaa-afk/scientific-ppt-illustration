@@ -99,7 +99,9 @@ def _panel_paths(cfg, base, defaults, width):
                 if k not in ("box_mm", "label", "span", "break_before")
             }
             signature = _key(
-                ("origin-drawing-2-native-line-groups" if panel.get("group_curves", "off") != "off"
+                # Old workbooks could have error columns rendered as ordinary signals.
+                ("origin-drawing-3-excel-errors" if path.suffix.lower() == ".xlsx"
+                 else "origin-drawing-2-native-line-groups" if panel.get("group_curves", "off") != "off"
                  else "origin-drawing-1"),
                 hashes[path],
                 request,
