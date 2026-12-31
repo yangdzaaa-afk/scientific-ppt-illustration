@@ -114,7 +114,7 @@ def _review(spec):
     colors, labels = {}, {}
     for edge in spec["links"]:
         role = edge["role"]
-        if role != "leader":
+        if role not in ("leader", "directed"):
             colors.setdefault(edge.get("color","244350").upper(), set()).add(role)
     for node in spec["nodes"]:
         if node.get("label"):
@@ -126,10 +126,11 @@ def _review(spec):
             continue
         for key, field in (("from", "source_port"), ("to", "target_port")):
             ports[(edge[key],edge[field])].append(edge["id"])
-    return {"shared_ports": [{"part":key[0],"port":key[1],"lines":ids} for key,ids in ports.items() if len(ids)>1],
+    return {"direction_only": [e["id"] for e in spec["links"] if e["role"] == "directed"],
+            "shared_ports": [{"part":key[0],"port":key[1],"lines":ids} for key,ids in ports.items() if len(ids)>1],
             "same_label": {k:v for k,v in labels.items() if len(v)>1},
             "shared_strokes": {k:sorted(v) for k,v in colors.items() if len(v)>1},
-            "check": "Review repeated labels in context, port direction, distinct flow/leader meanings and readability at print size. No physical process was inferred."}
+            "check": "direction_only records arrowheads, not a process. Check ports, repeated labels and color roles against the source before restyling."}
 
 
 def publish(source, destination, frozen, *, spec=None, edit=None, mode):

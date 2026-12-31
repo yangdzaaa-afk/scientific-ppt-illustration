@@ -111,3 +111,76 @@ def test_bad_trails_do_not_publish(tmp_path, changes):
     with pytest.raises(ValueError):
         build(cfg, tmp_path/"out")
     assert not (tmp_path/"out").exists()
+
+
+def test_direction_conflict_visible_before_styling_and_in_short_delivery(tmp_path):
+    from scientific_ppt import plan_request, run_request, _brief_result
+    from pptx import Presentation
+
+    picture = tmp_path / "two.png"
+    img = Image.new("RGB", (800, 300), "white")
+    from PIL import ImageDraw
+    pen = ImageDraw.Draw(img)
+    for x in (60, 630):
+        pen.ellipse((x, 95, x+110, 205), fill="#346D78")
+    pen.line((188, 150, 612, 150), "#234859", 4)
+    pen.polygon(((612, 150), (593, 142), (593, 158)), fill="#234859")
+    img.save(picture)
+    spec = dict(source=picture.name, sha256=sha256(picture.read_bytes()).hexdigest(),
+                objects=[dict(id=name, kind="ellipse", box_px=[x, 95, 110, 110], role=role, fill="346D78")
+                         for name, x, role in (("A",60,"electron_acceptor"), ("B",630,"electron_donor"))],
+                relations=[dict(id="transfer", type="electron_transfer", source="A", target="B")],
+                width_mm=150, visual_review=False)
+    cfg = tmp_path/"drawing.json"
+    cfg.write_text(json.dumps(spec))
+    args = dict(sources=[picture, cfg])
+    request_text = "按这张参考图原样重建为可编辑原生PPT"
+    review = plan_request(request_text, **args)["source_binding"]["relation_review"]
+    assert review["review"][0]["risk"] == "check_transfer_direction"
+    assert review["review"][0]["roles"] == ["electron_acceptor", "electron_donor"]
+    assert not list(tmp_path.glob("*.pptx"))
+    out = tmp_path/"candidate"
+    receipt = _brief_result(run_request(request_text, **args, destination=out))
+    assert receipt["result"]["metadata"]["report"]["relation_review"] == review
+    # Report, do not silently reverse a faithfully copied arrow.
+    row, path = contents(out/"figure.pptx")["transfer"]
+    assert row["metadata"]["relation"]["source"] == "A"
+    assert path.find(".//a:tailEnd", N).get("type") == "triangle"
+    assert len(Presentation(out/"figure.pptx").slides) == 1
+
+
+def test_same_geometry_different_claims():
+    from reference_relations import review_declared
+    nodes = [{"id":"A"}, {"id":"B"}]
+    edges = [dict(id="link", source="A", target="B", type="association"),
+             dict(id="other", source="B", target="A", type="association")]
+    spec = {"objects": nodes, "relations": edges}
+    review = review_declared(spec)
+    assert review["undirected"] == 2 and not review["directed"] and "review" not in review
+    for edge in edges:
+        edge["type"] = "transport"
+    assert review_declared(spec)["review"][0]["ids"] == ["link", "other"]
+    for edge, carrier in zip(edges, ["electron_transfer", "proton_transfer"]):
+        edge.update(type=carrier, step="I", source="A", target="B")
+    assert review_declared(spec)["cooccurrence"]["steps"] == ["I"]
+    edges[1]["step"] = "II"
+    assert "cooccurrence" not in review_declared(spec)
+
+
+def test_generic_improvement_does_not_publish_a_literal_trace(tmp_path):
+    from scientific_ppt import plan_request, run_request
+    image = Image.new("RGB", (440, 280), "white")
+    image.paste("#1C5866", (60, 90, 135, 170))
+    image.paste("#CA9B52", (240, 90, 315, 170))
+    ref = tmp_path/"source.png"
+    image.save(ref)
+    out = tmp_path/"unreviewed"
+    result = run_request("把这张图美化一下", sources=[ref], destination=out)
+    assert result["status"] == "needs_input" and not out.exists()
+    packet = result["reference_inspection"]
+    assert "design_review" in packet and "review_enhancement_request" not in packet
+    for prompt in ("美化一下这张图", "请帮我优化一下这幅科研图"):
+        assert plan_request(prompt, sources=[ref])["reference_inspection"]["design_review"]
+    for prompt in ("不要美化这张图", "只检查，不要改", "按参考图原样重绘成可编辑 PPT"):
+        assert "design_review" not in plan_request(prompt, sources=[ref]).get("reference_inspection", {})
+    assert run_request("按参考图原样重绘成可编辑 PPT", sources=[ref], destination=out)["status"] == "succeeded"

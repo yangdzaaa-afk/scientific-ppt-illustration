@@ -35,5 +35,5 @@ python scripts/scientific_ppt.py --brief --execute --request '把泵移到右边
 ```
 
 - box 为原图像素左上 x、y、宽、高。shape 为 rect、roundRect、ellipse 或 diamond；可指定 fill、stroke、text_color（六位 RGB），font_pt、width_pt。details 是框内归一化坐标的原生笔画，有填色时闭合，留出文字空间。图中各 id 唯一。
-- 端口为 left/right/top/bottom；via 依流向写原图折点，不写首末端。外部标记单列为节点，通过无箭头的 leader 连接。其他 role 为 flow、recycle、electric、signal，箭头在 to 端；没有依据不得把普通接线补成电流方向。
+- 端口为 left/right/top/bottom；via 依流向写原图折点，不写首末端。外部标记单列为节点，通过无箭头的 leader 连接。只认出箭头时记为 directed（默认），不推断输运；只表示无向连接时显式用 association。已知具体含义时可用 flow、recycle、electric、signal，箭头在 to 端；没有依据不得把普通接线补成电流方向。
 - 把 `--source plan.json` 加到第一条命令，仍以原图作第一个源，换新目录。核查待审结果后，才交付用户。

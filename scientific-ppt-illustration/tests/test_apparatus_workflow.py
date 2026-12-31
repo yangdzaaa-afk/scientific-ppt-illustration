@@ -61,6 +61,10 @@ def test_new_network_move_and_preserve_manual_formatting(tmp_path):
     f = folder/"figure.pptx"
     spec = read_map(f)
     assert len(spec["links"])==len(spec["nodes"])==5
+    # Observing a triangle is evidence for the graphical direction only.
+    assert {e["role"] for e in spec["links"]} == {"directed"}
+    assert set(s["artifacts"]["result_1"]["metadata"]["report"]["review"]["direction_only"]) == {
+        e["id"] for e in spec["links"]}
     with ZipFile(f) as archive:
         assert not any(n.startswith("ppt/media/") for n in archive.namelist())
     assert spec["sha256"]==sha256(source.read_bytes()).hexdigest()
@@ -132,3 +136,16 @@ def test_visual_map_fallback_requires_original_and_preserves_leaders(tmp_path,mo
                                  "把泵移到右边，顺便反转流向","只检查，不要移动","把泵向右移 1 cm","把泵和阀移到右边"])
 def test_do_not_infer_permissions_or_units(text):
     assert not move_request(text)
+
+
+def test_undirected_connection_is_not_a_leader_or_a_current(tmp_path):
+    from apparatus_map import build_map, move_part
+    spec = dict(schema="apparatus-map-v1", sha256="f"*64, width=540, height=220,
+                nodes=[dict(id="l", box=[40, 75, 120, 60]), dict(id="r", box=[375, 75, 120, 60])],
+                links=[{"id":"join", "from":"l", "to":"r", "role":"association"}])
+    a, b = tmp_path/"initial.pptx", tmp_path/"moved.pptx"
+    build_map(spec, a)
+    move_part(a, b, target="r", dx=18, dy=0)
+    for deck in (a, b):
+        assert read_map(deck)["links"][0]["role"] == "association"
+        assert "triangle" not in _parts(deck)["join"]

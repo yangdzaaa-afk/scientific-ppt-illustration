@@ -52,6 +52,19 @@ class ImportAndRefusalTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_SHAPELY, "optional Shapely geometry runtime is unavailable")
 class CurveArrowTests(unittest.TestCase):
+    def test_undirected_uses_full_checked_shaft_even_near_second_port(self):
+        points=((10, 20), (50, 40), (101, 40))
+        _, link=fit(points, directed=False)
+        self.assertEqual(link.shaft[-1].p3,points[-1])
+        self.assertEqual(link.head_polygon,())
+        self.assertEqual(dict(link.costs)["native_shapes"],1)
+        with self.assertRaisesRegex(ValueError,"collides with route"):
+            fit(points, directed=False, forbidden_routes=(("cross", ((99, 35), (99, 45)), 1.),))
+        with self.assertRaisesRegex(ValueError,"terminal exemption"):
+            fit(points, directed=False, terminal=((101,40),(110,40)), exempt="terminal")
+        with self.assertRaisesRegex(ValueError,"boolean"):
+            fit(points, directed="false")
+
     def test_piecewise_cubics_are_c1_and_point_into_the_declared_target(self):
         _, prepared = fit(((10, 100), (50, 80), (85, 80), (125, 100)), head_length=9)
         self.assertGreaterEqual(len(prepared.shaft), 2)

@@ -478,11 +478,6 @@ def _connect(edges, objects, bounds, geometry, scale, region, report):
         geometry[key] = line.buffer(max(1.25*item["width_pt"]/scale, trail_width(edge)/2), quad_segs=3)
         previous.append((key, points))
         report["relations"].append({**edge, "path_px": path})
-    # A scientific identity and a transport assertion come from the author.
-    # Flag opposing arrows, never collapse a potential reversible process.
-    for a, b, typ, condition, species, step in sorted(signatures):
-        if a < b and (b, a, typ, condition, species, step) in signatures:
-            report["risks"].append({"risk": "confirm_reverse_process", "endpoints": [a, b]})
 
 
 def _place(labels, bounds, geometry, region, scale):

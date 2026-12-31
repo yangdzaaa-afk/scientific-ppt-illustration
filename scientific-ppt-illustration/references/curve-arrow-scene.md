@@ -327,9 +327,12 @@ surface port and absence of duplicated body paths.
 ## Identity, cost and transactional emission
 
 The adapter returns one root group. Inside it are the original label subgroup,
-one path per drawn obstacle and two editable leaves per placed edge. Stable
+one path per drawn obstacle and an editable shaft per placed edge. By default
+each edge also has a head. A route with the JSON boolean `"directed":false`
+has just the full-length shaft, with no arrow-tip obstacle exemption; its
+directions are endpoint tangents only. Stable
 leaf identities are rooted at the Scene IR object ID, including
-`<root>/edge:<edge-id>/shaft` and `/head`; each carries source/target identity,
+`<root>/edge:<edge-id>/shaft` and, for arrows, `/head`; each carries source/target identity,
 role and selected candidate. Only the compiler-assigned outer root owns the
 root `scene_id`. Labels retain their original per-run font evidence.
 

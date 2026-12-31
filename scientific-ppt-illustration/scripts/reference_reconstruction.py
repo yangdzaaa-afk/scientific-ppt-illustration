@@ -106,6 +106,9 @@ def reconstruction_handoff(path: Path, request: str = "") -> dict:
         "reference_path": str(path.resolve()),
         "user_request": request,
         "stage": "inspect_then_agent_plan",
+        "science_first": ("Read the figure as a claim before restyling. Check what connects, changes or is compared "
+                          "against the caption and evidence. Preserve a disputed detail in a faithful copy; "
+                          "in a redesign show only the supported relation. Re-read the export without its caption."),
         "style_policy":style,
         "style_instruction":"Match the observed visual treatment by default. Flat fills, line art and plain paper schematics stay flat. Measured gentle shading need not be made glossy. Recreate visible lighting on the relevant objects only. Explicit enhancement is a separate requested change, never implied by a material name or by a stress-test example.",
         "plan_template": {"style_policy":{"mode":"preserve"}, "source": str(path.resolve()), "sha256": inspected["sha256"],

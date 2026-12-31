@@ -180,14 +180,17 @@ def saved_oracle(path, case, name='Process graph'):
     nodes={n.instance_id:n for n in case['nodes']}; ports={p.port_id:p for p in case['ports']}
     inks={}; endpoint_error=0.; relations=[]
     for edge in case['edges']:
-        shaft=named[name+'/routes/edge:'+edge.edge_id+'/shaft']; head=named[name+'/routes/edge:'+edge.edge_id+'/head']
+        shaft=named[name+'/routes/edge:'+edge.edge_id+'/shaft']
+        head=named.get(name+'/routes/edge:'+edge.edge_id+'/head')
+        assert (head is None) == (edge.kind=='association'), 'saved edge direction changed'
+        assert all(m.get('type')=='none' for m in shaft.xpath('.//a:headEnd | .//a:tailEnd',namespaces=NS)), 'unexpected shaft marker'
         sp,tp=ports[edge.source_port],ports[edge.target_port]
-        for shape in (shaft,head):
+        for shape in ((shaft,) if head is None else (shaft,head)):
             meta=_metadata(_identity(shape))
             assert (meta['edge_kind'],meta['relation_source_id'],meta['source_instance'],meta['target_instance']) == (edge.kind,edge.source_id,sp.node_id,tp.node_id),'saved edge type/source/instance changed'
             assert meta['source_scientific_id']==nodes[sp.node_id].source_id and meta['target_scientific_id']==nodes[tp.node_id].source_id
             assert meta['source_port']['port_id']==sp.port_id and meta['target_port']['port_id']==tp.port_id
-        rows=decode_path(shaft); first=rows[0][1:]; tip=decode_path(head)[0][1:]
+        rows=decode_path(shaft); first=rows[0][1:]; tip=rows[-1][-2:] if head is None else decode_path(head)[0][1:]
         source=dict(nodes[sp.node_id].anchors)[sp.anchor_id]; target=dict(nodes[tp.node_id].anchors)[tp.anchor_id]
         error=max(hypot(first[0]-source[0],first[1]-source[1]),hypot(tip[0]-target[0],tip[1]-target[1]))
         endpoint_error=max(endpoint_error,error); assert error < .003,'saved endpoint left its named source/target anchor'
@@ -202,7 +205,8 @@ def saved_oracle(path, case, name='Process graph'):
                     points.append(tuple(q**3*control[0][k]+3*q*q*t*control[1][k]+3*q*t*t*control[2][k]+t**3*control[3][k] for k in (0,1)))
                 current=row[-2:]
         width=int(shaft.find('p:spPr/a:ln',NS).get('w'))/10160
-        ink=LineString(points).buffer(width/2+.006,quad_segs=32).union(Polygon([r[1:] for r in decode_path(head) if r[0] in ('M','L')]).buffer(.004))
+        ink=LineString(points).buffer(width/2+.006,quad_segs=32)
+        if head is not None:ink=ink.union(Polygon([r[1:] for r in decode_path(head) if r[0] in ('M','L')]).buffer(.004))
         inks[edge.edge_id]=ink
         for node in case['nodes']:
             allowed=[]
@@ -265,7 +269,7 @@ def negative_saved_files(path,out,case):
             meta=_metadata(_identity(shape));meta['owner_id']=next((e.edge_id for e in case['edges'] if e.edge_id!=c.owner_id),'wrong-owner')
             set_semantic_metadata(shape,meta)
         else:
-            shape=shapes['Process graph/routes/edge:'+edge.edge_id+('/head' if kind=='target-moved' else '/shaft')]
+            shape=shapes['Process graph/routes/edge:'+edge.edge_id+('/head' if kind=='target-moved' and edge.kind!='association' else '/shaft')]
             if kind=='target-moved':
                 off=shape.find('p:spPr/a:xfrm/a:off',NS);off.set('x',str(int(off.get('x'))+101600))
             else:

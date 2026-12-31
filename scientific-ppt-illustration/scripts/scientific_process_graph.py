@@ -293,8 +293,11 @@ def _arrow_ink(arrow):
     from shapely.geometry import LineString, Polygon
     # The reused fitter bounds its actual curve relative to these samples;
     # add its own native quantization allowance and full visible shaft width.
-    return LineString(arrow.centerline_samples).buffer(arrow.width/2+arrow.curve_error_bound+arrow.native_quantization_bound,
-        quad_segs=32).union(Polygon(arrow.head_polygon).buffer(arrow.native_quantization_bound, quad_segs=16))
+    shaft = LineString(arrow.centerline_samples).buffer(arrow.width/2+arrow.curve_error_bound+arrow.native_quantization_bound,
+        quad_segs=32)
+    if not arrow.head_polygon:
+        return shaft
+    return shaft.union(Polygon(arrow.head_polygon).buffer(arrow.native_quantization_bound, quad_segs=16))
 
 
 def prepare_process_graph(nodes, ports, edges, labels, conditions=(), *, canvas, font_faces,
@@ -375,6 +378,7 @@ def prepare_process_graph(nodes, ports, edges, labels, conditions=(), *, canvas,
     native_nodes = tuple((n.instance_id, prepare_native(n.contour, min_feature=options.min_feature_px,
                          max_path_commands=budget.max_commands).commands) for n in nodes)
     corridors = {}; port_points = {}; cuts = {n.instance_id: [] for n in nodes}; corridor_records = []
+    plain_ports = {p for e in edges if e.kind == 'association' for p in (e.source_port, e.target_port)}
     for port in ports:
         if port.node_id not in by_node or port.anchor_id not in dict(by_node[port.node_id].anchors):
             raise ProcessGraphError('port references an unknown instance/anchor')
@@ -385,7 +389,8 @@ def prepare_process_graph(nodes, ports, edges, labels, conditions=(), *, canvas,
         if not 1 <= length <= options.max_attachment_length:
             raise ProcessGraphError('bounded nonzero anchor-to-escape attachment required')
         direction = tuple(v/length for v in delta); radius = port.corridor_radius_px
-        minimum = options.clearance+max(options.head_width/2, options.width/2)+max(options.routing_margins)+.1
+        width = options.width if port.port_id in plain_ports else max(options.head_width, options.width)
+        minimum = options.clearance+width/2+max(options.routing_margins)+.1
         if radius < minimum or body.distance(Point(port.escape)) < options.clearance+options.width:
             raise ProcessGraphError('port corridor or outside escape has insufficient declared clearance')
         intersection = LineString((anchor, port.escape)).intersection(body)
@@ -438,7 +443,7 @@ def prepare_process_graph(nodes, ports, edges, labels, conditions=(), *, canvas,
             'max_nodes': options.per_route_nodes, 'max_visibility_edges': options.per_route_edges,
             'max_search_states': options.per_route_states, 'max_curve_evaluations': 20000,
             'max_curve_samples': 256, 'max_curve_segments': 64, 'max_curve_commands': 512,
-            'ink': edge.ink or COLORS[edge.kind]})
+            'directed': edge.kind != 'association', 'ink': edge.ink or COLORS[edge.kind]})
     geometry = external_curve_geometry(canvas=list(canvas), obstacle_regions=routed, labels=label_rows, routes=routes)
     geometry['failure_policy'] = 'report'
     geometry['budgets'] = {'max_route_nodes': budget.max_route_nodes, 'max_visibility_edges': budget.max_visibility_edges,

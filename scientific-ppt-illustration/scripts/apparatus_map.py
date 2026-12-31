@@ -27,7 +27,9 @@ TAG = '{urn:scientific-ppt-illustration:apparatus-map-v1}map'
 SLIDE = 'ppt/slides/slide1.xml'
 PRESETS = {'rect': MSO_SHAPE.RECTANGLE, 'ellipse': MSO_SHAPE.OVAL,
            'roundRect': MSO_SHAPE.ROUNDED_RECTANGLE, 'diamond': MSO_SHAPE.DIAMOND}
-ROLES = ('recycle', 'flow', 'electric', 'signal', 'leader')
+# Geometry alone never establishes the process depicted. Existing explicit
+# physical roles keep their original directed rendering.
+ROLES = ('directed', 'association', 'recycle', 'flow', 'electric', 'signal', 'leader')
 
 
 def _require(test, message):
@@ -118,7 +120,7 @@ def _normalize(spec, *, stored=False):
     for edge in spec['links']:
         _fields(edge, 'id from to', 'role color source_port target_port via width_pt')
         _require(all(isinstance(edge[k], str) and edge[k] in boxes for k in ('from', 'to'))
-                 and edge['from'] != edge['to'] and edge.setdefault('role', 'flow') in ROLES,
+                 and edge['from'] != edge['to'] and edge.setdefault('role', 'directed') in ROLES,
                  'Unknown endpoint, self-link or role')
         via = edge.get('via', [])
         _require(isinstance(via, list) and len(via) <= 256, 'Invalid via list')
@@ -140,7 +142,7 @@ def _normalize(spec, *, stored=False):
 
 
 def _arrow(edge):
-    return 'none' if edge['role'] == 'leader' else 'triangle'
+    return 'none' if edge['role'] in ('leader', 'association') else 'triangle'
 
 
 def _geometry(edge, boxes, unit):
@@ -387,7 +389,7 @@ def _plan(spec, name, dx, dy, direction):
                 edge['via'] = via
                 current = {**boxes, name: moved}
                 reroute(edge, current, limits, name)
-                if direction and edge['role'] != 'leader':
+                if direction and _arrow(edge) != 'none':
                     # The terminal leg must still have room for its arrowhead.
                     # Prefer moving less, not routing a turn through the arrow.
                     path = points(edge, current)

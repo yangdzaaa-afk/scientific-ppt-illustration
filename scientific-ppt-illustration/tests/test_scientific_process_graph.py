@@ -62,6 +62,34 @@ class ProcessGraphTests(unittest.TestCase):
             self.assertEqual(report['relations'],[('association','association','overview','detail')])
             self.assertNotIn('/Users/',json.dumps(p.record()))
 
+    def test_conflicting_direction_is_not_silently_reinterpreted(self):
+        from scene_process_graph import _parse
+        for kind, directed in (("association",True),("transport",False),("transport",1)):
+            with self.assertRaisesRegex(ValueError,'Direction conflicts'):
+                _parse({"edges":[{"kind":kind,"directed":directed}]},(800,500))
+
+    def test_relation_kind_not_id_or_colour_decides_direction(self):
+        # Same authorship and geometry throughout; the word "association"
+        # remains in the public ID even on the directed controls.
+        from pptx import Presentation
+        with tempfile.TemporaryDirectory() as tmp:
+            for kind in module.KINDS:
+                with self.subTest(kind=kind):
+                    c=source()
+                    c['edges']=(replace(c['edges'][0], kind=kind, ink='32576C'),)
+                    plan=self.prepare(c)
+                    self.assertTrue(plan.ready,plan.report)
+                    canvas=Canvas(800,500)
+                    emit_process_graph(canvas,'Process graph',plan)
+                    path=Path(tmp)/(kind+'.pptx'); canvas.save(path)
+                    saved=Presentation(path)
+                    names=saved.slides[0].shapes[0]._element.xpath('.//p:cNvPr/@name')
+                    base='Process graph/routes/edge:association/'
+                    self.assertIn(base+'shaft',names)
+                    self.assertEqual(base+'head' in names,kind!='association')
+                    resaved=path.with_suffix('.edited.pptx'); saved.save(resaved)
+                    self.assertEqual(saved_oracle(resaved,c)['cost'],dict(plan.cost))
+
     def test_actual_saved_wrong_condition_source_tip_and_kind_are_detected(self):
         c=source();p=self.prepare(c)
         with tempfile.TemporaryDirectory() as tmp:

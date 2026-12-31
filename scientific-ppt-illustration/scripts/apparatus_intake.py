@@ -270,7 +270,7 @@ def _links(nodes, wires, rgb):
         a, b, via, width = _route(points, *endpoints)
         links.append({"id": f"wire_{idx}", "from": a[0], "to": b[0],
                       "source_port": a[1], "target_port": b[1], "via": via,
-                      "role": "flow", "width_pt": round(width*.8*_scale(wires.shape), 2),
+                      "role": "directed", "width_pt": round(width*.8*_scale(wires.shape), 2),
                       "color": _color(rgb[points[1], points[0]])})
     _require({n["id"] for n in nodes} == {e[k] for e in links for k in ("from", "to")})
     return links

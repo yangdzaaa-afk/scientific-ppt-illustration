@@ -86,6 +86,9 @@ def _parse(geometry, page):
     ports = [GraphPort(item["port_id"], item["node_id"], item["anchor_id"],
                        (float(item["escape"][0]), float(item["escape"][1])),
                        float(item.get("corridor_radius_px", 12.0))) for item in geometry.get("ports", [])]
+    for item in geometry.get("edges", []):
+        if "directed" in item and item["directed"] is not (item["kind"] != "association"):
+            raise ValueError("Direction conflicts with declared process relation kind")
     edges = [GraphEdge(item["edge_id"], item["source_id"], item["source_port"], item["target_port"],
                        item["kind"], item.get("ink")) for item in geometry.get("edges", [])]
     labels = []

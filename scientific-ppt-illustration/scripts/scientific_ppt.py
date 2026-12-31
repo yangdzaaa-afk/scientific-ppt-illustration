@@ -794,7 +794,18 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         local_only = any(re.search(r"(?:只|仅)\s*(?:修改|改动|调整|改|把.{0,16}改)|(?:单独|局部)(?:重绘|重画|重建)|(?:其[他余]|其余部分)不改|不(?:要)?改其[他余]", x) for x in clauses)
         local_only = local_only or any(re.search(redraw_verb+r"\s*"+typed_picture+
             r"(?:中|里|上|内)的(?:单个|一个|一条|局部|标签|标注|光路)",x) for x in positive)
-        if ((candidate or (visual_sources and route_id=="experimental_device_scene")) and placement
+        # For a whole-figure improvement the agent must read the evidence:
+        # merely tracing the same flat shapes is not an improvement. Do not
+        # grant a change of finish or override an explicit local/read-only job.
+        redesign = (visual_sources and route_id in {"scientific_ppt_illustration", "reference_figure_reconstruction", "localized_style_edit"}
+                    and re.fullmatch(r"(?:请)?(?:帮我)?(?:把|将)?(?:这[张幅](?:科研|示意|机理|结构)?图)?"
+                                     r"(?:美化|优化)(?:一下|下)?(?:这[张幅](?:科研|示意|机理|结构)?图)?[。！!]?",
+                                     re.sub(r"\s+", "", q)))
+        if redesign:
+            routed = route("按参考图重建可编辑 PPT")
+            routed.update(query=request, source_context="figure_design_review",
+                          documents=["references/scientific-design.md","references/figure-reconstruction.md"])
+        elif ((candidate or (visual_sources and route_id=="experimental_device_scene")) and placement
                 and (not consent_to_draw or not explicit_ref_draw) and not inspect_only and not no_ppt):
             routed = route("只插入图片")
             routed["query"] = request
@@ -840,6 +851,10 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         if routed["route"] == "reference_figure_reconstruction" and not source_role_issue and not pending_chain:
             from reference_reconstruction import reconstruction_handoff
             reference_inspection = reconstruction_handoff(source_paths[0], request)
+            if redesign:
+                reference_inspection["design_review"] = (
+                    "先从原图读出最可能被误解的一处关系，对照证据选择保留或澄清。"
+                    "若已准确就保留；由 Agent 完成必要的改图方案，并从导出稿复读，不要求用户填表。")
     # A supplied data/edge table is not a raster reference. Do not invent an XY
     # mapping, manuscript sentence or a layout for a feedback cycle.
     from tabular_slide import intent as tabular_intent
@@ -1795,6 +1810,9 @@ def _source_args(plan):
         elif (reference_inspection.get("reviewed_oblique_frustum") or {}).get("parameter_model_requested"):
             args["reference_plan_required"] = True
             reference_inspection["automatic_limit"] = "A flat outline is not the requested finite frustum model; supply reviewed endpoint radii, camera, dimensions and appearance."
+        elif reference_inspection.get("design_review"):
+            args["reference_plan_required"] = True
+            reference_inspection["automatic_limit"] = "A literal trace cannot decide what the figure should communicate."
         elif reference_inspection.get("review_enhancement_request"):
             args["reference_plan_required"] = True
             reference_inspection["automatic_limit"] = "Exact flat recovery would ignore the requested change of finish; prepare a reviewed enhancement plan."
@@ -2769,6 +2787,11 @@ def _brief_result(state):
                 summary["chart_source_refresh"]=report["chart_source_refresh"]
             if report.get("workflow")=="shared_chart_series_edit":
                 summary["shared_series_edit"]=report["shared_series_edit"]
+            if state["metadata"]["route"] == "reference_figure_reconstruction":
+                scene = report.get("scene")
+                if isinstance(scene,dict) and scene.get("relations") and scene.get("mechanism"):
+                    from reference_relations import relation_brief
+                    summary["relation_review"] = relation_brief(scene["mechanism"],scene["risks"])
             if report.get("backend") == "apparatus_map":
                 summary.update({k:report[k] for k in ("origin", "target", "changed", "rerouted", "dx", "dy", "delivery_status", "review") if k in report})
             if report.get("workflow")=="reference_anchor_move":

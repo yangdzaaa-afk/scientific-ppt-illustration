@@ -34,6 +34,7 @@ class ArrowOptions:
     segments: int
     commands: int
     quality_evaluations: int=20000
+    directed: bool=True
 
 
 @dataclass(frozen=True)
@@ -132,12 +133,14 @@ def _native_checks(arrow):
     for i in range(len(arrow.shaft)):
         p0,p1,p2,p3=mapped[3*i:3*i+4]
         if p0==p3 or p0==p1 or p2==p3:raise ValueError('native cubic endpoint/handle collapses on path grid')
-    head=_native_map(arrow.head_polygon)
-    area=lambda p:(p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[1][1]-p[0][1])*(p[2][0]-p[0][0])
-    if area(head)*area(arrow.head_polygon)<=0:raise ValueError('native head footprint collapses or reverses on path grid')
-    head_error=max(hypot(a[0]-b[0],a[1]-b[1]) for a,b in zip(head,arrow.head_polygon))
-    if head_error>arrow.native_quantization_bound:raise ValueError('native head exceeds fitter quantization allowance')
-    return (('control_checks',len(points)+3),('shaft_max_control_displacement',displacement),
+    head_error=0.
+    if arrow.head_polygon:
+        head=_native_map(arrow.head_polygon)
+        area=lambda p:(p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[1][1]-p[0][1])*(p[2][0]-p[0][0])
+        if area(head)*area(arrow.head_polygon)<=0:raise ValueError('native head footprint collapses or reverses on path grid')
+        head_error=max(hypot(a[0]-b[0],a[1]-b[1]) for a,b in zip(head,arrow.head_polygon))
+        if head_error>arrow.native_quantization_bound:raise ValueError('native head exceeds fitter quantization allowance')
+    return (('control_checks',len(points)+len(arrow.head_polygon)),('shaft_max_control_displacement',displacement),
             ('head_max_vertex_displacement',head_error),('native_width',width))
 
 
@@ -216,14 +219,19 @@ def evaluate_naturalness(arrow, *, scale, proximity_obstacles, competing, max_ev
     for a,b in zip(curves,curves[1:]):
         before=tuple(x-y for x,y in zip(a[3],a[2]));after=tuple(x-y for x,y in zip(b[1],b[0]))
         totals[1]+=acos(max(-1.,min(1.,fsum(x*y for x,y in zip(before,after))/hypot(*before)/hypot(*after))))
-    head=_native_map(arrow.head_polygon)
-    head_base=tuple((head[1][k]+head[2][k])/2 for k in (0,1))
-    head_axis=hypot(*(a-b for a,b in zip(head[0],head_base)))
+    head_axis=0.
+    tip=curves[-1][-1]
+    if arrow.head_polygon:
+        head=_native_map(arrow.head_polygon)
+        head_base=tuple((head[1][k]+head[2][k])/2 for k in (0,1))
+        head_axis=hypot(*(a-b for a,b in zip(head[0],head_base)))
+        tip=head[0]
     shaft_length=totals[0];path_length=shaft_length+head_axis/scale
-    chord=hypot(*(a-b for a,b in zip(curves[0][0],head[0])))/scale
+    chord=hypot(*(a-b for a,b in zip(curves[0][0],tip)))/scale
     if chord<=1e-10:raise ValueError('naturalness requires separated endpoints')
     width=round(arrow.width*10160)/10160
-    ink=LineString(fine_points).buffer(width/2,cap_style='round',join_style='round',quad_segs=32).union(Polygon(head))
+    ink=LineString(fine_points).buffer(width/2,cap_style='round',join_style='round',quad_segs=32)
+    if arrow.head_polygon:ink=ink.union(Polygon(head))
     preferred_gap=20. # local px; proximity is soft and never replaces hard clearance.
     proximity=[]
     for name,region in proximity_obstacles:
@@ -344,7 +352,7 @@ def compose_routes(shared, options, context, extra_budgets, *, draw_obstacles=Tr
                 curve_tolerance=option.curve_tolerance*context.scale,ink=option.ink,
                 endpoint_angle_tolerance_degrees=option.angle_tolerance,max_curve_segments=option.segments,
                 max_samples=option.samples,max_evaluations=option.evaluations,max_commands=option.commands,
-                max_depth=18,forbidden_routes=tuple(competing))
+                max_depth=18,forbidden_routes=tuple(competing),directed=option.directed)
             try:
                 candidate=prepare_curve_arrow(spec)
                 candidate_native=_native_checks(candidate)
@@ -377,9 +385,10 @@ def compose_routes(shared, options, context, extra_budgets, *, draw_obstacles=Tr
                 selected.width+2*(selected.curve_error_bound+selected.native_quantization_bound)))
             # Include the previous head's own serialization displacement as
             # well as the current arrow's independent native allowance.
-            from shapely.geometry import Polygon
-            head=Polygon(selected.head_polygon).buffer(selected.native_quantization_bound*1.01,quad_segs=8)
-            current_obstacles.append(NamedObstacle('edge:'+identity+':head',PolygonRegion.from_geometry(head)))
+            if selected.head_polygon:
+                from shapely.geometry import Polygon
+                head=Polygon(selected.head_polygon).buffer(selected.native_quantization_bound*1.01,quad_segs=8)
+                current_obstacles.append(NamedObstacle('edge:'+identity+':head',PolygonRegion.from_geometry(head)))
         edges.append(PlannedEdge(identity,source,target,'placed' if selected else 'unplaced',selected_index,tuple(attempts),selected,native_checks,selected_quality,selection_policy))
     return RouteComposition(tuple(edges),obstacles,protected_obstacles,obstacle_sources,tuple(sorted(budgets.items())),
         tuple(sorted(reservations.items())),(('route_nodes',nodes_measured),('visibility_edges',edges_measured),

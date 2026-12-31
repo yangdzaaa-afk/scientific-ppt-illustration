@@ -17,6 +17,7 @@ def trace_relations(edges, objects):
     steps = defaultdict(list)
     risks = []
     by_id = {}
+    directions = {}
     for edge in edges:
         key, a, b, kind = (edge[k] for k in ("id", "source", "target", "type"))
         if key in by_id:
@@ -33,17 +34,28 @@ def trace_relations(edges, objects):
         else:
             graph[a]["outgoing"].append(key)
             graph[b]["incoming"].append(key)
+            context = (kind, edge.get("condition", ""), edge.get("species", ""), edge.get("step", ""))
+            directions[a, b, context] = key
         roles = [objects.get(endpoint, {}).get("role") for endpoint in (a, b)]
         if kind in ("electron_transfer", "proton_transfer"):
             species = kind.split("_")[0]
             if roles[0] == species+"_acceptor" or roles[1] == species+"_donor":
                 risks.append({"risk": "check_transfer_direction", "id": key,
-                              "check": "Check donor and acceptor roles against arrow direction"})
+                              "type": kind, "source": a, "target": b, "roles": roles,
+                              "check": "Check the donor and acceptor for this step; preserve the depicted direction unless a correction is supported."})
         if kind in ("adsorption", "desorption"):
             expected = 1 if kind == "adsorption" else 0
             if roles[1-expected] in ("surface_site", "active_site") and roles[expected] in ("bulk", "solution", "gas"):
                 risks.append({"risk": "check_surface_direction", "id": key,
-                              "check": "Check declared site and bulk endpoints"})
+                              "type": kind, "source": a, "target": b, "roles": roles,
+                              "check": "Check whether the stated step binds at or leaves the site."})
+    # The same check runs on the original plan and after a local edit.
+    # An association is not a reversible process, even if drawn twice.
+    for (a, b, context), key in directions.items():
+        if a < b and (b, a, context) in directions:
+            risks.append({"risk": "confirm_reverse_process", "endpoints": [a, b],
+                          "ids": [key, directions[b, a, context]],
+                          "check": "Check for an intended reverse process. Keep both directions until resolved."})
     branches = {name: row["outgoing"] for name, row in graph.items() if len(row["outgoing"]) > 1}
     junctions = {name: row["incoming"] for name, row in graph.items() if len(row["incoming"]) > 1}
     carriers = []
@@ -56,6 +68,39 @@ def trace_relations(edges, objects):
                                                       & {by_id[k]["target"] for k in protons})})
     return {"nodes": dict(graph), "steps": dict(steps), "branches": branches, "junctions": junctions,
             "electron_proton_steps": carriers}, risks
+
+
+def review_declared(spec):
+    """Read stated relationships before styling; pixels are not evidence of a mechanism."""
+    rows, edges = spec.get("objects"), spec.get("relations")
+    if not isinstance(rows, list) or not isinstance(edges, list):
+        raise ValueError("Expected objects and relations lists")
+    objects = {}
+    for item in rows:
+        if not isinstance(item, dict) or not isinstance(item.get("id"), str) or item["id"] in objects:
+            raise ValueError("Expected distinct object IDs")
+        objects[item["id"]] = item
+    for edge in edges:
+        if (not isinstance(edge, dict) or any(not isinstance(edge.get(k), str) or not edge[k].strip()
+                                             for k in ("id", "source", "target", "type"))
+                or edge["type"] not in RELATIONS or edge["source"] not in objects or edge["target"] not in objects):
+            raise ValueError("Expected a declared relation and named endpoints")
+    graph, risks = trace_relations(edges, objects)
+    return relation_brief(graph, risks)
+
+
+def relation_brief(graph, risks):
+    """Keep actionable conflicts visible even if a long geometry report is elided."""
+    result = {"scope": "Declared relations only; no scientific verification or automatic reversal.",
+              "directed": sum(len(n["outgoing"]) for n in graph["nodes"].values()),
+              "undirected": sum(len(n["associated"]) for n in graph["nodes"].values()) // 2}
+    if risks:
+        result.update(review_count=len(risks), review=risks[:6])
+    if graph["electron_proton_steps"]:
+        result["cooccurrence"] = {
+            "steps": [r["step"] for r in graph["electron_proton_steps"][:6]],
+            "meaning": "A shared step label does not establish simultaneous or concerted transfer."}
+    return result
 
 
 def resolve_labels(objects, edges, report):

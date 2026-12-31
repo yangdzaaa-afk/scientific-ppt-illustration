@@ -51,6 +51,7 @@ class CurveArrowSpec:
     max_shapes: int = 2
     max_depth: int = 18
     forbidden_routes: tuple = ()
+    directed: bool = True
 
 
 @dataclass(frozen=True)
@@ -352,6 +353,8 @@ def prepare_curve_arrow(spec: CurveArrowSpec) -> PreparedCurveArrow:
     """
     if not isinstance(spec, CurveArrowSpec):
         raise ValueError("prepare_curve_arrow requires CurveArrowSpec")
+    if type(spec.directed) is not bool:
+        raise ValueError("directed must be a boolean")
     bounds = (("width", spec.width, 0, True), ("head_length", spec.head_length, 0, True),
               ("head_width", spec.head_width, 0, True), ("clearance", spec.clearance, 0, False),
               ("smoothing", spec.smoothing, 0, True), ("curve_tolerance", spec.curve_tolerance, 0, True),
@@ -403,6 +406,8 @@ def prepare_curve_arrow(spec: CurveArrowSpec) -> PreparedCurveArrow:
     target_segment = _unit(target_segment, "target segment")
     if math.acos(max(-1.0, min(1.0, target_segment[0] * target_direction[0] + target_segment[1] * target_direction[1]))) > angle_limit:
         raise ValueError("target port direction disagrees with the RouteResult terminal")
+    if not spec.directed and terminal is not None:
+        raise ValueError("undirected links cannot claim an arrowhead terminal exemption")
     if terminal is not None and (not spec.target_port.obstacle_id or
                                  spec.route.terminal_exempt_obstacle != spec.target_port.obstacle_id):
         raise ValueError("terminal segment exemption must match the declared target obstacle")
@@ -431,8 +436,13 @@ def prepare_curve_arrow(spec: CurveArrowSpec) -> PreparedCurveArrow:
     if len(curves) > spec.max_curve_segments:
         raise ValueError("curve segment budget exceeded")
     work = _Work(spec.max_evaluations)
-    shaft = _match_split_join(_trim_tail(tuple(curves), values["head_length"], work))
-    if not shaft or len(shaft) + 6 > spec.max_commands:
+    # Fit the complete link before checking clearance. Discarding a marker
+    # after fitting a directed arrow would leave a head-length gap.
+    shaft = tuple(curves)
+    if spec.directed:
+        shaft = _match_split_join(_trim_tail(shaft, values["head_length"], work))
+    commands = 1 + len(shaft) + (5 if spec.directed else 0)
+    if not shaft or commands > spec.max_commands:
         raise ValueError("curve arrow command budget exceeded")
     terminal_tangent = _unit(_sub(shaft[-1].p3, shaft[-1].p2), "trimmed shaft terminal tangent")
     terminal_angle = math.acos(max(-1.0, min(1.0,
@@ -440,18 +450,20 @@ def prepare_curve_arrow(spec: CurveArrowSpec) -> PreparedCurveArrow:
     if terminal_angle > angle_limit + 1e-10:
         raise ValueError("trimmed shaft terminal tangent misses the declared target direction")
     head_base = shaft[-1].p3
-    arrow_vector = _sub(tip, head_base)
-    arrow_length = hypot(*arrow_vector)
-    if arrow_length <= 1e-8:
-        raise ValueError("arrowhead trim leaves no target-directed head")
-    alignment = (arrow_vector[0] * target_direction[0] +
-                 arrow_vector[1] * target_direction[1]) / arrow_length
-    if alignment <= 0 or math.acos(max(-1.0, min(1.0, alignment))) > angle_limit:
-        raise ValueError("smoothed shaft endpoint cannot meet the declared target direction")
-    if alignment * arrow_length < values["head_length"] * 0.5:
-        raise ValueError("curved arrowhead has insufficient target-directed length")
-    head_base, head_polygon = _arrowhead(tip, target_direction, values["head_length"],
-                                         values["head_width"], base_center=head_base)
+    head_polygon = ()
+    if spec.directed:
+        arrow_vector = _sub(tip, head_base)
+        arrow_length = hypot(*arrow_vector)
+        if arrow_length <= 1e-8:
+            raise ValueError("arrowhead trim leaves no target-directed head")
+        alignment = (arrow_vector[0] * target_direction[0] +
+                     arrow_vector[1] * target_direction[1]) / arrow_length
+        if alignment <= 0 or math.acos(max(-1.0, min(1.0, alignment))) > angle_limit:
+            raise ValueError("smoothed shaft endpoint cannot meet the declared target direction")
+        if alignment * arrow_length < values["head_length"] * 0.5:
+            raise ValueError("curved arrowhead has insufficient target-directed length")
+        head_base, head_polygon = _arrowhead(tip, target_direction, values["head_length"],
+                                             values["head_width"], base_center=head_base)
 
     samples = []
     curve_error = 0.0
@@ -464,7 +476,7 @@ def prepare_curve_arrow(spec: CurveArrowSpec) -> PreparedCurveArrow:
     centerline = LineString(samples)
     if not centerline.is_simple:
         raise ValueError("smoothed shaft self-intersects")
-    head_shape = Polygon(head_polygon)
+    head_shape = Polygon(head_polygon) if spec.directed else None
     shaft_radius = values["width"] / 2
     obstacle_clearances = []
     for source_id, _, geometry in obstacles:
@@ -472,7 +484,7 @@ def prepare_curve_arrow(spec: CurveArrowSpec) -> PreparedCurveArrow:
         obstacle_clearances.append((source_id, outline_clearance))
         if outline_clearance + 1e-8 < values["clearance"]:
             raise ValueError(f"smoothed shaft stroke violates clearance to obstacle {source_id}")
-        if source_id == spec.target_port.obstacle_id:
+        if head_shape is None or source_id == spec.target_port.obstacle_id:
             continue
         arrow_clearance = head_shape.distance(geometry) - native_bound
         if head_shape.intersects(geometry) or arrow_clearance + 1e-8 < values["clearance"]:
@@ -503,9 +515,10 @@ def prepare_curve_arrow(spec: CurveArrowSpec) -> PreparedCurveArrow:
         other_width = _number(route_width, "forbidden route width", minimum=0, strict=True)
         other = LineString(other_points)
         separation = centerline.distance(other) - shaft_radius - other_width / 2 - curve_error - native_bound
-        head_separation = head_shape.distance(other.buffer(other_width / 2)) - native_bound
-        route_clearances.append((route_id, min(separation, head_separation)))
-        if separation + 1e-8 < values["clearance"] or head_separation + 1e-8 < values["clearance"]:
+        if head_shape is not None:
+            separation = min(separation, head_shape.distance(other.buffer(other_width / 2)) - native_bound)
+        route_clearances.append((route_id, separation))
+        if separation + 1e-8 < values["clearance"]:
             raise ValueError(f"smoothed arrow footprint collides with route {route_id}")
 
     return PreparedCurveArrow(
@@ -515,13 +528,13 @@ def prepare_curve_arrow(spec: CurveArrowSpec) -> PreparedCurveArrow:
         head_polygon=head_polygon, width=values["width"], clearance=values["clearance"],
         curve_error_bound=curve_error, native_quantization_bound=native_bound,
         obstacle_clearances=tuple(obstacle_clearances), route_clearances=tuple(route_clearances),
-        costs=(("native_shapes", 2), ("path_commands", len(shaft) + 6),
+        costs=(("native_shapes", 2 if spec.directed else 1), ("path_commands", commands),
                ("curve_segments", len(shaft)), ("dense_samples", len(samples)),
                ("evaluations", work.count)), ink=spec.ink.removeprefix("#").upper())
 
 
 def emit_curve_arrow(canvas, prepared: PreparedCurveArrow, *, name: str):
-    """Emit two editable native paths; restore the original slide tree on error."""
+    """Emit a native shaft and, only for directed edges, its head; restore the original slide tree on error."""
     from pptx_primitives import Canvas
     if not isinstance(canvas, Canvas) or not isinstance(prepared, PreparedCurveArrow):
         raise ValueError("emit_curve_arrow requires Canvas and PreparedCurveArrow")
@@ -540,7 +553,7 @@ def emit_curve_arrow(canvas, prepared: PreparedCurveArrow, *, name: str):
         int(prepared.ink, 16)
     except ValueError as error:
         raise ValueError("prepared arrow ink must be six-digit RGB") from error
-    if (not isinstance(prepared.head_polygon, tuple) or len(prepared.head_polygon) != 3 or
+    if (not isinstance(prepared.head_polygon, tuple) or len(prepared.head_polygon) != (3 if prepared.spec.directed else 0) or
             any(len(_point(point, "prepared arrowhead point")) != 2 for point in prepared.head_polygon)):
         raise ValueError("prepared arrowhead must be a three-point footprint")
     if not isinstance(name, str) or not name.strip():
@@ -549,12 +562,14 @@ def emit_curve_arrow(canvas, prepared: PreparedCurveArrow, *, name: str):
         raise ValueError("arrow name must be a stable ASCII leaf name")
     commands = [("M", *prepared.shaft[0].p0)]
     commands.extend(("C", *segment.p1, *segment.p2, *segment.p3) for segment in prepared.shaft)
-    tip, left, right = prepared.head_polygon
-    head_commands = [("M", *tip), ("L", *left), ("L", *right), ("L", *tip), ("Z",)]
     tree = canvas.slide.shapes._spTree
     before = tuple(tree)
     try:
         shaft_shape = canvas.path(f"{name} / shaft", commands, None, prepared.ink, prepared.width)
+        if not prepared.spec.directed:
+            return (shaft_shape,)
+        tip, left, right = prepared.head_polygon
+        head_commands = [("M", *tip), ("L", *left), ("L", *right), ("L", *tip), ("Z",)]
         head_shape = canvas.path(f"{name} / arrowhead", head_commands, prepared.ink, None, 0)
         return (shaft_shape, head_shape)
     except Exception:

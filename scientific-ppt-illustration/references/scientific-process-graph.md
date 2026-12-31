@@ -72,11 +72,17 @@ actual named node anchor to an explicitly supplied outside escape. The anchor
 must be in/on the original filled contour. The straight segment must leave one
 connected filled component rather than jump across another island. The escape
 is a direction/finite attachment declaration, not an anonymous graph endpoint.
-Actual emitted shaft start and arrowhead tip remain on the named anchors.
+The shaft starts at the first anchor and reaches the other with its line end
+(association) or its arrowhead tip (directed relations).
 
 `GraphEdge(edge_id, source_id, source_port, target_port, kind, ink=None)` accepts
 six author-declared kinds: `transport`, `authored_conversion`, `reagent_entry`,
-`product_branch`, `recycle`, `association`. Default colors distinguish these
+`product_branch`, `recycle`, `association`. Use `association` for a non-directional
+link such as two views of the same sample: its ports identify endpoints,
+not cause, flow or sequence. It now renders as a single editable shaft, not
+an arrow. For an evidenced direction choose the matching directed relation;
+if only reproducing a visible unexplained arrow, preserve the mark in a
+native path rather than inferring transport. Default colors distinguish these
 roles in the examples; width/color do not encode a rate, yield or amount. A
 branch uses distinct named ports. Cycles are explicit and are not rejected just
 because a DAG ordering is unavailable.

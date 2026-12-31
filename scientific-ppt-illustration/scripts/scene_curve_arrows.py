@@ -12,7 +12,7 @@ from scene_label import (make_label_scene_preparer, _emit as emit_labels,
     _keys, _list, _identity, _number, _bounded_int, _native_polyline)
 
 _BASE_KEYS={'canvas','obstacles','forbidden','labels','routes','budgets','leader_width'}
-_CURVE_KEYS={'source_direction','target_direction','head_length','head_width','smoothing','lead_length',
+_CURVE_KEYS={'directed','source_direction','target_direction','head_length','head_width','smoothing','lead_length',
              'curve_tolerance','endpoint_angle_tolerance','ink','strategies','max_attempts',
              'max_curve_evaluations','max_curve_samples','max_curve_segments','max_curve_commands','max_quality_evaluations'}
 _LIMITS={'max_arrows':32,'max_attempts':128,'max_curve_evaluations':2000000,
@@ -166,6 +166,8 @@ def _parse(geometry,context):
             distances[key]=value
         angle=_number(context,row.get('endpoint_angle_tolerance',8),'endpoint angle tolerance')
         if not 0<=angle<=30:raise ValueError('endpoint angle tolerance outside [0,30]')
+        directed=row.get('directed',True)
+        if type(directed) is not bool:raise ValueError('directed must be a boolean')
         ink=row.get('ink','365B70')
         if not isinstance(ink,str) or len(ink)!=6 or any(c not in '0123456789abcdefABCDEF' for c in ink):
             raise ValueError('curve ink must be six-digit RGB')
@@ -188,7 +190,7 @@ def _parse(geometry,context):
         quality_evaluations=_bounded_int(row.get('max_quality_evaluations',20000),'max_quality_evaluations',256,200000)
         options.append(ArrowOptions(identity,source_direction,target_direction,distances['head_length'],distances['head_width'],
             distances['smoothing'],distances['lead_length'],distances['curve_tolerance'],angle,ink.upper(),tuple(strategies),
-            attempts,evals,samples,segments,commands,quality_evaluations))
+            attempts,evals,samples,segments,commands,quality_evaluations,directed))
         stripped.append({k:v for k,v in row.items() if k not in _CURVE_KEYS})
     base={k:v for k,v in geometry.items() if k in _BASE_KEYS};base['routes']=stripped
     return base,tuple(options),budgets,leader_budgets
@@ -228,7 +230,7 @@ def register_curve_arrow_scene(registry,prepared_geometry,*,font_faces):
                 raise ValueError('required curved routes unplaced: '+reasons)
             drawn=tuple(item for item in routing.obstacles if item.source_id.startswith('obstacle:')) if geometry.get('draw_obstacles',True) else ()
             # One outer group, one existing label group, one path per declared
-            # visible obstacle, and two distinct paths per placed arrow.
+            # visible obstacle, one shaft per link and one head per directed link.
             placed=tuple(edge.arrow for edge in routing.edges if edge.arrow is not None)
             shapes=1+label_geometry.shape_count+len(drawn)+sum(dict(p.costs)['native_shapes'] for p in placed)
             commands=label_geometry.path_commands+sum(len(_region_commands(item.region)) for item in drawn)+sum(dict(p.costs)['path_commands'] for p in placed)

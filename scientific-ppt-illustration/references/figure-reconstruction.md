@@ -143,7 +143,7 @@ Windows 专用入口默认请求独立 PowerPoint 保存重开，输出 review �
 ~~~
 
 - 默认/auto 以源图局部实际着色为凭，不根据 metal、oxide、atom、ion 自动抛光。只有用户明确增强且选择相应配方时，角色才可用于挑选示意材质；亮度跨度无法证明成分或恢复真实反射率。
-- 关系支持 transport、authored_conversion、reagent_entry、product_branch、recycle、association、electron_transfer 和 proton_transfer。association 无箭头。使用独立实体作为端点。条件进入元数据，想在图上显示需另设标签。检查相反方向、电子与质子供受体角色（如 electron_donor 和 electron_acceptor）。明确给出的多个方向保留独立通道。有机化学电子对、单电子鱼钩及键级变化交给专用机理模块。
+- 关系支持 transport、authored_conversion、reagent_entry、product_branch、recycle、association、electron_transfer 和 proton_transfer。association 无箭头。使用独立实体作为端点。原图与对象方案一同传入时，先看简报中的 relation_review：它只比对方案里的关系和角色，不判断事实。遇到方向冲突先查原始依据，不默认翻转。若只要求复刻，照录并另报疑问。条件进入元数据，想在图上显示需另设标签。检查相反方向、电子与质子供受体角色（如 electron_donor 和 electron_acceptor）。明确给出的多个方向保留独立通道。有机化学电子对、单电子鱼钩及键级变化交给专用机理模块。
 - 路径优先选择直线，然后尝试平滑二次曲线，再尝试避障折线。主体不可穿越，背景和装饰可指定 role 为 background 或 decoration。标签可绑定实体、表面或连线，提供 box_px 时保留位置。自动放置适用于水平单行标签，使用字体度量与八方向候选。空间不足时调整主体或明确路径与位置。在 PowerPoint 手工移动对象后不会自动重算连线。
 - 从 plan 和 reconstruction.json 的 scene 查看选择、标签框与连线。先看缩略图判断主次，再按印刷尺寸核对信息密度和辨识度。composition 提供区域前景占比、相对重心与边缘变化，阈值仅用于提示。白底对比度提醒应结合实际局部背景复核。不得凭统计差异修改科学含义或宣称审美通过。
 

@@ -685,6 +685,9 @@ def describe_binding(mode, plan, args, *, inspect_content, reviewed_brief=False)
                         parameters={"portable_spheres":True,"declared_sphere_owners":scene_check["declared_sphere_owners"]}
                 receipt["plan_kind"] = ("scene_ir" if "scene_ir" in spec else
                                         "chart_figure" if "chart_figure" in spec else "object plan")
+                if spec.get("relations") and receipt["plan_kind"] == "object plan":
+                    from reference_relations import review_declared
+                    receipt["relation_review"] = review_declared(spec)
                 if "apparatus_map" in spec:
                     from apparatus_workflow import describe_map
                     graph=describe_map(spec,path,digest)
