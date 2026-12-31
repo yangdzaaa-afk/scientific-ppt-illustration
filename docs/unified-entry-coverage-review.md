@@ -144,7 +144,7 @@
 | `image_placement` | `scripts/graphical_abstract.py` | route_task | 原生/文件；source, destination | L834: graphical_abstract | 3 / 1 |  |
 | `origin_curve_style` | `scripts/origin_figures.py` | inline | 宿主；source, spec, destination, allow_host | L558: origin_projects | 15 / 0 |  |
 | `word_figure_sync` | `scripts/figure_sync.py` | inline | 一份已保存 DOCX + PPTX、完整图号、全新审阅目录 + allow_host；授权后再提供收据、指纹和候选路径 | 整图/局部核对；凭已审阅指纹另存候选稿 | tests/test_peer_sync_entry.py | 不用阴性识别判缺失；保持裁剪、正文、题注及引用 XML；Word 分页未验证 |
-| `origin_named_panels` | `scripts/origin_named_panels.py` | inline | OPJU、原稿 PPTX、图名和子图号、allow_host | 命名图页原位替换 OLE/EMF | tests/test_origin_named_panels.py | 新副本，核对原始数据与字号，不代替真机激活 |
+| `origin_named_panels` | `scripts/origin_named_panels.py` | inline | OPJU、原稿 PPTX、图名和子图号、allow_host | 命名图页原位替换 OLE/EMF | tests/test_origin_named_panels.py | 新副本，核对图页身份、原始数据、框位与字号 |
 | `origin_layout_page` | `scripts/origin_projects.py` | inline | 方案、列出的工程、复用收据、allow_host | 新建或复用布局 | tests/test_origin_named_panels.py | 仅私有 Origin，工程可能含未选数据 |
 | `origin_author_style` | `scripts/origin_author_style.py` | inline | 参考图或样式 JSON | 汇总作者样式 | tests/test_origin_named_panels.py | 打开工程需授权 |
 | `origin_error_preview` | `scripts/origin_errors.py` | inline | Excel | 核对误差列配对 | tests/test_origin_named_panels.py | 只读，不建图 |

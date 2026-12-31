@@ -52,23 +52,47 @@ int spi_refresh_other(int i, string target)
     return 1;
 }
 
+// Each failure code names one check in _PLOT_FAILURE. Only 1 is success.
 int spi_refresh_plot(int i)
 {
     GraphLayer layer = Project.ActiveLayer();
-    if (!layer || i < 0) return 0;
+    if (!layer) return -1;
+    if (i < 0 || i >= layer.DataPlots.Count()) return -2;
     DataPlot p = layer.DataPlots(i);
+    if (!p) return -3;
     XYRange xy;
     Column x, y, err, extra;
     string xn, yn, en, rows;
     int a, b, c, d, e, f;
-    if (!p || !p.GetDataRange(xy) || !xy.GetXColumn(x, 0, &a, &b)
-            || !xy.GetYColumn(y, 0, &c, &d) || xy.GetYColumn(extra, 1)
-            || !xy.GetDatasetNames(yn, xn, en) || xn.IsEmpty() || yn.IsEmpty()
-            || a != c || b != d) return 0;
+    if (!p.GetDataRange(xy)) return -4;
+    if (!xy.GetXColumn(x, 0, &a, &b)) return -5;
+    if (!xy.GetYColumn(y, 0, &c, &d)) return -6;
+    if (xy.GetYColumn(extra, 1)) return -7;
+    if (a != c || b != d) return -8;
+
     if (xy.GetErrColumn(err, 0, &e, &f)) {
-        if (en.IsEmpty() || a != e || b != f || xy.GetErrColumn(extra, 1)) return 0;
-    } else if (!en.IsEmpty()) return 0;
+        if (!xy.GetDatasetNames(yn, xn, en)) return -9;
+        if (en.IsEmpty()) return -10;
+        if (a != e || b != f) return -11;
+        if (xy.GetErrColumn(extra, 1)) return -12;
+    } else {
+        // Do not request a nonexistent third output or send an empty
+        // LabTalk string. Verify the whole range really contains only X,Y.
+        if (!xy.GetDatasetNames(yn, xn)) return -13;
+        vector<string> names;
+        int count = xy.GetNamesOfDatasets(names, TRUE);
+        if (count < 0) return -14;
+        if (count != 2) return -15;
+        if (!((names[0] == xn && names[1] == yn)
+                || (names[1] == xn && names[0] == yn))) return -16;
+        en = "-";
+    }
+    if (xn.IsEmpty()) return -17;
+    if (yn.IsEmpty()) return -18;
     rows.Format("%d:%d", a, b);
-    return LT_set_str("spiRefreshX", xn) && LT_set_str("spiRefreshY", yn)
-        && LT_set_str("spiRefreshErr", en) && LT_set_str("spiRefreshRows", rows);
+    if (!LT_set_str("spiRefreshX", xn)) return -19;
+    if (!LT_set_str("spiRefreshY", yn)) return -20;
+    if (!LT_set_str("spiRefreshErr", en)) return -21;
+    if (!LT_set_str("spiRefreshRows", rows)) return -22;
+    return 1;
 }

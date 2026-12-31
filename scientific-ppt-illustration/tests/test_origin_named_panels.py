@@ -224,3 +224,153 @@ def test_author_and_errors_through_entry(tmp_path):
         and state["status"] == "succeeded"
     ), [n.get("error") for n in state["nodes"]]
     assert state["artifacts"]["result_1"]["metadata"]["report"]["error_pairing"]
+
+
+def test_source_only_checks_all_names_before_opening_embedded_panels(monkeypatch):
+    op = MagicMock()
+    op.graph_list.return_value = [NS(name="Graph7", lname="Nyquist"), NS(name="LSV")]
+    probe = MagicMock(side_effect=lambda op, graph: (graph.name, {}))
+    monkeypatch.setattr(named, "_snapshot", probe)
+    with pytest.raises(ValueError, match="absent"):
+        named.source_bindings(op, {"b": "LSV", "c": "absent"})
+    probe.assert_not_called()
+    names, states = named.source_bindings(op, {"b": "LSV", "c": "Nyquist"})
+    assert names == {"b": "LSV", "c": "Graph7"}
+    assert [states[k][0] for k in ("b", "c")] == ["LSV", "Graph7"]
+    op.open.assert_not_called()
+
+
+@pytest.fixture
+def clipboard(monkeypatch):
+    cb = MagicMock(CF_UNICODETEXT=13, CF_DIB=8, error=OSError)
+    cb.formats = [13, 1, 7, 16, 49158, 49160]
+    labels = {
+        49158: "HTML Format",
+        49159: "Rich Text Format",
+        49160: "Chromium custom",
+        49161: "PNG",
+        49162: "private format label",
+    }
+    cb.GetClipboardFormatName.side_effect = labels.__getitem__
+    cb.RegisterClipboardFormat.side_effect = {
+        v: k for k, v in labels.items()
+    }.__getitem__
+    cb.EnumClipboardFormats.side_effect = lambda n: (cb.formats + [0])[
+        cb.formats.index(n) + 1 if n else 0
+    ]
+    cb.IsClipboardFormatAvailable.side_effect = lambda n: n in cb.formats
+    cb.GetClipboardData.side_effect = lambda n: "private" if n == 13 else b"payload"
+    monkeypatch.setitem(sys.modules, "win32clipboard", cb)
+    yield cb
+    cb.EmptyClipboard.assert_not_called()
+    cb.SetClipboardData.assert_not_called()
+    assert cb.OpenClipboard.call_count == cb.CloseClipboard.call_count
+
+
+def test_format_preflight_uses_no_data_and_strict_backup_rechecks(clipboard):
+    import origin_figures as figures
+
+    figures.clipboard_preflight()
+    clipboard.GetClipboardData.assert_not_called()
+    clipboard.RegisterClipboardFormat.assert_not_called()
+    assert figures.clipboard_snapshot(strict=True) == {
+        13: "private",
+        49158: b"payload",
+        49160: b"payload",
+    }
+    clipboard.GetClipboardData.reset_mock()
+    clipboard.formats.append(49162)
+    with pytest.raises(RuntimeError, match="49162") as exc:
+        figures.clipboard_snapshot(strict=True)
+    assert "private" not in str(exc.value)
+    clipboard.GetClipboardData.assert_not_called()
+
+
+@pytest.mark.parametrize("unsupported", [2, 14, 49162])
+def test_unsupported_format_never_acquires_powerpoint(
+    tmp_path, monkeypatch, clipboard, unsupported
+):
+    import origin_figures as figures
+
+    host = MagicMock(side_effect=AssertionError("No PowerPoint permitted"))
+    monkeypatch.setattr("office_session.powerpoint_session", host)
+    clipboard.formats.append(unsupported)
+    with pytest.raises(RuntimeError, match=f"format ID {unsupported}") as caught:
+        figures.publish(None, tmp_path, [{"options": {"strict_clipboard": True}}])
+    assert "private" not in str(caught.value)
+    clipboard.GetClipboardData.assert_not_called()
+    host.assert_not_called()
+
+
+@pytest.mark.parametrize("failed", [True, False])
+def test_paste_proxies_released_before_sta_exit(
+    tmp_path, monkeypatch, clipboard, failed
+):
+    from contextlib import contextmanager
+    from weakref import ref
+    import origin_figures as figures
+    import office_session
+
+    class Proxy:
+        pass
+
+    refs, closed = [], []
+
+    @contextmanager
+    def host():
+        yield NS(_oleobj_=object())
+        closed.append(all(p() is None for p in refs))
+        raise RuntimeError("private exit timed out")
+
+    def receive(stream, iid):
+        proxy = Proxy()
+        refs.append(ref(proxy))
+        return proxy
+
+    api = NS(
+        IID_IDispatch=object(),
+        CoMarshalInterThreadInterfaceInStream=lambda iid, obj: object(),
+        CoGetInterfaceAndReleaseStream=receive,
+    )
+    monkeypatch.setattr(office_session, "powerpoint_session", host)
+    monkeypatch.setitem(sys.modules, "pythoncom", api)
+    monkeypatch.setitem(sys.modules, "win32com", NS())
+    monkeypatch.setitem(sys.modules, "win32com.client", NS(Dispatch=lambda x: x))
+
+    def build(op, folder, sheets, app):
+        slide = Proxy()
+        refs.append(ref(slide))
+        if failed:
+            raise ValueError("primary paste failure")
+
+    monkeypatch.setattr(figures, "_publish_with_app", build)
+    with pytest.raises(
+        ValueError if failed else RuntimeError,
+        match="primary paste failure" if failed else "private exit timed out",
+    ) as caught:
+        figures.publish(None, tmp_path, [{"options": {"strict_clipboard": True}}])
+    assert closed == [True]
+    if failed and hasattr(caught.value, "add_note"):
+        assert "private exit timed out" in caught.value.__notes__[0]
+
+
+def test_changed_format_stops_before_presentation_or_copy(
+    clipboard, monkeypatch, tmp_path
+):
+    import origin_figures as figures
+
+    figures.clipboard_preflight()
+    clipboard.formats.append(2)
+    monkeypatch.setattr(
+        figures.ctypes,
+        "windll",
+        NS(user32=NS(GetClipboardSequenceNumber=lambda: 1)),
+        raising=False,
+    )
+    app, op = MagicMock(), MagicMock()
+    sheets = [{"options": {"strict_clipboard": True, "page": [100, 100]}}]
+    with pytest.raises(RuntimeError, match="format ID 2"):
+        figures._publish_with_app(op, tmp_path, sheets, app)
+    app.Presentations.Add.assert_not_called()
+    clipboard.GetClipboardData.assert_not_called()
+    assert not op.mock_calls

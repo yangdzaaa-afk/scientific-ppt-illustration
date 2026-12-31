@@ -54,7 +54,7 @@ def host(unit="nA", ymax=100):
             return 0
         if expr == "spi_refresh_source(0,1,3)" or expr == "spi_refresh_plot(0)":
             op.saved.update(spiRefreshX="Book1_A", spiRefreshY="Book1_B",
-                            spiRefreshRows="0:2", spiRefreshErr="")
+                            spiRefreshRows="0:2", spiRefreshErr="-")
             return op.status
         if expr == 'spi_refresh_other(0,"Book1_B")':
             return op.other
@@ -145,7 +145,7 @@ def test_named_error_binding_even_when_plot_order_is_different():
     def lt(expr):
         i = int(expr.split("(")[1][0])
         op.saved.update(spiRefreshX="Book1_A", spiRefreshY="Book1_B" if i == 1 else "Book1_C",
-                        spiRefreshRows="0:2", spiRefreshErr="Book1_D" if i == 0 else "")
+                        spiRefreshRows="0:2", spiRefreshErr="Book1_D" if i == 0 else "-")
         return 1
 
     op.lt_float = lt
@@ -233,3 +233,25 @@ def test_stage_updates_keeps_clipboard_sequence_separate(tmp_path, monkeypatch, 
         assert ("series_colors" in records["a"]) == (mode != "data")
         assert ("visibility" in records["a"]) == (mode != "color")
     assert events == ["pasted", "closed", ("original", 22)]
+
+
+@pytest.mark.parametrize("status", [*guard._PLOT_FAILURE, 0, float("nan")])
+def test_plot_refusal_includes_native_step_and_context(status):
+    op = host()
+    op.status = status
+    with pytest.raises(ValueError) as error:
+        guard.bindings(op, op.graph_list("p")[0])
+    msg = str(error.value)
+    assert "Graph1 layer=0 plot=0 dataset=Book1_B pid=200" in msg
+    assert guard._PLOT_FAILURE.get(status, "unknown native probe result") in msg
+
+
+@pytest.mark.parametrize("pid,wire", [(231, "-"), (200, ""), (200, None)])
+def test_no_error_marker_cannot_hide_missing_output_or_an_error_plot(pid, wire):
+    op = host()
+    graph = op.graph_list("p")[0]
+    graph[0].get_int = lambda k: pid if k.endswith(".pid") else 0
+    read = op.get_lt_str
+    op.get_lt_str = lambda key: wire if key == "spiRefreshErr" else read(key)
+    with pytest.raises(ValueError, match="Y error identity"):
+        guard.bindings(op, graph)

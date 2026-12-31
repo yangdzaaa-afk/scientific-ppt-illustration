@@ -215,6 +215,7 @@ def _snapshot(op, graph):
     from origin_refresh_guard import probe, bindings
     from origin_panel_data import _plots
 
+    graph.activate()
     with probe(op):
         state = bindings(op, graph)
     return state, _plots(op, graph, state)
@@ -262,9 +263,26 @@ def _verify_sheet(op, plots, state):
         raise ValueError("未核对到全部曲线和误差棒的原生数据列。")
 
 
+def source_bindings(op, requests):
+    """Resolve every name and native XY binding on the open disposable project.
+
+    No PowerPoint, clipboard access or original deck is needed. Returned data is
+    internal comparison evidence, not a report to print.
+    """
+    from origin_layout_bindings import resolve_graph
+
+    if not requests or any(not isinstance(v, str) or not v.strip() for v in requests.values()):
+        raise ValueError("请为每个选中的板位指定图名。")
+    graphs = list(op.graph_list("p"))
+    selected = {k: resolve_graph(graphs, name) for k, name in requests.items()}
+    names = {k: graph.name for k, graph in selected.items()}
+    if len(set(names.values())) != len(names):
+        raise ValueError("多个选择指向同一图页，需确认对应关系。")
+    return names, {k: _snapshot(op, graph) for k, graph in selected.items()}
+
+
 def replace(project, deck, targets, output, pins):
     from origin_figures import publish
-    from origin_layout_bindings import resolve_graph
     from origin_native import reopen
     from origin_package import replace as splice, scan, contents
     from origin_panel_data import _same_plots
@@ -288,12 +306,9 @@ def replace(project, deck, targets, output, pins):
             op.new()
             if not op.open(str(copy)):
                 raise ValueError("无法打开源 OPJU 的副本。")
-            graphs = list(op.graph_list("p"))
-            selected = {
-                k: resolve_graph(graphs, v["graph"]).name for k, v in targets.items()
-            }
-            if len(set(selected.values())) != len(selected):
-                raise ValueError("多个选择指向同一图页，需确认对应关系。")
+            selected, originals = source_bindings(
+                op, {k: v["graph"] for k, v in targets.items()}
+            )
             for i, (label, t) in enumerate(targets.items(), 1):
                 key = t["key"]
                 frame = t["box_mm"]
@@ -302,7 +317,7 @@ def replace(project, deck, targets, output, pins):
                     saved.write_bytes(contents(z.read(inventory[key]["ole"])))
                 _, goal, _ = _fonts(op, reopen(op, saved, None), frame)
                 graph = reopen(op, copy, selected[label])
-                state, plots = _snapshot(op, graph)
+                state, plots = originals[label]
                 prepared = root / f"prepared-{i}.opju"
                 size = _prepare(op, graph, frame, goal, prepared, key)
                 expected[key] = (plots, goal, state)
@@ -358,8 +373,6 @@ def replace(project, deck, targets, output, pins):
             },
             other_panels_verified=len(check) - len(pairs),
             output_sha256=_digest(candidate),
-            activation="not tested",
-            edit_writeback="not tested",
         )
         json.dumps(report, allow_nan=False)
         os.link(candidate, output)

@@ -34,14 +34,15 @@ def reference(path, font, weight):
 
 
 @pytest.mark.parametrize("option", ["style_source", "learn_from"])
-def test_style_cli_to_native_create(tmp_path, option):
-    refs = [reference(tmp_path/f"{i}.json", font, 2) for i, font in enumerate(["Arial", "Cambria", "Cambria"])]
+@pytest.mark.parametrize("target,written", [(2, 2), (1.75, 1.8)])
+def test_style_cli_to_native_create(tmp_path, option, target, written):
+    refs = [reference(tmp_path/f"{i}.json", font, target) for i, font in enumerate(["Arial", "Cambria", "Cambria"])]
     preset = write(tmp_path/"prior.json", {"style": {"fontFace": "Georgia", "lineWidthPt": 4, "tickLabelPt": 16},
                                            "axisLabels": {"bad": "private"}})
     out = tmp_path/"author.json"
     subprocess.run([sys.executable, SCRIPTS/"origin_author_style.py", *refs, "--preset", preset, "--output", out], check=True)
     record = json.loads(out.read_text())
-    assert record["profile"] == {"font": "Cambria", "line_pt": 2, "tick_pt": 16, "colors": ["#AA3322", "#456789"]}
+    assert record["profile"] == {"font": "Cambria", "line_pt": target, "tick_pt": 16, "colors": ["#AA3322", "#456789"]}
     assert record["evidence"]["font"]["support"] == 2
     assert "private" not in str(record) and "aspect" not in str(record)
     with pytest.raises(FileExistsError):
@@ -69,7 +70,12 @@ def test_style_cli_to_native_create(tmp_path, option):
     assert labels["XB"].text == "Time" and labels["YL"].text == "Current"
     assert [plot.color for plot in layer.plot_list()] == record["profile"]["colors"]
     assert panel["source_points"]["tick_pt"] == 21
-    assert panel["source_points"]["line_pt"] == 2
+    assert panel["source_points"]["line_pt"] == written
+    planned = {"requested_pt": target, "write_pt": written, "step_pt": .1}
+    assert record["planned_point_storage"]["line_pt"] == planned
+    assert panel["point_storage"]["line_pt"] == planned
+    for plot in layer.plot_list():
+        plot.set_float.assert_any_call("line.width", written)
     assert any("font(Cambria)" in str(cmd) for cmd in op.lt_exec.call_args_list)
 
 
@@ -191,3 +197,65 @@ def test_saved_legend_rejects_lost_wrap_or_size():
     graph.legend.text = graph.legend.text.replace("\n", " ")
     with pytest.raises(ValueError, match="legend lost"):
         origin_native.verify_points(graph, graph, item)
+
+def test_effective_width_reopen_excludes_error_and_symbol_only_plots():
+    graph = MagicMock()
+    plots = [Mock() for _ in range(4)]
+    graph[0].plot_list.return_value = plots
+    item = {"source_points":{"line_pt":1.8},
+            "point_storage":{"line_pt":{"requested_pt":1.75,"write_pt":1.8,"step_pt":.1}},
+            "xy_plots":[{"index":0,"kind":"line"},{"index":2,"kind":"line_symbol"},
+                        {"index":3,"kind":"scatter"}]}
+    plots[0].get_float.return_value=1.8
+    plots[2].get_float.return_value=1.800001
+    origin_native.verify_points(Mock(), graph, item)
+    assert item["point_storage"]["line_pt"]["reopened_pt"] == [1.8,1.800001]
+    assert not plots[1].get_float.called and not plots[3].get_float.called
+    plots[2].get_float.return_value=1.7
+    with pytest.raises(ValueError,match="requested 1.75 pt, write 1.8 pt"):
+        origin_native.verify_points(Mock(), graph, item)
+
+
+def test_width_report_not_taken_from_config(tmp_path):
+    config=write(tmp_path/"request.json",{"figures":[{"panels":[{"id":"p","source":"data.csv",
+                                               "point_storage":{"line_pt":{"reopened_pt":[99]}}}]}]})
+    cfg,_,_=_request(config)
+    assert "point_storage" not in cfg["figures"][0]["panels"][0]
+
+
+def test_author_style_brief_distinguishes_plan_from_write(tmp_path):
+    ref = reference(tmp_path/"one.json", "Arial", 1.75)
+    out = tmp_path/"author.json"
+    cmd = [sys.executable,SCRIPTS/"scientific_ppt.py","--brief","--execute","--request",
+           "提取 Origin 作者样式","--source",ref,"--output",out]
+    info = json.loads(subprocess.run(cmd,capture_output=True,check=True).stdout)["result"]["metadata"]
+    assert not info["host_started"]
+    assert info["report"]["profile"]["line_pt"]==1.75
+    assert info["report"]["planned_point_storage"]["line_pt"]=={
+        "requested_pt":1.75,"write_pt":1.8,"step_pt":.1}
+    assert "reopened_pt" not in out.read_text()
+
+
+def test_single_project_entry_propagates_native_receipt(tmp_path, monkeypatch):
+    from contextlib import nullcontext
+    from scientific_ppt import run_request
+
+    ref = reference(tmp_path/"source.json", "Arial", 1.75)
+    build_style([ref], tmp_path/"style.json")
+    (tmp_path/"data.csv").write_text("X,Y\n0,1\n1,2\n")
+    config = write(tmp_path/"request.json", {"style_source":"style.json","figures":[
+        {"panels":[{"id":"a","source":"data.csv"}]}]})
+    receipt = {"requested_pt":1.75,"write_pt":1.8,"step_pt":.1,"reopened_pt":[1.8]}
+
+    def fake_prepare(op, item, src, project, appearance, defaults, native_only):
+        assert native_only and item["_author_style"]["line_pt"] == 1.75
+        item["point_storage"]={"line_pt":receipt.copy()}
+        project.write_bytes(b"CPYUA" + bytes(1024))
+        return Mock(), {}
+
+    monkeypatch.setattr("origin_session.origin_session", lambda: nullcontext(Mock()))
+    monkeypatch.setattr("origin_native.prepare", fake_prepare)
+    text = "用 Nyquist 数据绘制 EIS 图"
+    state = run_request(text, sources=config, destination=tmp_path/"test.opju", allow_host=True)
+    assert state["status"] == "succeeded", [node.get("error") for node in state["nodes"]]
+    assert state["artifacts"]["result_1"]["metadata"]["report"]["point_storage"]["line_pt"] == receipt

@@ -110,6 +110,12 @@ def build_style(references, output, preset=None):
     if not any(v["source"] == "references" for v in evidence.values()):
         raise ValueError("No unambiguous reference properties; choose matching examples")
     record = {"format": FORMAT, "references": len(samples), "profile": profile, "evidence": evidence}
+    from origin_publication import METRICS, stored_points
+
+    planned = {}
+    stored_points({k: v for k, v in profile.items() if k in METRICS}, receipt=planned)
+    if planned:
+        record["planned_point_storage"] = planned
     with output.open("x", encoding="utf8") as f:
         json.dump(record, f, ensure_ascii=False, indent=2, allow_nan=False)
     return record

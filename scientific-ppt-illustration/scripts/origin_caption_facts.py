@@ -22,13 +22,16 @@ def validate(declared, panels, native_only):
     if set(declared) - {p["id"] for p in panels}:
         raise ValueError("Unknown panel ID in caption_facts")
     for values in declared.values():
-        if not isinstance(values, dict) or set(values) - set(FIELDS):
+        if not isinstance(values, dict) or set(values) - set(FIELDS) - {"figure_id"}:
             raise ValueError("Invalid caption_facts fields")
         for key, value in values.items():
             if value is None:
                 continue
             if key == "n":
                 valid = type(value) is int and value > 0
+            elif key == "figure_id":
+                valid = ((type(value) is int and value > 0) or
+                         (isinstance(value, str) and re.fullmatch(r"S?[1-9][0-9]*", value, re.I)))
             elif key == "error_type":
                 valid = value in ROLES
             else:
@@ -46,6 +49,9 @@ def collect(sheets, declared, deck_sha256, reopened_projects):
         for panel in sheet["panels"]:
             key = panel["id"]
             fields = {k: declared.get(key, {}).get(k) for k in FIELDS}
+            figure_id = declared.get(key, {}).get("figure_id")
+            if figure_id is not None:
+                fields["figure_id"] = str(figure_id).upper()
             row = dict(id=key, page=page, **fields)
             pairs = panel.get("error_pairing", {}).get("pairs", [])
             row["pairs"] = [

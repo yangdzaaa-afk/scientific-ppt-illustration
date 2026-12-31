@@ -3,6 +3,7 @@ import json
 import math
 import re
 import secrets
+from collections import Counter
 from pathlib import Path
 
 from origin_package import digest
@@ -33,10 +34,16 @@ def _short(name):
     return name
 
 
-def objects(prior, key):
-    # Tie the native object name to this layout AND slot, never to a row index.
+def _requested(prior, key):
+    # Stable slot token, not an assumption about the name accepted by Origin.
     token = digest(json.dumps([prior["id"], key]).encode())[:11]
     return "P" + token, "T" + token
+
+
+def objects(prior, key):
+    slot = prior["slots"].get(key, {})
+    obj, tag = _requested(prior, key)
+    return _short(slot.get("object", obj)), _short(slot.get("tag_name", tag))
 
 
 def _seal(record):
@@ -58,8 +65,10 @@ def _load(path):
     seen = set()
     for key, slot in prior["slots"].items():
         if (not key.strip() or not isinstance(slot, dict) or "label" not in slot
-                or slot.get("object") != objects(prior, key)[0]):
+                or "object" not in slot
+                or slot.get("slot_id", slot["object"]) != _requested(prior, key)[0]):
             raise ValueError("Stale FigurePage slot identity")
+        objects(prior, key)  # Validate both native names before any LabTalk interpolation.
         graph = _short(slot.get("target")).casefold()
         if graph in seen:
             raise ValueError("Duplicate FigurePage graph binding")
@@ -218,18 +227,85 @@ def activate(op):
     return size
 
 
-def _read(op, obj, fields):
-    values = [op.lt_float(obj + "." + k) for k in fields]
-    if not all(math.isfinite(v) for v in values):
-        raise ValueError(f"Cannot inspect native object {obj}")
-    return values
+def _names(op):
+    op.set_lt_str("spiLayoutNames", "")
+    op.lt_exec("spiRC=0;spiRC=spi_layout_names();")
+    raw = op.get_lt_str("spiLayoutNames")
+    status = op.lt_float("spiRC")
+    if status != 1 or not raw or not raw.startswith("|") or not raw.endswith("|"):
+        raise ValueError(f"Cannot read FigurePage object names: status={status}, size={len(raw or '')}")
+    return Counter(raw[1:-1].split("|")) if raw != "|" else Counter()
+
+
+def insert(op, record, key, args):
+    """Learn the actual native name only immediately after a successful insertion."""
+    op.lt_exec(f"spiRC=0;spiRC=spi_insert({args});")
+    if op.lt_float("spiRC") != 1:
+        raise ValueError(f"{key}: cannot insert layout graph")
+    slot = record["slots"][key]
+    graph = _short(slot["target"])
+    op.set_lt_str("spiLayoutObject", "")
+    op.lt_exec(f'spiRC=0;spiRC=spi_layout_probe("","{graph}");')
+    status = op.lt_float("spiRC")
+    if status != 1:
+        raise ValueError(f"{key}: cannot identify unique new link to {graph}, status={status}")
+    slot["object"] = _short(op.get_lt_str("spiLayoutObject"))
+
+
+def add_label(op, record, key, text, x, y, font):
+    requested = _requested(record, key)[1]
+    before = _names(op)
+    if any(name.casefold() == requested.casefold() for name in before):
+        raise ValueError(f"{key}: requested label already exists")
+    op.lt_exec(f'label -s -n {requested} "{text}";')
+    after = _names(op)
+    delta = after - before
+    if before - after or sum(delta.values()) != 1:
+        raise ValueError(f"{key}: could not isolate new label {requested}; added={dict(delta)}, removed={dict(before-after)}")
+    tag = _short(next(iter(delta)))
+    if sum(n for name, n in after.items() if name.casefold() == tag.casefold()) != 1:
+        raise ValueError(f"{key}: ambiguous native label {tag}")
+    record["slots"][key]["tag_name"] = tag
+    op.lt_exec(f"{tag}.fsize={font};{tag}.attach=1;{tag}.left={x};{tag}.top={y};")
+
+
+def _native_slot(op, obj, graph, tag, phase):
+    """Check the exact slot; read coordinates from the proven native link API."""
+    op.set_lt_str("spiLayoutObject", "")
+    op.lt_exec(f'spiRC=0;spiRC=spi_layout_probe("{obj}","{graph}");')
+    status = op.lt_float("spiRC")
+    observed = op.get_lt_str("spiLayoutObject")
+    rect = []
+    for i in range(1, 5):
+        op.lt_exec(f'spiRC=-99;spiRC=spi_verify("FigurePage","{graph}","",0,0,-{i},0);')
+        rect.append(op.lt_float("spiRC"))
+    detail = (f"{phase}: object={obj}, graph={graph}, tag={tag}, status={status}; "
+              f"native_name={observed!r}, rect={rect}")
+    if status != 1 or not observed or observed.casefold() != obj.casefold():
+        reason = {
+            -1: "missing page", -2: "missing layout layer", -3: "missing or duplicate link",
+            -4: "missing named object",
+        }.get(status, "unverified native object")
+        raise ValueError(f"FigurePage {reason}; {detail}")
+    if not all(math.isfinite(v) and v >= 0 for v in rect):
+        raise ValueError(f"Invalid native Rect={rect}; {detail}")
+    if not tag:
+        return rect, None, None
+    # Text labels are LabTalk objects; the linked graph pictures are not.
+    pos = [op.lt_float(tag + "." + k) for k in ("left", "top", "fsize")]
+    op.set_lt_str("spiTag", "")
+    op.lt_exec(f"spiTag$={tag}.text$;")
+    text = op.get_lt_str("spiTag")
+    if not text or not all(math.isfinite(v) for v in pos):
+        raise ValueError(f"Unreadable label: {detail}, tag_geometry={pos}, has_text={bool(text)}")
+    return rect, pos, text
 
 
 def _near(a, b, tolerance=2):
     return all(abs(x-y) <= tolerance for x, y in zip(a, b, strict=True))
 
 
-def inspect(op, record, *, verify):
+def inspect(op, record, *, verify, phase="reopen"):
     """Cross-check named objects with the existing native graph-link probe."""
     size = activate(op)
     if verify and not _near(size, record["size"], 1):
@@ -242,10 +318,18 @@ def inspect(op, record, *, verify):
         op.lt_exec(f'spiRC=0;spiRC=spi_verify("FigurePage","{graph}","",0,0,-1,0);')
         if op.lt_float("spiRC") != -1:
             raise ValueError(f"Unexpected graph on FigurePage: {graph}")
+    inventory = Counter()
+    for name, count in _names(op).items():
+        inventory[name.casefold()] += count
+    used_tags = set()
     for key, s in record["slots"].items():
         obj, tag = objects(record, key)
+        if s["label"] is not None:
+            if inventory[tag.casefold()] != 1 or tag.casefold() in used_tags:
+                raise ValueError(f"{phase} {key}: missing or ambiguous native label {tag}")
+            used_tags.add(tag.casefold())
         graph = _short(s["target"])
-        rect = _read(op, obj, ("left", "top", "width", "height"))
+        rect, pos, text = _native_slot(op, obj, graph, tag if s["label"] is not None else "", phase)
         x, y, w, h = rect
         if (graph not in names or min(x, y) < -2 or min(w, h) <= 0
                 or x+w > size[0]+2 or y+h > size[1]+2):
@@ -253,25 +337,26 @@ def inspect(op, record, *, verify):
         coords = ",".join(str(round(v)) for v in rect)
         op.lt_exec(f'spiRC=0;spiRC=spi_verify("FigurePage","{graph}","{obj}",{coords});')
         if op.lt_float("spiRC") != 1 or verify and not _near(rect, s["rect"]):
-            raise ValueError(f"{key}: graph link or placement changed")
-        s["rect"] = rect
+            raise ValueError(f"{phase} {key}: {obj} -> {graph}, link or placement changed; "
+                             f"expected {s['rect']}, observed {rect}")
+        # Keep the same tolerance baseline through save and reopen.
+        if not verify:
+            s["rect"] = rect
         if s["label"] is not None:
-            pos = _read(op, tag, ("left", "top", "fsize"))
-            op.set_lt_str("spiTag", "")
-            op.lt_exec(f"spiTag$={tag}.text$;")
-            text = op.get_lt_str("spiTag")
             if not text or pos[2] <= 0 or verify and (
                     text != s["label"] or not _near(pos[:2], s["tag"][:2])
                     or abs(pos[2] - s["tag"][2]) > .05):
-                raise ValueError(f"{key}: layout label changed")
-            s.update(label=text, tag=pos)
+                raise ValueError(f"{phase} {key}: {tag} label changed; "
+                                 f"expected {s['tag']}, observed {pos}, text_match={text == s['label']}")
+            if not verify:
+                s.update(label=text, tag=pos)
 
 
 def bind(record, panel, rect, tag):
     key = panel["panel_id"]
-    obj = objects(record, key)[0]
-    slot = dict(object=obj, source=Path(panel["source"]).name, graph=panel["graph"],
-                long_name=panel["long_name"], target=panel["target"], rect=rect,
+    obj = _requested(record, key)[0]
+    slot = dict(slot_id=obj, object=obj, tag_name=objects(record, key)[1], source=Path(panel["source"]).name, graph=panel["graph"],
+                long_name=panel["long_name"], target=panel["target"], rect=list(map(round, rect)),
                 label=panel.get("label"), tag=tag)
     record["slots"][key] = slot
     coords = ",".join(str(round(v)) for v in rect)
@@ -279,19 +364,21 @@ def bind(record, panel, rect, tag):
 
 
 def replace(op, record, panels):
-    inspect(op, record, verify=False)
+    inspect(op, record, verify=False, phase="read author edits")
     for p in panels:
         key = p["panel_id"]
         old = record["slots"][key]
         obj, graph = old["object"], old["target"]
-        op.lt_exec(f'label -r {obj};spiRC=0;spiRC=spi_verify("FigurePage","{graph}","",0,0,-1,0);')
+        op.lt_exec(f'spiRC=0;spiRC=spi_layout_edit("{obj}","{graph}",1,0,0);')
+        status = op.lt_float("spiRC")
+        if status != 1:
+            raise ValueError(f"{key}: cannot detach {obj} from {graph}, native status={status}")
+        op.lt_exec(f'spiRC=0;spiRC=spi_verify("FigurePage","{graph}","",0,0,-1,0);')
         if op.lt_float("spiRC") != -1:
             raise ValueError(f"{key}: old graph still linked")
         args = bind(record, dict(p, label=old["label"]), old["rect"], old["tag"])
-        op.lt_exec(f"spiRC=0;spiRC=spi_insert({args});")
-        if op.lt_float("spiRC") != 1:
-            raise ValueError(f"{key}: cannot replace graph")
-    inspect(op, record, verify=True)
+        insert(op, record, key, args)
+    inspect(op, record, verify=True, phase="replacement before save")
 
 
 def finish(op, directory, output, record):

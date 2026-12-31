@@ -246,6 +246,7 @@ def projects(config, output, *, formats=None, width_mm=None, dpi=600, reuse=None
                         k: panel[k]
                         for k in (
                             "source_points",
+                            "point_storage",
                             "print_targets",
                             "export_layer_height_mm",
                             "legend_check",

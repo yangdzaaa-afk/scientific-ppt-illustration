@@ -1560,8 +1560,11 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
             else:
                 if group_panel and ("sheet" in group_panel or "colors" in group_panel) and (set(frozen)!={source} or grouped_raw_request(text,source)!=grouped):
                     raise ValueError("The grouped project no longer matches the explicitly bound worksheet")
-                target = _origin_build(source, destination, group_panel=group_panel) if group_panel else _origin_build(source, destination)
                 report = {"edit_writeback": "not tested", "visual_validation": "not_run"}
+                if not group_panel and source.suffix.lower()==".json" and destination.suffix.lower()==".opju":
+                    target = _origin_build(source, destination, style_receipt=report)
+                else:
+                    target = _origin_build(source, destination, group_panel=group_panel) if group_panel else _origin_build(source, destination)
         else:
             # Analysis jobs JSON: analyze() computes the peak fit / DRT / DOS ...
             # analysis and derives a figures request, then Origin builds it.
@@ -2228,7 +2231,7 @@ def _origin_analysis_build(source, destination, analyze, build):
     return destination / "figures.pptx", report
 
 
-def _origin_build(source, destination, *, group_panel=None, required_group=None, polarization_binding=None):
+def _origin_build(source, destination, *, group_panel=None, required_group=None, polarization_binding=None, style_receipt=None):
     """Keep a failed desktop build out of the requested output path."""
     from origin_figures import build
 
@@ -2242,7 +2245,9 @@ def _origin_build(source, destination, *, group_panel=None, required_group=None,
         if destination.suffix or group_panel is None or sha256(source.read_bytes()).hexdigest()!=required_group["source_sha256"]:
             raise ValueError("Supply the original unchanged source and a new directory for the grouped Origin OLE bundle")
     if destination.suffix.lower() == ".opju":
-        build(source, destination, **explicit)
+        result = build(source, destination, **explicit)
+        if style_receipt is not None and isinstance(result, dict) and "point_storage" in result:
+            style_receipt["point_storage"] = result["point_storage"]
         return destination
     destination.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=destination.parent) as tmp:

@@ -32,8 +32,19 @@ def workspace(output, *, session=None):
         raise FileExistsError(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     active = origin_session() if session is None else nullcontext(session)
-    with TemporaryDirectory(dir=output.resolve().parent) as d, active as op:
-        yield op, Path(d)
+    folder = TemporaryDirectory(dir=output.resolve().parent)
+    try:
+        with active as op:
+            yield op, Path(folder.name)
+    except BaseException as original:
+        try:
+            folder.cleanup()
+        except OSError as cleanup:
+            if hasattr(original, "add_note"):
+                original.add_note(f"Origin temporary directory cleanup failed: {cleanup}")
+        raise
+    else:
+        folder.cleanup()
 
 
 def stage(path, folder):
@@ -560,6 +571,21 @@ def aligned_boxes(frames, cw, ch):
     return boxes, (x0, y0, x0 + width, y0 + height)
 
 
+@contextmanager
+def _close_failed_layout(op):
+    # A nested lease does not exit Origin. Release the disposable project
+    # before TemporaryDirectory attempts to remove its OPJU on Windows.
+    try:
+        yield
+    except BaseException as original:
+        try:
+            op.new()
+        except Exception as close:
+            if hasattr(original, "add_note"):
+                original.add_note(f"Cannot close disposable Origin layout: {close}")
+        raise
+
+
 def layout(config, base, output):
     from origin_native import reframe
 
@@ -575,12 +601,15 @@ def layout(config, base, output):
     if not prior:
         width, height, cols, margin, gap, cw, ch = _grid(config, panels)
     print(bindings.WARNING, file=sys.stderr)
-    with workspace(output) as (op, d):
-        bridge = Path(__file__).with_name("origin_layout_page.c")
+    with workspace(output) as (op, d), _close_failed_layout(op):
         op.new()
-        op.set_lt_str("spiFile", str(bridge.resolve()))
-        if op.lt_float('run.LoadOC("%(spiFile$)",16)') != 0:
-            raise ValueError("Cannot compile Origin C layout extension")
+        for filename in ("origin_layout_page.c", "origin_layout_probe.c"):
+            bridge = Path(__file__).with_name(filename)
+            op.set_lt_str("spiFile", str(bridge.resolve()))
+            status = op.lt_float('run.LoadOC("%(spiFile$)",16)')
+            if status != 0:
+                reason = {1: "file not found", 2: "compile or link failed"}.get(status, "unknown error")
+                raise ValueError(f"Origin C layout extension {filename}: LoadOC={status}, {reason}")
         align = config.get("align", "axes")
         if align not in ("axes", "page"):
             raise ValueError("align must be axes or page")
@@ -630,24 +659,21 @@ def layout(config, base, output):
                 if align == "axes":
                     tx = ox + max(0, edges[0] - _lu(12))
                     ty = oy + max(0, edges[1] - _lu(8))
-                tag = bindings.objects(record, panel["panel_id"])[1]
                 tag_pos = [round(tx), round(ty), font]
-                tags.append((tag, panel["label"], round(tx), round(ty)))
-            targets.append(bindings.bind(record, panel, [x, y, w, h], tag_pos))
+                tags.append((panel["panel_id"], panel["label"], round(tx), round(ty)))
+            args = bindings.bind(record, panel, [x, y, w, h], tag_pos)
+            targets.append((panel["panel_id"], args))
         op.lt_exec(
             f'pe_cd /;win -t layout Layout "FigurePage";page.unit=1;page.width={width};page.height={height};'
         )
         if op.get_lt_str("%H") != "FigurePage":
             raise ValueError("Layout name conflict")
 
-        for args in targets:
-            op.lt_exec(f"spiRC=0;spiRC=spi_insert({args});")
-            if op.lt_float("spiRC") != 1:
-                raise ValueError(f"Layout insert failed for {args}")
-        for tag, text, x, y in tags:
-            op.lt_exec(
-                f'label -s -n {tag} "{text}";{tag}.fsize={font};{tag}.attach=1;{tag}.left={x};{tag}.top={y};'
-            )
+        for key, args in targets:
+            bindings.insert(op, record, key, args)
+        for key, text, x, y in tags:
+            bindings.add_label(op, record, key, text, x, y, font)
+        bindings.inspect(op, record, verify=True, phase="creation before save")
         path = d / "figure.opju"
         if not op.save(str(path)):
             raise ValueError("Layout save failed")

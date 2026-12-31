@@ -65,6 +65,32 @@ def lens_state(graph):
     ])
 
 
+_PLOT_FAILURE = {
+    -1: "Project.ActiveLayer is not a graph layer",
+    -2: "index outside DataPlots.Count",
+    -3: "DataPlots(index) unavailable",
+    -4: "DataPlot.GetDataRange",
+    -5: "XYRange.GetXColumn",
+    -6: "XYRange.GetYColumn",
+    -7: "multiple Y columns",
+    -8: "X/Y row mismatch",
+    -9: "GetDatasetNames(Y,X,Err)",
+    -10: "empty Y error name",
+    -11: "Y/error row mismatch",
+    -12: "multiple Y error columns",
+    -13: "GetDatasetNames(Y,X)",
+    -14: "GetNamesOfDatasets failed",
+    -15: "no Y error column but range does not have exactly two datasets",
+    -16: "range datasets differ from named X/Y",
+    -17: "empty X name",
+    -18: "empty Y name",
+    -19: "LT_set_str(X)",
+    -20: "LT_set_str(Y)",
+    -21: "LT_set_str(Err)",
+    -22: "LT_set_str(Rows)",
+}
+
+
 def bindings(op, graph):
     """Read actual native ranges; pairing by adjacency or equivalent values is unsafe."""
     from origin_panel_data import DATASET
@@ -77,18 +103,27 @@ def bindings(op, graph):
         primary, errors = {}, {}
         for j, plot in enumerate(layer.plot_list()):
             pid = layer.get_int(f"plot{j+1}.pid")
-            if pid not in (200, 201, 202, 231) or op.lt_float(f"spi_refresh_plot({j})") != 1:
-                raise ValueError("Cannot identify an ordinary XY plot or symmetric Y error")
+            where = f"{graph.name} layer={i} plot={j} dataset={plot.name} pid={pid}"
+            if pid not in (200, 201, 202, 231):
+                raise ValueError(f"{where}: unsupported plot type")
+            status = op.lt_float(f"spi_refresh_plot({j})")
+            if status != 1:
+                reason = _PLOT_FAILURE.get(status, "unknown native probe result")
+                raise ValueError(f"{where}: spi_refresh_plot returned {status}: {reason}")
             x, y, err, rows = (op.get_lt_str("spiRefresh" + k) for k in ("X", "Y", "Err", "Rows"))
-            if not all(DATASET.fullmatch(n or "") for n in (x, y)) or (err and not DATASET.fullmatch(err)):
-                raise ValueError("Cannot identify worksheet datasets")
+            if not all(DATASET.fullmatch(n or "") for n in (x, y)):
+                raise ValueError(f"{where}: invalid worksheet X/Y names {x!r}, {y!r}")
+            if err == "-" and pid != 231:
+                err = ""
+            elif not DATASET.fullmatch(err or ""):
+                raise ValueError(f"{where}: missing or invalid Y error identity {err!r}")
             if pid == 231:
                 if plot.name != err or y in errors:
-                    raise ValueError("Unverified Y error binding")
+                    raise ValueError(f"{where}: unverified Y error binding {err!r} for {y!r}")
                 errors[y] = (x, err, rows)
             else:
                 if plot.name != y or y in primary:
-                    raise ValueError("Repeated or mismatched Y binding")
+                    raise ValueError(f"{where}: repeated or mismatched Y binding {y!r}")
                 primary[y] = dict(layer=i, plot=j, dataset=y, x=x, error=err, rows=rows,
                                   group=plot.group, pid=pid,
                                   xlim=list(layer.xlim[:2]), ylim=list(layer.ylim[:2]))

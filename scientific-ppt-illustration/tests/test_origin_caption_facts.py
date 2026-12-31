@@ -25,13 +25,14 @@ def test_portable_cli(tmp_path):
         facts = folder / "panel-facts.json"
         if name == "ordinary":
             assert not facts.exists()
-            plan["caption_facts"] = {"a": {"sample": "S1", "unit": "V vs RHE", "n": 3}}
+            plan["caption_facts"] = {"a": {"sample": "S1", "unit": "V vs RHE", "n": 3, "figure_id": 3}}
         else:
             text = facts.read_text(encoding="utf-8")
             assert "private" not in text and str(tmp_path) not in text
             data = json.loads(text)
             assert data["deck_sha256"] == sha256((folder / "figures.pptx").read_bytes()).hexdigest()
             row, = data["panels"]
+            assert row["figure_id"] == "3" and row["page"] == 1 and "figure_id" in row["declared"]
             assert row["sample"] == "S1" and row["unit"] == "V vs RHE" and row["n"] == 3
             assert row["project_reopened"] is None and row["error_type"] is None
 
@@ -42,6 +43,7 @@ def test_column_receipt():
     sheets = [{"panels": [panel]}]
     result = collect(sheets, {}, "hash", {"a"})
     row, = result["panels"]
+    assert "figure_id" not in row
     assert row["unit"] == "mA cm⁻²" and row["project_reopened"] is True
     assert row["error_type"] == "SD" and row["n"] is None and "private" not in str(result)
     with pytest.raises(ValueError):
@@ -50,6 +52,6 @@ def test_column_receipt():
     assert collect(sheets, {}, "hash", set())["panels"][0]["error_type"] is None
     validate({"a": {"unit": "mA/cm²"}}, [panel], False)
     assert "error_pairing" not in panel
-    for invalid in ({"n": True}, {"sample": "/tmp/private"}, {"error_source": "D:\\secret.xlsx"}):
+    for invalid in ({"figure_id": True}, {"figure_id": "3b"}, {"n": True}, {"sample": "/tmp/private"}, {"error_source": "D:\\secret.xlsx"}):
         with pytest.raises(ValueError):
             validate({"a": invalid}, [panel], False)

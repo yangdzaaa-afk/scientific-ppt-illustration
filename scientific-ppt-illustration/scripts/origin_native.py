@@ -449,7 +449,9 @@ def create(op, path, item, opts, preset, *, parsed=None):
     # Record and verify what Origin can actually store after an OPJU round trip.
     from origin_publication import METRICS, stored_points
 
-    appearance.update(stored_points({k: v for k, v in appearance.items() if k in METRICS}))
+    requested = {k: v for k, v in appearance.items() if k in METRICS}
+    storage = {}
+    appearance.update(stored_points(requested, receipt=storage))
     if not item.get("template"):
         item["tick_weights"] = {k:appearance[k] for k in ("major_tick_pt","minor_tick_pt") if k in appearance}
     if dedicated:
@@ -494,6 +496,11 @@ def create(op, path, item, opts, preset, *, parsed=None):
         for k in ("tick_pt", "title_pt", "colorbar_pt", "axis_pt", "line_pt")
         if k in appearance and (k != "colorbar_pt" or kind == "contour")
     }
+    if not item.get("template") and not item.get("drawing") and item.get("xy_plots"):
+        receipt = {k: storage[k] for k, v in item["source_points"].items()
+                   if k in storage and (v != requested[k] or k in item.get("_author_style", {}))}
+        if receipt:
+            item["point_storage"] = receipt
     if kind == "stacked_combo":
         from origin_combo import style
 
@@ -732,6 +739,15 @@ def plot_roles(item):
 
 def verify_points(op, graph, item):
     expected = item["source_points"]
+    if line := item.get("point_storage", {}).get("line_pt"):
+        plots = graph[0].plot_list()
+        indices = [row["index"] for row in item["xy_plots"] if row["kind"] in ("line", "line_symbol")]
+        if indices:
+            widths = [plots[i].get_float("line.width") for i in indices]
+            if any(not math.isclose(v, expected["line_pt"], abs_tol=.01) for v in widths):
+                raise ValueError(f"Origin line width mismatch: requested {line['requested_pt']} pt, "
+                                 f"write {expected['line_pt']} pt, reopened {widths} pt")
+            line["reopened_pt"] = widths
     if "curve_styles" in item or "symbol_pt" in expected:
         from origin_series import apply_series
 

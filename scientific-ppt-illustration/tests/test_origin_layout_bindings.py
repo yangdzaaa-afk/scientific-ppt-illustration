@@ -28,6 +28,8 @@ class Host:
         self.variables = {}
         self.imports = 0
         self.damage = None
+        self.native_names = iter(())
+        self.native_tags = iter(())
 
     def new(self):
         self.project = {"objects": {}, "pages": {}, "size": [1000, 800]}
@@ -79,7 +81,9 @@ class Host:
         name, field = key.split(".")
         if name == "page":
             return dict(zip(["unit", "width", "height"], [1, *self.project["size"]]))[field]
-        return self.project["objects"].get(name, {}).get(field, float("nan"))
+        # LabTalk can read labels, not native linked graph pictures.
+        obj = self.project["objects"].get(name, {})
+        return float("nan") if "graph" in obj else obj.get(field, float("nan"))
 
     def lt_exec(self, command):
         objects = self.project["objects"]
@@ -96,24 +100,53 @@ class Host:
             self.variables["%H"] = "FigurePage"
         elif "label -s" in command:
             name, text = re.search(r'-n (\w+) "(\w+)"', command).groups()
-            objects[name] = dict(text=text, **{k: float(v) for k, v in
-                                             re.findall(r"\.(\w+)=([\d.]+)", command)})
+            objects[next(self.native_tags, name)] = dict(text=text)
+        elif ".fsize=" in command:
+            name = command.partition(".")[0]
+            objects[name].update({k: float(v) for k, v in re.findall(r"\.(\w+)=([\d.]+)", command)})
+        elif "spi_layout_names(" in command:
+            self.variables["spiLayoutNames"] = "|" + "".join(
+                v.get("physical", k) + "|" for k, v in reversed(list(objects.items()))
+            )
+            self.rc = 1
         elif "spiTag$" in command:
-            self.variables["spiTag"] = objects[re.search(r"=(\w+).text", command)[1]]["text"]
+            key = re.search(r"=(\w+)\.text", command)[1]
+            self.variables["spiTag"] = objects.get(key, {}).get("text", "")
+        elif "spi_layout_probe(" in command:
+            obj, graph = re.search(r'spi_layout_probe\("(\w*)","(\w+)"\)', command).groups()
+            matches = [v.get("physical", k) for k, v in objects.items() if v.get("graph") == graph]
+            if len(matches) != 1:
+                self.rc = -3
+            else:
+                self.variables["spiLayoutObject"] = matches[0]
+                self.rc = 1 if not obj or matches[0] == obj else -4
+        elif "spi_layout_edit(" in command:
+            obj, graph = re.search(r'spi_layout_edit\("(\w+)","(\w+)",1,0,0\)', command).groups()
+            key, = [k for k, v in objects.items()
+                    if v.get("physical", k) == obj and v.get("graph") == graph]
+            objects.pop(key)
+            self.rc = 1
         elif "spiRC=" in command:
-            if "label -r" in command:
-                objects.pop(command.split(";")[0].split()[-1])
             fn, graph, name, coords = re.search(
                 r'spi_(insert|verify)\("FigurePage","(\w+)","(\w*)",([\d,-]+)\)', command
             ).groups()
             rect = dict(zip(("left", "top", "width", "height"), map(int, coords.split(","))))
             if fn == "insert":
                 assert graph in self.project["pages"] and name not in objects
-                objects[name] = dict(graph=graph, **rect)
+                physical = next(self.native_names, name)
+                key = physical if physical not in objects else name
+                objects[key] = dict(graph=graph, **rect)
+                if key != physical:
+                    objects[key]["physical"] = physical
                 self.rc = 1
             else:
                 found = [o for o in objects.values() if o.get("graph") == graph]
-                self.rc = -1 if not found else int(found[0] == dict(graph=graph, **rect))
+                if not found:
+                    self.rc = -1
+                elif rect["width"] < 0:
+                    self.rc = found[0][list(rect)[-rect["width"] - 1]]
+                else:
+                    self.rc = int(all(found[0][k] == v for k, v in rect.items()))
         else:
             raise AssertionError(command)
 
@@ -242,7 +275,7 @@ def test_implicit_short_name_cannot_silently_retarget_after_title_swap(run, tmp_
 
 def test_added_unrequested_graph_is_detected_on_reopen(run):
     execute, host = run
-    host.damage = lambda objects: objects.update(extra={"graph": "Unused"})
+    host.damage = lambda objects: objects.update(extra={"graph": "Unused", "left": 123})
     with pytest.raises(ValueError, match="Unexpected graph"):
         execute(fresh())
 
@@ -291,7 +324,11 @@ def test_real_native_layout_reopen_after_manual_move(tmp_path, monkeypatch):
         assert op.open(str(output))
         bindings.activate(op)
         obj, tag = bindings.objects(prior, "b")
-        op.lt_exec(f"{obj}.width=2400;{obj}.left=250;{tag}.left=212;{tag}.fsize=14;")
+        graph = prior["slots"]["b"]["target"]
+        op.lt_exec(f'spiRC=0;spiRC=spi_layout_edit("{obj}","{graph}",0,250,2400);')
+        assert op.lt_float("spiRC") == 1
+        op.lt_exec(f"{tag}.left=212;{tag}.fsize=14;")
+        assert bindings._native_slot(op, obj, graph, tag, "manual move")[0][::2] == [250, 2400]
         assert op.save(str(output))
         op.new()
         before = output.read_bytes()
@@ -304,3 +341,115 @@ def test_real_native_layout_reopen_after_manual_move(tmp_path, monkeypatch):
         assert record["slots"]["b"]["rect"][::2] == pytest.approx([250, 2400], abs=2)
         assert record["slots"]["b"]["tag"][::2] == pytest.approx([212, 14], abs=.1)
         assert source.read_bytes() == original and output.read_bytes() == before
+
+def test_graph_slot_identity_is_not_replaced_by_matching_geometry(run):
+    execute, host = run
+
+    def damage(objects):
+        obj = next(k for k, v in objects.items() if v.get("graph") == "G1")
+        objects["Renamed"] = objects.pop(obj)
+
+    host.damage = damage
+    with pytest.raises(ValueError, match=r"missing named object; reopen: .*Renamed"):
+        execute(fresh())
+    assert not host.project["objects"]
+
+
+def test_duplicate_graph_link_rejected_before_mutation(run, tmp_path):
+    execute, _ = run
+    output, record = execute(fresh())
+    original = read(output)
+    original["objects"]["extra"] = original["objects"][record["slots"]["b"]["object"]].copy()
+    write(output, original)
+    with pytest.raises(ValueError, match="duplicate link; read author edits"):
+        execute({"layout_from": output.name, "panels": fresh()["panels"]}, "failed.opju")
+    assert read(output) == original
+    assert not (tmp_path / "failed.opju").exists()
+
+
+def test_cleanup_does_not_mask_first_error(run, monkeypatch):
+    import origin_projects
+
+    execute, host = run
+    host.damage = lambda objects: objects.clear()
+    cleanup = origin_projects.TemporaryDirectory.cleanup
+
+    def locked(folder):
+        cleanup(folder)
+        raise PermissionError("WinError 32 (simulated)")
+
+    monkeypatch.setattr(origin_projects.TemporaryDirectory, "cleanup", locked)
+    with pytest.raises(ValueError, match="reopen") as failure:
+        execute(fresh())
+    assert not host.project["objects"]
+    if hasattr(failure.value, "add_note"):
+        assert "WinError 32" in str(failure.value.__notes__)
+
+def test_bad_native_read_never_falls_back_to_labtalk_or_record(run, monkeypatch):
+    execute, host = run
+    original = host.lt_exec
+
+    def bad(command):
+        original(command)
+        if "spi_verify(" in command and ",-3,0)" in command:
+            host.rc = float("nan")
+
+    monkeypatch.setattr(host, "lt_exec", bad)
+    with pytest.raises(ValueError, match="Invalid native Rect=.*creation before save"):
+        execute(fresh())
+
+
+@pytest.mark.parametrize("code,reason", [(1, "file not found"), (2, "compile or link failed")])
+def test_layout_reports_origin_compiler_status(run, monkeypatch, code, reason):
+    execute, host = run
+    original = host.lt_float
+
+    def compile_status(expr):
+        if expr.startswith("run.LoadOC") and host.variables["spiFile"].endswith("origin_layout_probe.c"):
+            return code
+        return original(expr)
+
+    monkeypatch.setattr(host, "lt_float", compile_status)
+    with pytest.raises(ValueError, match=f"origin_layout_probe.c: LoadOC={code}, {reason}"):
+        execute(fresh())
+
+@pytest.mark.parametrize("names", [("Object17", "Object2"), ("Shared", "Shared")])
+def test_learn_real_names_by_link_only_at_insertion_and_recheck(run, names):
+    execute, host = run
+    host.native_names = iter([*names, "Other9", "Other3"])
+    host.native_tags = iter(["NativeZ", "NativeA"])
+    output, prior = execute(fresh())
+    assert bindings.objects(prior, "b") == (names[0], "NativeZ")
+    assert bindings.objects(prior, "c") == (names[1], "NativeA")
+    project = read(output)
+    graph = next(v for v in project["objects"].values() if v.get("graph") == "G1")
+    graph.update(left=109, top=213, width=2510, height=1040)
+    project["objects"]["NativeZ"].update(left=95, top=143, text="B2")
+    write(output, project)
+    new, record = execute({"layout_from": output.name, "panels": [
+        {"source": "raw.opju", "graph": "Nyquist"},
+        {"source": "raw.opju", "graph": "LSV"},
+    ]}, "actual.opju")
+    assert bindings.objects(record, "b") == ("Other3", "NativeZ")
+    assert bindings.objects(record, "c") == ("Other9", "NativeA")
+    assert record["slots"]["b"]["rect"] == [109, 213, 2510, 1040]
+    assert record["slots"]["b"]["label"] == "B2"
+    assert read(new)["objects"]["NativeZ"] == project["objects"]["NativeZ"]
+
+
+def test_colliding_label_name_fails_even_if_text_matches(run):
+    execute, host = run
+    def collide(objects):
+        name = next(k for k, o in objects.items() if "text" in o)
+        objects[name.lower()] = objects[name].copy()
+    host.native_tags = iter(["NativeZ", "NativeA"])
+    host.damage = collide
+    with pytest.raises(ValueError, match="ambiguous native label"):
+        execute(fresh())
+
+
+def test_never_interpolate_untrusted_native_object_names(run):
+    execute, host = run
+    host.native_names = iter(["Unsafe;Command"])
+    with pytest.raises(ValueError, match="Unsupported native"):
+        execute(fresh())

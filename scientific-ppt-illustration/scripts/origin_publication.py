@@ -328,7 +328,7 @@ def source_points(goals, source_height_mm, frame_height_mm, layer_factor):
     return {k: round(v * scale, 3) for k, v in goals.items()}
 
 
-def stored_points(values):
+def stored_points(values, *, receipt=None):
     """Representable Origin font sizes (half points) and pen weights (tenths)."""
     result = {}
     for k, v in values.items():
@@ -336,6 +336,8 @@ def stored_points(values):
         result[k] = math.floor(v * steps + 0.5) / steps
         if result[k] <= 0:
             raise ValueError(f"{k} below Origin resolution at this scale")
+        if receipt is not None:
+            receipt[k] = dict(requested_pt=v, write_pt=result[k], step_pt=1 / steps)
     return result
 
 
@@ -357,7 +359,14 @@ def apply(op, graph, item, height, *, adjust=False):
         op.lt_exec(f"layer.unit={old};")
     if adjust:
         mm = item["layer_mm"][1]
-    style = stored_points(source_points(goals, mm, height, factor))
+    # Publication targets are on the printed page. Preserve the actual source
+    # command separately: it may be rescaled again during panel fitting.
+    source = source_points(goals, mm, height, factor)
+    receipt = item.get("point_storage")
+    style = stored_points(source, receipt=receipt)
+    if receipt is not None:
+        for k in source:
+            receipt[k]["print_target_pt"] = goals[k]
     style_graph(op, graph, style)
     if "symbol_pt" in style:
         from origin_series import apply_series

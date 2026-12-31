@@ -11,10 +11,11 @@
 python scripts/scientific_ppt.py --brief --request "从同一份 OPJU 里取 LSV 和 Nyquist，替换 Figure 3 的 b、c，其他不动，另存一份可编辑的 PPT。" --source original.pptx --source data.opju
 ```
 
-- 分别绑定唯一图页短名或长名和选择窗格中的 `Figure 3b`、`Figure 3c`。若幻灯片名或独立标题为 `Figure 3`，也可用 `b`、`c`。不按前后顺序、近邻字母或幻灯片序号猜。未授权时只能核对 PPT 侧，工程图名待验。只处理独占且未裁剪变换的原生 OLE 整幅图，单图层常规 XY，宽高比须匹配；保留外部编号和框位，在临时副本匹配实际字号。重新提取内嵌工程，核对图名、原始 XY、误差列及字号；额外图页、未选数值列、无法匹配的文字角色或缩放则停。仍需实机双击试改、回写、复开和视觉复核。
+- 分别绑定唯一图页短名或长名和选择窗格中的 `Figure 3b`、`Figure 3c`。若幻灯片名或独立标题为 `Figure 3`，也可用 `b`、`c`。不按前后顺序、近邻字母或幻灯片序号猜。未授权时只能核对 PPT 侧，工程图名待验。只处理独占且未裁剪变换的原生 OLE 整幅图，单图层常规 XY，宽高比须匹配；保留外部编号和框位，在临时副本匹配实际字号。重新提取内嵌工程，核对图名、原始 XY、误差列及字号；额外图页、未选数值列、无法匹配的文字角色或缩放则停。导出后逐框复核新图及其余对象。私有 PowerPoint 启动前仅预检剪贴板格式；发现不能无损备份的格式即停，只报格式编号。
 - 原生组图用同一入口 `--request "按布局方案生成 Origin LayoutPage"`，附布局 JSON 和所列工程，授权后以新 OPJU 输出。由 Agent 根据已确认的板位准备方案，例如 `{"page_mm":[180,90],"panels":[{"source":"data.opju","graph":"LSV","panel_id":"b","label":"b"},{"source":"data.opju","graph":"Nyquist","panel_id":"c","label":"c"}]}`。手调后复用：`{"layout_from":"edited.opju","panels":[{"source":"data.opju","graph":"LSV","panel_id":"b"}]}`，另附已编辑工程及原配的 `edited.opju.layout.json`；只更新所指槽位，读回手调位置和编号。**布局链接只指向选中图，但 OPJU 可携带整个原始工程及旧版本，外发前审查。**
 - `--request "帮我看看这个表的标准差配对对不对" --source data.xlsx --execute` 只读返回表名、行列、单位和误差类型。普通 XY 工作簿如 `Time (s) / A mean (V) / A SD (V)` 按样品身份和单位配对，不依赖相邻列。显式面板可用 `auto_yerr:true`，已明确的 `curves[].yerr` 优先；关闭用 `auto_yerr:false`。只认同单位非负对称幅值，CI 须先核实为半宽。多 Y 未给公共轴标题时再核实，百分比和上下界不猜。
 - `--request "按这两份参考图提取一下 Origin 样式" --source a.json --source b.json --execute --output author.json` 使用已提取的 origin-style-1；也可传单图工程并在授权后加 `--allow-host`。颜色需 `extract-style --include-colors`。各字段取过半一致值，冲突留空。需要旧预设补缺时用 `python scripts/origin_author_style.py a.json b.json --preset prior.json --output author.json`。构建配置用 `"style_source":"author.json"`，只为新建非模板 XY 图补缺，不让旧图坐标范围覆盖新数据。原生联动图例用 `"legend":"auto"`，可配 `"legend_policy":{"columns":"auto","corner":"top-right"}`，按实际导出图检查曲线、符号和误差棒遮挡。
+- 作者样式中的 `profile` 保留原始目标。按本项目已有的源字号 0.5 pt、线宽和轴粗 0.1 pt 刻度，`planned_point_storage` 预告写入值（如 1.75 → 1.8 pt），不是宿主读回。普通 XY 图的 `build` 单工程回执、组图 `index.json` 或批量工程记录中的 `point_storage` 分列目标、写入值与刻度；`line_pt.reopened_pt` 只列重开的实际折线，不用误差棒或纯散点作证。印刷目标另记 `print_target_pt`，不等于图内字号。
 - 已登记系列换数继续用 [paper_series 的 origin_data](paper-series.md)。只改已确认的可写实测列；保护、公式、链接、分析派生或共享依赖不明时停止。复核回执里的 protection 和 visibility：before/after/newly_outside 分开列出坐标范围外的点和对称误差端点，行号从 1 起算。intentional_zoom 表示已验证的放大层，不自动改轴或删点。
 
 **CHI LSV 文本导出**：可直接提供单个 UTF-8 TXT/CSV，须有 CHI 型号、Linear Sweep Voltammetry 和一个逗号或制表符分列的带单位表。按导出行序画 Potential–Current，标准表保留可选 Charge/C，不从扫描设置重建坐标、电荷或参比。原始 BIN、同名配对、抽点前的原始序列和未证明的实测/设定属性不在该入口范围；需要核源时用原厂 Convert to Text 并记录源/导出哈希。
@@ -391,7 +392,7 @@ XANES 输入支持标明 eV 或 keV 的能量轴；分析和放大窗统一使�
 ### 可选图注事实交接（不要求安装其他技能）
 
 仅在要交接图注核对时，给 `python scripts/origin_figures.py build plan.json new_folder` 的计划顶层加入
-`"caption_facts":{"a":{"sample":"Cu1","unit":"mA cm⁻²","error_type":"SD","error_source":"replicates","n":3,"version":"v2"}}`。
-键为实际面板 id，值只能用已获准公开且有依据的简短标签；不填私有代号、路径或个人信息。六个字段均可省略，空映射也可。不得把点数、技术重复、曲线或列数填入 n。误差统计量限 SD、SEM、SE、CI、ERR（泛指，不能证明统计类型）。参比作为单位的一部分保留，不能擅换为 RHE。
+`"caption_facts":{"a":{"figure_id":"3","sample":"Cu1","unit":"mA cm⁻²","error_type":"SD","error_source":"replicates","n":3,"version":"v2"}}`。
+键为实际面板 id，值只能用已获准公开且有依据的简短标签；不填私有代号、路径或个人信息。字段均可省略。仅在原稿图号明确时按面板声明 figure_id（如 3 或 "S3"，面板字母由 id 单独提供），不从幻灯片页码推断。未声明则不输出此字段，空映射也可。不得把点数、技术重复、曲线或列数填入 n。误差统计量限 SD、SEM、SE、CI、ERR（泛指，不能证明统计类型）。参比作为单位的一部分保留，不能擅换为 RHE。
 
-只在多面板或单面板 PPT 目录构建时启用。新文件 `panel-facts.json` 使用 `panel-facts/1`，以最终页号和 id 定位，deck_sha256 绑定本次 PPT；未提供的事实为 null。declared 标明人工声明字段。已配对的误差列仅交接从零开始的 y、yerr 列号、统计类型与单位，不复制表头、工作表名、源路径或数据。配对信息一致时可填入统计类型和单位；不同系列须逐条复核，不可把某条曲线的统计类型当成整图结论。project_reopened 为 true 只说明发布时成功重开 Origin 项目，不代表 OLE 激活或回写；无证据留空。分享前复核字段及对应版本，只交付所需文件，不把 request/index 当成精简事实。此步骤不写图注，不审定科学事实。
+只在多面板或单面板 PPT 目录构建时启用。新文件 `panel-facts.json` 使用 `panel-facts/1`，以最终页号和 id 定位，deck_sha256 绑定本次 PPT；未提供的事实为 null。declared 标明人工声明字段。已配对的误差列仅交接从零开始的 y、yerr 列号、统计类型与单位，不复制表头、工作表名、源路径或数据。配对信息一致时可填入统计类型和单位；不同系列须逐条复核，不可把某条曲线的统计类型当成整图结论。project_reopened 为 true 表示发布时成功重开 Origin 项目；无证据留空。分享前复核字段及对应版本，只交付所需文件，不把 request/index 当成精简事实。此步骤不写图注，不审定科学事实。

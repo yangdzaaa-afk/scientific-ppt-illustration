@@ -460,36 +460,82 @@ def open_clipboard(cb):
             time.sleep(0.04 * (i + 1))
 
 
+_COPY_FORMATS = ("HTML Format", "Rich Text Format", "PNG")
+
+
+def _clipboard_formats(cb):
+    """Inspect types only, while the clipboard is open. No delayed rendering."""
+    fmt = 0
+    extra = []
+    while (fmt := cb.EnumClipboardFormats(fmt)):
+        if fmt in (cb.CF_UNICODETEXT, cb.CF_DIB):
+            continue
+        if fmt in (1, 7, 16) and cb.IsClipboardFormatAvailable(cb.CF_UNICODETEXT):
+            continue
+        if fmt >= 49152:
+            try:
+                name = cb.GetClipboardFormatName(fmt) or ""
+            except cb.error:
+                name = ""
+            if name in _COPY_FORMATS:
+                continue
+            if name.startswith("Chromium "):
+                extra.append(fmt)
+                continue
+        # A custom format's name is application-controlled. Report only its ID.
+        raise RuntimeError(f"Cannot preserve this clipboard format for an Origin transfer (format ID {fmt})")
+    return extra
+
+
+def clipboard_preflight():
+    """Fail before acquiring PowerPoint. This never reads bytes or changes ownership."""
+    import win32clipboard as cb
+
+    open_clipboard(cb)
+    try:
+        _clipboard_formats(cb)
+    finally:
+        cb.CloseClipboard()
+
+
 def clipboard_snapshot(*, strict=False):
     # Eagerly copy common by-value formats. An IDataObject proxy can point back
     # to the current clipboard and recurse on OleFlushClipboard.
     import win32clipboard as cb
 
     formats = [cb.CF_UNICODETEXT, cb.CF_DIB] + [
-        cb.RegisterClipboardFormat(n)
-        for n in ("HTML Format", "Rich Text Format", "PNG")
+        cb.RegisterClipboardFormat(n) for n in _COPY_FORMATS
     ]
     open_clipboard(cb)
     try:
-        snapshot = {
-            fmt: cb.GetClipboardData(fmt)
-            for fmt in formats
-            if cb.IsClipboardFormatAvailable(fmt)
-        }
-        if strict:
-            fmt = 0
-            while (fmt := cb.EnumClipboardFormats(fmt)):
-                if fmt in snapshot or (fmt in (1, 7, 16) and cb.CF_UNICODETEXT in snapshot):
-                    continue
-                if fmt < 49152 or not cb.GetClipboardFormatName(fmt).startswith("Chromium "):
-                    raise RuntimeError("Cannot preserve this clipboard format for an Origin transfer")
+        # Never rely on an earlier preflight: the owner or formats can change.
+        extra = _clipboard_formats(cb) if strict else []
+        snapshot = {}
+        for fmt in formats + extra:
+            if fmt not in extra and not cb.IsClipboardFormatAvailable(fmt):
+                continue
+            try:
                 data = cb.GetClipboardData(fmt)
-                if not isinstance(data, bytes):
-                    raise RuntimeError("Cannot preserve a clipboard handle")
-                snapshot[fmt] = data
+            except cb.error:
+                raise RuntimeError(f"Cannot back up clipboard format ID {fmt}") from None
+            if strict and not isinstance(data, str if fmt == cb.CF_UNICODETEXT else bytes):
+                raise RuntimeError(f"Cannot preserve a clipboard handle (format ID {fmt})")
+            snapshot[fmt] = data
         return snapshot
     finally:
         cb.CloseClipboard()
+
+
+def _release_paste_frames(error):
+    # COM helpers in an unwound stack can still own slides/documents, even
+    # after the caller has dropped its application proxy. Keep stack locations.
+    import traceback
+
+    seen = set()
+    while error is not None and id(error) not in seen:
+        seen.add(id(error))
+        traceback.clear_frames(error.__traceback__)
+        error = error.__cause__ or error.__context__
 
 
 def restore(snapshot, sequence):
@@ -516,6 +562,9 @@ def restore(snapshot, sequence):
 
 
 def publish(op, folder, sheets):
+    if any(s["options"].get("strict_clipboard") for s in sheets):
+        clipboard_preflight()
+
     # On Windows, quitting PowerPoint after several OLE pastes can tear down
     # the calling COM apartment, disconnecting the still-owned Origin server.
     # Keep ownership, PID checks and Quit together on a separate STA.
@@ -530,8 +579,10 @@ def publish(op, folder, sheets):
     def host():
         try:
             with powerpoint_session() as app:
-                ready.set_result(pythoncom.CoMarshalInterThreadInterfaceInStream(
-                    pythoncom.IID_IDispatch, app._oleobj_))
+                # Pop the one-use stream on the receiving thread. The Future
+                # must not keep a marshalled COM reference until after PID wait.
+                ready.set_result([pythoncom.CoMarshalInterThreadInterfaceInStream(
+                    pythoncom.IID_IDispatch, app._oleobj_)])
                 done.wait()
         except BaseException as exc:
             if not ready.done():
@@ -540,15 +591,25 @@ def publish(op, folder, sheets):
 
     with ThreadPoolExecutor(max_workers=1) as pool:
         task = pool.submit(host)
-        app = None
+        app = failure = None
         try:
             app = Dispatch(pythoncom.CoGetInterfaceAndReleaseStream(
-                ready.result(), pythoncom.IID_IDispatch))
+                ready.result().pop(), pythoncom.IID_IDispatch))
             return _publish_with_app(op, folder, sheets, app)
+        except BaseException as error:
+            failure = error
+            _release_paste_frames(error)
+            raise
         finally:
             app = None
             done.set()
-            task.result()
+            try:
+                task.result()
+            except BaseException as cleanup:
+                if failure is None:
+                    raise
+                if failure is not cleanup and hasattr(failure, "add_note"):
+                    failure.add_note(f"Private PowerPoint cleanup also failed: {cleanup}")
 
 
 def _publish_with_app(op, folder, sheets, app):
@@ -558,18 +619,17 @@ def _publish_with_app(op, folder, sheets, app):
     pages = [p["options"]["page"] for p in sheets]
     if any(p != pages[0] for p in pages):
         raise ValueError("PowerPoint needs a common page size. Build separate decks.")
-    doc = app.Presentations.Add(False)
     path = folder / "figures.pptx"
     seq = ctypes.windll.user32.GetClipboardSequenceNumber
     original = seq()
     state = [original]
-    clip = {}
+    clip = (clipboard_snapshot(strict=True) if any(s["options"].get("strict_clipboard") for s in sheets)
+            else clipboard_snapshot())
     source_fingerprints = {}
     stage = stage_slide = source_shape = slide = shape = tag = tf = None
     source_names = {}
+    doc = app.Presentations.Add(False)
     try:
-        clip = (clipboard_snapshot(strict=True) if any(s["options"].get("strict_clipboard") for s in sheets)
-                else clipboard_snapshot())
         doc.PageSetup.SlideWidth, doc.PageSetup.SlideHeight = [x * PT for x in pages[0]]
         for i, sheet in enumerate(sheets, 1):
             slide = doc.Slides.Add(i, 12)
@@ -859,6 +919,7 @@ def _request(config, purpose=None):
     for sheet in cfg["figures"]:
         for panel in sheet["panels"]:
             panel.pop("_author_style", None)
+            panel.pop("point_storage", None)
     if "learn_from" in cfg:
         from paper_scope import apply, learn
 
@@ -1119,6 +1180,8 @@ def build(config, folder, purpose=None, *, group_panel=None, preserve_group_shee
                         data = project.read_bytes()
                         with folder.open("xb") as output:
                             output.write(data)
+                    if item.get("point_storage"):
+                        return {"point_storage": item["point_storage"]}
                     return
                 if "native" in item:
                     from figure_panels import slide_size
@@ -2086,7 +2149,9 @@ def main():
     elif a.action == "compare":
         print(json.dumps(compare(a.before, a.after, preserve=a.preserve, edited=a.edited), ensure_ascii=False, indent=2))
     elif a.action == "build":
-        build(a.config, a.folder, a.purpose)
+        result = build(a.config, a.folder, a.purpose)
+        if result:
+            print(json.dumps(result, allow_nan=False))
     elif a.action == "recover":
         recover(a.folder, a.output)
     elif a.action == "inspect":
