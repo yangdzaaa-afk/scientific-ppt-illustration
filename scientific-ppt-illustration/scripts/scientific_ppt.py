@@ -2735,7 +2735,7 @@ def _brief_result(state):
                if isinstance(report,dict) and report.get("mode")=="native_publication_grid" else report)
         if isinstance(report, dict) and len(json.dumps(sized, ensure_ascii=False)) > 1600:
             summary = {k: report[k] for k in (
-                "slides", "molecules", "backend", "visual_validation", "editability", "review_required", "scene_review", "structure_review"
+                "slides", "molecules", "backend", "visual_validation", "editability", "review_required", "scene_review", "structure_review", "view_review"
             ) if k in report}
             if (state["metadata"]["route"]=="localized_style_edit" and len(report.get("changes",[]))>=2
                     and all(c.get("fields")==["fill_rgb"] for c in report["changes"])):

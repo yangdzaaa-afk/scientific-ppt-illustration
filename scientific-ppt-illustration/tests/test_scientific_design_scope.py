@@ -115,7 +115,7 @@ def test_only_added_explanation_in_a_mixed_request(tmp_path, capsys):
 
 
 @pytest.mark.parametrize("q", ["用 SMILES: CCO 画一张分子结构图。", "用 ChemDraw 画给定结构，嵌进 PPT，不改结构身份。",
-                                "用 ChemDraw 画给定分子结构示意图。", "按原始数据画一张公式换算示意图。",
+                                "用 ChemDraw 画给定分子结构示意图。", "用 ChemDraw 画这个分子的结构图", "按原始数据画一张公式换算示意图。",
                                 "按计时电流表计算观测区间的有符号电荷积分", "把第 1 页标题的字号改为 18 磅。"])
 def test_bound_facts_do_not_trigger_research(capsys, q):
     assert "figure_review" not in brief(capsys, q)
@@ -256,3 +256,57 @@ def test_changed_molecule_has_a_scoped_advisory_not_a_data_edit():
     assert result["structure_review"][0]["same_structure_on_slide"] == ["1/b"]
     assert not identity_review(changed, changed, ["1/a"])
     assert changed["1/a"]["smiles"] == "CCN" and original["1/a"]["smiles"] == "CCO"
+
+
+@pytest.mark.parametrize("prompt", [
+    "画一台封闭减速器，从上方斜看外观。", "画一张全反射光路图",
+    "做一个细胞核的剖面图", "画一组太阳能电池的分层爆炸图",
+    "画一个微流控芯片，俯视图", "Draw a cross section of an insulated flask."
+])
+def test_new_drawing_without_schematic_keyword(capsys, prompt):
+    result = brief(capsys, prompt)
+    assert result["route"] == "scene_compile"
+    assert result["figure_review"]["scope"] == ["new_schematic"]
+    assert not any("PNG" in k for k in result["required_inputs"])
+
+
+def test_material_visibility_does_not_move_a_bound_feature(tmp_path, capsys):
+    from view_review import review_saved_view
+    from spatial_geometry import Camera
+    # A transparent cover is a valid expression. The location stays invariant.
+    src = tmp_path / "scene.json"
+    camera = dict(projection="perspective", focal_distance=100, near=1, scale=2,
+                  origin=[180,100], azimuth=0, elevation=0)
+    spec = dict(feature="detail", surface="inner", cover="casing", mode="translucent",
+                locator="design section A", camera=camera, point=[60,0,-20])
+    x, y, _ = Camera(**camera).project(spec["point"])
+    assert x == 280 and y == 100
+    detail = dict(id="detail", type="ellipse", geometry=dict(x=x-6,y=y-6,width=12,height=12),
+                  metadata={"physical_surface":"inner"}, style=dict(fill="876523"))
+    face = dict(id="casing",type="path",geometry=dict(commands=[
+        ["M",60,20],["L",340,20],["L",330,168],["L",90,180],["Z"]]),
+                style=dict(fill=["129ABD",35]))
+    basis = [spec]
+    def run(n, objects):
+        src.write_text(json.dumps(dict(schema_version=1,page=dict(width=400,height=200),
+            metadata=dict(view_basis=basis),objects=objects)))
+        dst = tmp_path / f"out{n}.pptx"
+        result = brief(capsys, "将场景 JSON 编译为原生 PPTX", src, out=dst)
+        check = result["result"]["metadata"]["report"]["view_review"]
+        assert check == review_saved_view(dst,basis) and not result["deliverable_ready"]
+        return check["findings"][0]["risks"] if check["count"] else []
+    assert run(1,[detail,face]) == []
+    assert "feature_in_front_of_cover" in run(2,[face,detail])
+    detail["metadata"]["physical_surface"] = "outer"
+    assert run(3,[detail,face]) == ["surface_conflict"]
+    detail["metadata"]["physical_surface"] = "inner"
+    face["style"]["fill"] = "129ABD"
+    assert run(4,[detail,face]) == ["cover_opacity_mismatch"]
+    spec["mode"] = "opaque"
+    assert not run(5,[detail,face])
+    pres = Presentation(tmp_path/"out5.pptx")
+    pres.slides[0].shapes[0].left = 0
+    pres.save(tmp_path/"moved.pptx")
+    assert review_saved_view(tmp_path/"moved.pptx",basis)["findings"][0]["risks"] == ["lost_overlap"]
+    spec["point"][2] = 99
+    assert run(6,[detail,face]) == ["point_clipped"]

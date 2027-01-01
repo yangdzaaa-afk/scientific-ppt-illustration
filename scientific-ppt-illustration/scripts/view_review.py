@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: MIT
+"""Advisory readback of evidence-bound overlap points, not a general 3D solver."""
+from math import isfinite, hypot
+from zipfile import ZipFile
+
+from lxml import etree
+
+from edit_native import N, _shapes, _simple_stop_opacity
+from pptx_primitives import U
+
+
+def _sample(spec):
+    def coords(p, n):
+        if not isinstance(p, list) or len(p) != n or not all(
+                type(x) in (int, float) and isfinite(x) for x in p):
+            raise ValueError("Expected finite view coordinates")
+        return p
+    if "at" in spec:
+        if "camera" in spec or "point" in spec:
+            raise ValueError("Do not mix page and model coordinates")
+        return coords(spec["at"], 2)
+    from spatial_geometry import Camera
+    if not isinstance(spec.get("camera"), dict):
+        raise ValueError("Supply page coordinates or a camera and model point")
+    try:
+        p = Camera(**spec["camera"]).project(coords(spec.get("point"), 3))
+    except TypeError as exc:
+        raise ValueError("Invalid view camera") from exc
+    return p[:2] if p else None
+
+
+def _inside(entry, at):
+    """Only untransformed flat native shapes. Do not accept a bounding box as a mask."""
+    _, row, shape = entry
+    xf = shape.find("p:spPr/a:xfrm", N)
+    if (xf is None or row["parent_path"] or row["type"] != "sp" or
+            any(xf.get(k, "0") not in ("0", "false") for k in ("rot", "flipH", "flipV"))
+            or not row["bounds_emu"] or shape.find("p:spPr/a:scene3d", N) is not None):
+        return None
+    x, y, w, h = row["bounds_emu"]
+    if min(w, h) <= 0:
+        return None
+    u, v = (at[0]*U - x)/w, (at[1]*U - y)/h
+    if row.get("geometry") == "rect":
+        return 0 < u < 1 and 0 < v < 1
+    if row.get("geometry") == "ellipse":
+        return hypot(u - .5, v - .5) < .5
+    paths = shape.findall("p:spPr/a:custGeom/a:pathLst/a:path", N)
+    if len(paths) != 1:
+        return None
+    path = paths[0]
+    tags = [etree.QName(node).localname for node in path]
+    if (len(tags) < 4 or tags[0] != "moveTo" or tags[-1] != "close" or
+            set(tags[1:-1]) != {"lnTo"} or path.get("fill", "norm") != "norm"):
+        return None
+    # Winding of the actual saved straight-edged face at the sample.
+    px, py = u*int(path.get("w")), v*int(path.get("h"))
+    points = [(int(p.get("x")), int(p.get("y"))) for p in path.findall("*/a:pt", N)]
+    winding = 0
+    for (ax, ay), (bx, by) in zip(points, points[1:] + points[:1]):
+        cross = (bx-ax)*(py-ay) - (by-ay)*(px-ax)
+        if abs(cross) < 1e-6 and min(ax,bx) <= px <= max(ax,bx) and min(ay,by) <= py <= max(ay,by):
+            return None
+        if ay <= py < by and cross > 0:
+            winding += 1
+        if by <= py < ay and cross < 0:
+            winding -= 1
+    return winding != 0
+
+
+def _alpha(entry):
+    """All stops must agree on the visibility class. No guesses from a mean."""
+    _, row, shape = entry
+    fill = row["fill"]
+    if fill["type"] == "solidFill":
+        values = [_simple_stop_opacity(shape.find("p:spPr/a:solidFill", N))]
+    elif fill["type"] == "gradFill":
+        values = [s["opacity"] for s in fill["stops"]]
+    else:
+        return None
+    if not values or None in values:
+        return None
+    if min(values) == 100:
+        return "opaque"
+    if max(values) == 0:
+        return "invisible"
+    if min(values) > 0 and max(values) < 100:
+        return "translucent"
+    return None
+
+
+def review_saved_view(path, basis):
+    """Check one slide after save; keep conditions outside the drawing."""
+    if not isinstance(basis, list) or not 1 <= len(basis) <= 128:
+        raise ValueError("view_basis must contain 1..128 observations")
+    with ZipFile(path) as z:
+        page = etree.fromstring(z.read("ppt/slides/slide1.xml"))
+    by_id = {}
+    for i, (row, shape) in enumerate(_shapes(page)):
+        key = (row.get("metadata") or {}).get("scene_id")
+        if key:
+            if key in by_id:
+                raise ValueError("Ambiguous view identity")
+            by_id[key] = i, row, shape
+    issues = []
+    for s in basis:
+        if (not isinstance(s, dict) or not all(
+                isinstance(s.get(k), str) and s[k].strip() for k in ("feature","cover","surface","locator"))
+                or s.get("mode") not in ("opaque", "translucent") or s["cover"] == s["feature"]):
+            raise ValueError("Specify distinct feature, cover, physical surface, mode and evidence locator")
+        a, b = by_id.get(s["feature"]), by_id.get(s["cover"])
+        pt = _sample(s)
+        risk = []
+        if a is None or b is None:
+            risk.append("missing_saved_object")
+        elif pt is None:
+            risk.append("point_clipped")
+        else:
+            drawn = (a[1]["metadata"].get("metadata") or {}).get("physical_surface")
+            if drawn != s["surface"]:
+                risk.append("surface_conflict" if drawn else "unbound_surface")
+            hits = [_inside(e, pt) for e in (a,b)]
+            if None in hits:
+                risk.append("inspect_mask_in_render")
+            elif not all(hits):
+                risk.append("lost_overlap")
+            if a[0] >= b[0]:
+                risk.append("feature_in_front_of_cover")
+            if _alpha(b) != s["mode"]:
+                risk.append("cover_opacity_mismatch" if _alpha(b) else "inspect_cover_in_render")
+            if _alpha(a) not in ("opaque", "translucent"):
+                risk.append("inspect_feature_in_render")
+        if risk:
+            issues.append(dict(feature=s["feature"], cover=s["cover"], risks=risk))
+    return dict(sampled=len(basis), count=len(issues), findings=issues[:8],
+                scope="Saved pairs at designated points only. Inspect full rendering and physical basis separately.")

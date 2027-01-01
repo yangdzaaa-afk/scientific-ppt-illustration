@@ -140,6 +140,10 @@ def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, 
         if "relation_basis" in scene.get("metadata", {}):
             report["scene_review"] = review_saved_connections(candidate, scene["metadata"]["relation_basis"])
             report["review_required"] = True
+        if "view_basis" in scene.get("metadata", {}):
+            from view_review import review_saved_view
+            report["view_review"] = review_saved_view(candidate, scene["metadata"]["view_basis"])
+            report["review_required"] = True
         source_links=[]
         if authored_svg_source is not None:
             from svg_group_opacity import verify_saved
