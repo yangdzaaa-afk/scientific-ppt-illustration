@@ -3067,3 +3067,48 @@ def bound_journal_review_tail(parts, stages, routed):
     topics = r"图表|图号|表号|编号|题注|图注|表注|面板|交叉引用|引用|书签|(?:page)?ref|seq|域|格式|字体|单位|排版"
     terms = rf"{check}|{topics}|正文|主文|主稿|si|补充材料|补充信息|word|原生|文档|两份|一起|联合|一并|只读|缓存|目标|是否|一致|失效|完整|对应|有效|及|与|和|的|同|连同|、"
     return bool(re.search(topics,second) and re.fullmatch(rf"(?:{terms})+",second))
+
+
+def new_schematic(text):
+    """Only positive drawing intent. A quoted title or an existing diagram is not a commission."""
+    for clause in re.split(r"[，,；;。！!\n]", unquoted_text(text)):
+        words = actionable_text(clause)
+        if re.search(r"原样|还原|复刻|照着|临摹|重绘|重画|重建|复原|这[张幅]|原图|附图|已有|只改|只读|不要|无需|不必|禁止|不画|别画|翻译|解释这句", clause):
+            continue
+        if re.search(r"给定分子|分子结构|SMILES|化学结构式|结构式|原始数据|原始曲线|公式换算", words, re.I) and not re.search(
+                r"机理|机制|原理|mechanism", words, re.I):
+            continue
+        if re.search(r"(?:画|绘制|设计|制作|生成|加|补)(?:一?[张幅个页份])?.{0,100}(?:示意图|机理图|原理图|机制图)|"
+                     r"\b(?:draw|illustrate|create)\b.{0,100}(?:schematic|mechanism)", words, re.I):
+            return True
+    return False
+
+
+def figure_review(routed, request, sources=()):
+    """A scoped reminder for the agent; neither a source lookup nor permission to edit."""
+    route = routed["route"]
+    context = routed.get("source_context") or ""
+    triggers = routed.get("matched_triggers", ())
+    text = unquoted_text(request)
+    if context.startswith("saved_") or re.search(r"(?:只|仅)(?:改|调整|替换|修改|插入|检查)", text):
+        return None
+    if route in {"organic_mechanism", "chemdraw"} and not re.search(r"机理|机制|原理|mechanism", text, re.I):
+        return None
+    if {"declared_method_flow", "scientific_process_graph"}.intersection(triggers):
+        scope = "核对明示的步骤、方向、分支与条件，不自行增加步骤；仅新增原理解释需查证。"
+    elif new_schematic(request) and (sources or re.search(r"另[加画]|再[加画]|并[加画]", text)):
+        scope = ("按面板分开：仅对新增原理示意查证工作过程、条件与表达。"
+                 "数据和换算核对原值、单位与公式；给定分子核结构身份，不附加调研。")
+    elif route == "reference_figure_reconstruction" and (
+            any(Path(p).suffix.lower() in {".png", ".jpg", ".jpeg"} for p in sources)
+            or re.search(r"原图|参考图|复刻|还原|重建|重绘|redraw|reconstruct", text, re.I)):
+        scope = ("按面板辨认原图内容。示意部分核实原理，缺依据再查一手资料；"
+                 "普通还原仅纠正确证的表达错误并另告知。明确要求原样或仅改样式时保留原貌，疑点另报。")
+    elif (route == "experimental_device_scene" or (route == "native_scene" and not context)
+          or context == "new_schematic" or (not sources and new_schematic(request))):
+        scope = ("新绘示意先调研：核清对象、工作过程、成立条件，再选表达。"
+                 "先用已有可靠资料，缺依据查对应一手资料；模板不是依据。")
+    else:
+        return None
+    return {"status": "agent_review_pending", "before_drawing": scope,
+            "guide": "references/scientific-design.md#先核实再表达"}

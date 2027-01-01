@@ -96,6 +96,8 @@ links 中的 role 指定关系，meaning 可记录具体含义。箭头与放大
 
 例如 `{"points":["chip.outlet","tank.inlet"],"route":"hvh","radius":18,"width":3}` 先水平出管、在两端横坐标中点竖向转折，再水平进管。两点之间的 route 可用 hv、vh、hvh、vhv，h 表示水平，v 表示竖直。默认转弯半径 14 逻辑像素。省略 route 或设置 direct 时依次直连所有给定点，默认半径为 0，指定正 radius 可平滑中间折点。半径过大时按邻段长度收小。折返需给两个分开的拐角。
 
+统一执行回执的 `scene_review` 只提示显式 flow 跨部件或外接路径与已声明进出口可能不符的端点（列前六处）。结合工况核实，不阻断或自动改向；未提示不代表科学审查通过。
+
 用 arrow、width、color 设置末端箭头、宽度、颜色。电极引线一般设 `"arrow":false`。单条连线是独立的原生可编辑路径，按声明顺序绘制在组件上方。遇到遮挡请显式指定途经点，程序不会自动绕开其他部件。PPT 内移动组件后需同步调整路径。
 
 annotations 接受含 text、box、size 的文字对象。dimensions 接受 {"from":"cell.left","to":"cell.right","axis":"x","offset":24,"text":"120 mm"} 形式的列表，轴可选 x、y。仅使用用户已提供的真实尺寸，预留标注空间。无标定时省略尺寸。

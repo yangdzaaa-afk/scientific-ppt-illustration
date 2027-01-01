@@ -10,7 +10,7 @@ from pathlib import Path
 
 from cli_runtime import configure_utf8_output
 from reference_observations import inspection_scope
-from route_support import unquoted_text as _unquoted_text
+from route_support import figure_review, new_schematic, unquoted_text as _unquoted_text
 from task_router import route
 from workflow_engine import WorkflowEngine
 
@@ -77,12 +77,31 @@ def _chain_parts(request):
     return result
 
 
+def _drawing_intent(routed, request):
+    # Only source-free planning: preserve references, specialized executors and edit limits.
+    if (routed["route"] not in {"scientific_ppt_illustration", "reference_figure_reconstruction",
+                                "research_talk", "localized_style_edit", "crystal_structure"}
+            or not new_schematic(request)
+            or re.search(r"参考|原图|截图|复刻|还原|附件|按照|照着|重[建绘画]|已有|现有|修改|换色|编辑原|"
+                         r"演讲稿|汇报稿|整套|多页|一套|(?:\d+|[两三四五六七八九十])页|报告大纲|导出|只读|"
+                         r"SMILES|ChemDraw|Origin|CIF|POSCAR|Excel|\.png|\.jpg|\.svg|\.pptx?", request, re.I)):
+        return routed
+    result = route("编译场景")
+    result.update(query=request, constraints=routed.get("constraints", []), source_context="new_schematic",
+                  matched_triggers=["new_schematic"], matches=[],
+                  documents=["references/scientific-design.md", "references/scene-compiler.md"])
+    result["support"].update(missing_inputs=["Agent 核实依据后编排场景；不要求用户提供参考图或编写 JSON。"],
+                             required_inputs=["Agent 编排的场景", "新输出路径"])
+    return result
+
+
 def _stage_route(request, *, secondary=False):
     if not request:
         return "scientific_ppt_illustration"
     if secondary and _print_intent(request):
         return "figure_print"
-    return route(request)["route"]
+    result = route(request)
+    return (_drawing_intent(result, request) if secondary else result)["route"]
 
 
 def _print_chain(parts, stages):
@@ -211,7 +230,10 @@ def execute_plan(plan: dict, *, registry=None, strict: bool = True,
                 "Explicit route actions required: "
                 + ", ".join(report["default_handoff_actions"])
             )
-    return active.execute(plan, strict=strict, retry_failed=retry_failed)
+    state = active.execute(plan, strict=strict, retry_failed=retry_failed)
+    if plan.get("figure_review"):
+        state["figure_review"] = plan["figure_review"]
+    return state
 
 
 def _authored_svg_request(request):
@@ -441,6 +463,8 @@ def _discover(request: str, *, limit: int = 8, sources=None,
         stages = [_stage_route(part, secondary=i > 0) for i, part in enumerate(parts)]
         chain = _print_chain(parts, stages)
         routed = route(chain[0] if chain else request)
+    if not source_paths and not chain and len(parts) == 1:
+        routed = _drawing_intent(routed, request)
     pending_chain = None
     if not chain and len(parts) >= 2 and all(parts):
         # The generic discovery route often covers a bare “导出 PDF”; classify
@@ -1130,12 +1154,14 @@ def _discover(request: str, *, limit: int = 8, sources=None,
     # candidate twice in one plan.
     route_plan = {key: value for key, value in routed.items() if key != "matches"}
     route_plan["matches_reference"] = "capabilities"
+    review = figure_review(routed, request, source_paths)
     return {
         "schema": "scientific-ppt-task-plan-v1",
         "request": quoted_request or raw_lint or request,
         **({"source_request": request} if quoted_request or raw_lint else {}),
         "advisory": True,
         "route": route_plan,
+        **({"figure_review": review} if review else {}),
         "capabilities": capabilities,
         "sources": [str(path) for path in source_paths],
         "entity_labels": labels,
@@ -2709,7 +2735,7 @@ def _brief_result(state):
                if isinstance(report,dict) and report.get("mode")=="native_publication_grid" else report)
         if isinstance(report, dict) and len(json.dumps(sized, ensure_ascii=False)) > 1600:
             summary = {k: report[k] for k in (
-                "slides", "molecules", "backend", "visual_validation", "editability", "review_required"
+                "slides", "molecules", "backend", "visual_validation", "editability", "review_required", "scene_review"
             ) if k in report}
             if (state["metadata"]["route"]=="localized_style_edit" and len(report.get("changes",[]))>=2
                     and all(c.get("fields")==["fill_rgb"] for c in report["changes"])):
@@ -2828,6 +2854,7 @@ def _brief_result(state):
         from reference_handoff_brief import compact
         inspection = compact(inspection)
     return {"status": state["status"], "route": state["metadata"]["route"],
+            **({"figure_review": state["figure_review"]} if "figure_review" in state else {}),
             **({"dependency": state["dependency"]} if "dependency" in state else {}),
             **({"print_continuation": state["print_continuation"]} if "print_continuation" in state else {}),
             **({"requested_deliverables": state["requested_deliverables"]} if "requested_deliverables" in state else {}),
@@ -2950,6 +2977,8 @@ def _cli_request(parser, args):
         from bruker_pdata import explicit as exact_nmr
         routed = None if args.source or exact_nmr(args.request,()) or _group_pigment_request(args.request) or manifest_pair_request(args.request) is not None or native_grouping_request(args.request) or layer_order_request(args.request) or digit_request(args.request) or anchor_request(args.request) or shared_edit(args.request) or refresh_edit(args.request) or pdf_source_threshold(args.request) else route(args.request)
         # The data-only receipt must not promise the generic plot-request bundle, even without the jobs file.
+        if routed and new_schematic(args.request):
+            routed = None  # Preserve mixed task boundaries and the primary drawing intent.
         if routed and {"ordered_xrd_offset_csv","condition_mean","current_time_charge","vamas_xps","athena_stored"}.intersection(routed.get("matched_triggers",())):routed=None
         from journal_document_roles import lint_roles
         single_lint=bool(routed and routed["route"]=="manuscript_lint" and lint_roles(args.request) in {"main","si","conflict"})
@@ -2985,6 +3014,8 @@ def _cli_request(parser, args):
             "candidates": [{k: row[k] for k in ("id", "entry", "doc", "command") if k in row}
                            for row in routed["matches"][:args.limit]],
         }
+        if review := figure_review(routed, args.request, args.source):
+            brief["figure_review"] = review
         if "scientific_process_graph" in routed.get("matched_triggers", ()):
             # An unrelated reference-image candidate cannot supply graph topology.
             brief.pop("candidates", None)

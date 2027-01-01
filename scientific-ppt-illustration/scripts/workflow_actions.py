@@ -1710,7 +1710,10 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
                     config = Path(folder) / "scene.json"
                     config.write_text(json.dumps(recipe), encoding="utf-8")
                     report["conceptual_template"] = device
-                target = run(config, Path(folder) / "deck" if single else destination)
+                review = {"count": 0, "findings": []}
+                target = run(config, Path(folder) / "deck" if single else destination, review=review)
+                if review["count"]:
+                    report.update(scene_review=review, review_required=True)
                 if single:
                     os.link(target, destination)
                     target = destination

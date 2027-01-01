@@ -927,7 +927,26 @@ def site_views(c, spec, width, height):
     return refs
 
 
-def make_scene(c, spec, width, height):
+def _check_scene_link(link, index, component_ids, findings):
+    """Check typed ports, not geometry, labels, inferred physical states or private names."""
+    role = link.get("role", "link")
+    if role != "flow":
+        return
+    start, end = link["points"][0], link["points"][-1]
+    if isinstance(start, str) and isinstance(end, str) and start.rpartition(".")[0] == end.rpartition(".")[0]:
+        return  # An internal passage may run from inlet to outlet.
+    for endpoint, point, wrong in (
+        ("source", start, {"inlet", "inlet_a", "inlet_b"}),
+        ("target", end, {"outlet", "drain"}),
+    ):
+        if isinstance(point, str):
+            component, _, port = point.rpartition(".")
+            if component in component_ids and port in wrong:
+                findings.append({"risk": "check_flow_direction", "link": index, "endpoint": endpoint,
+                                 "anchor": point, "check": "核对是外部连接还是内部通路；若有逆流，确认对应工况，勿自动改向。"})
+
+
+def make_scene(c, spec, width, height, *, findings=None):
     from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 
     if spec.get("diagram") in ("rde_section", "orr_routes"):
@@ -1019,6 +1038,8 @@ def make_scene(c, spec, width, height):
                 (group.top + (py * U - source_y) * group.height / source_h) / U,
             )
 
+    component_ids = {o.get("id", o["kind"]) for o in entries}
+
     def resolve(p):
         if isinstance(p, str):
             try:
@@ -1075,6 +1096,8 @@ def make_scene(c, spec, width, height):
         if role != "link" and link.get("arrow", bool(tip)) != bool(tip):
             raise ValueError("Arrow conflicts with link role")
         points = [resolve(p) for p in link["points"]]
+        if findings is not None and len(points) >= 2:
+            _check_scene_link(link, i + 1, component_ids, findings)
         route = link.get("route", "direct")
         if route != "direct":
             if route not in ("hvh", "vhv", "hv", "vh") or len(points) != 2:
@@ -1171,7 +1194,7 @@ def make_scene(c, spec, width, height):
             set_semantic_metadata(shape, {"role": "label", "anchor": note["anchor"]})
 
 
-def run(config: Path, folder: Path):
+def run(config: Path, folder: Path, *, review=None):
     """Render one reusable, editable deck from an explicit scene description."""
     if folder.exists():
         raise FileExistsError(folder)
@@ -1183,7 +1206,13 @@ def run(config: Path, folder: Path):
     for i, slide in enumerate(spec["slides"]):
         if i:
             c.slide = c.presentation.slides.add_slide(c.presentation.slide_layouts[6])
-        make_scene(c, slide, width, height)
+        findings = []
+        make_scene(c, slide, width, height, findings=findings)
+        if review is not None:
+            for item in findings:
+                review["count"] += 1
+                if len(review["findings"]) < 6:
+                    review["findings"].append({"slide": i + 1, **item})
     folder.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=folder.parent) as tmp:
         out = Path(tmp) / "scenes.pptx"
