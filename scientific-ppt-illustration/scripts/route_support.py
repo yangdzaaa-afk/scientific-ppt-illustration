@@ -3069,46 +3069,74 @@ def bound_journal_review_tail(parts, stages, routed):
     return bool(re.search(topics,second) and re.fullmatch(rf"(?:{terms})+",second))
 
 
+def _intent_parts(request):
+    """Only advisory. Do not treat one panel's protection as a veto on another."""
+    text = unicodedata.normalize("NFKC", unquoted_text(request))
+    for part in re.split(r"[，,；;。！!\n]|(?:然后|另行|另外|同时|但是|而是|并且)|\b(?:then|but|also)\b", text, flags=re.I):
+        part = part.strip()
+        if part and not re.search(r"不(?:用|需|必|要|准|得|许|能|再|可|画|加|补|做|解释)|别(?:再)?[加画做补]|"
+                                  r"无需|无须|禁止|省略|去掉|删[掉除]|切勿|勿画|免去|\b(?:not|never|without|skip|avoid)\b|n't\b", part, re.I):
+            yield part
+
+
 def new_schematic(text):
-    """Only positive drawing intent. A quoted title or an existing diagram is not a commission."""
-    for clause in re.split(r"[，,；;。！!\n]", unquoted_text(text)):
-        words = actionable_text(clause)
-        if re.search(r"原样|还原|复刻|照着|临摹|重绘|重画|重建|复原|这[张幅]|原图|附图|已有|只改|只读|不要|无需|不必|禁止|不画|别画|翻译|解释这句", clause):
+    """Drawing intent only. Preserve English word boundaries; mask quoted titles."""
+    for clause in _intent_parts(text):
+        if re.search(r"原样|还原|复刻|照着|临摹|重绘|重画|重建|复原|这[张幅]|原图|附图|已有|只改|只读|翻译|解释这句", clause):
             continue
-        if re.search(r"给定分子|分子结构|SMILES|化学结构式|结构式|原始数据|原始曲线|公式换算", words, re.I) and not re.search(
-                r"机理|机制|原理|mechanism", words, re.I):
+        if re.search(r"给定分子|分子结构|SMILES|化学结构式|结构式|原始数据|原始曲线|公式换算", clause, re.I) and not re.search(
+                r"机理|机制|原理|mechanism", clause, re.I):
             continue
         if re.search(r"(?:画|绘制|设计|制作|生成|加|补)(?:一?[张幅个页份])?.{0,100}(?:示意图|机理图|原理图|机制图)|"
-                     r"\b(?:draw|illustrate|create)\b.{0,100}(?:schematic|mechanism)", words, re.I):
+                     r"\b(?:draw|illustrate|create|add)\b.{0,100}\b(?:schematic|mechanism)\b", clause, re.I):
             return True
     return False
 
 
 def figure_review(routed, request, sources=()):
-    """A scoped reminder for the agent; neither a source lookup nor permission to edit."""
+    """Return scoped review work, never a claim of verified science or authority to edit."""
     route = routed["route"]
     context = routed.get("source_context") or ""
     triggers = routed.get("matched_triggers", ())
-    text = unquoted_text(request)
-    if context.startswith("saved_") or re.search(r"(?:只|仅)(?:改|调整|替换|修改|插入|检查)", text):
+    clauses = list(_intent_parts(request))
+    text = "，".join(clauses)
+    provided = bool(sources) or bool(re.search(r"给定|原始|已有|另[加画]|再[加画]|并[加画]|Origin|ChemDraw|SMILES", text, re.I))
+    schematic = new_schematic(request)
+    interpret = any(re.search(
+        r"(?:解释|推断|分析|判断|确定|推导|标注|标明|辨认).{0,22}(?:机理|机制|峰.{0,3}归属|作用原理|反应路径)|"
+        r"(?:峰位?|谱峰)归属(?:分析|判断)|\b(?:interpret|explain|infer|assign)\b.{0,50}\b(?:peaks?|mechanism)\b",
+        c, re.I) and not re.search(r"只(?:改|调整)|仅(?:改|调整)|已有.{0,6}标注|照抄|逐字|按给定", c) for c in clauses)
+    reference = route == "reference_figure_reconstruction" and (
+        any(Path(p).suffix.lower() in {".png", ".jpg", ".jpeg"} for p in sources)
+        or re.search(r"原图|参考图|复刻|还原|重建|重绘|redraw|reconstruct", text, re.I))
+    # A title, a named existing object, or an instruction to leave it alone is
+    # not evidence of a new claim. New interpretations are separate assignments.
+    work = []
+    if reference and not context.startswith("saved_"):
+        exact = any(re.search(
+            r"原样|一模一样|完全照[抄搬]|逐像素|保留.{0,5}(?:错误|原貌)|(?:只|仅)(?:改|调整|修改)(?:样式|配色|颜色|字体|格式|排版)|"
+            r"\b(?:exact(?:ly)?|verbatim|as[- ]is|style only)\b", c, re.I)
+            and not re.search(r"原样.{0,5}(?:配色|字体|画风|风格)", c) for c in clauses)
+        if re.search(r"不(?:要)?(?:改动?|修正|纠正)(?:原图|内容|错误|关系|科学内容)", unquoted_text(request)):
+            exact = True
+        work.append("preserve_source" if exact else "review_reference")
+    declared = {"declared_method_flow", "scientific_process_graph"}.intersection(triggers)
+    if declared:
+        work.append("declared_steps")
+    if interpret or (schematic and provided and not declared):
+        work.append("new_claim")
+    elif not work and not context.startswith("saved_") and not re.search(r"(?:只|仅)(?:改|调整|替换|修改|插入|检查)", text):
+        if (route == "experimental_device_scene" or (route == "native_scene" and not context)
+                or context == "new_schematic" or (schematic and not sources)):
+            work.append("new_schematic")
+    if not work:
         return None
-    if route in {"organic_mechanism", "chemdraw"} and not re.search(r"机理|机制|原理|mechanism", text, re.I):
-        return None
-    if {"declared_method_flow", "scientific_process_graph"}.intersection(triggers):
-        scope = "核对明示的步骤、方向、分支与条件，不自行增加步骤；仅新增原理解释需查证。"
-    elif new_schematic(request) and (sources or re.search(r"另[加画]|再[加画]|并[加画]", text)):
-        scope = ("按面板分开：仅对新增原理示意查证工作过程、条件与表达。"
-                 "数据和换算核对原值、单位与公式；给定分子核结构身份，不附加调研。")
-    elif route == "reference_figure_reconstruction" and (
-            any(Path(p).suffix.lower() in {".png", ".jpg", ".jpeg"} for p in sources)
-            or re.search(r"原图|参考图|复刻|还原|重建|重绘|redraw|reconstruct", text, re.I)):
-        scope = ("按面板辨认原图内容。示意部分核实原理，缺依据再查一手资料；"
-                 "普通还原仅纠正确证的表达错误并另告知。明确要求原样或仅改样式时保留原貌，疑点另报。")
-    elif (route == "experimental_device_scene" or (route == "native_scene" and not context)
-          or context == "new_schematic" or (not sources and new_schematic(request))):
-        scope = ("新绘示意先调研：核清对象、工作过程、成立条件，再选表达。"
-                 "先用已有可靠资料，缺依据查对应一手资料；模板不是依据。")
-    else:
-        return None
-    return {"status": "agent_review_pending", "before_drawing": scope,
+    guidance = {
+        "preserve_source": "明确要求原样或仅改样式：保留原图科学内容及方向，疑点单列；不得按普通还原自行更正。",
+        "review_reference": "普通还原先辨认对象与条件，核实原理。只有错误和改法均有依据且不改变事实时才在新稿最小修正，另告知；明确要求原样的部分保持不变。",
+        "declared_steps": "核对明示的步骤、方向、分支与条件，不自行增加步骤；仅新增原理解释需查证。",
+        "new_claim": "按面板分开：仅对新增判断核实条件、解释与依据，缺口再查一手资料。数据和换算核对原值、单位与公式；给定分子核结构身份，不附加调研。",
+        "new_schematic": "新绘示意先调研：核清对象、工作过程、成立条件，再选表达。先用已有可靠资料，缺依据查对应一手资料；模板不是依据。",
+    }
+    return {"status": "agent_review_pending", "scope": work, "before_drawing": " ".join(guidance[k] for k in work),
             "guide": "references/scientific-design.md#先核实再表达"}

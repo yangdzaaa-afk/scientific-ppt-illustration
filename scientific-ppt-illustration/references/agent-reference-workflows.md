@@ -36,6 +36,8 @@ python scripts/figure_task_contract.py validate figure_contract.json --require-o
 `reference_comparison`、`print_scale`、`semantic_objects` 和
 `delivery_boundary` 等实际完成项都被记录后才有效。
 
+复杂组图中每个面板 ID 必须唯一，指定的源文件须在冻结清单内。完成内容、版面及约定回编检查后，按实际审阅文件在 `review.output_sha256` 记录原输出相对路径到文件摘要的对应。交付前用 `validate figure_contract.json --require-current-review` 核对当前文件。普通 `valid` 只说明契约本身可用；`review_current` 才表示复查记录对应这份文件，不能证明结论科学正确。图件改动后只重核受影响部分，不复用旧的交付结论。
+
 ### 现有 PPT 的三维与材质修改边界
 
 `edit_native.py` 的批量渐变修改只改变已有原生形状的外观。它不能把一组没有

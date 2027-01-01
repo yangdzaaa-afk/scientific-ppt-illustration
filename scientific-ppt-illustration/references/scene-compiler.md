@@ -4,6 +4,8 @@
 
 曲线填充/描边面积与布尔预检使用独立的 [path-regions.md](path-regions.md) 管线；它接到 `PolygonRegion` / `Canvas.path()`，尚未把曲线输入或 SVG clipPath 自动注册为 `region`。 Scene IR 的 `region` 另有 `op: "curve"`（`commands` + `tolerance`）：用 `path_geometry.flatten_path` 把闭合 M/L/C/Q/Z 曲线展平为多边形边界；`path` 节点的 `ribbon`（`width`/`tip_width`/`samples`）与 `smooth`（`tolerance`/`count`）经 `path_algorithms.variable_width_outline`/`simplify_polyline`/`resample_polyline` 生成闭合变宽轮廓。显式网格层可选择 [mesh-processing.md](mesh-processing.md) 的清理、受控减面与共面合并，保留来源和处理报告；省略 `processing` 时使用原输入。
 
+有已核实的定向连接或无向关联时，见[关系回读](scientific-design.md#关系回读)。`scene_review` 只对照已声明的关系与实际保存的连接；装饰箭头和自由线需另看成图。
+
 ## 统一入口中的 Scene IR 与晶体结构
 
 `scientific_ppt.py` 的统一入口提供两条直接编译 Scene IR 的声明路由（纯 Python，不启动 Office 宿主）：

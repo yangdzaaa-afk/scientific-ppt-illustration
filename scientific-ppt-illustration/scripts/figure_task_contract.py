@@ -103,6 +103,12 @@ def prepare(request: Path, output: Path | None = None) -> dict[str, Any]:
     panels = [_normalise_panel(row, i) for i, row in enumerate(data.get("panels", []))]
     if not panels:
         raise ValueError("panels must list at least one panel with a scientific role")
+    if len({panel["id"] for panel in panels}) != len(panels):
+        raise ValueError("Duplicate panel id: one identity cannot own two panels")
+    bound = {row["absolute"] for row in sources}
+    for panel in panels:
+        if "source" in panel and str((request.parent / panel["source"]).resolve()) not in bound:
+            raise ValueError(f"{panel['id']}: panel source was not frozen in sources")
     review = data.get("review") or {}
     if not isinstance(review, dict):
         raise ValueError("review must be an object")
@@ -163,7 +169,17 @@ def validate(contract_path: Path, *, require_outputs: bool = False, review: dict
         missing = required - set(supplied.get("completed", []))
         if missing:
             errors.append(f"review marked pass without completed gates: {sorted(missing)}")
+    # A valid draft may be inspected and edited even when its review is pending.
+    # An old "pass" cannot be reused for a different exported file.
+    ready = bool(output_rows) and supplied.get("status") == "pass" and not errors
+    for row in output_rows:
+        if row["exists"]:
+            row["sha256"] = _digest(Path(row["absolute"]))
+        expected = supplied.get("output_sha256") or {}
+        if not row["exists"] or not isinstance(expected, dict) or row["sha256"] != expected.get(row["path"]):
+            ready = False
     result = {
+        "review_current": ready,
         "schema": contract.get("schema"),
         "valid": not errors,
         "errors": errors,
@@ -188,12 +204,19 @@ def main(argv=None):
     validate_parser = commands.add_parser("validate")
     validate_parser.add_argument("contract", type=Path)
     validate_parser.add_argument("--require-outputs", action="store_true")
+    validate_parser.add_argument("--require-current-review", action="store_true",
+                                 help="Require review to cover the exact unchanged outputs")
     args = parser.parse_args(argv)
     if args.action == "prepare":
         result = prepare(args.request, args.output)
     else:
-        result = validate(args.contract, require_outputs=args.require_outputs)
+        result = validate(args.contract, require_outputs=args.require_outputs or args.require_current_review)
+        if args.require_current_review and not result["review_current"]:
+            result["errors"].append("Current outputs have not passed review")
+            result["valid"] = False
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.action == "validate" and args.require_current_review and not result["valid"]:
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":

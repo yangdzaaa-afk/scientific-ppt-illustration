@@ -11,11 +11,48 @@ RELATIONS = frozenset(KINDS) | {"electron_transfer", "proton_transfer", "adsorpt
 TRANSPORT = {"transport", "diffusion", "adsorption", "desorption", "recycle"}
 
 
-def trace_relations(edges, objects):
+def check_basis(edges, objects, basis):
+    """Compare explicit claims with the agent's independent source annotations.
+
+    A source locator is not proof of a lookup. Do not infer a relationship
+    from layout, enforce a preferred direction, or rewrite any source edge.
+    """
+    if not isinstance(basis, dict):
+        raise ValueError("relation_basis must map relation IDs to source annotations")
+    by_id = {edge["id"]: edge for edge in edges}
+    issues = []
+    fields = ("type", "source", "target", "species", "condition", "step")
+    for key, row in basis.items():
+        if key not in by_id or not isinstance(row, dict) or set(row) - {*fields, "locator"}:
+            raise ValueError(f"{key}: expected a named relation and a source annotation")
+        if (not {"locator", "source", "target", "type"} <= row.keys()
+                or any(not isinstance(x, str) or not x.strip() for x in row.values())
+                or row["type"] not in RELATIONS or row["source"] not in objects
+                or row["target"] not in objects or row["source"] == row["target"]):
+            raise ValueError(f"{key}: supply locator, known endpoints and relationship type")
+        edge = by_id[key]
+        # Names are exact, not fuzzy. Do not generalise evidence to a different step.
+        scope = [k for k in ("species", "condition", "step") if edge.get(k, "") != row.get(k, "")]
+        geometry = [k for k in ("type", "source", "target") if edge[k] != row[k]]
+        if (edge["type"] == row["type"] == "association"
+                and {edge["source"], edge["target"]} == {row["source"], row["target"]}):
+            geometry = []
+        differing = scope or geometry
+        if differing:
+            issues.append(dict(id=key, locator=row["locator"], fields=differing,
+                               risk="different_evidence_scope" if scope else "declared_relation_conflict",
+                               drawn={k: edge.get(k) for k in fields if k in edge},
+                               basis={k: row[k] for k in fields if k in row},
+                               check=("核对条件是否适用，不据此判错。" if scope else
+                                      "图中关系与所列依据不一致。核对原始出处和复刻范围，不自动改图。")))
+    return issues
+
+
+def trace_relations(edges, objects, *, basis=None):
     """Index authored steps without deriving stoichiometry or a mechanism from appearance."""
     graph = defaultdict(lambda: {"incoming": [], "outgoing": [], "associated": []})
     steps = defaultdict(list)
-    risks = []
+    risks = check_basis(edges, objects, basis) if basis is not None else []
     by_id = {}
     directions = {}
     for edge in edges:
@@ -85,7 +122,7 @@ def review_declared(spec):
                                              for k in ("id", "source", "target", "type"))
                 or edge["type"] not in RELATIONS or edge["source"] not in objects or edge["target"] not in objects):
             raise ValueError("Expected a declared relation and named endpoints")
-    graph, risks = trace_relations(edges, objects)
+    graph, risks = trace_relations(edges, objects, basis=spec.get("relation_basis"))
     return relation_brief(graph, risks)
 
 
@@ -96,6 +133,9 @@ def relation_brief(graph, risks):
               "undirected": sum(len(n["associated"]) for n in graph["nodes"].values()) // 2}
     if risks:
         result.update(review_count=len(risks), review=risks[:6])
+        conflicts = [x["id"] for x in risks if x.get("risk") == "declared_relation_conflict"]
+        if conflicts:
+            result["conflicting_relations"] = conflicts
     if graph["electron_proton_steps"]:
         result["cooccurrence"] = {
             "steps": [r["step"] for r in graph["electron_proton_steps"][:6]],

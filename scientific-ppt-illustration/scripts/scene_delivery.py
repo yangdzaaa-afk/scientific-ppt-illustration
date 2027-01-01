@@ -13,6 +13,68 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 
+def review_saved_connections(path, basis):
+    """Read actual native attachment IDs and arrowheads, not intended flow."""
+    from zipfile import ZipFile
+    from lxml import etree
+    from edit_native import N, _shapes
+    from reference_relations import RELATIONS, check_basis
+
+    if not isinstance(basis, dict) or not basis:
+        raise ValueError("Expected a nonempty relation_basis mapping")
+    with ZipFile(path) as package:
+        page = etree.fromstring(package.read("ppt/slides/slide1.xml"))
+    ids, links, nodes = {}, {}, {}
+    for row, obj in _shapes(page):
+        meta = row.get("metadata") or {}
+        key = meta.get("scene_id")
+        if not key:
+            continue
+        idx = str(row["shape_id"])
+        if idx in ids or key in nodes or key in links:
+            raise ValueError("Ambiguous saved relation identity")
+        ids[idx] = key
+        if meta.get("scene_type") == "connector":
+            links[key] = (meta.get("metadata", {}), obj)
+        else:
+            nodes[key] = meta
+    drawn, warnings = [], []
+    tips = {"triangle", "arrow", "stealth"}
+    for key in basis:
+        if key not in links:
+            raise ValueError(f"{key}: no matching native connector")
+        meta, obj = links[key]
+        kind = meta.get("scientific_relation")
+        if not isinstance(kind, str) or kind not in RELATIONS:
+            raise ValueError(f"{key}: supply a supported scientific_relation for this connector")
+        endpoints = []
+        for tag in ("stCxn", "endCxn"):
+            anchor = obj.find("p:nvCxnSpPr/p:cNvCxnSpPr/a:" + tag, N)
+            endpoint = ids.get(anchor.get("id")) if anchor is not None else None
+            if endpoint not in nodes:
+                raise ValueError(f"{key}: missing or unknown saved endpoint")
+            endpoints.append(endpoint)
+        a, b = endpoints
+        heads = []
+        for tag in ("headEnd", "tailEnd"):
+            elem = obj.find("p:spPr/a:ln/a:" + tag, N)
+            heads.append(elem is not None and elem.get("type") in tips)
+        if heads == [True, False]:
+            a, b = b, a
+        if (kind == "association" and any(heads)) or (kind != "association" and sum(heads) != 1):
+            warnings.append(dict(id=key, risk="check_direction_markers", endpoints=endpoints,
+                                 check="核实箭头是否把关联画成方向、遗漏方向或额外暗示可逆。"))
+        drawn.append(dict(id=key, type=kind, source=a, target=b,
+                          **{k: meta[k] for k in ("condition", "species", "step") if k in meta}))
+    # If there is no unique arrow direction do not mistake shape order for flow.
+    ambiguous = {w["id"] for w in warnings}
+    issues = [r for r in check_basis(drawn, nodes, basis) if r["id"] not in ambiguous
+              or r["risk"] == "different_evidence_scope" or "type" in r["fields"]]
+    issues.extend(warnings)
+    return {"checked": len(drawn), "count": len(issues), "findings": issues[:6],
+            "scope": "Saved connectors against declared evidence only; not a physical validation."}
+
+
 def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, report_emitted_types=False, verify_molecular_file=False, authored_svg_source=None):
     """Compile a Scene IR dict to one editable PPTX via the extended registry.
 
@@ -75,6 +137,9 @@ def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, 
             (stage / name).write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         candidate = stage / "deck.pptx"
         compiled.canvas.save(candidate)
+        if "relation_basis" in scene.get("metadata", {}):
+            report["scene_review"] = review_saved_connections(candidate, scene["metadata"]["relation_basis"])
+            report["review_required"] = True
         source_links=[]
         if authored_svg_source is not None:
             from svg_group_opacity import verify_saved

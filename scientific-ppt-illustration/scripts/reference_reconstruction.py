@@ -349,6 +349,9 @@ def _normalise_request(data) -> dict:
     if not isinstance(data, dict):
         raise ValueError("Reference reconstruction request must be a JSON object")
     data = dict(data)
+    if "relation_basis" in data and (not data.get("relations") or any(k in data for k in (
+            "scene_ir", "chart_figure", "apparatus_map"))):
+        raise ValueError("relation_basis only applies to reviewed object plans with explicit relations")
     mode = data.get("delivery_mode", "Native")
     if isinstance(mode, str):
         mode = mode.capitalize()
@@ -455,6 +458,7 @@ def _plan(request, spec, destination=None, *, shortlist=None):
             spec["review_regions"] = regions
     spec["objects"] = prepared
     spec.pop("relations", None)
+    spec.pop("relation_basis", None)
     spec.pop("particle_fields", None)
     spec.pop("light_from", None)
     expanded = list(expand_objects(prepared))

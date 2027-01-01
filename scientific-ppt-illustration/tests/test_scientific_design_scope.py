@@ -126,3 +126,121 @@ def test_declared_steps_keep_exact_binder(capsys):
     r = brief(capsys, q)
     assert r["route"] == "scene_compile" and "核对明示" in r["figure_review"]["before_drawing"]
     assert "新绘示意先调研" not in str(r)
+
+
+def test_scoped_intents_protect_literals_and_other_panels(tmp_path, capsys):
+    data = tmp_path / "unseen.csv"
+    data.write_text("E,mu\n1,2\n2,4\n")
+    for q in ("Origin 只改颜色，右边再补一幅界面传输机理示意图。",
+              "保持原始数值，判断谱峰归属并标在图上。"):
+        assert brief(capsys, q, data)["figure_review"]["scope"] == ["new_claim"]
+    for q in ("按数据画曲线，别加机理图", "按原图的数值作图，不用画机制图",
+              "将图题改为“判断峰归属并标注机理图”", "Plot the curves, do not add a schematic."):
+        assert "figure_review" not in brief(capsys, q, data)
+    assert brief(capsys, "Draw a schematic of a counterflow heat exchanger.")["route"] == "scene_compile"
+
+
+def test_source_bound_direction_survives_exact_copy_and_recheck(tmp_path, capsys):
+    from hashlib import sha256
+    from reference_update import refresh
+    from reference_relations import review_declared
+    picture = tmp_path / "ref.png"
+    image = Image.new("RGB", (780, 320), "white")
+    image.paste("#236582", (50, 100, 160, 210))
+    image.paste("#236582", (600, 100, 710, 210))
+    image.save(picture)
+    digest = sha256(picture.read_bytes()).hexdigest()
+    edge = dict(id="feed", type="transport", source="A", target="B", condition="run")
+    note = dict(locator="sample manual section 4", source="B", target="A", type="transport", condition="run")
+    spec = dict(source=picture.name, sha256=digest, objects=[
+        dict(id=name, kind="ellipse", box_px=[x,100,110,110], fill="236582") for name,x in [("A",50),("B",600)]],
+        relations=[edge], relation_basis={"feed":note}, width_mm=160, visual_review=False)
+    cfg = tmp_path / "plan.json"
+    cfg.write_text(json.dumps(spec))
+    ordinary = brief(capsys, "请按这张参考图重建为可编辑原生PPT", picture, cfg)
+    assert ordinary["figure_review"]["scope"] == ["review_reference"]
+    assert ordinary["source_binding"]["relation_review"]["conflicting_relations"] == ["feed"]
+    out = tmp_path / "candidate"
+    result = brief(capsys, "按这张参考图原样重建可编辑原生PPT", picture, cfg, out=out)
+    assert result["figure_review"]["scope"] == ["preserve_source"]
+    summary = result["result"]["metadata"]["report"]["relation_review"]
+    assert summary == ordinary["source_binding"]["relation_review"]
+    report = json.loads((out/"reconstruction.json").read_text())
+    assert report["scene"]["relations"][0]["source"] == "A"
+    assert sha256(picture.read_bytes()).hexdigest() == digest
+    updated = refresh(out/"figure.pptx", report,
+                      {"relations":{"feed":{"source":"B","target":"A"}}}, tmp_path/"corrected")
+    assert updated["scene"]["relations"][0]["source"] == "B"
+    assert not updated["scene"]["risks"]
+    note["condition"] = "reverse"
+    assert review_declared(spec)["review"][0]["risk"] == "different_evidence_scope"
+    edge["type"] = note["type"] = "association"
+    note["condition"] = edge["condition"]
+    assert "review" not in review_declared(spec)
+    note["source"] = "missing"
+    with pytest.raises(ValueError):
+        review_declared(spec)
+
+
+def test_review_is_scoped_to_the_frozen_inputs_and_reopened_output(tmp_path):
+    from figure_task_contract import prepare, validate, REQUIRED_REVIEW_KEYS
+    from hashlib import sha256
+    src = tmp_path / "source.csv"
+    src.write_text("x,y\n1,2\n")
+    req = tmp_path/"request.json"
+    out = tmp_path/"output.pptx"
+    frozen = tmp_path/"contract.json"
+    panel = dict(id="a",role="signal",source=src.name)
+    data = dict(task="update panel", constraints=["keep observations"], sources=[src.name],
+                outputs=[out.name], panels=[panel], scope=dict(include=["a"]))
+    for bad in ([panel, panel], [{**panel, "source":"other.csv"}]):
+        req.write_text(json.dumps(dict(data, panels=bad)))
+        with pytest.raises(ValueError):
+            prepare(req)
+    req.write_text(json.dumps(data))
+    prepare(req, frozen)
+    deck = Presentation()
+    deck.slides.add_slide(deck.slide_layouts[6])
+    deck.save(out)
+    seen = validate(frozen, require_outputs=True)
+    assert seen["valid"] and not seen["review_current"]
+    review = dict(status="pass", completed=list(REQUIRED_REVIEW_KEYS),
+                  output_sha256={out.name:sha256(out.read_bytes()).hexdigest()})
+    assert validate(frozen, review=review)["review_current"]
+    deck = Presentation(out)
+    deck.slides.add_slide(deck.slide_layouts[6])
+    deck.save(out)
+    assert not validate(frozen, review=review)["review_current"]
+
+
+def test_verify_the_saved_native_arrow_not_just_the_scene(tmp_path, capsys):
+    from zipfile import ZipFile
+    from lxml import etree
+    from edit_native import N
+    from scene_delivery import review_saved_connections
+    objects = [dict(id=k, type="rect", geometry=dict(x=x, y=100, width=110, height=90))
+               for k, x in [("start",60), ("end",520)]]
+    link = dict(id="path", source="start", target="end", metadata=dict(scientific_relation="transport"))
+    basis = {"path": dict(source="start", target="end", type="transport", locator="bench spec §2")}
+    src = tmp_path/"source.json"
+    src.write_text(json.dumps(dict(schema_version=1, page=dict(width=700, height=350),
+                                   metadata=dict(relation_basis=basis), objects=objects, connections=[link])))
+    out = tmp_path/"deck.pptx"
+    state = brief(capsys, "用场景 JSON 编译出可编辑 PPTX", src, out=out)
+    assert state["result"]["metadata"]["report"]["scene_review"]["count"] == 0
+    pptx = tmp_path/"changed.pptx"
+    with ZipFile(out) as original, ZipFile(pptx, "w") as modified:
+        for name in original.namelist():
+            blob = original.read(name)
+            if name == "ppt/slides/slide1.xml":
+                page = etree.fromstring(blob)
+                connector = page.find(".//p:cxnSp", N)
+                connector.find(".//a:tailEnd", N).set("type", "none")
+                head = connector.find(".//a:headEnd", N)
+                if head is None:
+                    head = etree.SubElement(connector.find(".//a:ln", N), "{"+N["a"]+"}headEnd")
+                head.set("type", "triangle")
+                blob = etree.tostring(page)
+            modified.writestr(name, blob)
+    assert review_saved_connections(pptx, basis)["findings"][0]["risk"] == "declared_relation_conflict"
+    assert review_saved_connections(out, basis)["count"] == 0

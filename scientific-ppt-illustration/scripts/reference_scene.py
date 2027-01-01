@@ -436,7 +436,7 @@ def _connect(edges, objects, bounds, geometry, scale, region, report):
                 or edge["type"] not in RELATIONS):
             raise ValueError("Supply reviewed relation id, source, target and supported type")
         totals[tuple(sorted((edge["source"], edge["target"])))] += 1
-    report["mechanism"], warnings = trace_relations(edges, objects)
+    report["mechanism"], warnings = trace_relations(edges, objects, basis=report.get("relation_basis"))
     report["risks"].extend(warnings)
     for edge in edges:
         key, first, last = edge["id"], edge["source"], edge["target"]
@@ -540,6 +540,10 @@ def prepare_scene(spec, source, size, *, style_receipt=None):
     if len(objects) != len(spec["objects"]):
         raise ValueError("Duplicate object IDs")
     edges = spec.get("relations", [])
+    if "relation_basis" in spec:
+        if not edges or not isinstance(spec["relation_basis"], dict):
+            raise ValueError("relation_basis needs explicit relations and an ID mapping")
+        report["relation_basis"] = spec["relation_basis"]
     if not isinstance(edges, list):
         raise ValueError("relations must be a list")
     if any("relation_field" in item for item in objects.values()):

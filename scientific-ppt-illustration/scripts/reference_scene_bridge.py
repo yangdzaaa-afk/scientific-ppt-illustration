@@ -226,6 +226,8 @@ def build_scene_reference(request, output, spec, *, expected_plan_sha256=None, r
                                 'scientific_fidelity':'requires_human_review'},
                 'scene_source':'scene.source.json','scene_record':'scene.record.json',
                 'scene_sidecar':'scene.sidecar.json' if (stage/'scene.sidecar.json').exists() else None}
+        if "scene_review" in compiled:
+            report.update(scene_review=compiled["scene_review"], review_required=True)
         if label_contract:
             if sha256(request.read_bytes()).hexdigest()!=reviewed_sha:raise ValueError('Required-label reviewed plan changed during build')
             report['reviewed_plan_sha256']=reviewed_sha

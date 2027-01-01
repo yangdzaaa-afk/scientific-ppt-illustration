@@ -185,7 +185,8 @@ def _refresh(root, report, changes, *, ink=None, redraw_edges=(), replace_labels
     for key, edge in edges.items():
         edge["path_px"] = items[key]["path_px"]
     scene["relations"] = list(edges.values())
-    scene["mechanism"], scene["risks"] = trace_relations(scene["relations"], items)
+    scene["mechanism"], scene["risks"] = trace_relations(
+        scene["relations"], items, basis=scene.get("relation_basis"))
     scene["label_boxes"] = {k: items[k]["box_px"] for k in anchors}
     scene["auto_labels"] = sorted(auto)
     changed = {k for k, item in items.items() if item != original[k]} | set(updates)
