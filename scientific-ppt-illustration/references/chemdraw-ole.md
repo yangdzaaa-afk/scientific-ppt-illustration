@@ -1,5 +1,7 @@
 # ChemDraw OLE 二维结构（实验性）
 
+结构替换后读回原生分子，查看 `structure_review` 中的目标和同页同结构对象。只提示复核已绑定的编号、条件、数值与机理；同结构可能对应不同工况，不合并记录，不自动改写数值。仅排版或换色不要重建分子。
+
 [六分子单文件 PPTX](../assets/gallery/chemdraw-ole/ChemDraw-Embedded.pptx) · [Mac PowerPoint 实际预览](../assets/gallery/chemdraw-ole/slide-1.png)
 
 仅在用户需要嵌入式化学结构时启用。每个分子的 OLE 存储和矢量预览都随 PPTX 传输，不需要外部 CDX、模板、字体文件或链接。原生图形与原生文字仍可在同页使用。这里的原子和键由化学编辑器管理，不能在 PowerPoint 中解组逐键编辑。若用户需要全原生 DrawingML，请保持默认原生路线。

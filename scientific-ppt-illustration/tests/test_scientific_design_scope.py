@@ -244,3 +244,15 @@ def test_verify_the_saved_native_arrow_not_just_the_scene(tmp_path, capsys):
             modified.writestr(name, blob)
     assert review_saved_connections(pptx, basis)["findings"][0]["risk"] == "declared_relation_conflict"
     assert review_saved_connections(out, basis)["count"] == 0
+
+
+
+def test_changed_molecule_has_a_scoped_advisory_not_a_data_edit():
+    from chemdraw_update import identity_review
+    original = {"1/a": {"smiles": "CCO"}, "1/b": {"smiles": "CCN"}, "2/c": {"smiles": "CCN"}}
+    changed = {**original, "1/a": {"smiles": "CCN"}}
+    assert not identity_review(original, original, ["1/b"])
+    result = identity_review(original, changed, ["1/a"])
+    assert result["structure_review"][0]["same_structure_on_slide"] == ["1/b"]
+    assert not identity_review(changed, changed, ["1/a"])
+    assert changed["1/a"]["smiles"] == "CCN" and original["1/a"]["smiles"] == "CCO"

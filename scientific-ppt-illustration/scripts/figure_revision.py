@@ -405,7 +405,12 @@ def revise(config, output, *, _session_stack=None):
             if picture_report is not None:
                 report["image_parts"] = picture_report["images"]
         if chemical:
+            from chemdraw_update import identity_review
+            from check_chemdraw import inspect_presentation
             report["chemdraw"] = chemical_report
+            # Recheck after all replacements; intermediate duplicates may be transient.
+            report.update(identity_review(inspect_presentation(base, edited=True),
+                                          inspect_presentation(figure, edited=True), chemical_report))
         if build_config:
             report["origin_build"] = {"config": str(build_config), "projects": projects}
         if request.get("preview_slide") is not None:

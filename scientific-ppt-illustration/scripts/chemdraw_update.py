@@ -43,9 +43,24 @@ def frame_info(path, key):
     )
 
 
+def identity_review(before, after, keys):
+    """Report new same-slide matches by saved structure; never transfer facts by proximity."""
+    findings = []
+    for key in keys:
+        old, new = before[key].get("smiles"), after[key].get("smiles")
+        if not old or not new or old == new:
+            continue
+        matches = sorted(k for k, row in after.items() if k != key
+                         and k.partition("/")[0] == key.partition("/")[0]
+                         and row.get("smiles") == new)
+        findings.append({"object": key, "same_structure_on_slide": matches,
+                         "check": "结构已变；核对绑定编号、条件及数据。同一结构可有不同工况，不自动合并或改值。"})
+    return {"structure_review": findings, "review_required": True} if findings else {}
+
+
 def transplant(
     source, key, donor, spec, bond_pt=None, *, generated=False, placement=None,
-    donor_key="1/Revised",
+    donor_key="1/Revised", review=None,
 ):
     before = inspect_presentation(source, edited=True)
     if key not in before:
@@ -150,6 +165,8 @@ def transplant(
         before[k] != after[k] for k in before if k != key
     ):
         raise ValueError("Unexpected secondary drawing change")
+    if review is not None:
+        review.update(identity_review(before, after, [key]))
     return result
 
 
@@ -284,9 +301,11 @@ def substitute(source, key, smiles, output, *, match=None, keep_core=False):
         )
     if digest(source.read_bytes()) != signature:
         raise RuntimeError("Source changed during edit")
-    row = inspect_presentation(BytesIO(result), edited=True, metrics=True)[key]
+    saved = inspect_presentation(BytesIO(result), edited=True, metrics=True)
+    row = saved[key]
     write(result, output, source=source)
     return {
+        **identity_review(original, saved, [key]),
         "object": key,
         "display": row["display"],
         "fit_scale": round(row["display"]["bond_pt"] / scheme.bond_pt, 5),
@@ -320,10 +339,12 @@ def update(source, key, cdx, output, expected, bond_pt=None):
                 doc.Saved = True
                 doc.Close()
                 obj = slide = doc = None
-        result = transplant(source, key, donor, expected, bond_pt)
+        review = {}
+        result = transplant(source, key, donor, expected, bond_pt, review=review)
         if digest(source.read_bytes()) != original:
             raise ValueError("Source changed during edit")
         write(result, output, source=source)
+        return review
 
 
 if __name__ == "__main__":
@@ -335,7 +356,7 @@ if __name__ == "__main__":
     group.add_argument("--text")
     parser.add_argument("--bond-pt", type=float)
     a = parser.parse_args()
-    update(
+    review = update(
         a.source,
         a.key,
         a.cdx,
@@ -343,3 +364,6 @@ if __name__ == "__main__":
         {"smiles": a.smiles} if a.smiles else {"text": a.text},
         a.bond_pt,
     )
+    if review:
+        import json
+        print(json.dumps(review, ensure_ascii=False))

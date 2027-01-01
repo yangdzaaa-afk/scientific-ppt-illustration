@@ -1249,8 +1249,8 @@ def _route_handoff(context: NodeContext) -> dict[str, Artifact]:
 
         spec = json.loads(source_path("changes").read_text("utf-8-sig"))
         target = destination
-        update(source, spec["key"], source_path("cdx"), target, spec["expected"], spec.get("bond_pt"))
-        report = {"drawings": inspect_presentation(target, edited=True)}
+        review = update(source, spec["key"], source_path("cdx"), target, spec["expected"], spec.get("bond_pt"))
+        report = {"drawings": inspect_presentation(target, edited=True), **(review or {})}
     elif route == "paper_linked_revision":
         from paper_series import step
 
