@@ -3115,6 +3115,17 @@ def new_schematic(text):
     return False
 
 
+def preserve_figure(request):
+    clauses = list(_intent_parts(request))
+    exact = any(re.search(
+        r"原样|保持原貌|一模一样|完全照[抄搬]|逐像素|保留.{0,5}(?:错误|原貌)|(?:只|仅)(?:改|调整|修改)(?:样式|配色|颜色|字体|格式|排版)|"
+        r"\b(?:exact(?:ly)?|verbatim|as[- ]is|style only)\b", c, re.I)
+        and not re.search(r"原样.{0,5}(?:配色|字体|画风|风格)", c) for c in clauses)
+    if re.search(r"不(?:要)?(?:改动?|修正|纠正)(?:原图|内容|错误|关系|科学内容)", unquoted_text(request)):
+        exact = True
+    return exact
+
+
 def figure_review(routed, request, sources=()):
     """Return scoped review work, never a claim of verified science or authority to edit."""
     route = routed["route"]
@@ -3135,12 +3146,7 @@ def figure_review(routed, request, sources=()):
     # not evidence of a new claim. New interpretations are separate assignments.
     work = []
     if reference and not context.startswith("saved_"):
-        exact = any(re.search(
-            r"原样|保持原貌|一模一样|完全照[抄搬]|逐像素|保留.{0,5}(?:错误|原貌)|(?:只|仅)(?:改|调整|修改)(?:样式|配色|颜色|字体|格式|排版)|"
-            r"\b(?:exact(?:ly)?|verbatim|as[- ]is|style only)\b", c, re.I)
-            and not re.search(r"原样.{0,5}(?:配色|字体|画风|风格)", c) for c in clauses)
-        if re.search(r"不(?:要)?(?:改动?|修正|纠正)(?:原图|内容|错误|关系|科学内容)", unquoted_text(request)):
-            exact = True
+        exact = preserve_figure(request)
         work.append("preserve_source" if exact else "review_reference")
     declared = {"declared_method_flow", "scientific_process_graph"}.intersection(triggers)
     if declared:
@@ -3165,6 +3171,9 @@ def figure_review(routed, request, sources=()):
     if set(work) - {"declared_steps"}:
         from figure_reasoning import checks_for
         result["checks"] = checks_for(text, preserve="preserve_source" in work)
+        result["render_review"] = {"guide": "references/render-readback.md", "entry": "--readback prepare",
+                                   "mode": ("preserve" if "preserve_source" in work else
+                                            "reconstruct" if "review_reference" in work else "create")}
         result["readback"] = ("从对象与工况推断最易画错的关系，找反例。涉及空间时先定实际位置和连接，再选投影；"
                               "允许有意半透明、剖切或拆解，不能换面。重开实图反读，区分显露手法与实物。")
     return result

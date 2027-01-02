@@ -152,6 +152,10 @@ def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, 
             saved_paths = review_saved_paths(candidate, path_basis)
             report["path_review"] = {"before": planned_paths, "saved": saved_paths}
             report["review_required"] = True
+        if report.get("review_required"):
+            report["render_review"] = {"guide": "references/render-readback.md", "entry": "--readback prepare",
+                                       "carry": [k for k in ("relation_basis", "view_basis", "path_basis")
+                                                 if k in scene.get("metadata", {})]}
         source_links=[]
         if authored_svg_source is not None:
             from svg_group_opacity import verify_saved

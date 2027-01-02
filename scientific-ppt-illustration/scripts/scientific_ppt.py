@@ -2739,7 +2739,7 @@ def _brief_result(state):
                if isinstance(report,dict) and report.get("mode")=="native_publication_grid" else report)
         if isinstance(report, dict) and len(json.dumps(sized, ensure_ascii=False)) > 1600:
             summary = {k: report[k] for k in (
-                "slides", "molecules", "backend", "visual_validation", "editability", "review_required", "scene_review", "structure_review", "view_review", "path_review"
+                "slides", "molecules", "backend", "visual_validation", "editability", "review_required", "scene_review", "structure_review", "view_review", "path_review", "render_review"
             ) if k in report}
             if (state["metadata"]["route"]=="localized_style_edit" and len(report.get("changes",[]))>=2
                     and all(c.get("fields")==["fill_rgb"] for c in report["changes"])):
@@ -2904,6 +2904,8 @@ def main(argv=None):
     parser.add_argument("--brief", action="store_true", help="show only relevant entries or execution results")
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--output", type=Path, help="new candidate path or new output directory")
+    parser.add_argument("--readback", choices=("prepare", "assess", "revise", "compare"),
+                        help="Separate an independent reading of a rendered schematic from its evidence and review a local fix")
     parser.add_argument("--version-bindings",type=Path,help="reviewed-native-versions-v1: bind one or two exact scalar edits and the delivery scope")
     parser.add_argument("--operations", type=Path, help="edit_native operations JSON list")
     parser.add_argument("--allow-host", action="store_true", help="permit trusted linked, talk, Origin, ChemDraw edits or VESTA jobs")
@@ -2928,6 +2930,23 @@ def main(argv=None):
 
 
 def _cli_request(parser, args):
+    if args.readback:
+        from figure_readback import run
+        from route_support import preserve_figure
+        from zipfile import BadZipFile
+        try:
+            if (not args.execute or args.version_bindings or args.operations or args.assemble or args.renderer
+                    or args.entity_label or args.entity_aliases or args.audit_json or args.reference_json):
+                raise ValueError("Use --readback with --execute as a separate review")
+            preserve = preserve_figure(args.request) or bool(re.search(
+                r"只读|仅检查|不要?修改|只审|read.only|do not (?:edit|change)", args.request, re.I))
+            result = run(args.readback, args.source, args.output, allow_host=args.allow_host, preserve=preserve)
+        except (ValueError, TypeError, KeyError, OSError, RuntimeError, BadZipFile) as exc:
+            result = {"status": "needs_input", "errors": [str(exc)], "deliverable_ready": False}
+        print(json.dumps(result, ensure_ascii=False, indent=None if args.brief else 2))
+        if result["status"] == "needs_input":
+            raise SystemExit(2)
+        return
     if args.version_bindings is not None:
         from reference_bound_versions import run as bound_versions
         from zipfile import BadZipFile
