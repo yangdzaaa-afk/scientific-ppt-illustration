@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Advisory readback of evidence-bound overlap points, not a general 3D solver."""
-from math import isfinite, hypot
+from math import isfinite, hypot, dist
 from zipfile import ZipFile
 
 from lxml import etree
@@ -108,6 +108,42 @@ def _registration(spec, entry, at):
         return "feature_anchor_shifted"
 
 
+def _cover_depth(spec):
+    """Intersect the feature ray with an independent model plane, not PPT z order."""
+    from spatial_geometry import Camera, _subtract, _cross, _dot
+
+    plane = spec.get("cover_plane")
+    if plane is None:
+        return None
+    if not isinstance(plane, list) or len(plane) != 3 or "point" not in spec or "camera" not in spec:
+        raise ValueError("cover_plane needs three model points, camera and feature point")
+    cam = Camera(**spec["camera"])
+    a, b, c = [cam.coordinates(pt) for pt in plane]
+    n = _cross(_subtract(b, a), _subtract(c, a))
+    norm = hypot(*n)
+    if not isfinite(norm) or norm == 0:
+        raise ValueError("cover_plane must span a plane")
+    normal = tuple(x/norm for x in n)
+    point = cam.coordinates(spec["point"])
+    ray = (0., 0., 1.)
+    if cam.projection == "perspective":
+        ray = _subtract((0., 0., cam.focal_distance), point)
+        ray = tuple(x/hypot(*ray) for x in ray)
+    denom = _dot(normal, ray)
+    if abs(denom) < 1e-10:
+        return "inspect_edge_on_cover"
+    t = _dot(normal, _subtract(a, point))/denom
+    if not isfinite(t):
+        raise ValueError("Nonfinite cover intersection")
+    if abs(t) <= 1e-9 * max(1., dist(a, point)):
+        return "feature_on_cover_plane"
+    if t < 0:
+        return "feature_in_front_of_plane"
+    if cam.projection == "perspective" and point[2] + t*ray[2] >= cam.focal_distance - cam.near:
+        return "cover_plane_clipped"
+    return None
+
+
 def review_saved_view(path, basis):
     """Check one slide after save; keep conditions outside the drawing."""
     if not isinstance(basis, list) or not 1 <= len(basis) <= 128:
@@ -115,7 +151,8 @@ def review_saved_view(path, basis):
     with ZipFile(path) as z:
         page = etree.fromstring(z.read("ppt/slides/slide1.xml"))
     by_id = {}
-    for i, (row, shape) in enumerate(_shapes(page)):
+    stack = list(_shapes(page))
+    for i, (row, shape) in enumerate(stack):
         key = (row.get("metadata") or {}).get("scene_id")
         if key:
             if key in by_id:
@@ -130,6 +167,8 @@ def review_saved_view(path, basis):
         a, b = by_id.get(s["feature"]), by_id.get(s["cover"])
         pt = _sample(s)
         risk = []
+        if pt is not None and (reason := _cover_depth(s)):
+            risk.append(reason)
         if a is None or b is None:
             risk.append("missing_saved_object")
         elif pt is None:
@@ -143,6 +182,12 @@ def review_saved_view(path, basis):
                 risk.append("inspect_mask_in_render")
             elif not all(hits):
                 risk.append("lost_overlap")
+            if (s["mode"] == "translucent" and all(hits) and a[0] < b[0]
+                    and any(_inside((i, row, shape), pt) is True and
+                            _alpha((i, row, shape)) == "opaque"
+                            for i, (row, shape) in enumerate(stack)
+                            if i > a[0] and i != b[0])):
+                risk.append("opaque_layer_blocks_reveal")
             registration = _registration(s, a, pt)
             if registration:
                 risk.append(registration)

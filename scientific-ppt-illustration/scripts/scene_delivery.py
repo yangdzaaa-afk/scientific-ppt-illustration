@@ -98,6 +98,10 @@ def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, 
     if portable_spheres:
         from sphere_portable_issue import Capture
         capture=Capture();registry=capture.wrap(registry)
+    path_basis = scene.get("metadata", {}).get("path_basis")
+    if path_basis is not None:
+        from figure_reasoning import review_paths, review_saved_paths
+        planned_paths = review_paths(scene, path_basis)
     compiled = SceneCompiler(registry=registry).compile(scene)
     portable=capture.seal(compiled) if capture is not None else None
     report = {
@@ -143,6 +147,10 @@ def compile_scene_ir(scene, destination, *, title=None, portable_spheres=False, 
         if "view_basis" in scene.get("metadata", {}):
             from view_review import review_saved_view
             report["view_review"] = review_saved_view(candidate, scene["metadata"]["view_basis"])
+            report["review_required"] = True
+        if path_basis is not None:
+            saved_paths = review_saved_paths(candidate, path_basis)
+            report["path_review"] = {"before": planned_paths, "saved": saved_paths}
             report["review_required"] = True
         source_links=[]
         if authored_svg_source is not None:

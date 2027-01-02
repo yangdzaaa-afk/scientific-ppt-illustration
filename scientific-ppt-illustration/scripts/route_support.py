@@ -3082,7 +3082,7 @@ def _intent_parts(request):
 def new_schematic(text):
     """Drawing intent only. Preserve English word boundaries; mask quoted titles."""
     parts = list(_intent_parts(text))
-    view = r"(?:剖[面视切]|截面|透视|[俯仰侧]视|轴测|爆炸|分解视|拆解|内[部侧]结构|外观|斜[上下]方|斜[看视]|半透明|光路|受力图|结构图|构造图|装配图|电路图)"
+    view = r"(?:剖[面视切]|截面|透视|[俯仰侧]视|轴测|爆炸|分解视|拆解|内[部侧]结构|外观|斜[上下]方|斜[看视]|半透明|光路|成像的?图|受力图|结构图|构造图|装配图|电路图)"
     # Keep a viewpoint that modifies a preceding request, without borrowing it
     # from a different panel or an instruction to leave something untouched.
     for i, clause in enumerate(parts):
@@ -3091,7 +3091,7 @@ def new_schematic(text):
         if re.search(r"给定分子|分子.{0,5}结构|ChemDraw|SMILES|化学结构式|结构式|原始数据|原始曲线|公式换算", clause, re.I) and not re.search(
                 r"机理|机制|原理|mechanism", clause, re.I):
             continue
-        if re.search(r"(?:画|绘制|设计|制作|生成|加|补)(?:一?[张幅个页份])?.{0,100}(?:示意图|机理图|原理图|机制图)|"
+        if re.search(r"(?:画|绘制|设计|制作|生成|做(?:一?[张幅个页份])|加|补)(?:一?[张幅个页份])?.{0,100}(?:示意图|机理图|原理图|机制图)|"
                      r"\b(?:draw|illustrate|create|add)\b.{0,100}\b(?:schematic|mechanism)\b", clause, re.I):
             return True
         if re.search(r"参考|原稿|已有|附图|截图|文字|模板|文字框|标题|表格|数字|字符|图标|只(?:换|调|修)|仅(?:调|换|改)|布局|组图|图例|流程图|表格|散点图|折线图|柱状图|曲线|谱图|数据图|拟合|配色|标题|字号|图注|照片|电镜图|显微图|结构文件|\b(?:plot|chart|graph|dataset|font|caption|micrograph)\b", clause, re.I):
@@ -3107,7 +3107,8 @@ def new_schematic(text):
         if re.search(r"(?:绘制|绘出|画出?|示出|做[一个张幅]|生成|制作|设计|加一|补一)", clause):
             following = parts[i+1] if i+1 < len(parts) else ""
             continuation = re.match(r"(?:从|由|用|以|按|想看|给个|采用|呈现|内部|局部)?"+view, following)
-            if re.search(view, clause) or continuation or re.search(
+            faces = re.search(r"(?:正面|背面|朝向|内表面|外表面|上表面|下表面|不透明)", following)
+            if re.search(view, clause) or continuation or faces or re.search(
                     r"(?:画|绘制|绘出|生成|制作|设计|做)一?(?:台|座|套|个|块|支|只|根).{1,42}"
                     r"(?:器|仪|装置|系统|管|池|板|芯片|电极|电池|机|泵|阀|杯|反应室|组件|探头|镜|电路|微球|颗粒|薄膜|单元|腔|器件)(?:$|的)", clause):
                 return True
@@ -3162,6 +3163,8 @@ def figure_review(routed, request, sources=()):
     result = {"status": "agent_review_pending", "scope": work, "before_drawing": " ".join(guidance[k] for k in work),
               "guide": "references/scientific-design.md#先核实再表达"}
     if set(work) - {"declared_steps"}:
+        from figure_reasoning import checks_for
+        result["checks"] = checks_for(text, preserve="preserve_source" in work)
         result["readback"] = ("从对象与工况推断最易画错的关系，找反例。涉及空间时先定实际位置和连接，再选投影；"
                               "允许有意半透明、剖切或拆解，不能换面。重开实图反读，区分显露手法与实物。")
     return result

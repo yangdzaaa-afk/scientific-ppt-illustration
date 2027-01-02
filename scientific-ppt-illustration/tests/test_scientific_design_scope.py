@@ -333,3 +333,95 @@ def test_explanation_intent_preserves_calibrated_microscopy_and_data(capsys):
                  "请问怎么画一个表格", "标题改成“画清楚芯片怎么工作”",
                  "给定 SMILES 用 ChemDraw 画分子结构式"):
         assert "figure_review" not in brief(capsys, text)
+
+
+def test_reasoning_scope_is_specific_and_discriminating(capsys):
+    q = "给我做个光纤内部全反射的示意图"
+    assert "optics" in brief(capsys, q)["figure_review"]["checks"]
+    assert "view" in brief(capsys, "画出有孔隔板，正面不透明，背面有凹槽")["figure_review"]["checks"]
+    assert "optics" in brief(capsys, "画一张透镜成像的图")["figure_review"]["checks"]
+    checks = brief(capsys, "画一张逆流换热器剖面图，冷热流体各走各的")["figure_review"]["checks"]
+    assert {"basis", "view", "path"} <= checks.keys() and "mechanism" not in checks
+    assert "figure_review" not in brief(capsys, "用 Origin 画给定电流数据的曲线")
+    assert "figure_review" not in brief(capsys, "把标题改成‘画一个反应装置示意图’")
+
+
+def test_integrity_of_paths_before_compile_and_after_native_change(capsys, tmp_path):
+    from figure_reasoning import review_paths, review_saved_paths
+    from edit_native import N
+    objects = [dict(id=name, type="rect", geometry=dict(x=x, y=y, width=35, height=25))
+               for names, y in [("abc", 40), ("def", 120)] for x, name in zip([50,160,280], names)]
+    links = [dict(id=a+b, source=a, target=b, metadata=dict(scientific_relation="transport"))
+             for a, b in ("ab", "bc", "fe", "ed", "be")]
+    rules = [dict(source=a, target=b, expect=expect, type="transport", locator="independent network specification")
+             for a,b,expect in [("a","c","connected"), ("f","d","connected"), ("a","d","isolated")]]
+    scene = dict(schema_version=1, page=dict(width=380,height=220),
+                 objects=objects, connections=links, metadata=dict(path_basis=rules))
+    def run(name):
+        src = tmp_path / "test.json"
+        src.write_text(json.dumps(scene))
+        dst = tmp_path / (name + ".pptx")
+        state = brief(capsys, "将场景 JSON 编译为原生 PPTX", src, out=dst)
+        result = state["result"]["metadata"]["report"]["path_review"]
+        assert not state["deliverable_ready"]
+        assert result["before"] == result["saved"] == review_saved_paths(dst, rules)
+        return result["saved"], dst
+    problem, _ = run("cross")
+    assert problem["count"] == 1
+    assert problem["findings"][0]["trail"] == ["ab", "be", "ed"]
+    links[-1]["metadata"]["scientific_relation"] = "energy_transfer"
+    correct, dst = run("energy")
+    assert not correct["count"]
+    deck = Presentation(dst)
+    first = next(s for s in deck.slides[0].shapes if s.name == "ab")
+    from lxml import etree
+    shape = first._element
+    shape.find(".//a:tailEnd", N).set("type", "none")
+    line = shape.find("p:spPr/a:ln", N)
+    h = line.find("a:headEnd", N)
+    if h is None:
+        h = etree.SubElement(line, "{" + N["a"] + "}headEnd")
+    h.set("type", "triangle")
+    deck.save(tmp_path / "reversed.pptx")
+    assert review_saved_paths(tmp_path / "reversed.pptx", rules)["findings"][0]["risk"] == "missing_directed_path"
+    links[0].update(tail="none")
+    assert review_paths(scene, rules)["findings"][0]["risk"] == "incomplete_path_evidence"
+    links[0].update(tail="triangle")
+    links[-1]["metadata"] = dict(scientific_relation="transport", condition="washing")
+    assert review_paths(scene, rules)["findings"][0]["risk"] == "incomplete_path_evidence"
+    for link in links[:-1]:
+        link["metadata"]["condition"] = "working"
+    for rule in rules:
+        rule["condition"] = "working"
+    assert not run("conditions")[0]["count"]
+    links[-1]["metadata"]["condition"] = "working"
+    links[-1].update(head="triangle", tail="none")
+    assert run("reverse_leak")[0]["findings"][0]["risk"] == "unexpected_connection"
+
+
+@pytest.mark.parametrize("projection", ["orthographic", "perspective"])
+def test_visibility_cannot_relocate_a_feature(tmp_path, capsys, projection):
+    from view_review import review_saved_view
+    feature = dict(id="inside", type="ellipse", geometry=dict(x=90, y=90, width=20,height=20),
+                   metadata=dict(physical_surface="inner"), style=dict(fill="004499"))
+    pane = dict(id="panel", type="rect", geometry=dict(x=30, y=30, width=140, height=140),
+                style=dict(fill=["0099AA", 40]))
+    camera = dict(azimuth=0, elevation=0, projection=projection, scale=1, origin=[100,100])
+    principle = dict(camera=camera, point=[0,0,-20], surface="inner", feature="inside", cover="panel",
+                     mode="translucent", locator="specified section", cover_plane=[[-5,-5,0],[5,-5,0],[-5,5,0]])
+    src = tmp_path/"in.json"
+    def run(key, objects):
+        dst = tmp_path/(key+".pptx")
+        src.write_text(json.dumps(dict(schema_version=1,page=dict(width=200,height=200),
+                                       objects=objects, metadata=dict(view_basis=[principle]))))
+        r = brief(capsys,"将场景 JSON 编译为原生 PPTX",src,out=dst)
+        return dst,r["result"]["metadata"]["report"]["view_review"]
+    dst,review = run("inside",[feature,pane])
+    assert review["count"] == 0
+    for z, risk in [(0,"feature_on_cover_plane"),(20,"feature_in_front_of_plane")]:
+        spec = dict(principle, point=[0,0,z])
+        assert review_saved_view(dst,[spec])["findings"][0]["risks"] == [risk]
+    plate = dict(pane, id="barrier", style=dict(fill="113355"))
+    assert "opaque_layer_blocks_reveal" in run("covered", [feature,plate,pane])[1]["findings"][0]["risks"]
+    with pytest.raises(ValueError):
+        review_saved_view(dst,[dict(principle,cover_plane=[[0,0,0]]*3)])

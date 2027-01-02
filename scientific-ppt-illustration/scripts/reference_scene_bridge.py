@@ -228,6 +228,8 @@ def build_scene_reference(request, output, spec, *, expected_plan_sha256=None, r
                 'scene_sidecar':'scene.sidecar.json' if (stage/'scene.sidecar.json').exists() else None}
         if "scene_review" in compiled:
             report.update(scene_review=compiled["scene_review"], review_required=True)
+        if "path_review" in compiled:
+            report.update(path_review=compiled["path_review"], review_required=True)
         if "view_review" in compiled:
             report.update(view_review=compiled["view_review"], review_required=True)
         if label_contract:
