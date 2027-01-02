@@ -89,6 +89,25 @@ def _alpha(entry):
     return None
 
 
+def _registration(spec, entry, at):
+    """Check an independently specified projected landmark, not just mask overlap."""
+    anchor = spec.get("feature_anchor")
+    if anchor is None:
+        return None
+    if (not isinstance(anchor, list) or len(anchor) != 2 or not all(
+            type(x) in (float, int) and 0 <= x <= 1 for x in anchor)):
+        raise ValueError("feature_anchor must be two fractions in the local feature box")
+    tolerance = spec.get("anchor_tolerance")
+    if type(tolerance) not in (float, int) or not isfinite(tolerance) or tolerance < 0:
+        raise ValueError("Supply a nonnegative projected anchor_tolerance in page units")
+    if _inside(entry, at) is None:
+        return "inspect_anchor_in_render"
+    x, y, w, h = entry[1]["bounds_emu"]
+    error = hypot(x + w*anchor[0] - at[0]*U, y + h*anchor[1] - at[1]*U)
+    if error > tolerance*U + 2:  # offset and extent independently rounded to integer EMU
+        return "feature_anchor_shifted"
+
+
 def review_saved_view(path, basis):
     """Check one slide after save; keep conditions outside the drawing."""
     if not isinstance(basis, list) or not 1 <= len(basis) <= 128:
@@ -124,6 +143,9 @@ def review_saved_view(path, basis):
                 risk.append("inspect_mask_in_render")
             elif not all(hits):
                 risk.append("lost_overlap")
+            registration = _registration(s, a, pt)
+            if registration:
+                risk.append(registration)
             if a[0] >= b[0]:
                 risk.append("feature_in_front_of_cover")
             if _alpha(b) != s["mode"]:

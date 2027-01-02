@@ -3096,6 +3096,12 @@ def new_schematic(text):
             return True
         if re.search(r"参考|原稿|已有|附图|截图|文字|模板|文字框|标题|表格|数字|字符|图标|只(?:换|调|修)|仅(?:调|换|改)|布局|组图|图例|流程图|表格|散点图|折线图|柱状图|曲线|谱图|数据图|拟合|配色|标题|字号|图注|照片|电镜图|显微图|结构文件|\b(?:plot|chart|graph|dataset|font|caption|micrograph)\b", clause, re.I):
             continue
+        # A visual explanation can describe the process without naming the output format.
+        reason = r"怎么|怎样|如何|为什么|为何|工作原理|从哪[里儿]?来"
+        if (re.search(r"(?:画清楚|画明白|画出|画[一张幅个]|做[一张幅个]|绘制|绘出|用图|画图|图解)", clause)
+                and re.search(reason, clause)
+                and not re.search(r"怎么(?:画|做图|排版|绘制)|如何(?:画|做图|排版|绘制)|教学步骤|教程|操作方法|数据|坐标轴|公式|图表|操作流程", clause)):
+            return True
         if re.search(r"\b(?:draw|depict|illustrate|sketch|create|show)\b.{0,120}\b(?:cross[- ]section(?:al)?|cutaway|exploded|view|ray diagram|apparatus|device|assembly|schematic|transparent|perspective)\b", clause, re.I):
             return True
         if re.search(r"(?:绘制|绘出|画出?|示出|做[一个张幅]|生成|制作|设计|加一|补一)", clause):

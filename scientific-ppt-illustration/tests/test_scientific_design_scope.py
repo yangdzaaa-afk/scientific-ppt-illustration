@@ -259,6 +259,8 @@ def test_changed_molecule_has_a_scoped_advisory_not_a_data_edit():
 
 
 @pytest.mark.parametrize("prompt", [
+    "帮我画清楚传感器怎么测位移", "做张图讲明白干涉仪为什么有条纹",
+    "绘制光路图，解释干涉条纹的形成", "用图说明纤维为什么能导光",
     "画一台封闭减速器，从上方斜看外观。", "画一张全反射光路图",
     "做一个细胞核的剖面图", "画一组太阳能电池的分层爆炸图",
     "画一个微流控芯片，俯视图", "Draw a cross section of an insulated flask."
@@ -308,5 +310,26 @@ def test_material_visibility_does_not_move_a_bound_feature(tmp_path, capsys):
     pres.slides[0].shapes[0].left = 0
     pres.save(tmp_path/"moved.pptx")
     assert review_saved_view(tmp_path/"moved.pptx",basis)["findings"][0]["risks"] == ["lost_overlap"]
+    # The sample is STILL inside both shapes: checking only overlap misses a shift.
+    from edit_native import patch_pptx
+    small = tmp_path / "shift.pptx"
+    out = tmp_path / "out5.pptx"
+    key = Presentation(out).slides[0].shapes[0].shape_id
+    receipt = patch_pptx(out, small, [dict(slide=1, shape_id=key, move_mm=[0, .6])])
+    assert receipt["changes"][0]["review_required"]
+    assert not review_saved_view(small, basis)["count"]
+    registered = [dict(spec, feature_anchor=[.5, .5], anchor_tolerance=.1)]
+    assert review_saved_view(out, registered)["count"] == 0
+    assert review_saved_view(small, registered)["findings"][0]["risks"] == ["feature_anchor_shifted"]
+    with pytest.raises(ValueError):
+        review_saved_view(small, [dict(spec, feature_anchor=[.5, .5])])
     spec["point"][2] = 99
     assert run(6,[detail,face]) == ["point_clipped"]
+
+
+def test_explanation_intent_preserves_calibrated_microscopy_and_data(capsys):
+    assert brief(capsys, "画一幅晶格条纹局部放大图")["route"] == "microscopy"
+    for text in ("用 Origin 把给定的电流数据画成电流随时间变化的曲线",
+                 "请问怎么画一个表格", "标题改成“画清楚芯片怎么工作”",
+                 "给定 SMILES 用 ChemDraw 画分子结构式"):
+        assert "figure_review" not in brief(capsys, text)

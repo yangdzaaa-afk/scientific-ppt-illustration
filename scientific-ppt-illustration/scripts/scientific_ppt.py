@@ -79,8 +79,12 @@ def _chain_parts(request):
 
 def _drawing_intent(routed, request):
     # Only source-free planning: preserve references, specialized executors and edit limits.
-    if (routed["route"] not in {"scientific_ppt_illustration", "reference_figure_reconstruction",
-                                "research_talk", "localized_style_edit", "crystal_structure"}
+    # A partial "fringes" match isn't enough to turn a ray diagram into a micrograph.
+    optical = (routed["route"] == "microscopy"
+               and re.search(r"光路|干涉|衍射|光栅|偏振|相干光|双缝", request)
+               and not re.search(r"显微|晶格条纹|电镜|标尺|比例尺|放大区域|标定|micrograph|scale bar|TEM图", request, re.I))
+    if (not (optical or routed["route"] in {"scientific_ppt_illustration", "reference_figure_reconstruction",
+                                "research_talk", "localized_style_edit", "crystal_structure"})
             or not new_schematic(request)
             or re.search(r"参考|原图|截图|复刻|还原|附件|按照|照着|重[建绘画]|已有|现有|修改|换色|编辑原|"
                          r"演讲稿|汇报稿|整套|多页|一套|(?:\d+|[两三四五六七八九十])页|报告大纲|导出|只读|"

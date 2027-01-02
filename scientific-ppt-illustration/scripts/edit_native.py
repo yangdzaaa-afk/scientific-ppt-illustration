@@ -1299,6 +1299,17 @@ def patch_pptx(source, destination, operations, expected_sha256=None):
             # Compare the complete affected properties, not unrelated freeform paths.
             before = _scalar_state(shape,fields)
             _edit(shape, row, operation)
+            # Editing an independently located physical detail can preserve overlap
+            # while breaking registration. Never move its neighbours automatically.
+            if "move_mm" in fields and row.get("bounds_emu"):
+                metadata = row.get("metadata") or {}
+                inner = metadata.get("metadata") if isinstance(metadata, dict) else None
+                if (isinstance(inner, dict) and inner.get("physical_surface")
+                        and _shape_row(shape, row["parent_path"])[0]["bounds_emu"] != row["bounds_emu"]):
+                    change["review_required"] = True
+                    script_warnings.append(
+                        f"Slide {slide} shape {row['shape_id']}: recheck physical registration and adjacent "
+                        "interfaces after this move. Overlap alone does not verify alignment.")
             if before is not None and before == _scalar_state(shape,fields):
                 checked_unchanged.append(change)
                 continue
